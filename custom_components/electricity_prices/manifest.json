@@ -1,0 +1,17 @@
+{
+  "domain": "electricity_prices",
+  "name": "Electricity Prices & Planning",
+  "categories": [
+    "energy.energy_prices"
+  ],
+  "codeowners": [
+    "@jpawlowski"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/jpawlowski/ha-electricity-prices",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/jpawlowski/ha-electricity-prices/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
