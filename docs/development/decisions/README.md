@@ -7,7 +7,9 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-None yet.
+| Record                                                                          | Decision                                                    | Rule                                                           |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
+| [20261216-account-entry-home-subentry](20261216-account-entry-home-subentry.md) | Make a connection the config entry and each home a subentry | `.agents/instructions/electricity.coordinator.instructions.md` |
 
 ## History
 

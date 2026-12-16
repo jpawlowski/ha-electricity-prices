@@ -58,6 +58,7 @@ Style rules are `.agents/instructions/<name>.instructions.md`. A `haci-*` skill'
 
 | Working on                                             | Skill                                                                      | Style rules                |
 | ------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------- |
+| connections, price channels, the clock of a channel    | —                                                                          | `electricity.coordinator`  |
 | the development instance: start, restart, `script/ha`  | [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md) | —                          |
 | recording or superseding an architectural decision     | [`blueprint-decisions`](.agents/skills/blueprint-decisions/SKILL.md)       | —                          |
 | lessons from bugs and corrections, project skills      | [`blueprint-lessons`](.agents/skills/blueprint-lessons/SKILL.md)           | —                          |
