@@ -7,16 +7,13 @@ https://github.com/jpawlowski/ha-electricity-prices
 
 from typing import TYPE_CHECKING
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.const import Platform
 import homeassistant.helpers.config_validation as cv
-from homeassistant.loader import async_get_loaded_integration
 
-from .api import ElectricityPricesApiClient
-from .const import DOMAIN
+from .const import DOMAIN, SUBENTRY_TYPE_HOME
 from .coordinator import ElectricityPricesDataUpdateCoordinator
 from .data import ElectricityPricesData
-from .service_actions import async_setup_services
+from .utils.providers import create_provider
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -24,52 +21,32 @@ if TYPE_CHECKING:
     from .data import ElectricityPricesConfigEntry
 
 PLATFORMS: list[Platform] = [
-    Platform.BINARY_SENSOR,
-    Platform.BUTTON,
-    Platform.FAN,
-    Platform.NUMBER,
-    Platform.SELECT,
     Platform.SENSOR,
-    Platform.SWITCH,
 ]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-
-
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """
-    Register the service actions.
-
-    Returns:
-        True once the actions are registered.
-
-    """
-    async_setup_services(hass)
-    return True
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
 ) -> None:
-    """Set up a config entry: fetch the first data, then forward every platform."""
-    client = ElectricityPricesApiClient(
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
-        session=async_get_clientsession(hass),
-    )
+    """Set up a connection to a price source: fetch the prices of every channel, then forward the platforms."""
+    provider = create_provider(hass, entry.data)
+    coordinators = {
+        subentry.subentry_id: ElectricityPricesDataUpdateCoordinator(hass, entry, subentry, provider)
+        for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_HOME)
+    }
+    for coordinator in coordinators.values():
+        await coordinator.async_config_entry_first_refresh()
 
-    coordinator = ElectricityPricesDataUpdateCoordinator(hass, entry)
-
-    entry.runtime_data = ElectricityPricesData(
-        client=client,
-        integration=async_get_loaded_integration(hass, entry.domain),
-        coordinator=coordinator,
-    )
-
-    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = ElectricityPricesData(provider=provider, coordinators=coordinators)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    for coordinator in coordinators.values():
+        entry.async_on_unload(coordinator.async_start_clock())
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
 
 
 async def async_unload_entry(
@@ -78,3 +55,8 @@ async def async_unload_entry(
 ) -> None:
     """Unload a config entry."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def _async_entry_updated(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """Reload after a change; Home Assistant does not do it when a subentry is added or removed."""
+    hass.config_entries.async_schedule_reload(entry.entry_id)

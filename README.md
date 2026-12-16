@@ -28,38 +28,13 @@ Uncomment and customize these badges if you want to use them:
 
 ## ✨ Features
 
-- **Easy Setup**: Simple configuration through the UI - no YAML required
-- **Air Quality Monitoring**: Track AQI and PM2.5 levels in real-time
-- **Filter Management**: Monitor filter life and get replacement alerts
-- **Smart Control**: Adjust fan speed, target humidity, and operating modes
-- **Child Lock**: Safety feature to prevent accidental changes
+> [!NOTE]
+> This integration is in early development. It connects to Tibber and provides the electricity price of the current,
+> the next and the previous quarter hour.
 
-<details>
-<summary><strong>Setup and maintenance features</strong></summary>
-
-- **Diagnostic Info**: View filter life, runtime hours, and device statistics
-- **Reconfigurable**: Change credentials anytime without removing the integration
-- **Options Flow**: Choose when the filter replacement warning turns on
-- **Custom Actions**: Advanced control with built-in actions
-
-</details>
-
-**This integration will set up the following platforms.**
-
-| Platform        | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| `sensor`        | Air quality index (AQI), PM2.5, filter life, and runtime |
-| `binary_sensor` | API connection status and filter replacement alert       |
-| `switch`        | Child lock and LED display controls                      |
-| `select`        | Fan speed selection (Low/Medium/High/Auto)               |
-| `number`        | Target humidity setting (30-80%)                         |
-| `button`        | Reset filter timer after replacement                     |
-| `fan`           | Air purifier fan control with speed settings             |
-
-> [!TIP]
-> **Interactive Demo:** The entities are interconnected for demonstration.
-> Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
-> Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
+- **One device per home**, with prices that change on the quarter hour
+- **Few requests**: prices are fetched once, and again when the next day is published
+- **Keeps working during an outage** for as long as prices are known
 
 ## 🚀 Quick Start
 
@@ -104,11 +79,8 @@ Click the button below to open the configuration dialog:
 
 Follow the setup wizard:
 
-1. Enter your username
-2. Enter your password
-3. Click Submit
-
-That's it! The integration will start loading your data.
+1. Create an access token on [Tibber's developer page](https://developer.tibber.com/settings/access-token) and enter it
+2. Choose the homes to set up
 
 #### Option 2: Manual Configuration
 
@@ -117,175 +89,26 @@ That's it! The integration will start loading your data.
 3. Search for "Electricity Prices & Planning"
 4. Follow the same setup steps as Option 1
 
-### Step 3: Adjust Settings (Optional)
+### Step 3: Add another home (optional)
 
-After setup, you can adjust options:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Electricity Prices & Planning**
-3. Click **Configure** to adjust:
-   - Update interval (how often to refresh data)
-   - Enable debug logging
-
-You can also **Reconfigure** your credentials anytime without removing the integration.
-
-### Step 4: Start Using!
-
-The integration creates several entities for your air purifier:
-
-- **Sensors**: Air quality index, PM2.5 levels, filter life remaining, total runtime
-- **Binary Sensors**: API connection status, filter replacement alert
-- **Switches**: Child lock, LED display control
-- **Select**: Fan speed (Low/Medium/High/Auto)
-- **Number**: Target humidity (30-80%)
-- **Button**: Reset filter timer
-- **Fan**: Air purifier fan control
-
-Find all entities in **Settings** → **Devices & Services** → **Electricity Prices & Planning** → click on the device.
+Go to **Settings** → **Devices & Services** → **Electricity Prices & Planning** and select **Add home**.
 
 ## Available Entities
 
-### Sensors
+| Sensor                     | Default  | Description                                 |
+| -------------------------- | -------- | ------------------------------------------- |
+| Current electricity price  | Enabled  | Price per kWh of the current quarter hour   |
+| Next electricity price     | Enabled  | Price per kWh of the quarter hour after it  |
+| Previous electricity price | Disabled | Price per kWh of the quarter hour before it |
 
-- **Air Quality Index (AQI)**: Real-time air quality measurement (0-500 scale)
-  - Includes air quality category (Good/Moderate/Unhealthy/etc.)
-  - Health recommendations based on current AQI
-- **PM2.5**: Fine particulate matter concentration in µg/m³
-- **Filter Life Remaining** (Diagnostic): Shows remaining filter life as percentage
-- **Total Runtime** (Diagnostic): Total operating hours of the device
-
-### Binary Sensors
-
-- **API Connection**: Shows whether the connection to the API is active
-  - On: Connected and receiving data
-  - Off: Connection lost or authentication failed
-  - Shows update interval and API endpoint information
-- **Filter Replacement Needed**: Alerts when filter needs replacement
-  - Shows estimated days remaining
-  - Turns on when filter life is low
-
-### Switches
-
-- **Child Lock**: Prevents accidental button presses on the device
-  - Icon changes based on state (locked/unlocked)
-- **LED Display**: Enable/disable the LED display
-  - Disabled by default - enable in entity settings if needed
-
-### Select
-
-- **Fan Speed**: Choose from Low, Medium, High, or Auto
-  - Icon changes dynamically based on selected speed
-  - Auto mode adjusts speed based on air quality
-  - Syncs bidirectionally with the Air Purifier fan entity
-
-### Number
-
-- **Target Humidity**: Set desired humidity level (30-80%)
-  - Adjustable in 5% increments
-  - Displayed as a slider in the UI
-
-### Button
-
-- **Reset Filter Timer**: Reset the filter life to 100%
-  - Press to reset after replacing the filter
-  - Instantly updates the Filter Life Remaining sensor
-
-### Fan
-
-- **Air Purifier**: Control the air purifier fan speed and power
-  - Three speed levels: Low, Medium, High
-  - Syncs bidirectionally with the Fan Speed select entity
-  - Turn on/off functionality
-
-## Custom Actions
-
-The integration provides actions for advanced automation:
-
-### `electricity_prices.your_action_name`
-
-Perform a custom action (customize this for your needs).
-
-<details>
-<summary><strong>Example</strong></summary>
-
-```yaml
-action: electricity_prices.your_action_name
-data:
-  # Add your parameters here
-```
-
-</details>
-
-### `electricity_prices.refresh_data`
-
-Manually refresh data from the API without waiting for the update interval.
-
-<details>
-<summary><strong>Example</strong></summary>
-
-```yaml
-action: electricity_prices.refresh_data
-data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A # your config entry; the action editor lets you pick it
-```
-
-</details>
-
-Use these actions in automations or scripts for more control.
-
-## Configuration Options
-
-### During Setup
-
-| Name     | Required | Description           |
-| -------- | -------- | --------------------- |
-| Username | Yes      | Your account username |
-| Password | Yes      | Your account password |
-
-### After Setup (Options)
-
-You can change these anytime by clicking **Configure**:
-
-| Name             | Default | Description                |
-| ---------------- | ------- | -------------------------- |
-| Update Interval  | 1 hour  | How often to refresh data  |
-| Enable Debugging | Off     | Enable extra debug logging |
+Prices include all taxes and fees. The attributes split them into the energy price and the taxes and fees.
 
 ## Troubleshooting
 
-### Authentication Issues
+### The access token no longer works
 
-#### Reauthentication
-
-If your credentials expire or change, Home Assistant will automatically prompt you to reauthenticate:
-
-1. Go to **Settings** → **Devices & Services**
-2. Look for **"Action Required"** or **"Configuration Required"** message on the integration
-3. Click **"Reconfigure"** or follow the prompt
-4. Enter your updated credentials
-5. Click Submit
-
-The integration will automatically resume normal operation with the new credentials.
-
-#### Manual Credential Update
-
-You can also update credentials at any time without waiting for an error:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Electricity Prices & Planning**
-3. Click the **3 dots menu** → **Reconfigure**
-4. Enter new username/password
-5. Click Submit
-
-#### Connection Status
-
-Monitor your connection status with the **API Connection** binary sensor:
-
-- **On** (Connected): Integration is receiving data normally
-- **Off** (Disconnected): Connection lost or authentication failed
-  - Check the binary sensor attributes for diagnostic information
-  - Verify credentials if authentication failed
-  - Check network connectivity
+Home Assistant asks you to reauthenticate. Create a new token for the same Tibber account and enter it. To replace a
+token that still works, open the **3 dots menu** of the entry and select **Reconfigure**.
 
 ### Enable Debug Logging
 
@@ -311,25 +134,9 @@ logger:
 
 </details>
 
-### Common Issues
+### The price is unknown
 
-#### Authentication Errors
-
-If you receive authentication errors:
-
-1. Verify your username and password are correct
-2. Check that your account has the necessary permissions
-3. Wait for the automatic reauthentication prompt, or manually reconfigure
-4. Check the API Connection binary sensor for status
-
-#### Device Not Responding
-
-If your device is not responding:
-
-1. Check the **API Connection** binary sensor - it should be "On"
-2. Check your network connection
-3. Verify the device is powered on
-4. Check the integration diagnostics (see **Download diagnostics** above)
+Before a contract starts, Tibber may have no prices for the home yet. The integration checks every hour.
 
 <!-- ha-marketplace:exclude-start -->
 

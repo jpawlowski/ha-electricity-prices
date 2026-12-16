@@ -1,5 +1,5 @@
-"""Validators for config flow inputs."""
+"""Validators for the config flows."""
 
-from .credentials import validate_credentials
+from .account import async_read_account
 
-__all__ = ["validate_credentials"]
+__all__ = ["async_read_account"]

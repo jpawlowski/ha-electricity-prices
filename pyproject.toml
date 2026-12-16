@@ -254,6 +254,7 @@ split-on-trailing-comma = false
     "PLR2004", # Magic values are fine in tests
     "D",       # Docstrings not required in tests
     "PTH",     # Use pathlib - temporary exemption for tests
+    "TID251",  # Test modules share the stand-ins in tests/
 ]
 # Typographic characters in the docstrings and comments taken over from tibber_prices
 "custom_components/electricity_prices/logic/*" = ["RUF002", "RUF003"]

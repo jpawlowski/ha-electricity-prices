@@ -20,6 +20,8 @@ class ElectricityPricesInterval:
         end: End of the interval (exclusive), timezone-aware.
         total: What one kWh costs, in the currency's base unit (EUR, not cent).
         currency: ISO 4217 code.
+        energy: The part of the total that pays for the energy itself, or None when the source does not split it.
+        tax: The rest of the total: taxes, fees and surcharges, or None when the source does not split it.
         provider_level: The price level the source itself states, or None where it has none.
 
     """
@@ -28,6 +30,8 @@ class ElectricityPricesInterval:
     end: datetime
     total: float
     currency: str
+    energy: float | None = None
+    tax: float | None = None
     provider_level: str | None = None
 
     def __post_init__(self) -> None:
@@ -75,6 +79,8 @@ def to_price_data(intervals: list[ElectricityPricesInterval], timezone: tzinfo) 
         {
             "startsAt": quarter.start.astimezone(timezone),
             "total": quarter.total,
+            "energy": quarter.energy,
+            "tax": quarter.tax,
             "level": quarter.provider_level or level,
         }
         for quarter, level in zip(quarters, levels, strict=True)

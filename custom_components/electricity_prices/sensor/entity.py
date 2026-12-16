@@ -1,27 +1,52 @@
 """Sensor entity for electricity_prices."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any, override
 
 from custom_components.electricity_prices.entity import ElectricityPricesEntity
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
-from homeassistant.helpers.typing import StateType
+from homeassistant.const import UnitOfEnergy
+
+if TYPE_CHECKING:
+    from custom_components.electricity_prices.logic.interval import ElectricityPricesInterval
 
 
 @dataclass(frozen=True, kw_only=True)
 class ElectricityPricesSensorEntityDescription(SensorEntityDescription):
-    """Describes a sensor and how to read it from coordinator data."""
+    """Describes a price sensor by the quarter hour it shows, counted from the current one."""
 
-    value_fn: Callable[[dict[str, Any]], StateType]
+    interval_offset: int
 
 
 class ElectricityPricesSensor(SensorEntity, ElectricityPricesEntity):
-    """Sensor backed by one value in the coordinator payload."""
+    """Price of one quarter hour relative to now."""
 
     entity_description: ElectricityPricesSensorEntityDescription
+    _unrecorded_attributes = frozenset({"energy_price", "tax"})
 
     @property
-    def native_value(self) -> StateType:
-        """Return the value read from coordinator data."""
-        return self.entity_description.value_fn(self.coordinator.data)
+    def _interval(self) -> ElectricityPricesInterval | None:
+        return self.coordinator.data.interval_at(self.coordinator.now(), self.entity_description.interval_offset)
+
+    @property
+    @override
+    def native_value(self) -> float | None:
+        """Return the price, or None where the source has none."""
+        return interval.total if (interval := self._interval) else None
+
+    @property
+    @override
+    def native_unit_of_measurement(self) -> str | None:
+        """Return the currency per kWh, which is unknown until the first price."""
+        currency = self.coordinator.data.currency
+        return f"{currency}/{UnitOfEnergy.KILO_WATT_HOUR}" if currency else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the parts the price consists of."""
+        interval = self._interval
+        return {
+            "energy_price": interval.energy if interval else None,
+            "tax": interval.tax if interval else None,
+        }

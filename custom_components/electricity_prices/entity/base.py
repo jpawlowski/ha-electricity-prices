@@ -2,30 +2,23 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.electricity_prices.api import ElectricityPricesApiClientError
-from custom_components.electricity_prices.const import ATTRIBUTION, DOMAIN
+from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from custom_components.electricity_prices.api import ElectricityPricesApiClient
     from homeassistant.helpers.entity import EntityDescription
 
 
 class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoordinator]):
     """
-    Base entity providing device info, unique ID and attribution.
+    Base entity of one price channel: device info, unique ID and attribution.
 
-    The unique ID is `{entry_id}_{key}`, the documented identifier of last resort.
-    A real integration switches to the device's serial, MAC or account ID before its
-    first release, because changing it afterwards needs a registry migration.
+    Unique ID and device identifier consist of the account and the channel ID of the price source, so they
+    survive removing and adding the channel, and two accounts can share a home.
     """
 
-    _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
 
     def __init__(
@@ -36,46 +29,12 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
         """Initialize the entity."""
         super().__init__(coordinator)
         self.entity_description = entity_description
-        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{entity_description.key}"
+        channel = f"{coordinator.config_entry.unique_id}_{coordinator.subentry.unique_id}"
+        self._attr_unique_id = f"{channel}_{entity_description.key}"
+        self._attr_attribution = coordinator.provider.attribution
         self._attr_device_info = DeviceInfo(
-            identifiers={
-                (
-                    coordinator.config_entry.domain,
-                    coordinator.config_entry.entry_id,
-                ),
-            },
-            name=coordinator.config_entry.title,
-            manufacturer="Electricity Prices & Planning",
-            model=coordinator.data["model"],
-            serial_number=coordinator.data["serial_number"],
-            sw_version=coordinator.data["sw_version"],
+            identifiers={(DOMAIN, channel)},
+            name=coordinator.subentry.title,
+            manufacturer=coordinator.provider.name,
+            entry_type=DeviceEntryType.SERVICE,
         )
-
-    async def _async_write(
-        self,
-        call: Callable[[ElectricityPricesApiClient], Awaitable[None]],
-        translation_key: str,
-        **placeholders: str,
-    ) -> None:
-        """
-        Run a write against the device, then refresh the coordinator.
-
-        Args:
-            call: Receives the API client and performs the write.
-            translation_key: Key of the exception message used when the write fails.
-            **placeholders: Values for that message's placeholders.
-
-        Raises:
-            HomeAssistantError: If the device cannot be reached or rejects the write.
-
-        """
-        try:
-            await call(self.coordinator.config_entry.runtime_data.client)
-        except ElectricityPricesApiClientError as exception:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key=translation_key,
-                translation_placeholders=placeholders or None,
-            ) from exception
-
-        await self.coordinator.async_request_refresh()

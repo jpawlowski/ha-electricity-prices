@@ -1,70 +1,53 @@
-"""Config flow schemas for the user, reconfigure and reauth steps."""
+"""Schemas for connecting a price source and choosing its channels."""
 
-from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING
 
 import probatio
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.electricity_prices.const import CONF_CHANNEL_ID
+from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.helpers import selector
 
-_USERNAME_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(
-        type=selector.TextSelectorType.TEXT,
-        autocomplete="username",
-    ),
-)
-_PASSWORD_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(
-        type=selector.TextSelectorType.PASSWORD,
-        autocomplete="current-password",
-    ),
-)
+if TYPE_CHECKING:
+    from custom_components.electricity_prices.api import ElectricityPricesChannel
+
+CONF_HOMES = "homes"
 
 
-def get_user_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schema:
-    """
-    Build the schema for the user step.
-
-    Args:
-        defaults: Previously submitted values, used to pre-fill the form.
-
-    Returns:
-        The probatio schema for the credentials form.
-
-    """
-    defaults = defaults or {}
+def get_access_token_schema() -> probatio.Schema:
+    """Return the form that asks for an access token; it never shows one already stored."""
     return probatio.Schema(
         {
-            probatio.Required(
-                CONF_USERNAME,
-                default=defaults.get(CONF_USERNAME, probatio.UNDEFINED),
-            ): _USERNAME_SELECTOR,
-            probatio.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
+            probatio.Required(probatio.Secret(CONF_ACCESS_TOKEN)): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD, autocomplete="off"),
+            ),
         },
     )
 
 
-def get_credentials_schema(username: str) -> probatio.Schema:
-    """
-    Build the schema for the reconfigure and reauth steps.
-
-    Args:
-        username: The entry's current username, used to pre-fill the form.
-
-    Returns:
-        The probatio schema for the credentials form.
-
-    """
+def get_homes_schema(channels: list[ElectricityPricesChannel]) -> probatio.Schema:
+    """Return the form that picks the homes to set up, all of them by default."""
     return probatio.Schema(
         {
-            probatio.Required(CONF_USERNAME, default=username): _USERNAME_SELECTOR,
-            probatio.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
+            probatio.Required(CONF_HOMES, default=[channel.id for channel in channels]): _selector(
+                channels, multiple=True
+            ),
         },
     )
 
 
-__all__ = [
-    "get_credentials_schema",
-    "get_user_schema",
-]
+def get_home_schema(channels: list[ElectricityPricesChannel]) -> probatio.Schema:
+    """Return the form that picks one more home."""
+    return probatio.Schema(
+        {probatio.Required(CONF_CHANNEL_ID, default=channels[0].id): _selector(channels, multiple=False)},
+    )
+
+
+def _selector(channels: list[ElectricityPricesChannel], *, multiple: bool) -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[selector.SelectOptionDict(value=channel.id, label=channel.name) for channel in channels],
+            multiple=multiple,
+            mode=selector.SelectSelectorMode.LIST,
+        ),
+    )

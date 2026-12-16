@@ -1,142 +1,136 @@
 {
   "config": {
     "step": {
-      "user": {
-        "description": "If you need help with the configuration have a look at the [documentation]({documentation_url}).",
+      "tibber": {
+        "title": "Connect Tibber",
+        "description": "The integration reads your electricity prices with a personal access token. Create one on [Tibber's developer page]({token_url}).",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "access_token": "Access token"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account. It is stored encrypted and never written to the log."
+          "access_token": "The token from Tibber's developer page. It gives access to your Tibber account, so treat it like a password."
+        }
+      },
+      "homes": {
+        "title": "Choose your homes",
+        "description": "Every home gets its own device with its own prices. Homes without a contract are not listed. You can add more homes later.",
+        "data": {
+          "homes": "Homes"
+        },
+        "data_description": {
+          "homes": "The homes to set up prices for."
         }
       },
       "reconfigure": {
-        "description": "Update the credentials for this integration.",
+        "title": "Replace the access token",
+        "description": "Enter a new token of the same Tibber account. You can create one on [Tibber's developer page]({token_url}).",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "access_token": "Access token"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account."
+          "access_token": "It replaces the stored token. Your homes and their settings stay as they are."
         }
       },
       "reauth_confirm": {
-        "title": "Reauthenticate integration",
-        "description": "The credentials for {username} are no longer valid. Provide updated credentials to restore access.",
+        "title": "Tibber rejected the access token",
+        "description": "The stored token no longer works. Create a new one for the same Tibber account on [Tibber's developer page]({token_url}).",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "access_token": "Access token"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The current password for that account."
+          "access_token": "It replaces the stored token. Your homes and their settings stay as they are."
         }
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to the server.",
-      "invalid_auth": "The username or password is wrong.",
+      "cannot_connect": "Tibber did not answer. Check the internet connection and try again.",
+      "invalid_auth": "Tibber rejected the access token.",
+      "no_home_selected": "Select at least one home.",
+      "no_homes": "This Tibber account has no home with a current or upcoming contract.",
+      "rate_limited": "Tibber asked for fewer requests. Try again in a few minutes.",
+      "service_error": "Tibber answered with an error. Try again later.",
       "unknown": "An unknown error occurred."
     },
     "abort": {
-      "already_configured": "This entry is already configured."
+      "already_configured": "This Tibber account is already set up. To add a home, use the button on its entry.",
+      "wrong_account": "This token belongs to a different Tibber account. Add that account as a new entry instead."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Integration options",
-        "description": "Adjust how this integration interprets the device.",
-        "data": {
-          "filter_replacement_threshold": "Filter replacement threshold"
-        },
-        "data_description": {
-          "filter_replacement_threshold": "Report that the filter needs replacing once its remaining life drops below this percentage."
+  "config_subentries": {
+    "home": {
+      "entry_type": "Home",
+      "initiate_flow": {
+        "user": "Add home"
+      },
+      "step": {
+        "user": {
+          "title": "Add a home",
+          "description": "Homes that are already set up or have no contract are not listed.",
+          "data": {
+            "channel_id": "Home"
+          },
+          "data_description": {
+            "channel_id": "The home to set up prices for."
+          }
         }
+      },
+      "abort": {
+        "cannot_connect": "Tibber did not answer. Check the internet connection and try again.",
+        "invalid_auth": "Tibber rejected the access token.",
+        "no_homes": "There is no other home with a current or upcoming contract.",
+        "rate_limited": "Tibber asked for fewer requests. Try again in a few minutes.",
+        "service_error": "Tibber answered with an error. Try again later.",
+        "unknown": "An unknown error occurred."
       }
     }
   },
   "exceptions": {
     "authentication_failed": {
-      "message": "Authentication failed during the data update."
+      "message": "The price source rejected the credentials."
+    },
+    "cannot_connect": {
+      "message": "{provider} did not answer."
+    },
+    "rate_limited": {
+      "message": "{provider} asked for fewer requests."
     },
     "update_failed": {
-      "message": "Failed to fetch data from the device."
-    },
-    "switch_set_failed": {
-      "message": "Failed to change the {name} setting on the device."
-    },
-    "number_set_failed": {
-      "message": "Failed to set the target humidity on the device."
-    },
-    "reset_filter_failed": {
-      "message": "Failed to reset the filter timer on the device."
-    },
-    "fan_speed_set_failed": {
-      "message": "Failed to change the fan speed on the device."
-    },
-    "fan_state_set_failed": {
-      "message": "Failed to turn the fan on or off."
-    },
-    "invalid_fan_speed": {
-      "message": "{speed} is not a fan speed this device supports."
+      "message": "{provider} did not deliver prices: {error}"
     }
   },
   "entity": {
     "sensor": {
-      "filter_life": {
-        "name": "Filter life remaining"
-      },
-      "runtime": {
-        "name": "Total runtime"
-      }
-    },
-    "binary_sensor": {
-      "filter_replacement": {
-        "name": "Filter replacement needed"
-      }
-    },
-    "switch": {
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "led_display": {
-        "name": "LED display"
-      }
-    },
-    "select": {
-      "fan_speed": {
-        "name": "Fan speed",
-        "state": {
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "auto": "Auto"
+      "current_interval_price": {
+        "name": "Current electricity price",
+        "state_attributes": {
+          "energy_price": {
+            "name": "Energy price"
+          },
+          "tax": {
+            "name": "Taxes and fees"
+          }
         }
-      }
-    },
-    "number": {
-      "target_humidity": {
-        "name": "Target humidity"
-      }
-    },
-    "button": {
-      "reset_filter": {
-        "name": "Reset filter timer"
-      }
-    }
-  },
-  "services": {
-    "refresh_data": {
-      "name": "Refresh data",
-      "description": "Fetches the current device state immediately instead of waiting for the next poll.",
-      "fields": {
-        "config_entry_id": {
-          "name": "Integration entry",
-          "description": "The configuration entry to refresh."
+      },
+      "next_interval_price": {
+        "name": "Next electricity price",
+        "state_attributes": {
+          "energy_price": {
+            "name": "Energy price"
+          },
+          "tax": {
+            "name": "Taxes and fees"
+          }
+        }
+      },
+      "previous_interval_price": {
+        "name": "Previous electricity price",
+        "state_attributes": {
+          "energy_price": {
+            "name": "Energy price"
+          },
+          "tax": {
+            "name": "Taxes and fees"
+          }
         }
       }
     }

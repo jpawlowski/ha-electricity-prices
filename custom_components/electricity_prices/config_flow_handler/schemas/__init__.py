@@ -1,10 +1,9 @@
-"""probatio schemas for the config, options and reauth forms."""
+"""probatio schemas for the forms."""
 
-from .config import get_credentials_schema, get_user_schema
-from .options import get_options_schema
+from .config import get_access_token_schema, get_home_schema, get_homes_schema
 
 __all__ = [
-    "get_credentials_schema",
-    "get_options_schema",
-    "get_user_schema",
+    "get_access_token_schema",
+    "get_home_schema",
+    "get_homes_schema",
 ]

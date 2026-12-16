@@ -1,30 +1,31 @@
 """
-API package for electricity_prices.
+API package for electricity_prices: one price source per subpackage, all behind `ElectricityPricesProvider`.
 
 Exception hierarchy:
-    ElectricityPricesApiClientError (base)
-    ├── ElectricityPricesApiClientCommunicationError (network/timeout)
+    ElectricityPricesApiClientError (the source answered with an error)
+    ├── ElectricityPricesApiClientCommunicationError (no answer)
     │   └── ElectricityPricesApiClientRateLimitError (429, carries retry_after)
-    └── ElectricityPricesApiClientAuthenticationError (401/403)
+    └── ElectricityPricesApiClientAuthenticationError (credentials rejected)
 
-The coordinator maps them onto ConfigEntryAuthFailed and UpdateFailed; nothing else
-in the integration imports this package.
+The coordinator maps them onto ConfigEntryAuthFailed and UpdateFailed, the config flow onto form errors.
 """
 
-from .client import (
-    FAN_SPEEDS,
-    ElectricityPricesApiClient,
+from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientError,
     ElectricityPricesApiClientRateLimitError,
 )
+from .provider import ElectricityPricesAccount, ElectricityPricesChannel, ElectricityPricesProvider
+from .tibber import ElectricityPricesTibberProvider
 
 __all__ = [
-    "FAN_SPEEDS",
-    "ElectricityPricesApiClient",
+    "ElectricityPricesAccount",
     "ElectricityPricesApiClientAuthenticationError",
     "ElectricityPricesApiClientCommunicationError",
     "ElectricityPricesApiClientError",
     "ElectricityPricesApiClientRateLimitError",
+    "ElectricityPricesChannel",
+    "ElectricityPricesProvider",
+    "ElectricityPricesTibberProvider",
 ]

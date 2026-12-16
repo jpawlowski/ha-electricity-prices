@@ -6,116 +6,65 @@ This document describes the technical architecture of the Electricity Prices & P
 
 ```text
 custom_components/electricity_prices/
-├── __init__.py              # Integration setup and unload
+├── __init__.py              # Setup and unload of a connection
 ├── config_flow.py           # Config flow entry point
 ├── const.py                 # Constants and configuration keys
-├── coordinator/             # Data update coordinator package
-│   ├── __init__.py          # Exports ElectricityPricesDataUpdateCoordinator
-│   └── base.py              # Main coordinator class
-├── data.py                  # Data classes and type definitions
+├── data.py                  # Runtime data on the config entry
 ├── diagnostics.py           # Diagnostic data for troubleshooting
-├── entity/                  # Base entity package
-│   ├── __init__.py          # Exports ElectricityPricesEntity
-│   └── base.py              # Base entity class implementation
-├── icons.json               # Entity and service action icons
-├── manifest.json            # Integration metadata
-├── repairs.py               # Repair flows for fixing issues
-├── services.yaml            # Service action definitions (legacy filename)
-├── api/                     # External API communication
-│   ├── __init__.py
-│   └── client.py            # API client implementation
-├── config_flow_handler/     # Config flow implementation
-│   ├── __init__.py          # Package exports
-│   ├── config_flow.py       # Main config flow (user, reauth, reconfigure)
-│   ├── options_flow.py      # Options flow
+├── api/                     # Price sources
+│   ├── provider.py          # What every price source implements
+│   ├── exceptions.py        # What every price source raises
+│   └── tibber/              # Tibber: client (GraphQL) and provider (translation)
+├── logic/                   # Pure computation, no Home Assistant imports
+├── coordinator/
+│   ├── base.py              # One coordinator per price channel
+│   └── channel_data.py      # The prices entities read
+├── config_flow_handler/
+│   ├── config_flow.py       # Connect, reconfigure, reauth
+│   ├── subentry_flow.py     # Add a home
 │   ├── schemas/             # probatio schemas
-│   │   ├── __init__.py      # Schema exports
-│   │   ├── config.py        # Config flow schemas
-│   │   └── options.py       # Options flow schemas
-│   └── validators/          # Input validation
-│       ├── __init__.py      # Validator exports
-│       └── credentials.py   # Credential validation
-├── service_actions/         # Service action implementations
-│   ├── __init__.py          # Registration in async_setup()
-│   └── refresh_data.py      # The refresh_data handler
-├── translations/            # Localization files
-│   └── en.json              # English translations
-└── <platform>/              # Platform-specific implementations
-    ├── __init__.py          # Platform setup and PARALLEL_UPDATES
-    └── <entity>.py          # Entity descriptions and entity class
+│   └── validators/          # Reading the account behind the credentials
+├── entity/                  # Base entity
+├── sensor/                  # Price sensors
+├── utils/providers.py       # Creates the price source an entry names
+└── translations/en.json
 ```
 
-`entity_utils/` and `utils/` are part of the permitted package set in
-[`AGENTS.md`](../../AGENTS.md) but do not exist until something needs them — an entity helper
-used by three or more entity classes, or an integration-wide utility.
+`entity_utils/` is part of the permitted package set in [`AGENTS.md`](../../AGENTS.md) but does not exist until
+something needs it.
 
 ## Core Components
+
+### Connections and channels
+
+A config entry is a connection to one price source and holds its credentials. Each subentry is a price channel of that
+source, such as a home: it has its own coordinator, its own device and its own entities.
+
+### Price sources
+
+**Directory:** `api/`
+
+`ElectricityPricesProvider` is the only thing the rest of the integration knows about a source. It returns the account
+with its channels, and the prices of a channel as `ElectricityPricesInterval`. A new source is a subpackage of `api/`, a
+branch in `utils/providers.py` and a step in the config flow.
 
 ### Data Update Coordinator
 
 **Directory:** `coordinator/`
 
-The coordinator fetches the device state once per interval and hands the same payload to every
-entity, so no entity ever calls the API itself.
-
-**Core functionality:**
-
-- A fixed one-hour update interval (`UPDATE_INTERVAL`), chosen by the developer rather than the user
-- Translation of API client exceptions into `ConfigEntryAuthFailed` and `UpdateFailed`
-- Raising and clearing the repair issue for the deprecated API version
-
-**Key class:** `ElectricityPricesDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
-
-Retries and backoff are **not** implemented here. Home Assistant already retries `UpdateFailed`
-with exponential backoff, and failures are logged by Home Assistant, not by the coordinator.
-
-**Design rationale:**
-
-The coordinator is a package rather than a single file so that transform helpers, a cache or a
-push listener can be added as separate modules once they are needed — each staying under the
-200–400 line guideline and testable on its own.
-
-### API Client
-
-**Directory:** `api/`
-
-Handles all communication with external APIs or devices. Implements:
-
-- Async HTTP requests using `aiohttp`
-- Connection management and timeouts
-- Authentication handling
-- Error translation to custom exceptions
-
-**Key class:** `ElectricityPricesApiClient`
+- It checks every 15 minutes whether prices are missing, and sends a request only then. Tomorrow's prices count as
+  missing from 13:00 in the timezone of the European day-ahead auction.
+- A failed request leaves the known prices in use while they cover the current time. Rejected credentials always start
+  reauthentication.
+- Entities are updated on every quarter hour by the clock, independent of requests.
+- `now()` returns the channel's time. Whatever depends on the current time asks there, so a channel can show another one.
 
 ### Config Flow
 
 **Directory:** `config_flow_handler/`
 
-Implements the configuration UI for adding and configuring the integration. The package
-is organized modularly to support complex flows without becoming monolithic.
-
-**Structure:**
-
-- `config_flow.py`: Main flow (user setup, reauth, reconfigure)
-- `options_flow.py`: Options flow for post-setup configuration
-- `schemas/`: probatio schemas for all forms
-- `validators/`: Validation logic separated from flow logic
-
-**Supported flows:**
-
-- Initial user setup with validation
-- Options flow for the filter replacement threshold
-- Reauthentication flow for expired credentials
-- Reconfiguration of the stored credentials
-
-A subentry flow goes in `config_flow_handler/subentry_flow.py` when the integration grows to
-need one; see `haci-config-flow`.
-
-**Key classes:**
-
-- `ElectricityPricesConfigFlowHandler` (main flow)
-- `ElectricityPricesOptionsFlow` (options)
+Adding a subentry has to reload the entry, which Home Assistant leaves to an update listener. That listener is the one
+owner of reloads, so reauth and reconfigure finish with `async_update_and_abort` while it exists.
 
 ### Base Entity
 
@@ -148,26 +97,8 @@ Platform entities inherit from both:
 ## Data Flow
 
 ```text
-┌─────────────────┐
-│  Config Entry   │ ← Created by config flow
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│   Coordinator   │ ← Fetches data from API every 5 min
-└────────┬────────┘
-         │
-         ▼
-    ┌────┴────┐
-    │  Data   │ ← Stored in coordinator.data
-    └────┬────┘
-         │
-    ┌────┴────────────────┐
-    │                     │
-    ▼                     ▼
-┌─────────┐         ┌─────────┐
-│ Sensor  │         │ Switch  │ ← Entities read from coordinator
-└─────────┘         └─────────┘
+price source ──► provider ──► coordinator (one per channel) ──► entities
+  (its API)    (translates)   (ElectricityPricesChannelData)
 ```
 
 ## AI Agent Context
@@ -217,8 +148,8 @@ To add new functionality:
 
 ### Modifying Data Structure
 
-1. Update coordinator data type in `coordinator.py`
-2. Adjust API client response parsing in `api/client.py`
+1. Update `coordinator/channel_data.py`
+2. Adjust the translation in the `provider.py` of every price source
 3. Update entity property implementations to match new structure
 
 ## Testing Strategy
@@ -234,6 +165,6 @@ Tests mirror the source structure under `tests/`.
 Core dependencies (see `manifest.json`):
 
 - `aiohttp` - Async HTTP client
-- Home Assistant 2025.7.0+ - Platform requirements
+- Home Assistant 2026.12.0+ - Platform requirements
 
 Development dependencies (see `requirements_dev.txt`, `requirements_test.txt`).

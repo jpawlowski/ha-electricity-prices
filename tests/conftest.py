@@ -2,18 +2,24 @@
 
 from collections.abc import Generator
 import logging
-from typing import Any
-from unittest.mock import AsyncMock, patch
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.electricity_prices.const import DOMAIN
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.electricity_prices.const import (
+    CONF_CHANNEL_ID,
+    CONF_PROVIDER,
+    CONF_TIMEZONE,
+    DOMAIN,
+    SUBENTRY_TYPE_HOME,
+)
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 
-# The response the demo endpoint returns; the client turns it into the device payload.
-API_RESPONSE: dict[str, Any] = {"userId": 1, "id": 1, "title": "demo", "body": "demo"}
+from .tibber import HOME_ID, NOW, USER_ID, FakeTibber
 
 
 @pytest.fixture(autouse=True)
@@ -31,32 +37,35 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
 
 
 @pytest.fixture
-def mock_api() -> Generator[AsyncMock]:
-    """Replace the client's HTTP layer, keeping its payload logic under test."""
-    with patch(
-        "custom_components.electricity_prices.api.client.ElectricityPricesApiClient._api_wrapper",
-        new_callable=AsyncMock,
-        return_value=API_RESPONSE,
-    ) as api_wrapper:
-        yield api_wrapper
+def tibber(aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory) -> FakeTibber:
+    """Stand in for Tibber's API, on the morning of a normal day."""
+    freezer.move_to(NOW)
+    return FakeTibber(aioclient_mock)
 
 
 @pytest.fixture
-def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
-    """Return a config entry for this integration; parametrize it indirectly to set its options."""
+def config_entry() -> MockConfigEntry:
+    """Return a connected Tibber account with one home."""
     return MockConfigEntry(
         domain=DOMAIN,
-        title="demo",
-        unique_id="demo",
-        data={CONF_USERNAME: "demo", CONF_PASSWORD: "secret"},
-        options=getattr(request, "param", {}),
+        title="Tibber",
+        unique_id=f"tibber_{USER_ID}",
+        data={CONF_PROVIDER: "tibber", CONF_ACCESS_TOKEN: "test-token"},
+        subentries_data=[
+            ConfigSubentryData(
+                data={CONF_CHANNEL_ID: HOME_ID, CONF_TIMEZONE: "Europe/Berlin"},
+                subentry_type=SUBENTRY_TYPE_HOME,
+                title="Cabin",
+                unique_id=HOME_ID,
+            )
+        ],
     )
 
 
 @pytest.fixture
 async def init_integration(
     hass: HomeAssistant,
-    mock_api: AsyncMock,
+    tibber: FakeTibber,
     config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
     """
