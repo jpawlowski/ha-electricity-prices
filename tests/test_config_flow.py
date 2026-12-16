@@ -7,7 +7,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.electricity_prices import async_setup_entry
-from custom_components.electricity_prices.const import CONF_CHANNEL_ID, DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import CONF_CHANNEL_ID, CONF_PRICE_UNIT, DOMAIN, SUBENTRY_TYPE_HOME
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
@@ -98,6 +98,21 @@ async def test_a_home_can_be_added_later(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert hass.states.get("sensor.flat_current_electricity_price") is not None
+
+
+async def test_the_unit_of_a_home_can_be_changed(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """The form starts with the unit in use, and the sensors follow the choice."""
+    subentry_id = next(iter(init_integration.subentries))
+    result = await init_integration.start_subentry_reconfigure_flow(hass, subentry_id)
+    assert next(iter(result["data_schema"].schema)).default() == "subunit"
+
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_PRICE_UNIT: "base"})
+    await hass.async_block_till_done()
+
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "reconfigure_successful")
+    state = hass.states.get("sensor.cabin_current_electricity_price")
+    assert state.attributes["unit_of_measurement"] == "€/kWh"
+    assert init_integration.subentries[subentry_id].data[CONF_CHANNEL_ID] == HOME_ID
 
 
 @pytest.mark.parametrize(

@@ -18,15 +18,18 @@ custom_components/electricity_prices/
 ├── logic/                   # Pure computation, no Home Assistant imports
 ├── coordinator/
 │   ├── base.py              # One coordinator per price channel
-│   └── channel_data.py      # The prices entities read
+│   ├── channel_data.py      # The prices entities read
+│   └── price_store.py       # Prices kept across restarts
 ├── config_flow_handler/
 │   ├── config_flow.py       # Connect, reconfigure, reauth
-│   ├── subentry_flow.py     # Add a home
+│   ├── subentry_flow.py     # Add a home, change its settings
 │   ├── schemas/             # probatio schemas
 │   └── validators/          # Reading the account behind the credentials
 ├── entity/                  # Base entity
 ├── sensor/                  # Price sensors
-├── utils/providers.py       # Creates the price source an entry names
+├── utils/
+│   ├── currency.py          # Units prices are shown in
+│   └── providers.py         # Creates the price source an entry names
 └── translations/en.json
 ```
 
@@ -57,7 +60,10 @@ branch in `utils/providers.py` and a step in the config flow.
 - A failed request leaves the known prices in use while they cover the current time. Rejected credentials always start
   reauthentication.
 - Entities are updated on every quarter hour by the clock, independent of requests.
-- `now()` returns the channel's time. Whatever depends on the current time asks there, so a channel can show another one.
+- `time` is the moment the channel shows, read anew at every update and quarter hour and fixed in between. An
+  `ElectricityPricesTimeShift` moves it into the past; the computation in `logic/` takes it as its `TimeSource`.
+- `price_store.py` keeps the prices of all channels of an entry in one file under `.storage/`. After a restart they are
+  used at once, and a request follows only if some are missing.
 
 ### Config Flow
 

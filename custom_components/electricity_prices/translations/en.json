@@ -60,7 +60,8 @@
     "home": {
       "entry_type": "Home",
       "initiate_flow": {
-        "user": "Add home"
+        "user": "Add home",
+        "reconfigure": "Change settings"
       },
       "step": {
         "user": {
@@ -71,6 +72,16 @@
           },
           "data_description": {
             "channel_id": "The home to set up prices for."
+          }
+        },
+        "reconfigure": {
+          "title": "Settings of {home}",
+          "description": "Price sensors and their attributes change to the new unit. Adjust automations and dashboards that compare prices with a fixed number. Home Assistant then asks what to do with the old statistics: delete them, because they are in the old unit.",
+          "data": {
+            "price_unit": "Price unit"
+          },
+          "data_description": {
+            "price_unit": "The unit prices are shown in. The sensor for the energy dashboard always uses the base currency unit."
           }
         }
       },
@@ -96,12 +107,26 @@
     },
     "update_failed": {
       "message": "{provider} did not deliver prices: {error}"
+    },
+    "date_does_not_exist": {
+      "message": "The date to show does not exist in that year."
     }
   },
   "entity": {
     "sensor": {
       "current_interval_price": {
         "name": "Current electricity price",
+        "state_attributes": {
+          "energy_price": {
+            "name": "Energy price"
+          },
+          "tax": {
+            "name": "Taxes and fees"
+          }
+        }
+      },
+      "current_interval_price_base": {
+        "name": "Current electricity price (energy dashboard)",
         "state_attributes": {
           "energy_price": {
             "name": "Energy price"
@@ -132,6 +157,14 @@
             "name": "Taxes and fees"
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "price_unit": {
+      "options": {
+        "base": "Base currency unit (€, kr)",
+        "subunit": "Hundredths (ct, øre)"
       }
     }
   }

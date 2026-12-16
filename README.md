@@ -95,11 +95,12 @@ Go to **Settings** → **Devices & Services** → **Electricity Prices & Plannin
 
 ## Available Entities
 
-| Sensor                     | Default  | Description                                 |
-| -------------------------- | -------- | ------------------------------------------- |
-| Current electricity price  | Enabled  | Price per kWh of the current quarter hour   |
-| Next electricity price     | Enabled  | Price per kWh of the quarter hour after it  |
-| Previous electricity price | Disabled | Price per kWh of the quarter hour before it |
+| Sensor                                       | Default  | Description                                      |
+| -------------------------------------------- | -------- | ------------------------------------------------ |
+| Current electricity price                    | Enabled  | Price per kWh of the current quarter hour        |
+| Current electricity price (energy dashboard) | Enabled  | The same price, always in the base currency unit |
+| Next electricity price                       | Enabled  | Price per kWh of the quarter hour after it       |
+| Previous electricity price                   | Disabled | Price per kWh of the quarter hour before it      |
 
 Prices include all taxes and fees. The attributes split them into the energy price and the taxes and fees.
 

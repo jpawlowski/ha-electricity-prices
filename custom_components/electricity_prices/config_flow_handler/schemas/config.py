@@ -4,7 +4,12 @@ from typing import TYPE_CHECKING
 
 import probatio
 
-from custom_components.electricity_prices.const import CONF_CHANNEL_ID
+from custom_components.electricity_prices.const import (
+    CONF_CHANNEL_ID,
+    CONF_PRICE_UNIT,
+    PRICE_UNIT_BASE,
+    PRICE_UNIT_SUBUNIT,
+)
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.helpers import selector
 
@@ -40,6 +45,22 @@ def get_home_schema(channels: list[ElectricityPricesChannel]) -> probatio.Schema
     """Return the form that picks one more home."""
     return probatio.Schema(
         {probatio.Required(CONF_CHANNEL_ID, default=channels[0].id): _selector(channels, multiple=False)},
+    )
+
+
+def get_home_settings_schema(price_unit: str | None) -> probatio.Schema:
+    """Return the form for the settings of a home; nothing is preselected while its currency is unknown."""
+    field = probatio.Required(CONF_PRICE_UNIT, default=price_unit) if price_unit else probatio.Required(CONF_PRICE_UNIT)
+    return probatio.Schema(
+        {
+            field: selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[PRICE_UNIT_SUBUNIT, PRICE_UNIT_BASE],
+                    translation_key=CONF_PRICE_UNIT,
+                    mode=selector.SelectSelectorMode.LIST,
+                ),
+            ),
+        },
     )
 
 

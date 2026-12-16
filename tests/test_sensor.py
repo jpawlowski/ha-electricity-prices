@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.json import json_dumps
 
-from .tibber import HOME_ID, USER_ID, price_of
+from .tibber import HOME_ID, USER_ID, cents_of, price_of
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
@@ -24,9 +24,18 @@ async def test_the_three_quarter_hours_around_now(hass: HomeAssistant) -> None:
         ("next", datetime(2026, 12, 9, 7, 15, tzinfo=UTC)),
     ):
         state = hass.states.get(f"sensor.cabin_{name}_electricity_price")
-        assert float(state.state) == price_of(start)
-        assert state.attributes["unit_of_measurement"] == "EUR/kWh"
-        assert state.attributes["energy_price"] + state.attributes["tax"] == pytest.approx(price_of(start), abs=2e-4)
+        assert float(state.state) == cents_of(start)
+        assert state.attributes["unit_of_measurement"] == "ct/kWh"
+        assert state.attributes["energy_price"] + state.attributes["tax"] == pytest.approx(cents_of(start), abs=0.02)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_the_energy_dashboard_gets_the_base_unit(hass: HomeAssistant) -> None:
+    """The dashboard would read cents as euros."""
+    state = hass.states.get("sensor.cabin_current_electricity_price_energy_dashboard")
+
+    assert float(state.state) == price_of(datetime(2026, 12, 9, 7, 0, tzinfo=UTC))
+    assert state.attributes["unit_of_measurement"] == "€/kWh"
 
 
 async def test_a_home_is_one_device_of_its_subentry(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:

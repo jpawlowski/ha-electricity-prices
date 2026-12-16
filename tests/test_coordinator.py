@@ -4,20 +4,22 @@ import base64
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 import logging
+from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.electricity_prices.const import LOGGER
+from custom_components.electricity_prices.const import DOMAIN, LOGGER
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
+from custom_components.electricity_prices.coordinator.price_store import ElectricityPricesPriceStore
+from custom_components.electricity_prices.logic.clock import ElectricityPricesTimeShift
 from custom_components.electricity_prices.sensor import ENTITY_DESCRIPTIONS, ElectricityPricesSensor
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.util import dt as dt_util
 
-from .tibber import FakeTibber, price_of
+from .tibber import FakeTibber, cents_of
 
 ENTITY_ID = "sensor.cabin_current_electricity_price"
 
@@ -55,7 +57,7 @@ async def test_the_price_changes_on_the_quarter_hour(
     hass: HomeAssistant, tibber: FakeTibber, freezer: FrozenDateTimeFactory
 ) -> None:
     """The state follows the clock without a request."""
-    assert float(hass.states.get(ENTITY_ID).state) == price_of(datetime(2026, 12, 9, 7, 0, tzinfo=UTC))
+    assert float(hass.states.get(ENTITY_ID).state) == cents_of(datetime(2026, 12, 9, 7, 0, tzinfo=UTC))
 
     await _pass_time(hass, freezer, datetime(2026, 12, 9, 7, 15, 0, tzinfo=UTC))
     # Home Assistant fires clock-based listeners a fraction of a second late.
@@ -63,7 +65,7 @@ async def test_the_price_changes_on_the_quarter_hour(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    assert float(hass.states.get(ENTITY_ID).state) == price_of(datetime(2026, 12, 9, 7, 15, tzinfo=UTC))
+    assert float(hass.states.get(ENTITY_ID).state) == cents_of(datetime(2026, 12, 9, 7, 15, tzinfo=UTC))
     assert len(tibber.price_requests) == 1
 
 
@@ -76,7 +78,7 @@ async def test_known_prices_bridge_an_outage(
 
     with caplog.at_level(logging.INFO, logger=LOGGER.name):
         await _pass_time(hass, freezer, datetime(2026, 12, 9, 22, 50, tzinfo=UTC))
-        assert float(hass.states.get(ENTITY_ID).state) == price_of(datetime(2026, 12, 9, 22, 45, tzinfo=UTC))
+        assert float(hass.states.get(ENTITY_ID).state) == cents_of(datetime(2026, 12, 9, 22, 45, tzinfo=UTC))
         assert caplog.text.count("Using the known prices") == 1
 
         await _pass_time(hass, freezer, datetime(2026, 12, 9, 23, 20, tzinfo=UTC))
@@ -84,7 +86,7 @@ async def test_known_prices_bridge_an_outage(
 
     tibber.exception = None
     await _pass_time(hass, freezer, datetime(2026, 12, 9, 23, 40, tzinfo=UTC))
-    assert float(hass.states.get(ENTITY_ID).state) == price_of(datetime(2026, 12, 9, 23, 30, tzinfo=UTC))
+    assert float(hass.states.get(ENTITY_ID).state) == cents_of(datetime(2026, 12, 9, 23, 30, tzinfo=UTC))
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -139,26 +141,34 @@ async def test_setup_is_retried_while_tibber_is_unreachable(
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
 
 
-async def test_a_channel_can_run_on_its_own_clock(
+async def _shifted(
+    hass: HomeAssistant, entry: MockConfigEntry, shift: ElectricityPricesTimeShift
+) -> ElectricityPricesDataUpdateCoordinator:
+    """Return a coordinator for the home of the entry that shows another time."""
+    # Only the regular setup loads the channel's timezone, so this coordinator falls back to the default.
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    coordinator = ElectricityPricesDataUpdateCoordinator(
+        hass,
+        entry,
+        next(iter(entry.subentries.values())),
+        entry.runtime_data.provider,
+        ElectricityPricesPriceStore(hass, "another"),
+        shift,
+    )
+    await coordinator.async_refresh()
+    return coordinator
+
+
+async def test_a_channel_can_show_another_time(
     hass: HomeAssistant, init_integration: MockConfigEntry, tibber: FakeTibber
 ) -> None:
     """A shifted clock moves the fetched range and the price shown, but not the wait between requests."""
-    # Only the regular setup loads the channel's timezone, so this coordinator falls back to the default.
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    runtime_data = init_integration.runtime_data
-    coordinator = ElectricityPricesDataUpdateCoordinator(
-        hass,
-        init_integration,
-        next(iter(init_integration.subentries.values())),
-        runtime_data.provider,
-        clock=lambda: dt_util.utcnow() - timedelta(days=1),
-    )
-    await coordinator.async_refresh()
+    coordinator = await _shifted(hass, init_integration, ElectricityPricesTimeShift(days=1))
 
     cursor = base64.b64decode(tibber.price_requests[-1]["after"]).decode()
     assert cursor == "2026-12-06T00:00:00+01:00"
     sensor = ElectricityPricesSensor(coordinator, ENTITY_DESCRIPTIONS[0])
-    assert sensor.native_value == price_of(datetime(2026, 12, 8, 7, 0, tzinfo=UTC))
+    assert sensor.native_value == cents_of(datetime(2026, 12, 8, 7, 0, tzinfo=UTC))
 
     tibber.has_prices = False
     coordinator.data = None
@@ -166,3 +176,77 @@ async def test_a_channel_can_run_on_its_own_clock(
     requests = len(tibber.price_requests)
     await coordinator.async_refresh()
     assert len(tibber.price_requests) == requests
+
+
+async def test_a_date_that_does_not_exist_makes_the_channel_unavailable(
+    hass: HomeAssistant, init_integration: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """From midnight on 29 February a view of the year before has nothing to show, also between two updates."""
+    freezer.move_to(datetime(2028, 2, 28, 22, 50, tzinfo=UTC))
+    coordinator = await _shifted(hass, init_integration, ElectricityPricesTimeShift(years=1))
+    assert coordinator.last_update_success
+    stop = coordinator.async_start_clock()
+
+    freezer.move_to(datetime(2028, 2, 28, 23, 0, 1, tzinfo=UTC))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stop()
+
+    assert not coordinator.last_update_success
+
+
+async def test_the_time_stands_still_within_a_pass(
+    hass: HomeAssistant, init_integration: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """Whatever is computed after a pass began still sees the same day."""
+    coordinator = next(iter(init_integration.runtime_data.coordinators.values()))
+    before = coordinator.time.now()
+
+    freezer.tick(60)
+
+    assert coordinator.time.now() == before
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_prices_survive_a_restart_without_the_source(
+    hass: HomeAssistant, config_entry: MockConfigEntry, tibber: FakeTibber
+) -> None:
+    """Known prices are used at once; complete ones cost no request."""
+    shown = hass.states.get(ENTITY_ID).state
+    tibber.exception = TimeoutError()
+
+    await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(ENTITY_ID).state == shown
+    assert len(tibber.price_requests) == 1
+
+
+async def test_outdated_prices_do_not_hide_that_the_source_is_away(
+    hass: HomeAssistant, init_integration: MockConfigEntry, tibber: FakeTibber, freezer: FrozenDateTimeFactory
+) -> None:
+    """After some days without Home Assistant the stored prices no longer say anything about now."""
+    await hass.config_entries.async_unload(init_integration.entry_id)
+    freezer.tick(timedelta(days=3))
+    tibber.exception = TimeoutError()
+
+    await hass.config_entries.async_setup(init_integration.entry_id)
+
+    assert init_integration.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_stored_prices_go_with_the_home_and_the_entry(
+    hass: HomeAssistant, init_integration: MockConfigEntry, hass_storage: dict[str, Any]
+) -> None:
+    """Nothing about a home stays behind."""
+    key = f"{DOMAIN}.{init_integration.entry_id}"
+    subentry_id = next(iter(init_integration.subentries))
+    assert len(hass_storage[key]["data"][subentry_id]) == 3 * 96
+
+    hass.config_entries.async_remove_subentry(init_integration, subentry_id)
+    await hass.async_block_till_done()
+    assert hass_storage[key]["data"] == {}
+
+    await hass.config_entries.async_remove(init_integration.entry_id)
+    assert key not in hass_storage

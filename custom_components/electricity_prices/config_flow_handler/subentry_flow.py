@@ -1,12 +1,13 @@
-"""Subentry flow for electricity_prices: add a home to a connected price source."""
+"""Subentry flow for electricity_prices: add a home to a connected price source, and change its settings."""
 
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.const import CONF_CHANNEL_ID, CONF_TIMEZONE, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.utils.currency import get_price_unit_choice
 from custom_components.electricity_prices.utils.providers import create_provider
 from homeassistant.config_entries import ConfigSubentryData, ConfigSubentryFlow, SubentryFlowResult
 
-from .schemas import get_home_schema
+from .schemas import get_home_schema, get_home_settings_schema
 from .validators import async_read_account
 
 if TYPE_CHECKING:
@@ -24,7 +25,7 @@ def home_subentry_data(channel: ElectricityPricesChannel) -> ConfigSubentryData:
 
 
 class ElectricityPricesHomeSubentryFlowHandler(ConfigSubentryFlow):
-    """Add a home the account has prices for."""
+    """Add a home the account has prices for, or change the settings of one."""
 
     def __init__(self) -> None:
         """Start without knowing the homes."""
@@ -53,3 +54,20 @@ class ElectricityPricesHomeSubentryFlowHandler(ConfigSubentryFlow):
         if not self._channels:
             return self.async_abort(reason="no_homes")
         return self.async_show_form(step_id="user", data_schema=get_home_schema(self._channels))
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change the settings of a home."""
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        if user_input is not None:
+            # The update listener of the entry reloads it.
+            return self.async_update_and_abort(entry, subentry, data_updates=user_input)
+
+        runtime_data = getattr(entry, "runtime_data", None)
+        coordinator = runtime_data.coordinators.get(subentry.subentry_id) if runtime_data else None
+        currency = coordinator.data.currency if coordinator else None
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=get_home_settings_schema(get_price_unit_choice(subentry.data, currency)),
+            description_placeholders={"home": subentry.title},
+        )

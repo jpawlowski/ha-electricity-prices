@@ -36,6 +36,11 @@ def price_of(start: datetime) -> float:
     return round(0.2 + (int(start.timestamp()) // 900 % 672) / 10000, 4)
 
 
+def cents_of(start: datetime) -> float:
+    """Return the same price as a sensor shows it."""
+    return round(price_of(start) * 100, 2)
+
+
 def day_prices(day: date) -> list[dict[str, Any]]:
     """Return the quarter hours of one day in Berlin, 92 or 100 of them when the clocks change."""
     start = datetime(day.year, day.month, day.day, tzinfo=BERLIN).astimezone(UTC)

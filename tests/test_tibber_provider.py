@@ -16,7 +16,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesTibberProvider,
 )
 from custom_components.electricity_prices.api.tibber.client import DEFAULT_RETRY_AFTER
-from custom_components.electricity_prices.coordinator.channel_data import midnight
+from custom_components.electricity_prices.logic.clock import midnight
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 

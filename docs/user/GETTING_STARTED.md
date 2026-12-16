@@ -38,6 +38,7 @@ After installation, add the integration:
 Every home becomes a device with these sensors:
 
 - **Current electricity price**
+- **Current electricity price (energy dashboard)**, always in the base currency unit
 - **Next electricity price**
 - **Previous electricity price** (disabled by default)
 

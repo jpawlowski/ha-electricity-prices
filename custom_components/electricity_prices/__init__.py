@@ -12,6 +12,7 @@ import homeassistant.helpers.config_validation as cv
 
 from .const import DOMAIN, SUBENTRY_TYPE_HOME
 from .coordinator import ElectricityPricesDataUpdateCoordinator
+from .coordinator.price_store import ElectricityPricesPriceStore
 from .data import ElectricityPricesData
 from .utils.providers import create_provider
 
@@ -33,8 +34,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up a connection to a price source: fetch the prices of every channel, then forward the platforms."""
     provider = create_provider(hass, entry.data)
+    store = ElectricityPricesPriceStore(hass, entry.entry_id)
+    await store.async_load(entry.subentries)
     coordinators = {
-        subentry.subentry_id: ElectricityPricesDataUpdateCoordinator(hass, entry, subentry, provider)
+        subentry.subentry_id: ElectricityPricesDataUpdateCoordinator(hass, entry, subentry, provider, store)
         for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_HOME)
     }
     for coordinator in coordinators.values():
@@ -55,6 +58,11 @@ async def async_unload_entry(
 ) -> None:
     """Unload a config entry."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """Delete the stored prices of a removed config entry."""
+    await ElectricityPricesPriceStore(hass, entry.entry_id).async_remove()
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:

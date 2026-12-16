@@ -10,21 +10,26 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientRateLimitError,
 )
 from custom_components.electricity_prices.const import CONF_CHANNEL_ID, CONF_TIMEZONE, DOMAIN, LOGGER
+from custom_components.electricity_prices.logic.clock import (
+    ElectricityPricesMoment,
+    ElectricityPricesTimeShift,
+    midnight,
+)
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed, UpdateFailedUnreachable
 from homeassistant.util import dt as dt_util
 
-from .channel_data import ElectricityPricesChannelData, midnight
+from .channel_data import ElectricityPricesChannelData
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from custom_components.electricity_prices.api import ElectricityPricesProvider
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import HomeAssistant
+
+    from .price_store import ElectricityPricesPriceStore
 
 UPDATE_INTERVAL = timedelta(minutes=15)
 MIN_RETRY_AFTER = 10.0
@@ -50,19 +55,19 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[ElectricityPr
 
     config_entry: ElectricityPricesConfigEntry
 
+    time: ElectricityPricesMoment
+    """The time the channel shows, the same until the next pass. Whatever depends on "now" reads it here."""
+
     def __init__(
         self,
         hass: HomeAssistant,
         config_entry: ElectricityPricesConfigEntry,
         subentry: ConfigSubentry,
         provider: ElectricityPricesProvider,
-        clock: Callable[[], datetime] | None = None,
+        store: ElectricityPricesPriceStore,
+        time_shift: ElectricityPricesTimeShift | None = None,
     ) -> None:
-        """
-        Set up the coordinator for one channel of a config entry.
-
-        `clock` returns the channel's current time, aware, when it is not the real one.
-        """
+        """Set up the coordinator for one channel of a config entry, on real time unless it is shifted."""
         super().__init__(
             hass,
             LOGGER,
@@ -73,15 +78,25 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[ElectricityPr
         )
         self.subentry = subentry
         self.provider = provider
-        self._clock = clock
+        self._store = store
+        self._time_shift = time_shift or ElectricityPricesTimeShift()
         self._timezone: tzinfo = dt_util.get_default_time_zone()
         self._market_timezone: tzinfo = self._timezone
         self._not_before: datetime | None = None
         self._bridging = False
 
-    def now(self) -> datetime:
-        """Return the channel's current time; whatever depends on "now" asks here, never the real clock."""
-        return self._clock() if self._clock else dt_util.utcnow()
+    def _read_clock(self) -> ElectricityPricesMoment:
+        """
+        Return the time the channel shows now.
+
+        Raises:
+            UpdateFailed: If the shifted date does not exist.
+
+        """
+        shown = self._time_shift.resolve(dt_util.utcnow().astimezone(self._timezone))
+        if shown is None:
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="date_does_not_exist")
+        return ElectricityPricesMoment(shown)
 
     @callback
     def async_start_clock(self) -> CALLBACK_TYPE:
@@ -89,16 +104,23 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[ElectricityPr
 
         @callback
         def _quarter_started(_now: datetime) -> None:
-            self.async_update_listeners()
+            try:
+                self.time = self._read_clock()
+            except UpdateFailed as exception:
+                self.async_set_update_error(exception)
+            else:
+                self.async_update_listeners()
 
         return async_track_utc_time_change(self.hass, _quarter_started, minute=range(0, 60, 15), second=0)
 
     async def _async_setup(self) -> None:
-        """Load the timezones, which reads files the first time."""
+        """Load the timezones, which reads files the first time, and the prices known before a restart."""
         name = self.subentry.data.get(CONF_TIMEZONE)
         if name and (timezone := await dt_util.async_get_time_zone(name)):
             self._timezone = timezone
         self._market_timezone = await dt_util.async_get_time_zone(MARKET_TIMEZONE) or self._timezone
+        if stored := self._store.get(self.subentry.subentry_id):
+            self.data = ElectricityPricesChannelData.from_intervals(stored, self._timezone)
 
     async def _async_update_data(self) -> ElectricityPricesChannelData:
         """
@@ -112,7 +134,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[ElectricityPr
             UpdateFailed: If the request failed for any other reason and no price is known for now.
 
         """
-        now = self.now()
+        self.time = self._read_clock()
+        now = self.time.now()
         known: ElectricityPricesChannelData | None = self.data
         if known is not None and not self._is_fetch_due(known, now):
             return known
@@ -140,7 +163,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[ElectricityPr
 
         self._bridging = False
         self._not_before = None if intervals else dt_util.utcnow() + EMPTY_RETRY_INTERVAL
-        return ElectricityPricesChannelData.from_intervals(intervals, self._timezone)
+        data = ElectricityPricesChannelData.from_intervals(intervals, self._timezone)
+        if intervals:
+            await self._store.async_set(self.subentry.subentry_id, data.intervals)
+        return data
 
     def _is_fetch_due(self, known: ElectricityPricesChannelData, now: datetime) -> bool:
         """Return whether prices are missing that the source should have by now."""

@@ -10,12 +10,17 @@ automation:
     triggers:
       - trigger: numeric_state
         entity_id: sensor.my_home_current_electricity_price
-        below: 0.20
+        below: 20
     actions:
       - action: notify.notify
         data:
-          message: "Electricity costs {{ states('sensor.my_home_current_electricity_price') }} EUR/kWh now."
+          message: "Electricity costs {{ states('sensor.my_home_current_electricity_price') }} ct/kWh now."
 ```
+
+## Calculate costs in the energy dashboard
+
+Choose **Current electricity price (energy dashboard)** as the entity with the current price. The energy dashboard reads
+every price in the base currency unit and would take cents for euros.
 
 ## Show the price on a dashboard
 

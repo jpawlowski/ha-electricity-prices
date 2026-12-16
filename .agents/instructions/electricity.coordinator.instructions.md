@@ -17,7 +17,10 @@ paths:
 - Build unique IDs from the entry's unique ID, the subentry's unique ID and the entity key, never from a title or an
   entry ID.
 - Subentries cannot be nested. One that depends on another stores a reference to it and is removed together with it.
-- Ask `coordinator.now()` for the time of a channel, never `dt_util.utcnow()` or `dt_util.now()`. The real clock is only
-  for the wait between requests.
+- Read the time of a channel from `coordinator.time`, never from `dt_util`, and pass it as `time` to the computation in
+  `logic/`. It stands still within a pass. The real clock is only for what concerns the price source: the wait between
+  requests and the state of a contract.
+- A shifted date that does not exist makes the channel unavailable. Never show a nearby date instead.
+- Compute and store prices in the currency's base unit. Only an entity converts, through `utils/currency.py`.
 
 Source: docs/development/decisions/20261216-account-entry-home-subentry.md

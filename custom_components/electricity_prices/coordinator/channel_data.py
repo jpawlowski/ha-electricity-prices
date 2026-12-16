@@ -1,9 +1,10 @@
 """The prices of one channel, as the coordinator hands them to the entities."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, tzinfo
+from datetime import datetime, tzinfo
 from typing import Any
 
+from custom_components.electricity_prices.logic.clock import midnight
 from custom_components.electricity_prices.logic.interval import (
     QUARTER_HOUR,
     ElectricityPricesInterval,
@@ -57,9 +58,3 @@ class ElectricityPricesChannelData:
     def midnight(self, moment: datetime, days: int = 0) -> datetime:
         """Return the start of the channel's day `days` after the one that contains the moment."""
         return midnight(moment, self.timezone, days)
-
-
-def midnight(moment: datetime, timezone: tzinfo, days: int = 0) -> datetime:
-    """Return local midnight `days` after the day that contains the moment, across clock changes."""
-    day = moment.astimezone(timezone).date() + timedelta(days=days)
-    return datetime(day.year, day.month, day.day, tzinfo=timezone)

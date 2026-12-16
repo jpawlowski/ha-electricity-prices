@@ -4,6 +4,9 @@
       "current_interval_price": {
         "default": "mdi:cash"
       },
+      "current_interval_price_base": {
+        "default": "mdi:cash"
+      },
       "next_interval_price": {
         "default": "mdi:cash-fast"
       },

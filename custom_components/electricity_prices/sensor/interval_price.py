@@ -10,14 +10,21 @@ ENTITY_DESCRIPTIONS: tuple[ElectricityPricesSensorEntityDescription, ...] = (
         translation_key="current_interval_price",
         device_class=SensorDeviceClass.MONETARY,
         state_class=SensorStateClass.TOTAL,
-        suggested_display_precision=4,
         interval_offset=0,
+    ),
+    # The energy dashboard takes every price per kWh for the currency's base unit, whatever its unit says.
+    ElectricityPricesSensorEntityDescription(
+        key="current_interval_price_base",
+        translation_key="current_interval_price_base",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        interval_offset=0,
+        always_base_unit=True,
     ),
     ElectricityPricesSensorEntityDescription(
         key="next_interval_price",
         translation_key="next_interval_price",
         device_class=SensorDeviceClass.MONETARY,
-        suggested_display_precision=4,
         interval_offset=1,
     ),
     ElectricityPricesSensorEntityDescription(
@@ -25,7 +32,6 @@ ENTITY_DESCRIPTIONS: tuple[ElectricityPricesSensorEntityDescription, ...] = (
         translation_key="previous_interval_price",
         device_class=SensorDeviceClass.MONETARY,
         entity_registry_enabled_default=False,
-        suggested_display_precision=4,
         interval_offset=-1,
     ),
 )
