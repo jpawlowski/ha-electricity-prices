@@ -255,6 +255,9 @@ split-on-trailing-comma = false
     "D",       # Docstrings not required in tests
     "PTH",     # Use pathlib - temporary exemption for tests
 ]
+# Typographic characters in the docstrings and comments taken over from tibber_prices
+"custom_components/electricity_prices/logic/*" = ["RUF002", "RUF003"]
+"tests/logic/*" = ["RUF002", "RUF003"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 25
