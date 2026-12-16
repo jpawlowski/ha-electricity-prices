@@ -59,6 +59,9 @@ filterwarnings = [
     # backoff, pinned by Core through aiogithubapi for the frontend, calls a helper Python 3.14 deprecates; it fires
     # on import of homeassistant.components.frontend, before any test runs.
     "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._decorator",
+    "ignore:It is recommended to use web\\.AppKey instances for keys:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\\.components\\.http\\.server",
+    # AsyncMock cleanup noise when mixing sync and async mocks (carried over from the old configuration)
+    "ignore::pytest.PytestUnraisableExceptionWarning",
 ]
 
 [tool.coverage.run]
@@ -75,6 +78,14 @@ exclude_lines = [
     "@overload",
 ]
 
+[tool.codespell]
+# German words in docstrings and translation tests; the word list itself is set by the template's scripts.
+ignore-regex = "\\b(?:Sie|ist|vor|Titel|Programm)\\b"
+# The cards hold their texts for all five languages in one file.
+skip = "*/frontend/cards/strings.js"
+# Translated text blocks are fenced with these two markers.
+ignore-multiline-regex = "# codespell:ignore-begin.*?# codespell:ignore-end"
+
 [tool.ruff]
 # Based on https://github.com/home-assistant/core/blob/dev/pyproject.toml
 required-version = ">=0.16.0"
@@ -82,6 +93,7 @@ target-version = "py314"
 line-length = 120
 
 [tool.ruff.lint]
+logger-objects = ["custom_components.electricity_prices.const.LOGGER"]
 select = [
     "A001",   # Variable {name} is shadowing a Python builtin
     "ASYNC",  # flake8-async
@@ -179,6 +191,8 @@ ignore = [
     "PT011",   # pytest.raises({exception}) is too broad, set the `match` parameter or use a more specific exception
     "PT018",   # Assertion should be broken down into multiple parts
     "RUF001",  # String contains ambiguous unicode character.
+    "RUF002",  # Docstring contains ambiguous unicode character (typographic quotes in translated examples)
+    "RUF003",  # Comment contains ambiguous unicode character
     "RUF012",  # Mutable class attributes should be annotated with typing.ClassVar
     "RUF015",  # Prefer next(...) over single element slice
     "RUF043",  # Pattern passed to match= contains metacharacters but is neither escaped nor raw
@@ -262,3 +276,6 @@ max-complexity = 25
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 property-decorators = ["propcache.api.cached_property"]
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true

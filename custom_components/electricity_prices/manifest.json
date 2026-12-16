@@ -8,8 +8,12 @@
     "@jpawlowski"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/jpawlowski/ha-electricity-prices",
-  "integration_type": "hub",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/jpawlowski/ha-electricity-prices/issues",
   "requirements": [],

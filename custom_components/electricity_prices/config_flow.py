@@ -1,5 +1,10 @@
-"""Config flow discovery shim — hassfest requires this module at the integration root."""
+"""
+Config flow for Electricity Prices integration.
 
-from .config_flow_handler import ElectricityPricesConfigFlowHandler
+This module serves as the entry point for Home Assistant's config flow discovery.
+The actual implementation is in the config_flow_handler package.
+"""
 
-__all__ = ["ElectricityPricesConfigFlowHandler"]
+from .config_flow_handler.user_flow import ElectricityPricesConfigFlowHandler as ConfigFlow
+
+__all__ = ["ConfigFlow"]

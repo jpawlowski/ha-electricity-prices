@@ -1,24 +1,63 @@
-"""Switch platform for electricity_prices."""
+"""
+Switch platform for Electricity Prices integration.
+
+Provides configurable switch entities for runtime overrides of Best Price
+and Peak Price period calculation boolean settings (enable_min_periods).
+
+When enabled, these entities take precedence over the options flow settings.
+When disabled (default), the options flow settings are used.
+"""
 
 from typing import TYPE_CHECKING
 
-from .example_switch import ENTITY_DESCRIPTIONS, ElectricityPricesSwitch
-
-# Acts on the device: the coordinator does not limit outbound calls.
-PARALLEL_UPDATES = 1
+from .core import ElectricityPricesConfigSwitch
+from .definitions import SWITCH_ENTITY_DESCRIPTIONS
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the switch platform."""
+    """Set up Electricity Prices switch entities based on a config entry."""
+    coordinator = entry.runtime_data.coordinator
+
+    # These configure the period calculation, which has no prices to work on
+    # until the subscription starts - the entry reloads then.
+    if not coordinator.has_price_entities:
+        return
+
     async_add_entities(
-        ElectricityPricesSwitch(entry.runtime_data.coordinator, description) for description in ENTITY_DESCRIPTIONS
+        ElectricityPricesConfigSwitch(
+            coordinator=coordinator,
+            entity_description=entity_description,
+        )
+        for entity_description in SWITCH_ENTITY_DESCRIPTIONS
     )
+
+    # One set of entities per time-travel view, each on its own coordinator and
+    # its own device. config_subentry_id is what files that device under the
+    # subentry instead of the config entry.
+    for subentry_id, view in entry.runtime_data.subentries.items():
+        # Headless views expose diagnostic sensors only (see sensor/__init__.py).
+        if view.coordinator.headless:
+            continue
+
+        async_add_entities(
+            (
+                ElectricityPricesConfigSwitch(
+                    coordinator=view.coordinator,
+                    entity_description=entity_description,
+                    subentry=view.subentry,
+                )
+                for entity_description in SWITCH_ENTITY_DESCRIPTIONS
+            ),
+            config_subentry_id=subentry_id,
+        )

@@ -1,80 +1,549 @@
 """
 Custom integration to integrate electricity_prices with Home Assistant.
 
-For more details about this integration, please refer to:
+For more details about this integration, please refer to
 https://github.com/jpawlowski/ha-electricity-prices
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
+import probatio
+
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import CONF_ACCESS_TOKEN, Platform
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
+from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_loaded_integration
+from homeassistant.util import dt as dt_util
 
 from .api import ElectricityPricesApiClient
-from .const import DOMAIN
-from .coordinator import ElectricityPricesDataUpdateCoordinator
-from .data import ElectricityPricesData
+from .const import (
+    CONF_CURRENCY_DISPLAY_MODE,
+    CONF_PRICE_TREND_MIN_PRICE_CHANGE,
+    CONF_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY,
+    CONF_VIRTUAL_TIME_OFFSET_DAYS,
+    CONF_VIRTUAL_TIME_OFFSET_HOURS,
+    CONF_VIRTUAL_TIME_OFFSET_MINUTES,
+    CONF_VIRTUAL_TIME_OFFSET_MODE,
+    CONF_VIRTUAL_TIME_OFFSET_YEARS,
+    DATA_CHART_CONFIG,
+    DISPLAY_MODE_SUBUNIT,
+    DOMAIN,
+    LOGGER,
+    MAX_PRICE_TREND_MIN_PRICE_CHANGE,
+    MAX_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY,
+)
+from .coordinator import STORAGE_VERSION, ElectricityPricesDataUpdateCoordinator
+from .coordinator.interval_pool import (
+    ElectricityPricesIntervalPool,
+    async_load_pool_state,
+    async_remove_pool_storage,
+    async_save_pool_state,
+)
+from .data import ElectricityPricesData, ElectricityPricesSubentryData
+from .entity_utils.device import build_device_info
+from .frontend import async_register_frontend
+from .migrations import async_migrate_entry_version, check_entity_migrations
 from .service_actions import async_setup_services
+from .time_travel import build_log_prefix, entry_log, iter_time_travel_subentries, subentry_storage_id
+from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
+from .utils.log_adapter import ElectricityPricesLogAdapter
+from .utils.translations import async_load_translations
+from .utils.user_agent import build_user_agent
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import HomeAssistant
 
     from .data import ElectricityPricesConfigEntry
 
+CHART_EXPORT_DOCS_URL = "https://jpawlowski.github.io/ha-electricity-prices/user/chart-third-party#adapting-the-format"
+DEPRECATED_YAML_ISSUE_ID = "deprecated_yaml_chart_export"
+
 PLATFORMS: list[Platform] = [
-    Platform.BINARY_SENSOR,
-    Platform.BUTTON,
-    Platform.FAN,
-    Platform.NUMBER,
-    Platform.SELECT,
     Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
     Platform.SWITCH,
 ]
 
-CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+# Configuration schema for configuration.yaml
+CONFIG_SCHEMA = probatio.Schema(
+    {
+        DOMAIN: probatio.Schema(
+            {
+                probatio.Optional("chart_export"): probatio.Schema(
+                    {
+                        probatio.Optional("day"): probatio.All(cv.ensure_list, [str]),
+                        probatio.Optional("resolution"): str,
+                        probatio.Optional("output_format"): str,
+                        probatio.Optional("subunit_currency"): bool,
+                        probatio.Optional("round_decimals"): probatio.All(int, probatio.Range(min=0, max=10)),
+                        probatio.Optional("include_level"): bool,
+                        probatio.Optional("include_rating_level"): bool,
+                        probatio.Optional("include_average"): bool,
+                        probatio.Optional("level_filter"): probatio.All(cv.ensure_list, [str]),
+                        probatio.Optional("rating_level_filter"): probatio.All(cv.ensure_list, [str]),
+                        probatio.Optional("period_filter"): str,
+                        probatio.Optional("insert_nulls"): str,
+                        probatio.Optional("add_trailing_null"): bool,
+                        probatio.Optional("array_fields"): str,
+                        probatio.Optional("start_time_field"): str,
+                        probatio.Optional("end_time_field"): str,
+                        probatio.Optional("price_field"): str,
+                        probatio.Optional("level_field"): str,
+                        probatio.Optional("rating_level_field"): str,
+                        probatio.Optional("average_field"): str,
+                        probatio.Optional("data_key"): str,
+                    }
+                ),
+            }
+        ),
+    },
+    extra=probatio.ALLOW_EXTRA,
+)
 
 
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """
-    Register the service actions.
-
-    Returns:
-        True once the actions are registered.
-
-    """
+async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
+    """Set up the Electricity Prices component from configuration.yaml."""
+    await async_register_frontend(hass)
     async_setup_services(hass)
+    if await async_install_selected(hass):
+        async_at_started(hass, async_reload_automations)
+
+    chart_config = config.get(DOMAIN, {}).get("chart_export", {})
+    hass.data[DOMAIN] = {DATA_CHART_CONFIG: chart_config}
+    if chart_config:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            DEPRECATED_YAML_ISSUE_ID,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=DEPRECATED_YAML_ISSUE_ID,
+            learn_more_url=CHART_EXPORT_DOCS_URL,
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, DEPRECATED_YAML_ISSUE_ID)
+
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate a config entry from an older version (see migrations.py)."""
+    return async_migrate_entry_version(hass, entry)
+
+
+async def _migrate_config_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """
+    Migrate config options for backward compatibility.
+
+    This ensures existing configs get sensible defaults when new options are added.
+    Runs automatically on integration startup.
+    """
+    log = entry_log(entry, LOGGER)
+    migration_performed = False
+    migrated = dict(entry.options)
+
+    # Migration: Set currency_display_mode to subunit for legacy configs
+    # New configs (created after v1.1.0) get currency-appropriate defaults via get_default_options().
+    # This migration preserves legacy behavior where all prices were in subunit currency (cents/øre).
+    # Only runs for old config entries that don't have this option explicitly set.
+    if CONF_CURRENCY_DISPLAY_MODE not in migrated:
+        migrated[CONF_CURRENCY_DISPLAY_MODE] = DISPLAY_MODE_SUBUNIT
+        migration_performed = True
+        log.info(
+            "Migrated legacy config: Set currency_display_mode=%s (preserves pre-v1.1.0 behavior)",
+            DISPLAY_MODE_SUBUNIT,
+        )
+
+    # Migration: Convert min_price_change from display currency (ct/øre) to base currency (EUR/NOK)
+    # Before this change, values were stored in display units. Now always stored in base currency.
+    # Detection: If either value exceeds its new max, both are in old format and need conversion.
+    # Old range: 0-5.0 ct / 0-10.0 ct, New range: 0-0.05 EUR / 0-0.10 EUR
+    normal_val = migrated.get(CONF_PRICE_TREND_MIN_PRICE_CHANGE)
+    strongly_val = migrated.get(CONF_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY)
+    old_format_detected = (normal_val is not None and normal_val > MAX_PRICE_TREND_MIN_PRICE_CHANGE) or (
+        strongly_val is not None and strongly_val > MAX_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY
+    )
+    if old_format_detected:
+        for key in (CONF_PRICE_TREND_MIN_PRICE_CHANGE, CONF_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY):
+            if key in migrated and migrated[key] > 0:
+                old_val = migrated[key]
+                migrated[key] = round(old_val / 100, 6)
+                migration_performed = True
+                log.info(
+                    "Migrated config: %s = %s -> %s (converted to base currency)",
+                    key,
+                    old_val,
+                    migrated[key],
+                )
+
+    # Save migrated options if any changes were made
+    if migration_performed:
+        hass.config_entries.async_update_entry(entry, options=migrated)
+        log.debug("Config migration completed")
+
+
+def _get_access_token(entry: ConfigEntry) -> str:
+    """
+    Return the access token of this entry.
+
+    Every home is an entry of its own and keeps its own token; the token of another entry may belong to another
+    Tibber account and never stands in.
+
+    Raises:
+        ConfigEntryAuthFailed: If the entry has no access token
+
+    """
+    if token := entry.data.get(CONF_ACCESS_TOKEN):
+        return token
+    raise ConfigEntryAuthFailed(
+        translation_domain=DOMAIN,
+        translation_key="missing_access_token",
+        translation_placeholders={"title": entry.title},
+    )
+
+
+# https://developers.home-assistant.io/docs/config_entries_index/#setting-up-an-entry
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
-) -> None:
-    """Set up a config entry: fetch the first data, then forward every platform."""
-    client = ElectricityPricesApiClient(
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
+) -> bool:
+    """Set up this integration using UI."""
+    LOGGER.debug("[electricity_prices] async_setup_entry called for entry_id=%s", entry.entry_id)
+
+    # Migrate config options if needed (e.g., set default currency display mode for existing configs)
+    await _migrate_config_options(hass, entry)
+
+    # Check for entity migrations (renames, breaking changes) and create repairs
+    check_entity_migrations(hass, entry)
+
+    # Entities read their descriptions and the attribution synchronously from this cache
+    await async_load_translations(hass, hass.config.language or "en")
+
+    integration = async_get_loaded_integration(hass, entry.domain)
+
+    # Get home_id from config entry (required for single-home pool architecture)
+    home_id = entry.data.get("home_id")
+    if not home_id:
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="entry_missing_home_id",
+            translation_placeholders={"title": entry.title},
+        )
+
+    access_token = _get_access_token(entry)
+
+    # Create API client
+    api_client = ElectricityPricesApiClient(
+        access_token=access_token,
         session=async_get_clientsession(hass),
+        user_agent=build_user_agent(integration),
+        now=dt_util.now,
     )
 
-    coordinator = ElectricityPricesDataUpdateCoordinator(hass, entry)
+    interval_pool = await _async_create_interval_pool(hass, entry, api_client, home_id)
+
+    coordinator = ElectricityPricesDataUpdateCoordinator(
+        hass=hass,
+        config_entry=entry,
+        api_client=api_client,
+        interval_pool=interval_pool,
+    )
+
+    # CRITICAL: Load cache BEFORE first refresh to ensure user_data is available
+    # for metadata sensors (grid_company, estimated_annual_consumption, etc.)
+    # This prevents sensors from being marked as "unavailable" on first setup
+    await coordinator.load_cache()
+
+    # Time-travel views: one coordinator + pool per subentry, each on its own
+    # shifted clock (see time_travel.py).
+    subentry_data = await _async_setup_subentries(hass, entry, api_client, home_id)
 
     entry.runtime_data = ElectricityPricesData(
-        client=client,
-        integration=async_get_loaded_integration(hass, entry.domain),
+        client=api_client,
+        integration=integration,
         coordinator=coordinator,
+        interval_pool=interval_pool,
+        subentries=subentry_data,
     )
 
-    await coordinator.async_config_entry_first_refresh()
+    # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
+    if entry.state == ConfigEntryState.SETUP_IN_PROGRESS:
+        await coordinator.async_config_entry_first_refresh()
+        # Note: Options update listener is registered in coordinator.__init__
+        # (handles cache invalidation + refresh without full reload)
+    else:
+        await coordinator.async_refresh()
+
+    # Which entities exist depends on whether the subscription has started
+    coordinator.lock_entity_phase()
+
+    # Subentry coordinators must never block setup of the live entry: a view of a
+    # date Tibber has no data for is a broken view, not a broken integration.
+    for view in subentry_data.values():
+        await view.coordinator.async_refresh()
+
+    # Reload when subentries are added, removed or reconfigured - each one owns a
+    # coordinator and a set of entities that are wired up during setup.
+    entry.async_on_unload(entry.add_update_listener(_async_handle_subentry_change))
+
+    # View devices link to the home device by its ID, so it must exist before any
+    # platform builds their DeviceInfo.
+    dr.async_get(hass).async_get_or_create_from_info(
+        config_entry_id=entry.entry_id, device_info=build_device_info(coordinator)
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    return True
+
+
+async def _async_create_interval_pool(
+    hass: HomeAssistant,
+    entry: ElectricityPricesConfigEntry,
+    api_client: ElectricityPricesApiClient,
+    home_id: str,
+    subentry: ConfigSubentry | None = None,
+) -> ElectricityPricesIntervalPool:
+    """
+    Create or restore the interval pool for a coordinator.
+
+    Each coordinator gets its own pool with its own storage: the live entry keeps
+    the plain entry ID, every time-travel view gets a suffixed one. Sharing a pool
+    is not an option because the pool's garbage collector protects the window
+    around *its* notion of today - a shared pool would have the live coordinator
+    evicting the historical window and vice versa.
+
+    Args:
+        hass: HomeAssistant instance.
+        entry: The config entry the pool belongs to.
+        api_client: API client used for fetching intervals.
+        home_id: Tibber home ID.
+        subentry: Time-travel subentry, or None for the live pool.
+
+    Returns:
+        A ready-to-use interval pool.
+
+    """
+    storage_id = subentry_storage_id(entry.entry_id, subentry)
+    log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, subentry))
+
+    pool_state = await async_load_pool_state(hass, storage_id)
+    if pool_state:
+        restored = ElectricityPricesIntervalPool.from_dict(
+            pool_state,
+            api=api_client,
+            hass=hass,
+            entry_id=storage_id,
+            config_entry=entry,
+            log=log,
+        )
+        if restored is not None:
+            log.debug("Interval pool restored from storage (auto-save enabled)")
+            return restored
+
+        # Old multi-home format or corrupted → create new pool
+        log.info(
+            "Interval pool storage invalid/corrupted, creating new pool (will rebuild from API)",
+        )
+    else:
+        log.debug("Created new interval pool (auto-save enabled)")
+
+    return ElectricityPricesIntervalPool(
+        home_id=home_id,
+        api=api_client,
+        hass=hass,
+        entry_id=storage_id,
+        config_entry=entry,
+        log=log,
+    )
+
+
+async def _async_setup_subentries(
+    hass: HomeAssistant,
+    entry: ElectricityPricesConfigEntry,
+    api_client: ElectricityPricesApiClient,
+    home_id: str,
+) -> dict[str, ElectricityPricesSubentryData]:
+    """
+    Build a coordinator and interval pool for every time-travel subentry.
+
+    Returns:
+        Mapping of subentry ID to its runtime data, empty if the entry has no
+        time-travel views.
+
+    """
+    views: dict[str, ElectricityPricesSubentryData] = {}
+
+    for subentry in iter_time_travel_subentries(entry):
+        pool = await _async_create_interval_pool(hass, entry, api_client, home_id, subentry)
+        coordinator = ElectricityPricesDataUpdateCoordinator(
+            hass=hass,
+            config_entry=entry,
+            api_client=api_client,
+            interval_pool=pool,
+            subentry=subentry,
+        )
+        await coordinator.load_cache()
+
+        views[subentry.subentry_id] = ElectricityPricesSubentryData(
+            subentry=subentry,
+            coordinator=coordinator,
+            interval_pool=pool,
+            config=dict(subentry.data),
+        )
+        coordinator.log.for_logger(LOGGER).debug(
+            "Time-travel view set up: %s, headless=%s, showing %s",
+            coordinator.time_shift.describe(),
+            coordinator.headless,
+            coordinator.time.now().isoformat(),
+        )
+
+    return views
+
+
+async def _async_handle_subentry_change(
+    hass: HomeAssistant,
+    entry: ElectricityPricesConfigEntry,
+) -> None:
+    """
+    Reload the entry when its time-travel subentries changed.
+
+    Adding, removing or reconfiguring a subentry changes which coordinators and
+    entities must exist, which can only be applied by a full setup. Plain options
+    updates are handled in-place by the coordinator and must not reload, so this
+    compares the current subentry configuration against what was set up.
+    """
+    if entry.runtime_data is None:
+        return
+
+    log = entry.runtime_data.coordinator.log.for_logger(LOGGER)
+    current = {subentry.subentry_id: dict(subentry.data) for subentry in iter_time_travel_subentries(entry)}
+    active = {subentry_id: view.config for subentry_id, view in entry.runtime_data.subentries.items()}
+
+    if current == active:
+        return
+
+    # Drop storage of views that are gone, otherwise their pool and cache stores
+    # would linger until the whole config entry is removed.
+    stale = set(active.keys() - current.keys())
+
+    # A view whose offset moved now points at a different stretch of history.
+    # Its cached window is not wrong - the pool is keyed by timestamp - but it is
+    # dead weight the garbage collector would have to work through, and a
+    # reconfigure is meant to be a fresh start.
+    stale.update(
+        subentry_id
+        for subentry_id in active.keys() & current.keys()
+        if _offset_signature(active[subentry_id]) != _offset_signature(current[subentry_id])
+    )
+
+    for subentry_id in stale:
+        view = entry.runtime_data.subentries[subentry_id]
+        await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.{subentry_id}").async_remove()
+        await async_remove_pool_storage(hass, subentry_storage_id(entry.entry_id, view.subentry))
+        log.debug("Dropped cached data of time-travel view %s", subentry_id)
+
+    log.debug("Time-travel subentries changed, reloading entry")
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+
+
+def _offset_signature(data: dict[str, Any]) -> tuple[Any, ...]:
+    """
+    Return the part of a view's configuration that decides which data it needs.
+
+    Toggling headless or tomorrow realism changes how the view presents its data,
+    not which data it holds - those must not throw the cache away.
+    """
+    return (
+        data.get(CONF_VIRTUAL_TIME_OFFSET_MODE),
+        data.get(CONF_VIRTUAL_TIME_OFFSET_DAYS),
+        data.get(CONF_VIRTUAL_TIME_OFFSET_YEARS),
+        data.get(CONF_VIRTUAL_TIME_OFFSET_HOURS),
+        data.get(CONF_VIRTUAL_TIME_OFFSET_MINUTES),
+    )
 
 
 async def async_unload_entry(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
-) -> None:
+) -> bool:
     """Unload a config entry."""
-    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+    # An entry being disabled is not the same as a reload or a restart: it may
+    # stay off for weeks, and whatever is cached now would be stale on the way
+    # back in. Home Assistant sets disabled_by before unloading, which is what
+    # lets us tell the two apart. Reload/restart keep the cache - that is what
+    # the persistent store exists for.
+    being_disabled = entry.disabled_by is not None
+    log = entry_log(entry, LOGGER)
+
+    # Save interval pool state before unloading
+    if entry.runtime_data is not None and entry.runtime_data.interval_pool is not None:
+        if being_disabled:
+            await async_remove_pool_storage(hass, entry.entry_id)
+            log.debug("Entry disabled, interval pool storage dropped")
+        else:
+            pool_state = entry.runtime_data.interval_pool.to_dict()
+            await async_save_pool_state(hass, entry.entry_id, pool_state)
+            log.debug("Interval pool state saved on unload")
+
+        # Shutdown interval pool (cancels background tasks)
+        await entry.runtime_data.interval_pool.async_shutdown()
+
+    # Same for every time-travel view (own pool, own storage)
+    if entry.runtime_data is not None:
+        for subentry_id, view in entry.runtime_data.subentries.items():
+            storage_id = subentry_storage_id(entry.entry_id, view.subentry)
+            if being_disabled:
+                await async_remove_pool_storage(hass, storage_id)
+            else:
+                await async_save_pool_state(hass, storage_id, view.interval_pool.to_dict())
+                log.debug("Time-travel view %s pool state saved on unload", subentry_id)
+            await view.interval_pool.async_shutdown()
+
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+    if unload_ok and entry.runtime_data is not None:
+        await entry.runtime_data.coordinator.async_shutdown()
+        for view in entry.runtime_data.subentries.values():
+            await view.coordinator.async_shutdown()
+
+        # After shutdown, not before: async_shutdown() writes the cache one last
+        # time, so clearing first would just be undone.
+        if being_disabled:
+            await entry.runtime_data.coordinator.clear_cache()
+            for view in entry.runtime_data.subentries.values():
+                await view.coordinator.clear_cache()
+
+    return unload_ok
+
+
+async def async_remove_entry(
+    hass: HomeAssistant,
+    entry: ElectricityPricesConfigEntry,
+) -> None:
+    """Handle removal of an entry."""
+    # Remove coordinator cache storage
+    LOGGER.debug("[electricity_prices] async_remove_entry removing cache store for entry_id=%s", entry.entry_id)
+    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+
+    # Remove interval pool storage
+    await async_remove_pool_storage(hass, entry.entry_id)
+    LOGGER.debug(
+        "[electricity_prices] async_remove_entry removed interval pool storage for entry_id=%s", entry.entry_id
+    )
+
+    # Each time-travel view has its own cache store and interval pool storage
+    for subentry in iter_time_travel_subentries(entry):
+        storage_id = subentry_storage_id(entry.entry_id, subentry)
+        await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.{subentry.subentry_id}").async_remove()
+        await async_remove_pool_storage(hass, storage_id)
+        LOGGER.debug("[electricity_prices] async_remove_entry removed storage for time-travel view %s", storage_id)
+
+    if not any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
+        await async_forget_blueprints(hass)

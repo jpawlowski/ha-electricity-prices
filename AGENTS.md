@@ -31,6 +31,9 @@ touch. See [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
 
 ## Where the rules live
 
+A style rule for one file type is an instructions file in `.agents/instructions/`, loaded with that file; a procedure
+for a kind of work is a skill in `.agents/skills/`, loaded when the task matches.
+
 Instruction files load automatically for the file you are touching in **GitHub Copilot and VS Code** (via `applyTo`)
 and in **Claude Code** (via `paths`, through the `.claude/rules/instructions` symlink) — one copy serves both.
 **Codex and OpenCode have no file-triggered mechanism: open the matching instructions file yourself** before editing a
@@ -40,24 +43,26 @@ not load them, read the `SKILL.md` before starting that kind of task.
 ### Routing table
 
 Style rules are `.agents/instructions/<name>.instructions.md`. A `haci-*` skill's own rules sit beside the
-`blueprint.*` ones as `haci.<topic>`, so list that directory.
+`blueprint.*` ones as `haci.<topic>` (`haci.entities`, `haci.tests`, `haci.repairs` and so on), and this integration's as `tibber.<topic>`, so list that directory.
 
-| Working on                                                      | Skill                    | Style rules                                            |
-| --------------------------------------------------------------- | ------------------------ | ------------------------------------------------------ |
-| an entity platform or an individual entity                      | `haci-entity-platform`   | `blueprint.entities`                                   |
-| a service action                                                | `haci-service-action`    | `blueprint.service_actions`, `blueprint.services_yaml` |
-| config flow, options, reauth, discovery; `manifest.json`        | `haci-config-flow`       | `blueprint.config_flow`, `blueprint.manifest`          |
-| the coordinator, the API client, debugging; diagnostics         | `haci-coordinator-debug` | `blueprint.coordinator`, `blueprint.diagnostics`       |
-| translations, `icons.json`                                      | `haci-translations`      | `blueprint.translations`                               |
-| what users see: states, attributes, options, help text          | `haci-user-experience`   | —                                                      |
-| tests                                                           | `haci-testing`           | `blueprint.tests`                                      |
-| repair issues and flows; anything that breaks existing installs | `haci-breaking-changes`  | `blueprint.repairs`                                    |
-| a Quality Scale audit or pre-release review                     | `haci-quality-review`    | —                                                      |
-| deprecation warnings, verifying an API is current               | `haci-modern-apis`       | —                                                      |
-| publishing in the Marketplace                                   | `haci-marketplace`       | —                                                      |
+| Working on                                                      | Skill                    | Style rules                                                                 |
+| --------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------- |
+| an entity platform or an individual entity                      | `haci-entity-platform`   | `blueprint.entities`, `electricity.entities`                                |
+| a service action                                                | `haci-service-action`    | `blueprint.service_actions`, `blueprint.services_yaml`                      |
+| config flow, options, reauth, discovery; `manifest.json`        | `haci-config-flow`       | `blueprint.config_flow`, `blueprint.manifest`, `electricity.config_flow`    |
+| the coordinator, the API client, debugging; diagnostics         | `haci-coordinator-debug` | `blueprint.coordinator`, `blueprint.diagnostics`, `electricity.coordinator` |
+| translations, `icons.json`, user docs in `docs/user/`           | `haci-translations`      | `blueprint.translations`, `electricity.translations`                        |
+| what users see: states, attributes, options, help text          | `haci-user-experience`   | —                                                                           |
+| tests                                                           | `haci-testing`           | `blueprint.tests`                                                           |
+| repair issues and flows; anything that breaks existing installs | `haci-breaking-changes`  | `blueprint.repairs`                                                         |
+| a Quality Scale audit or pre-release review                     | `haci-quality-review`    | —                                                                           |
+| deprecation warnings, verifying an API is current               | `haci-modern-apis`       | —                                                                           |
+| publishing in the Marketplace                                   | `haci-marketplace`       | —                                                                           |
 
 | Working on                                             | Skill                                                                      | Style rules                |
 | ------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------- |
+| the best and peak price period calculation             | [`electricity-periods`](.agents/skills/electricity-periods/SKILL.md)       | `electricity.periods`      |
+| the dashboard cards in `frontend/`                     | —                                                                          | `electricity.cards`        |
 | the development instance: start, restart, `script/ha`  | [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md) | —                          |
 | recording or superseding an architectural decision     | [`blueprint-decisions`](.agents/skills/blueprint-decisions/SKILL.md)       | —                          |
 | lessons from bugs and corrections, project skills      | [`blueprint-lessons`](.agents/skills/blueprint-lessons/SKILL.md)           | —                          |
@@ -121,7 +126,8 @@ These are the ones an agent typically breaks _before_ it realises a skill or ins
   upstream — existing ones keep working, new ones are not accepted. Older integrations are full of them; do not copy
   them. Use the trigger and condition platform instead (`haci-service-action`).
 - **A unique ID is a serial number, MAC, device ID or account ID** — never an IP address, hostname, URL, an email
-  address, a username, or a name the user chose. Normalise a MAC with `format_mac()`.
+  address, a username, or a name the user chose. Normalise a MAC with `format_mac()`. Without any of them:
+  `blueprint.config_flow`.
 - **Entity metadata comes from `EntityDescription` + `translation_key`** — never a hardcoded `name=` or `icon=`. The
   narrow exceptions are listed in `blueprint.entities`.
 - **Coordinator failures raise**: `ConfigEntryAuthFailed` (triggers reauth), `UpdateFailed` (retry),
@@ -133,6 +139,22 @@ These are the ones an agent typically breaks _before_ it realises a skill or ins
   the change they describe and hold no live state at all, so `script/ha` is the source of truth. With Home Assistant
   stopped it is the other way round. Never write into `config/.storage/` while it runs; the next save discards the
   edit. Decision table: [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md).
+
+### Project rules
+
+- **The first public release is `2.0.0`.** Until it is out, every rule below that says "before `1.0.0`" applies, whatever
+  the version number reads. Never raise the version by hand: the last commit before that release carries the footer
+  `Release-As: 2.0.0` ([`blueprint-release`](.agents/skills/blueprint-release/SKILL.md)).
+- **A fix for code no public release shipped is `chore`, `refactor` or `test`, never `fix`, and needs no migration.**
+  release-please writes every `fix` into the changelog, and no user ever ran the broken code. Check with
+  `script/release/check-if-released <commit>`; pre-release tags do not count.
+- **Deviation from _Translations_ below: a new or changed string goes into all five languages — `de`, `en`, `nb`,
+  `nl`, `sv` — in the same change, and you write the translated text yourself.** The integration maintains all five,
+  and the attribute name generator takes one text per language. The rest:
+  [`electricity.translations`](.agents/instructions/electricity.translations.instructions.md).
+- **`frontend/` (the dashboard cards), `custom_translations/` and `blueprints/` are top-level packages kept from
+  before the import; add no others.** The cards and the automation blueprints ship inside the integration, and
+  `custom_translations/` holds the strings Home Assistant's translation schema has no place for.
 
 ### Device registry ownership (Home Assistant 2026.8+)
 
@@ -156,10 +178,11 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 **Package organization — do not create packages outside this list:**
 
 - `api/` — API client and exceptions (absent when the integration fetches nothing)
-- `coordinator/` — data update coordinator
+- `coordinator/` — data update coordinator; with several sources, one adapter each in `coordinator/sources/`
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)
+- `logic/` — data model and computation, without `homeassistant` (only when the integration computes)
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations
 - `utils/` — integration-wide utilities
@@ -215,6 +238,7 @@ starts, and it sets up the checkout:
 - **A `haci-*` skill the routing table names but your skill list lacks**: where the developer turned its plugin off
   (`false` under `enabledPlugins` in `.claude/settings.local.json`), work their own way. Otherwise, in Claude Code, read
   its `SKILL.md` under `~/.claude/plugins/marketplaces/*/plugins/*/skills/` and follow it.
+- **No native Windows** — WSL2 or the dev container. Without symlinks, read `.agents/`.
 - **In Codex cloud**, the setup script is `script/setup/codex-cloud`. Nothing else needs configuring.
 
 ## Home Assistant test instance
@@ -229,8 +253,8 @@ command, with its options: [`ha-cli.md`](.agents/skills/blueprint-tooling/refere
 **The instance is shared — the developer starts, stops and restarts it while you work.** Never carry its run state
 from one step to the next; `script/ha status` reports it with `uptime`. **`./script/develop` is a takeover, not "start
 if not running"**: check `script/ha status` first, announce a restart, and announce **beforehand** when you need the
-instance exclusively. The rest of the run-loop rules:
-[`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md).
+instance exclusively. Never `pkill` `hass` or `debugpy` by name: other checkouts run theirs on the same host. The rest
+of the run-loop rules: [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md).
 
 **CLI tools:** `mise.toml` pins them for the dev container, CI, a local machine and cloud sessions alike, and every
 `script/*` applies `mise env` itself. A tool the scripts need goes into `mise.toml` — this integration's own into
@@ -330,7 +354,8 @@ list them; the commit body names the root cause. Where the lesson goes so the ne
 [`blueprint-lessons`](.agents/skills/blueprint-lessons/SKILL.md).
 
 **Translations:** update `en.json` only, and only when asked or at a feature milestone. **Never** touch another
-language file without asking — code works without translations, so business logic comes first.
+language file without asking — code works without translations, so business logic comes first. This project
+deviates: see _Project rules_.
 
 ### Breaking changes — warn before implementing
 
@@ -396,6 +421,19 @@ commit message, `docs/development/` or a docstring.
 that is hard to reverse, and a record only when its decision is the one at hand — never load the records by a glob or
 an import. What a decision obliges lives as a rule in an instructions file or here, ending in a `Source:` line
 ([`blueprint-decisions`](.agents/skills/blueprint-decisions/SKILL.md)).
+
+**User documentation** is the Docusaurus site in `docs/user/docs/`, not the pages `blueprint.markdown` names. Which page
+meets which Quality Scale `docs-*` rule:
+
+| Rules                                                                                                 | Where                                                                     |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `docs-high-level-description`, `docs-supported-devices`, `docs-supported-functions`, `docs-use-cases` | `README.md`, `docs/user/docs/intro.md`, `concepts.md`                     |
+| `docs-installation-instructions`, `docs-installation-parameters`                                      | `docs/user/docs/installation.md`                                          |
+| `docs-configuration-parameters`                                                                       | `docs/user/docs/configuration.md` and the `config-*.md` pages             |
+| `docs-data-update`                                                                                    | `docs/user/docs/faq.md` ("How often does the integration update data?")   |
+| `docs-troubleshooting`                                                                                | `docs/user/docs/troubleshooting.md`                                       |
+| `docs-actions`, `docs-examples`                                                                       | `docs/user/docs/actions.md`, the `*-actions.md` and `*-examples.md` pages |
+| `docs-removal-instructions`, `docs-known-limitations`                                                 | `docs/user/docs/removal.md`, `docs/user/docs/known-limitations.md`        |
 
 ## Custom Integration Flexibility
 

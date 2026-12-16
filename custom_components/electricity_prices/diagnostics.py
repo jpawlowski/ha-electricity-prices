@@ -1,53 +1,158 @@
 """
 Diagnostics support for electricity_prices.
 
-https://contributors.home-assistant.io/core/integrations/diagnostics/
+Learn more about diagnostics:
+https://developers.home-assistant.io/docs/core/integration_diagnostics
 """
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-from homeassistant.helpers.redact import async_redact_data
+from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.util import dt as dt_util
+
+from .api.redaction import REDACT_KEYS, REDACTED
+from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import ElectricityPricesConfigEntry
+    from .data import ElectricityPricesConfigEntry, ElectricityPricesSubentryData
 
-TO_REDACT = {
-    CONF_PASSWORD,
-    CONF_USERNAME,
-    "api_key",
-    "serial_number",
-    "token",
-}
+
+def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> dict[str, Any]:
+    """
+    Describe one time-travel view for the diagnostics download.
+
+    Both clocks are included on purpose: a support report needs to show which
+    real moment produced which shifted moment, otherwise "the prices are wrong"
+    reports about views are impossible to interpret.
+    """
+    coordinator = view.coordinator
+    shift = coordinator.time_shift
+    real_now = dt_util.now()
+    effective = shift.resolve(real_now)
+    price_info = (coordinator.data or {}).get("priceInfo", [])
+
+    return {
+        "subentry_id": subentry_id,
+        "title": view.subentry.title,
+        "mode": shift.describe(),
+        "offset": {
+            "days": shift.days,
+            "years": shift.years,
+            "hours": shift.hours,
+            "minutes": shift.minutes,
+        },
+        "headless": coordinator.headless,
+        "realistic_tomorrow": uses_realistic_tomorrow(view.subentry),
+        "tomorrow_arrival_hour": tomorrow_arrival_hour(view.subentry),
+        "now_real": real_now.isoformat(),
+        # None means the target date does not exist today (29 February in a
+        # non-leap target year) - the view is deliberately unavailable.
+        "now_effective": effective.isoformat() if effective else None,
+        "has_data_coverage": shift.has_data_coverage(real_now),
+        "interval_range": {
+            "first": _interval_start(price_info[0]) if price_info else None,
+            "last": _interval_start(price_info[-1]) if price_info else None,
+        },
+        "interval_count": len(price_info),
+        "last_update_success": coordinator.last_update_success,
+        "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
+    }
+
+
+def _interval_start(interval: dict[str, Any]) -> str | None:
+    """Return an interval's start as an ISO string, whatever type it carries."""
+    starts_at = interval.get("startsAt")
+    if starts_at is None:
+        return None
+    return starts_at.isoformat() if hasattr(starts_at, "isoformat") else str(starts_at)
 
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
 ) -> dict[str, Any]:
-    """
-    Return diagnostics for a config entry.
+    """Return diagnostics for a config entry."""
+    data = _collect_entry_diagnostics(entry)
+    # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
+    secrets = {str(entry.data.get("home_id", "")), entry.title}
+    secrets.update(view.subentry.title for view in entry.runtime_data.subentries.values())
+    return _scrub_strings(async_redact_data(data, REDACT_KEYS), {value for value in secrets if value})
 
-    Returns:
-        The redacted entry configuration and the current coordinator state.
 
-    """
+def _scrub_strings(value: Any, secrets: set[str]) -> Any:
+    """Replace every occurrence of a secret inside the strings of a nested structure."""
+    if isinstance(value, str):
+        for secret in secrets:
+            value = value.replace(secret, REDACTED)
+        return value
+    if isinstance(value, dict):
+        return {key: _scrub_strings(item, secrets) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_scrub_strings(item, secrets) for item in value]
+    return value
+
+
+def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str, Any]:
+    """Collect the raw diagnostics of a config entry, before redaction."""
     coordinator = entry.runtime_data.coordinator
+    lifecycle = coordinator.lifecycle
+
+    # Get period metadata from coordinator data
+    price_periods = coordinator.data.get("pricePeriods", {}) if coordinator.data else {}
 
     return {
         "entry": {
+            "entry_id": entry.entry_id,
             "version": entry.version,
             "minor_version": entry.minor_version,
+            "domain": entry.domain,
+            "title": entry.title,
             "state": str(entry.state),
-            "data": async_redact_data(entry.data, TO_REDACT),
-            "options": async_redact_data(entry.options, TO_REDACT),
+            "home_id": entry.data.get("home_id", ""),
         },
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
             "update_interval": str(coordinator.update_interval),
+            "data": coordinator.data,
+            "update_timestamps": {
+                "price": coordinator.last_successful_update.isoformat() if coordinator.last_successful_update else None,
+                "user": coordinator.last_user_update.isoformat() if coordinator.last_user_update else None,
+                "last_coordinator_update": lifecycle.last_coordinator_update.isoformat()
+                if lifecycle.last_coordinator_update
+                else None,
+            },
+            "lifecycle": {
+                "state": lifecycle.state,
+                "is_fetching": lifecycle.is_fetching,
+                "api_calls_today": lifecycle.api_calls_today,
+                "last_api_call_date": lifecycle.api_call_date.isoformat() if lifecycle.api_call_date else None,
+            },
+        },
+        "periods": {
+            "best_price": {
+                "count": len(price_periods.get("best_price", {}).get("periods", [])),
+                "metadata": price_periods.get("best_price", {}).get("metadata", {}),
+            },
+            "peak_price": {
+                "count": len(price_periods.get("peak_price", {}).get("periods", [])),
+                "metadata": price_periods.get("peak_price", {}).get("metadata", {}),
+            },
+        },
+        "config": {
+            "options": dict(entry.options),
+        },
+        "time_travel_views": [
+            _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.subentries.items()
+        ],
+        "cache_status": {
+            "user_data_cached": coordinator.cached_user_data is not None,
+            "has_price_data": coordinator.data is not None and "priceInfo" in (coordinator.data or {}),
+            "transformer_cache_valid": coordinator.transformed_data_cached,
+            "period_calculator_cache_valid": coordinator.periods_cached,
+        },
+        "error": {
             "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
-            "data": async_redact_data(coordinator.data, TO_REDACT),
         },
     }

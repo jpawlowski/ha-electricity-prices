@@ -1,39 +1,323 @@
 {
   "entity": {
     "sensor": {
-      "filter_life": {
-        "default": "mdi:air-filter"
+      "current_hour_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "current_hour_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "current_interval_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "current_interval_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "next_24h_volatility": {
+        "default": "mdi:chart-bell-curve-cumulative",
+        "state": {
+          "low": "mdi:chart-line-variant",
+          "moderate": "mdi:chart-timeline-variant",
+          "high": "mdi:chart-bar",
+          "very_high": "mdi:chart-scatter-plot"
+        }
+      },
+      "next_hour_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "next_hour_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "next_interval_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "next_interval_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "previous_interval_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "previous_interval_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "today_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "today_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "today_tomorrow_volatility": {
+        "default": "mdi:chart-bell-curve-cumulative",
+        "state": {
+          "low": "mdi:chart-line-variant",
+          "moderate": "mdi:chart-timeline-variant",
+          "high": "mdi:chart-bar",
+          "very_high": "mdi:chart-scatter-plot"
+        }
+      },
+      "today_volatility": {
+        "default": "mdi:chart-bell-curve-cumulative",
+        "state": {
+          "low": "mdi:chart-line-variant",
+          "moderate": "mdi:chart-timeline-variant",
+          "high": "mdi:chart-bar",
+          "very_high": "mdi:chart-scatter-plot"
+        }
+      },
+      "tomorrow_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "tomorrow_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      },
+      "tomorrow_volatility": {
+        "default": "mdi:chart-bell-curve-cumulative",
+        "state": {
+          "low": "mdi:chart-line-variant",
+          "moderate": "mdi:chart-timeline-variant",
+          "high": "mdi:chart-bar",
+          "very_high": "mdi:chart-scatter-plot"
+        }
+      },
+      "yesterday_price_level": {
+        "default": "mdi:gauge",
+        "state": {
+          "very_cheap": "mdi:gauge-empty",
+          "cheap": "mdi:gauge-low",
+          "normal": "mdi:gauge",
+          "expensive": "mdi:gauge-full",
+          "very_expensive": "mdi:alert"
+        }
+      },
+      "yesterday_price_rating": {
+        "default": "mdi:thumbs-up-down",
+        "state": {
+          "low": "mdi:thumb-up",
+          "normal": "mdi:thumbs-up-down",
+          "high": "mdi:thumb-down"
+        }
+      }
+    },
+    "number": {
+      "best_price_flex_override": {
+        "default": "mdi:arrow-down-bold-circle"
+      },
+      "best_price_min_distance_override": {
+        "default": "mdi:arrow-down-bold-circle"
+      },
+      "best_price_min_period_length_override": {
+        "default": "mdi:arrow-down-bold-circle"
+      },
+      "best_price_min_periods_override": {
+        "default": "mdi:arrow-down-bold-circle"
+      },
+      "best_price_relaxation_attempts_override": {
+        "default": "mdi:arrow-down-bold-circle"
+      },
+      "best_price_gap_count_override": {
+        "default": "mdi:arrow-down-bold-circle"
+      },
+      "peak_price_flex_override": {
+        "default": "mdi:arrow-up-bold-circle"
+      },
+      "peak_price_min_distance_override": {
+        "default": "mdi:arrow-up-bold-circle"
+      },
+      "peak_price_min_period_length_override": {
+        "default": "mdi:arrow-up-bold-circle"
+      },
+      "peak_price_min_periods_override": {
+        "default": "mdi:arrow-up-bold-circle"
+      },
+      "peak_price_relaxation_attempts_override": {
+        "default": "mdi:arrow-up-bold-circle"
+      },
+      "peak_price_gap_count_override": {
+        "default": "mdi:arrow-up-bold-circle"
       }
     },
     "switch": {
-      "child_lock": {
-        "default": "mdi:lock",
-        "state": {
-          "off": "mdi:lock-open-variant"
-        }
+      "best_price_enable_relaxation_override": {
+        "default": "mdi:arrow-down-bold-circle"
       },
-      "led_display": {
-        "default": "mdi:led-on",
-        "state": {
-          "off": "mdi:led-off"
-        }
-      }
-    },
-    "select": {
-      "fan_speed": {
-        "default": "mdi:fan",
-        "state": {
-          "low": "mdi:fan-speed-1",
-          "medium": "mdi:fan-speed-2",
-          "high": "mdi:fan-speed-3",
-          "auto": "mdi:fan-auto"
-        }
+      "peak_price_enable_relaxation_override": {
+        "default": "mdi:arrow-up-bold-circle"
       }
     }
   },
   "services": {
-    "refresh_data": {
+    "get_price": {
+      "service": "mdi:table-search"
+    },
+    "get_chartdata": {
+      "service": "mdi:chart-bar",
+      "sections": {
+        "general": "mdi:identifier",
+        "selection": "mdi:calendar-range",
+        "filters": "mdi:filter-variant",
+        "transformation": "mdi:tune",
+        "format": "mdi:file-table",
+        "arrays_of_objects": "mdi:code-json",
+        "arrays_of_arrays": "mdi:code-brackets"
+      }
+    },
+    "get_apexcharts_yaml": {
+      "service": "mdi:chart-line"
+    },
+    "refresh_user_data": {
       "service": "mdi:refresh"
+    },
+    "find_cheapest_block": {
+      "service": "mdi:washing-machine",
+      "sections": {
+        "search_range": "mdi:calendar-search",
+        "time_alternatives": "mdi:clock-time-eight-outline",
+        "price_filter": "mdi:filter-variant",
+        "search_tuning": "mdi:cog-outline",
+        "cost_estimation": "mdi:lightning-bolt",
+        "output": "mdi:tune-variant"
+      }
+    },
+    "find_most_expensive_block": {
+      "service": "mdi:lightning-bolt-circle",
+      "sections": {
+        "search_range": "mdi:calendar-search",
+        "time_alternatives": "mdi:clock-time-eight-outline",
+        "price_filter": "mdi:filter-variant",
+        "search_tuning": "mdi:cog-outline",
+        "cost_estimation": "mdi:lightning-bolt",
+        "output": "mdi:tune-variant"
+      }
+    },
+    "find_cheapest_hours": {
+      "service": "mdi:ev-station",
+      "sections": {
+        "search_range": "mdi:calendar-search",
+        "time_alternatives": "mdi:clock-time-eight-outline",
+        "price_filter": "mdi:filter-variant",
+        "search_tuning": "mdi:cog-outline",
+        "cost_estimation": "mdi:lightning-bolt",
+        "output": "mdi:tune-variant"
+      }
+    },
+    "find_most_expensive_hours": {
+      "service": "mdi:flash-alert",
+      "sections": {
+        "search_range": "mdi:calendar-search",
+        "time_alternatives": "mdi:clock-time-eight-outline",
+        "price_filter": "mdi:filter-variant",
+        "search_tuning": "mdi:cog-outline",
+        "cost_estimation": "mdi:lightning-bolt",
+        "output": "mdi:tune-variant"
+      }
+    },
+    "find_cheapest_schedule": {
+      "service": "mdi:calendar-check",
+      "sections": {
+        "search_range": "mdi:calendar-search",
+        "time_alternatives": "mdi:clock-time-eight-outline",
+        "price_filter": "mdi:filter-variant",
+        "search_tuning": "mdi:cog-outline",
+        "output": "mdi:tune-variant"
+      }
+    },
+    "plan_charging": {
+      "service": "mdi:battery-charging",
+      "sections": {
+        "battery": "mdi:battery",
+        "charging": "mdi:ev-station",
+        "search_range": "mdi:calendar-search",
+        "deadline": "mdi:calendar-clock",
+        "time_alternatives": "mdi:clock-time-eight-outline",
+        "price_filter": "mdi:filter-variant",
+        "search_tuning": "mdi:cog-outline",
+        "economics": "mdi:cash-multiple",
+        "output": "mdi:tune-variant"
+      }
     }
   }
 }

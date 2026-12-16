@@ -1,70 +1,55 @@
-"""Config flow schemas for the user, reconfigure and reauth steps."""
-
-from collections.abc import Mapping
-from typing import Any
+"""Schemas for the setup, reauth and home selection steps."""
 
 import probatio
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-from homeassistant.helpers import selector
-
-_USERNAME_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(
-        type=selector.TextSelectorType.TEXT,
-        autocomplete="username",
-    ),
-)
-_PASSWORD_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(
-        type=selector.TextSelectorType.PASSWORD,
-        autocomplete="current-password",
-    ),
+from homeassistant.const import CONF_ACCESS_TOKEN
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 
-def get_user_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schema:
-    """
-    Build the schema for the user step.
-
-    Args:
-        defaults: Previously submitted values, used to pre-fill the form.
-
-    Returns:
-        The probatio schema for the credentials form.
-
-    """
-    defaults = defaults or {}
+def get_user_schema(access_token: str | None = None) -> probatio.Schema:
+    """Return schema for user step (API token input)."""
     return probatio.Schema(
         {
             probatio.Required(
-                CONF_USERNAME,
-                default=defaults.get(CONF_USERNAME, probatio.UNDEFINED),
-            ): _USERNAME_SELECTOR,
-            probatio.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
-        },
+                CONF_ACCESS_TOKEN,
+                default=access_token if access_token is not None else probatio.UNDEFINED,
+            ): TextSelector(
+                TextSelectorConfig(
+                    type=TextSelectorType.TEXT,
+                ),
+            ),
+        }
     )
 
 
-def get_credentials_schema(username: str) -> probatio.Schema:
-    """
-    Build the schema for the reconfigure and reauth steps.
-
-    Args:
-        username: The entry's current username, used to pre-fill the form.
-
-    Returns:
-        The probatio schema for the credentials form.
-
-    """
+def get_reauth_confirm_schema() -> probatio.Schema:
+    """Return schema for reauth confirmation step."""
     return probatio.Schema(
         {
-            probatio.Required(CONF_USERNAME, default=username): _USERNAME_SELECTOR,
-            probatio.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
-        },
+            probatio.Required(CONF_ACCESS_TOKEN): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.TEXT),
+            ),
+        }
     )
 
 
-__all__ = [
-    "get_credentials_schema",
-    "get_user_schema",
-]
+def get_select_home_schema(home_options: list[SelectOptionDict]) -> probatio.Schema:
+    """Return schema for home selection step."""
+    return probatio.Schema(
+        {
+            probatio.Required("home_id"): SelectSelector(
+                SelectSelectorConfig(
+                    options=home_options,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+        }
+    )

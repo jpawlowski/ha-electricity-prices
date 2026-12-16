@@ -1,30 +1,37 @@
 """
-API package for electricity_prices.
+Tibber GraphQL API client package.
 
-Exception hierarchy:
-    ElectricityPricesApiClientError (base)
-    ├── ElectricityPricesApiClientCommunicationError (network/timeout)
-    │   └── ElectricityPricesApiClientRateLimitError (429, carries retry_after)
-    └── ElectricityPricesApiClientAuthenticationError (401/403)
+This package handles all communication with Tibber's GraphQL API:
+- GraphQL query construction and execution
+- Authentication and session management
+- Error handling
+- Response parsing and validation
 
-The coordinator maps them onto ConfigEntryAuthFailed and UpdateFailed; nothing else
-in the integration imports this package.
+Main components:
+- client.py: ElectricityPricesApiClient (aiohttp-based GraphQL client)
+- queries.py: GraphQL query definitions
+- exceptions.py: API-specific error classes
+- helpers.py: Response parsing utilities
 """
 
-from .client import (
-    FAN_SPEEDS,
-    ElectricityPricesApiClient,
+from .client import ElectricityPricesApiClient
+from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientError,
+    ElectricityPricesApiClientPermissionError,
     ElectricityPricesApiClientRateLimitError,
+    ElectricityPricesApiClientTransientError,
+    ElectricityPricesApiClientUnreachableError,
 )
 
 __all__ = [
-    "FAN_SPEEDS",
     "ElectricityPricesApiClient",
     "ElectricityPricesApiClientAuthenticationError",
     "ElectricityPricesApiClientCommunicationError",
     "ElectricityPricesApiClientError",
+    "ElectricityPricesApiClientPermissionError",
     "ElectricityPricesApiClientRateLimitError",
+    "ElectricityPricesApiClientTransientError",
+    "ElectricityPricesApiClientUnreachableError",
 ]
