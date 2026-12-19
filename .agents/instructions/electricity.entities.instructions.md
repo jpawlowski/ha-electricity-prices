@@ -1,5 +1,5 @@
 ---
-name: "Tibber Entities"
+name: "Electricity Entities"
 description: "Attribute declarations, recorder exclusions, timestamp, sensor calculators, rolling hour, key renames"
 applyTo: "custom_components/electricity_prices/sensor/**, custom_components/electricity_prices/binary_sensor/**, custom_components/electricity_prices/number/**, custom_components/electricity_prices/switch/**, custom_components/electricity_prices/entity/**, custom_components/electricity_prices/entity_utils/**, custom_components/electricity_prices/utils/attribute_specs.py"
 paths:

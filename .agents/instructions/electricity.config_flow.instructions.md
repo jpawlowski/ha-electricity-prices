@@ -1,12 +1,12 @@
 ---
-name: "Tibber Config Flow"
+name: "Electricity Config Flow"
 description: "Which schema and validator module in config_flow_handler/ a field or check belongs in"
 applyTo: "custom_components/electricity_prices/config_flow_handler/**"
 paths:
   - "custom_components/electricity_prices/config_flow_handler/**"
 ---
 
-# Tibber Config Flow Instructions
+# Electricity Config Flow Instructions
 
 **Procedure:** `haci-config-flow` (plugin `haci-build`). This file adds this integration's own rules to
 `haci.config-flow` and `blueprint.config_flow`.
@@ -18,5 +18,7 @@ paths:
   `_ElectricityPricesPeriodStep`, set in both `_BEST_PRICE` and `_PEAK_PRICE`.
 - **A slider comes from `slider()`** in `schemas/selectors.py`.
 - **Range checks** go into `validators/periods.py` (period options) or `validators/thresholds.py` (rating, volatility
-  and trend thresholds); `validators/credentials.py` only talks to Tibber.
+  and trend thresholds); `validators/credentials.py` only talks to the price source.
+- **The setup and reauth steps of a price source come from its class** (`credentials`, `setup_placeholders`), never from
+  a step method of its own: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
 - Callers import from the `schemas` and `validators` packages, so export a new function in their `__init__.py`.

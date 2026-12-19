@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.coordinator.helpers import get_intervals_for_day_offsets, parse_all_timestamps
 from custom_components.electricity_prices.coordinator.midnight_handler import ElectricityPricesMidnightHandler
@@ -114,15 +115,11 @@ def test_time_travel_shifts_the_homes_wall_clock() -> None:
     """100 days back from 00:30 Berlin summer time is 00:30 Berlin winter time, not the UTC hour before midnight."""
     coordinator = Mock(spec=ElectricityPricesDataUpdateCoordinator)
     coordinator._time_shift = TimeShift(mode=MODE_DAYS, days=-100)  # noqa: SLF001
-    coordinator._home_timezone_of = Mock(return_value=BERLIN)  # noqa: SLF001
-    coordinator._home_id = "home"  # noqa: SLF001
+    home = ElectricityPricesHome(id="home", timezone="Europe/Berlin")
     real_now = datetime(2026, 7, 1, 22, 30, tzinfo=UTC)  # 00:30 on 2 July in Berlin
 
-    with (
-        patch("custom_components.electricity_prices.coordinator.core.dt_util.now", return_value=real_now),
-        patch("custom_components.electricity_prices.coordinator.core.find_subscription", return_value=None),
-    ):
-        time = ElectricityPricesDataUpdateCoordinator._time_service_for(coordinator, {"viewer": {}})  # noqa: SLF001
+    with patch("custom_components.electricity_prices.coordinator.core.dt_util.now", return_value=real_now):
+        time = ElectricityPricesDataUpdateCoordinator._time_service_for(coordinator, home)  # noqa: SLF001
 
     assert time.now() == datetime(2026, 3, 24, 0, 30, tzinfo=BERLIN)
 
@@ -173,7 +170,7 @@ def test_next_hours_start_after_the_repeated_quarter_hour() -> None:
 
 @pytest.mark.unit
 def test_without_home_timezone_home_assistants_day_applies() -> None:
-    """Tibber naming no timezone: Home Assistant's clock and days, as before."""
+    """A source naming no timezone: Home Assistant's clock and days, as before."""
     time = ElectricityPricesTimeService(reference_time=NOW)
 
     assert time.now().tzinfo is UTC

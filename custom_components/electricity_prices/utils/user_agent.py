@@ -1,4 +1,4 @@
-"""The User-Agent the integration identifies itself with to Tibber."""
+"""The User-Agent the integration identifies itself with to price sources."""
 
 from typing import TYPE_CHECKING
 

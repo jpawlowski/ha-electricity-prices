@@ -201,9 +201,9 @@ def get_entity_description(
     return _entity_field(get_translation([entity_type, entity_key], language), field)
 
 
-def get_attribution(language: str) -> str:
+def get_attribution(language: str, provider: str) -> str:
     """Return the data source notice every entity of this integration shows, in the given language."""
-    return get_translation(["attribution"], language) or ATTRIBUTION
+    return (get_translation(["attribution"], language) or ATTRIBUTION).format(provider=provider)
 
 
 def get_home_type_translation(home_type: str, language: str = "en") -> str | None:

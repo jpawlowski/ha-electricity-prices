@@ -25,7 +25,7 @@ Everything downstream of the shifted clock follows automatically:
 Two things make a view unavailable rather than wrong, and both are deliberate -
 faking data would silently corrupt comparisons:
 
-* **Before the resolution change.** Tibber switched from hourly to
+* **Before the resolution change.** Day-ahead prices switched from hourly to
   quarter-hourly prices on 2025-10-01 (`QUARTER_HOURLY_SINCE`). This
   integration's logic is built for 15-minute intervals, so earlier dates cannot
   be interpreted. Yearly mode therefore stays unusable until one full year of
@@ -70,7 +70,7 @@ OffsetMode = Literal["days", "yearly"]
 MODE_DAYS: OffsetMode = "days"
 MODE_YEARLY: OffsetMode = "yearly"
 
-# Tibber switched from hourly to quarter-hourly prices on this date. Everything
+# Day-ahead prices switched from hourly to quarter-hourly prices on this date. Everything
 # before it is unusable for this integration's 15-minute logic.
 QUARTER_HOURLY_SINCE = date(2025, 10, 1)
 
@@ -81,7 +81,7 @@ MAX_OFFSET_DAYS = 374
 # Yearly mode never goes further back than this many years.
 MAX_OFFSET_YEARS = 5
 
-# Beyond this many days Tibber's historical retention becomes uncertain. Not a
+# Beyond this many days the source's historical retention becomes uncertain. Not a
 # hard limit - the API may well answer - but far enough back that a view can
 # quietly end up empty, so the config flow says so.
 RETENTION_WARNING_DAYS = 90

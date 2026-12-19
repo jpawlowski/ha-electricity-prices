@@ -16,6 +16,7 @@ See definitions.py for complete sensor catalog.
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE
+from custom_components.electricity_prices.utils.providers import unavailable_home_details
 from homeassistant.const import EntityCategory
 
 from .core import ElectricityPricesSensor
@@ -40,6 +41,8 @@ async def async_setup_entry(
     # Get display mode from config
     display_mode = entry.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE)
 
+    unavailable = unavailable_home_details(entry)
+
     # Filter entity descriptions based on display mode
     # Skip current_interval_price_base if user configured major display
     # (regular current_interval_price already shows major units)
@@ -47,9 +50,10 @@ async def async_setup_entry(
         entity_description
         for entity_description in ENTITY_DESCRIPTIONS
         if not (entity_description.key == "current_interval_price_base" and display_mode == DISPLAY_MODE_BASE)
+        and entity_description.key not in unavailable
     ]
 
-    # While the subscription has not started Tibber has no prices: only the sensors
+    # While the subscription has not started there are no prices: only the sensors
     # that need none exist, the rest is created when the entry reloads at the start.
     live_descriptions = (
         entities_to_create

@@ -1,20 +1,17 @@
 """
-Tibber GraphQL API client package.
+Price sources: what every one of them offers, and the folder of each.
 
-This package handles all communication with Tibber's GraphQL API:
-- GraphQL query construction and execution
-- Authentication and session management
-- Error handling
-- Response parsing and validation
-
-Main components:
-- client.py: ElectricityPricesApiClient (aiohttp-based GraphQL client)
-- queries.py: GraphQL query definitions
-- exceptions.py: API-specific error classes
-- helpers.py: Response parsing utilities
+Nothing in this package imports Home Assistant or the rest of the integration. How to add a source:
+docs/development/PROVIDERS.md.
 """
 
-from .client import ElectricityPricesApiClient
+from .account import (
+    HOME_DETAILS,
+    ElectricityPricesAccount,
+    ElectricityPricesContract,
+    ElectricityPricesContractState,
+    ElectricityPricesHome,
+)
 from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
@@ -24,9 +21,19 @@ from .exceptions import (
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
 )
+from .interval import ElectricityPricesInterval
+from .provider import ElectricityPricesCredentialField, ElectricityPricesProvider
+from .tibber import ElectricityPricesTibberProvider
+
+PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
+    provider.key: provider for provider in (ElectricityPricesTibberProvider,)
+}
+"""Every price source by its key, in the order the setup offers them. A new source is added here."""
 
 __all__ = [
-    "ElectricityPricesApiClient",
+    "HOME_DETAILS",
+    "PROVIDERS",
+    "ElectricityPricesAccount",
     "ElectricityPricesApiClientAuthenticationError",
     "ElectricityPricesApiClientCommunicationError",
     "ElectricityPricesApiClientError",
@@ -34,4 +41,11 @@ __all__ = [
     "ElectricityPricesApiClientRateLimitError",
     "ElectricityPricesApiClientTransientError",
     "ElectricityPricesApiClientUnreachableError",
+    "ElectricityPricesContract",
+    "ElectricityPricesContractState",
+    "ElectricityPricesCredentialField",
+    "ElectricityPricesHome",
+    "ElectricityPricesInterval",
+    "ElectricityPricesProvider",
+    "ElectricityPricesTibberProvider",
 ]

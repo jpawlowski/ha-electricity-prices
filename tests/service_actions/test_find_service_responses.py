@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 
 import pytest
 
+from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.service_actions import (
     find_cheapest_block as block_module,
     find_cheapest_hours as hours_module,
@@ -194,7 +195,7 @@ def _build_fake_entry_and_coordinator(intervals: list[dict], currency: str = "EU
     )
     coordinator = SimpleNamespace(
         async_get_intervals=pool.get_intervals,
-        cached_user_data={"viewer": {"homes": [{"id": "home_1", "timeZone": "UTC"}]}},
+        home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: datetime(2026, 1, 1, 0, 0, tzinfo=UTC)),
         headless=False,
         data={"priceInfo": intervals},
@@ -209,7 +210,7 @@ async def test_block_handler_returns_level_filter_reason(monkeypatch: pytest.Mon
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module,
         "resolve_search_range",
@@ -262,7 +263,7 @@ async def test_block_handler_fetches_through_the_coordinator(monkeypatch: pytest
     search_end = datetime(2026, 1, 1, 1, 0, tzinfo=UTC)
 
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
-    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module, "resolve_search_range", lambda _call_data, _now, _home_tz: (search_start, search_end)
     )
@@ -284,7 +285,7 @@ async def test_hours_handler_returns_insufficient_intervals_reason(monkeypatch: 
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(hours_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(hours_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(hours_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         hours_module,
         "resolve_search_range",
@@ -315,7 +316,7 @@ async def test_schedule_handler_adds_per_task_comparison_details(monkeypatch: py
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(schedule_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(schedule_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(schedule_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         schedule_module,
         "resolve_search_range",
@@ -355,7 +356,7 @@ async def test_block_handler_preserves_service_search_data(monkeypatch: pytest.M
     fixed_start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
 
     def _validate_search_params(call_data: dict[str, Any]) -> None:
         assert call_data["must_finish_by"] == deadline
@@ -416,7 +417,7 @@ async def test_block_handler_power_profile_blocks_duration_relaxation(monkeypatc
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module,
         "resolve_search_range",
@@ -505,7 +506,7 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
     fixed_now = datetime(2026, 6, 28, 22, 0, tzinfo=UTC)
     coordinator = SimpleNamespace(
         async_get_intervals=pool.get_intervals,
-        cached_user_data={"viewer": {"homes": [{"id": "home_1", "timeZone": "UTC"}]}},
+        home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: fixed_now),
         headless=False,
         data={"priceInfo": intervals},
@@ -551,7 +552,7 @@ async def test_hours_handler_preserves_service_search_data(monkeypatch: pytest.M
     fixed_start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 
     monkeypatch.setattr(hours_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(hours_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(hours_module, "resolve_home_timezone", lambda _coord: "UTC")
 
     def _validate_search_params(call_data: dict[str, Any]) -> None:
         assert call_data["must_finish_by"] == deadline
@@ -601,7 +602,7 @@ async def test_block_handler_reports_the_currency_of_the_home(monkeypatch: pytes
     fake_target = _build_fake_entry_and_coordinator(intervals, currency="NOK")
 
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module,
         "resolve_search_range",

@@ -145,6 +145,7 @@ class TestAsyncFetchServiceIntervalsApiErrors:
     async def test_rejected_token_starts_reauth_and_fails_the_call(self) -> None:
         """A 401 is not turned into an empty result: it starts reauth and raises a translated error."""
         coordinator = MagicMock()
+        coordinator.config_entry.data = {"provider": "tibber"}
         error = ElectricityPricesApiClientAuthenticationError("Invalid access token")
         coordinator.async_get_intervals = AsyncMock(side_effect=error)
         start = datetime(2026, 4, 12, 0, 0, tzinfo=ZoneInfo("Europe/Berlin"))

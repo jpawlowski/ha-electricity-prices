@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.electricity_prices.api import ElectricityPricesAccount, ElectricityPricesHome
 from custom_components.electricity_prices.const import DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import CONF_ACCESS_TOKEN
@@ -12,12 +13,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 INTEGRATION = "custom_components.electricity_prices"
-VALIDATE = f"{INTEGRATION}.config_flow_handler.user_flow.validate_api_token"
+VALIDATE = f"{INTEGRATION}.config_flow_handler.user_flow.async_check_credentials"
+
+
+def _account(home_id: str) -> ElectricityPricesAccount:
+    return ElectricityPricesAccount(id="user", name="login", homes=(ElectricityPricesHome(id=home_id),))
 
 
 def _add_entry(hass: HomeAssistant, entry_id: str, home_id: str, token: str | None) -> MockConfigEntry:
     """Add an entry for one home, with the token of its own account."""
-    data = {"home_id": home_id}
+    data = {"provider": "tibber", "home_id": home_id}
     if token is not None:
         data[CONF_ACCESS_TOKEN] = token
     entry = MockConfigEntry(domain=DOMAIN, entry_id=entry_id, unique_id=f"user_{entry_id}_{home_id}", data=data)
@@ -42,10 +47,10 @@ async def test_reauth_succeeds_when_the_token_reaches_only_its_own_home(
     entry_a, entry_b = two_accounts
     entry_a.add_update_listener(AsyncMock())
     result = await entry_a.start_reauth_flow(hass)
-    assert result["step_id"] == "reauth_confirm"
+    assert result["step_id"] == "reauth_tibber"
 
     with (
-        patch(VALIDATE, AsyncMock(return_value={"homes": [{"id": "home_a"}]})),
+        patch(VALIDATE, AsyncMock(return_value=(_account("home_a"), None))),
         patch(f"{INTEGRATION}.async_setup_entry", AsyncMock(return_value=True)),
         patch(f"{INTEGRATION}.async_unload_entry", AsyncMock(return_value=True)),
     ):
@@ -71,7 +76,7 @@ async def test_reauth_rejects_a_token_without_access_to_the_home(
     entry_a, _ = two_accounts
     result = await entry_a.start_reauth_flow(hass)
 
-    with patch(VALIDATE, AsyncMock(return_value={"homes": [{"id": "home_b"}]})):
+    with patch(VALIDATE, AsyncMock(return_value=(_account("home_b"), None))):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: "token_b"})
 
     assert result["type"] is FlowResultType.FORM

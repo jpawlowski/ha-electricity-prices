@@ -68,7 +68,10 @@ def test_log_adapter_prefixes_lines_of_each_modules_own_logger(caplog: pytest.Lo
 @pytest.mark.integration
 @pytest.mark.usefixtures("mock_api")
 async def test_setup_logs_neither_the_address_nor_the_full_home_id(
-    hass: HomeAssistant, config_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    tibber_viewer: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Setting up a home and fetching its prices logs neither its street nor its home ID."""
     caplog.set_level(logging.DEBUG, logger="custom_components.electricity_prices")
@@ -86,7 +89,7 @@ async def test_setup_logs_neither_the_address_nor_the_full_home_id(
     ]
     assert messages
     home_id = config_entry.data["home_id"]
-    street = config_entry.data["home_data"]["address"]["address1"]
+    street = tibber_viewer["homes"][0]["address"]["address1"]
     leaks = [message for message in messages if home_id in message or street in message]
     assert leaks == []
     assert any(message.startswith(build_log_prefix(home_id, None)) for message in messages)

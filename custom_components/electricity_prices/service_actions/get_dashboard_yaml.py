@@ -27,6 +27,7 @@ import probatio
 import yaml
 
 from custom_components.electricity_prices.const import DOMAIN, TRANSLATION_LANGUAGES
+from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
@@ -318,6 +319,7 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
     await async_load_translations(hass, language)
     # English fills whatever the language lacks, nested texts (the notification) included
     labels = _merged(get_translation(["dashboard"], "en") or {}, get_translation(["dashboard"], language) or {})
+    labels["connection_lost"] = labels["connection_lost"].format(provider=get_provider(target.entry).name)
 
     subentry_id = target.subentry.subentry_id if target.subentry else None
     home_entries = {

@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.util import dt as dt_util
 
-from .routing import get_price_intervals_for_range
+from .conversion import RESOLUTION_CHANGE_DATETIME, to_pool_intervals
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from custom_components.electricity_prices.api import ElectricityPricesApiClient
+    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 
     from .cache import ElectricityPricesIntervalPoolFetchGroupCache
@@ -19,9 +19,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 _LOGGER_DETAILS = logging.getLogger(__name__ + ".details")
-
-# Resolution change date (hourly before, quarter-hourly after)
-RESOLUTION_CHANGE_DATETIME = datetime(2025, 10, 1, tzinfo=UTC)
 
 # Interval lengths in minutes
 INTERVAL_HOURLY = 60
@@ -45,10 +42,9 @@ class ElectricityPricesIntervalPoolFetcher:
 
     def __init__(
         self,
-        api: ElectricityPricesApiClient,
+        provider: ElectricityPricesProvider,
         cache: ElectricityPricesIntervalPoolFetchGroupCache,
         index: ElectricityPricesIntervalPoolTimestampIndex,
-        home_id: str,
         *,
         log: ElectricityPricesLogAdapter,
     ) -> None:
@@ -56,17 +52,15 @@ class ElectricityPricesIntervalPoolFetcher:
         Initialize fetcher.
 
         Args:
-            api: API client for Tibber GraphQL queries.
+            provider: The price source.
             cache: Fetch group cache for storage operations.
             index: Timestamp index for gap detection.
-            home_id: Tibber home ID for API calls.
             log: Logger carrying the prefix of the home and view.
 
         """
-        self._api = api
+        self._provider = provider
         self._cache = cache
         self._index = index
-        self._home_id = home_id
         self._log = log.for_logger(_LOGGER)
         self._log_details = log.for_logger(_LOGGER_DETAILS)
 
@@ -90,7 +84,7 @@ class ElectricityPricesIntervalPoolFetcher:
         - DST transitions (23h/25h days)
 
         The API requires an interval count (first: X parameter).
-        For historical data (pre-2025-10-01), Tibber only stored hourly prices.
+        Historical data (pre-2025-10-01) has hourly prices only.
         The API returns whatever intervals exist for the requested period.
 
         Args:
@@ -278,7 +272,7 @@ class ElectricityPricesIntervalPoolFetcher:
 
     async def fetch_missing_ranges(
         self,
-        user_data: dict[str, Any],
+        home: ElectricityPricesHome,
         missing_ranges: list[tuple[str, str]],
         *,
         on_intervals_fetched: Callable[[list[dict[str, Any]], str], None] | None = None,
@@ -288,11 +282,11 @@ class ElectricityPricesIntervalPoolFetcher:
 
         Makes API calls per missing range, but skips redundant calls when a
         previous fetch already returned intervals covering subsequent ranges.
-        This is common for the PRICE_INFO endpoint which returns ALL available
-        intervals (~384) regardless of the requested range.
+        This is common where a source answers with ALL recent days,
+        whatever range was asked for.
 
         Args:
-            user_data: User data dict containing home metadata.
+            home: The home to fetch prices for.
             missing_ranges: List of (start_iso, end_iso) tuples to fetch.
             on_intervals_fetched: Optional callback for each fetch result.
                                 Receives (intervals, fetch_time_iso).
@@ -326,7 +320,7 @@ class ElectricityPricesIntervalPoolFetcher:
                 continue
 
             self._log_details.debug(
-                "Fetching from Tibber API (%d/%d): range %s to %s",
+                "Fetching from the price source (%d/%d): range %s to %s",
                 idx,
                 len(missing_ranges),
                 missing_start_iso,
@@ -337,13 +331,9 @@ class ElectricityPricesIntervalPoolFetcher:
             missing_start_dt = datetime.fromisoformat(missing_start_iso)
             missing_end_dt = datetime.fromisoformat(missing_end_iso)
 
-            # Fetch intervals from API - routing returns ALL intervals (unfiltered)
-            fetched_intervals = await get_price_intervals_for_range(
-                api_client=self._api,
-                home_id=self._home_id,
-                user_data=user_data,
-                start_time=missing_start_dt,
-                end_time=missing_end_dt,
+            # Everything the source sent is cached, also what lies outside the range
+            fetched_intervals = to_pool_intervals(
+                await self._provider.async_get_prices(home, missing_start_dt, missing_end_dt), home.timezone
             )
 
             all_fetched_intervals.append(fetched_intervals)
@@ -353,7 +343,7 @@ class ElectricityPricesIntervalPoolFetcher:
                 fetched_starts_at.add(interval["startsAt"][:19])
 
             self._log_details.debug(
-                "Received %d intervals from Tibber API",
+                "Received %d intervals from the price source",
                 len(fetched_intervals),
             )
 

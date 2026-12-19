@@ -216,7 +216,7 @@ def enrich_price_info_with_differences(
     by LOW intervals gets corrected to LOW).
 
     Similarly, applies level gap tolerance to smooth out isolated price level changes
-    from Tibber's API (e.g., a single NORMAL interval surrounded by CHEAP intervals
+    from the source (e.g., a single NORMAL interval surrounded by CHEAP intervals
     gets corrected to CHEAP).
 
     CRITICAL: Only enriches intervals that have at least 24 hours of prior data
@@ -302,7 +302,7 @@ def enrich_price_info_with_differences(
         _apply_rating_gap_tolerance(all_intervals, gap_tolerance)
 
     # Apply level gap tolerance as post-processing step
-    # This smooths out isolated price level changes from Tibber's API
+    # This smooths out isolated price level changes from the source
     if level_gap_tolerance > 0:
         for interval in all_intervals:
             level = interval.get("level")

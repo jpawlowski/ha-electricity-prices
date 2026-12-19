@@ -134,7 +134,9 @@ def coordinator(monkeypatch: pytest.MonkeyPatch) -> ElectricityPricesDataUpdateC
     coordinator.last_update_success = True
     coordinator.hass = Mock()
     coordinator.hass.config.language = "en"
-    coordinator.config_entry = Mock(data={}, entry_id="entry", unique_id="home", options=get_default_options("EUR"))
+    coordinator.config_entry = Mock(
+        data={"provider": "tibber"}, entry_id="entry", unique_id="home", options=get_default_options("EUR")
+    )
     coordinator.get_user_profile = lambda: {"home": {"appNickname": "Home", "type": "APARTMENT"}}
     coordinator.logger = Mock()
     return coordinator

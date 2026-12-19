@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
     from homeassistant.loader import Integration
 
-    from .api import ElectricityPricesApiClient
+    from .api import ElectricityPricesProvider
     from .coordinator import ElectricityPricesDataUpdateCoordinator
     from .coordinator.interval_pool import ElectricityPricesIntervalPool
 
@@ -30,7 +30,7 @@ class ElectricityPricesSubentryData:
 class ElectricityPricesData:
     """Data for the electricity_prices integration."""
 
-    client: ElectricityPricesApiClient
+    provider: ElectricityPricesProvider
     coordinator: ElectricityPricesDataUpdateCoordinator
     integration: Integration
     interval_pool: ElectricityPricesIntervalPool  # Shared interval pool per config entry

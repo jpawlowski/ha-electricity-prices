@@ -50,7 +50,11 @@ def _coordinator(unique_id: str | None = ENTRY_UNIQUE_ID) -> Mock:
     coordinator.hass.config.language = "en"
     coordinator.config_entry.unique_id = unique_id
     coordinator.config_entry.entry_id = ENTRY_ID
-    coordinator.config_entry.data = {"home_id": "home-1", "home_data": {"appNickname": "My House"}}
+    coordinator.config_entry.data = {
+        "provider": "tibber",
+        "home_id": "home-1",
+        "home": {"name": "My House"},
+    }
     coordinator.data = None
     coordinator.last_update_success = False
     return coordinator

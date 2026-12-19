@@ -1,12 +1,6 @@
 """Input validation and API checks for the electricity_prices flows."""
 
-from custom_components.electricity_prices.config_flow_handler.validators.credentials import (
-    ElectricityPricesCannotConnectError,
-    ElectricityPricesInvalidAuthError,
-    ElectricityPricesRateLimitedError,
-    ElectricityPricesServiceError,
-    validate_api_token,
-)
+from custom_components.electricity_prices.config_flow_handler.validators.credentials import async_check_credentials
 from custom_components.electricity_prices.config_flow_handler.validators.periods import (
     validate_best_price_distance_percentage,
     validate_distance_percentage,
@@ -31,11 +25,7 @@ from custom_components.electricity_prices.config_flow_handler.validators.thresho
 )
 
 __all__ = [
-    "ElectricityPricesCannotConnectError",
-    "ElectricityPricesInvalidAuthError",
-    "ElectricityPricesRateLimitedError",
-    "ElectricityPricesServiceError",
-    "validate_api_token",
+    "async_check_credentials",
     "validate_best_price_distance_percentage",
     "validate_distance_percentage",
     "validate_flex_percentage",

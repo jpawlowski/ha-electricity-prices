@@ -21,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _build_period_calculation_intervals(enriched_intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return enriched intervals with raw Tibber levels restored for period logic."""
+    """Return enriched intervals with raw levels of the source restored for period logic."""
     period_intervals = copy.deepcopy(enriched_intervals)
 
     for interval in period_intervals:
@@ -67,7 +67,7 @@ class ElectricityPricesDataTransformer:
         Get threshold percentages, hysteresis and gap tolerance for RATING_LEVEL from config options.
 
         CRITICAL: This function is ONLY for rating_level (internal calculation: LOW/NORMAL/HIGH).
-        Do NOT use for price level (Tibber API: VERY_CHEAP/CHEAP/NORMAL/EXPENSIVE/VERY_EXPENSIVE).
+        Do NOT use for price level (from the source: VERY_CHEAP/CHEAP/NORMAL/EXPENSIVE/VERY_EXPENSIVE).
         """
         options = self.config_entry.options or {}
         return {
@@ -81,10 +81,10 @@ class ElectricityPricesDataTransformer:
 
     def get_level_gap_tolerance(self) -> int:
         """
-        Get gap tolerance for PRICE LEVEL (Tibber API) from config options.
+        Get gap tolerance for PRICE LEVEL (from the source) from config options.
 
         CRITICAL: This is separate from rating_level gap tolerance.
-        Price level comes from Tibber API (VERY_CHEAP/CHEAP/NORMAL/EXPENSIVE/VERY_EXPENSIVE).
+        Price level comes from the source (VERY_CHEAP/CHEAP/NORMAL/EXPENSIVE/VERY_EXPENSIVE).
         Rating level is calculated internally (LOW/NORMAL/HIGH).
         """
         options = self.config_entry.options or {}
@@ -130,7 +130,7 @@ class ElectricityPricesDataTransformer:
 
         config = {
             "thresholds": self.get_threshold_percentages(),
-            "level_gap_tolerance": self.get_level_gap_tolerance(),  # Separate: Tibber's price level smoothing
+            "level_gap_tolerance": self.get_level_gap_tolerance(),  # Separate: the source's price level smoothing
             # Volatility thresholds now flat (single-section step)
             "volatility_thresholds": {
                 "moderate": options.get(_const.CONF_VOLATILITY_THRESHOLD_MODERATE, 15.0),
@@ -262,7 +262,7 @@ class ElectricityPricesDataTransformer:
         # Enrich price info dynamically with calculated differences and rating levels
         # (Modifies all_intervals in-place, returns same list)
         thresholds = self.get_threshold_percentages()  # Only for rating_level
-        level_gap_tolerance = self.get_level_gap_tolerance()  # Separate: for Tibber's price level
+        level_gap_tolerance = self.get_level_gap_tolerance()  # Separate: for the source's price level
 
         enriched_intervals = enrich_price_info_with_differences(
             all_intervals,

@@ -7,7 +7,11 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
 
-from custom_components.electricity_prices.api.client import calculate_day_before_yesterday_midnight
+from custom_components.electricity_prices.api import (
+    ElectricityPricesAccount,
+    ElectricityPricesHome,
+    ElectricityPricesInterval,
+)
 from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
 from custom_components.electricity_prices.coordinator.lifecycle import ElectricityPricesLifecycle
@@ -23,6 +27,8 @@ PRICE_UPDATE = datetime(2026, 3, 1, 10, 0, tzinfo=UTC)
 USER_UPDATE = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 TIMER_RUN = datetime(2026, 3, 1, 10, 4, 37, tzinfo=UTC)
 TURNOVER = datetime(2026, 3, 1, 0, 0, tzinfo=UTC)
+HOME = ElectricityPricesHome(id="home1", timezone="UTC")
+ACCOUNT = ElectricityPricesAccount(id="user1", name="login", homes=(HOME,))
 
 
 def _time_mock() -> Mock:
@@ -37,7 +43,7 @@ def _time_mock() -> Mock:
 def _coordinator() -> ElectricityPricesDataUpdateCoordinator:
     coordinator = object.__new__(ElectricityPricesDataUpdateCoordinator)
     coordinator._price_data_manager = SimpleNamespace(
-        last_user_update=USER_UPDATE, cached_user_data={"viewer": {}}, subscription_phase=PHASE_ACTIVE
+        last_user_update=USER_UPDATE, account=ACCOUNT, subscription_phase=PHASE_ACTIVE
     )
     coordinator.time = _time_mock()
     coordinator.time.now.return_value = TIMER_RUN
@@ -66,7 +72,7 @@ def test_public_properties_mirror_internal_state() -> None:
     assert coordinator.lifecycle.is_fetching is False
     assert coordinator.lifecycle.api_calls_today == 3
     assert coordinator.lifecycle.api_call_date == date(2026, 3, 1)
-    assert coordinator.cached_user_data == {"viewer": {}}
+    assert coordinator.account is ACCOUNT
     assert coordinator.last_turnover_time == TURNOVER
     assert coordinator.transformed_data_cached is True
     assert coordinator.periods_cached is False
@@ -81,7 +87,7 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         "last_successful_update",
         "last_user_update",
         "lifecycle",
-        "cached_user_data",
+        "account",
         "transformed_data_cached",
         "periods_cached",
     ):
@@ -95,7 +101,7 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         domain="electricity_prices",
         title="Home",
         state="loaded",
-        data={},
+        data={"provider": "tibber"},
         options={},
         runtime_data=SimpleNamespace(coordinator=coordinator, subentries={}),
     )
@@ -124,13 +130,12 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
 @pytest.mark.unit
 async def test_refresh_user_data_updates_the_copy_the_manager_keeps() -> None:
     """A forced refresh lands in the price data manager, which every reader and the cache go through."""
-    user_data = {"viewer": {"homes": [{"id": "home1"}]}}
-    api = Mock()
-    api.async_get_viewer_details = AsyncMock(return_value=user_data)
+    provider = Mock()
+    provider.async_get_account = AsyncMock(return_value=ACCOUNT)
     time = Mock()
     time.now.return_value = USER_UPDATE
     manager = ElectricityPricesPriceDataManager(
-        api=api,
+        provider=provider,
         store=Mock(),
         log=_LOG,
         user_update_interval=timedelta(days=1),
@@ -146,24 +151,27 @@ async def test_refresh_user_data_updates_the_copy_the_manager_keeps() -> None:
 
     assert await coordinator.refresh_user_data() is True
 
-    assert manager.cached_user_data is user_data
-    assert coordinator.cached_user_data is user_data
+    assert manager.account is ACCOUNT
+    assert coordinator.account is ACCOUNT
     assert coordinator.last_user_update == USER_UPDATE
     coordinator._store_cache.assert_awaited_once()
 
 
 @pytest.mark.unit
-async def test_get_intervals_fetches_with_the_pools_client_and_the_managers_user_data() -> None:
-    """A range request needs neither client nor user data from the caller: the pool and its owner hold both."""
-    user_data = {"viewer": {"homes": [{"id": "home1", "timeZone": "UTC"}]}}
+async def test_get_intervals_fetches_with_the_pools_provider_and_the_managers_home() -> None:
+    """A range request needs neither source nor home from the caller: the pool and its owner hold both."""
     start = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
-    fetched = [{"startsAt": (start + timedelta(minutes=15 * step)).isoformat(), "total": 0.2} for step in range(4)]
-    api = Mock()
-    api.day_before_yesterday_midnight = lambda tz: calculate_day_before_yesterday_midnight(tz, datetime.now(UTC))
-    api.async_get_price_info = AsyncMock(return_value={"price_info": fetched})
-    pool = ElectricityPricesIntervalPool(home_id="home1", api=api)
+    quarters = [start + timedelta(minutes=15 * step) for step in range(4)]
+    provider = Mock()
+    provider.async_get_prices = AsyncMock(
+        return_value=[
+            ElectricityPricesInterval(start=quarter, end=quarter + timedelta(minutes=15), total=0.2)
+            for quarter in quarters
+        ]
+    )
+    pool = ElectricityPricesIntervalPool(home_id="home1", provider=provider)
     manager = ElectricityPricesPriceDataManager(
-        api=Mock(),
+        provider=Mock(),
         store=Mock(),
         log=_LOG,
         user_update_interval=timedelta(days=1),
@@ -171,12 +179,13 @@ async def test_get_intervals_fetches_with_the_pools_client_and_the_managers_user
         home_id="home1",
         interval_pool=pool,
     )
-    manager._cached_user_data = user_data  # noqa: SLF001 - The manager has no setter; a refresh would need the API.
+    manager._account = ACCOUNT  # noqa: SLF001 - The manager has no setter; a refresh would need the API.
     coordinator = object.__new__(ElectricityPricesDataUpdateCoordinator)
     coordinator.interval_pool = pool
 
     intervals, api_called = await coordinator.async_get_intervals(start, start + timedelta(hours=1))
 
     assert api_called is True
-    assert [interval["startsAt"] for interval in intervals] == [interval["startsAt"] for interval in fetched]
-    api.async_get_price_info.assert_awaited_once_with("home1", user_data)
+    assert [interval["startsAt"] for interval in intervals] == [quarter.isoformat() for quarter in quarters]
+    provider.async_get_prices.assert_awaited_once()
+    assert provider.async_get_prices.await_args.args[0] is HOME

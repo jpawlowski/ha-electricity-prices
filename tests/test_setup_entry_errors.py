@@ -21,7 +21,7 @@ async def test_entry_without_home_id_fails_without_reauth(hass: HomeAssistant, d
 
     assert entry.state is ConfigEntryState.SETUP_ERROR
     assert entry.reason is not None
-    assert "“My House” has no Tibber home assigned" in entry.reason
+    assert "“My House” has no home assigned" in entry.reason
     assert not [
         flow for flow in hass.config_entries.flow.async_progress() if flow["context"]["source"] == SOURCE_REAUTH
     ]

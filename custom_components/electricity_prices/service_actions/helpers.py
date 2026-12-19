@@ -9,12 +9,12 @@ Functions:
         time-travel views - bundling its clock, coordinator and coordinator data
     get_entry_and_data: Validate config entry and extract coordinator data
     resolve_home_timezone: Extract home timezone from coordinator
-    localize_to_home_tz: Localize datetime to Tibber home timezone
+    localize_to_home_tz: Localize datetime to the home timezone
     calculate_end_of_tomorrow: Calculate end of tomorrow in home timezone
     floor_to_quarter_hour: Floor datetime to quarter-hour boundary
     apply_must_finish_by: Convert must_finish_by deadline to search_end
     resolve_search_range: Resolve search start/end from various input formats
-    filter_intervals_by_price_level: Filter intervals by Tibber price level
+    filter_intervals_by_price_level: Filter intervals by price level
     VALID_SEARCH_SCOPES: Set of valid search_scope shorthand values
     PRICE_LEVEL_ORDER: Ordered tuple of price levels (lowest to highest)
 
@@ -32,6 +32,7 @@ from custom_components.electricity_prices.api.exceptions import (
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
 from custom_components.electricity_prices.logic.time import shift_real_time
+from custom_components.electricity_prices.utils.providers import get_provider
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, service
@@ -428,9 +429,13 @@ def get_entry_and_data(hass: HomeAssistant, entry_id: str) -> tuple[Any, Any, di
 
 
 def raise_token_rejected(hass: HomeAssistant, entry: ConfigEntry, err: Exception) -> NoReturn:
-    """Start reauth for the entry and tell the caller of the action that Tibber rejected the token."""
+    """Start reauth for the entry and tell the caller of the action that the price source rejected the credentials."""
     entry.async_start_reauth(hass)
-    raise HomeAssistantError(translation_domain=DOMAIN, translation_key="invalid_access_token") from err
+    raise HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="invalid_access_token",
+        translation_placeholders={"provider": get_provider(entry).name},
+    ) from err
 
 
 async def async_fetch_service_intervals(
@@ -468,7 +473,7 @@ async def async_fetch_service_intervals(
           prevented fetching the requested (uncached) range.
 
     Raises:
-        HomeAssistantError: If Tibber rejected the access token; a reauth flow is started.
+        HomeAssistantError: If the price source rejected the credentials; a reauth flow is started.
 
     """
     if start_time >= end_time:
@@ -499,34 +504,26 @@ async def async_fetch_service_intervals(
     return intervals, True
 
 
-def resolve_home_timezone(
-    coordinator: Any,
-    home_id: str,
-) -> str:
-    """Extract home timezone from coordinator's cached user data."""
-    user_data = coordinator.cached_user_data
-    if not user_data:
+def resolve_home_timezone(coordinator: ElectricityPricesDataUpdateCoordinator) -> str:
+    """Return the name of the home's time zone."""
+    home = coordinator.home
+    if home is None:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="user_data_not_available",
         )
-
-    if "viewer" in user_data:
-        for home in user_data["viewer"].get("homes", []):
-            if home.get("id") == home_id:
-                tz = home.get("timeZone")
-                if tz:
-                    return tz
-
-    raise ServiceValidationError(
-        translation_domain=DOMAIN,
-        translation_key="timezone_not_found",
-    )
+    if not home.timezone:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="timezone_not_found",
+            translation_placeholders={"provider": get_provider(coordinator.config_entry).name},
+        )
+    return home.timezone
 
 
 def localize_to_home_tz(dt_value: datetime, home_tz: ZoneInfo) -> datetime:
     """
-    Localize a datetime to the Tibber home timezone.
+    Localize a datetime to the home timezone.
 
     Handles the critical two-step process:
     1. GUI naive datetime → localize to HA server timezone
@@ -667,7 +664,7 @@ def filter_intervals_by_price_level(
     max_price_level: str | None,
 ) -> list[dict[str, Any]]:
     """
-    Filter intervals by Tibber price level.
+    Filter intervals by price level.
 
     Keeps only intervals whose 'level' field is within the requested range.
     If an interval has no 'level' field it is kept (avoids silently dropping data on API changes).
@@ -922,8 +919,8 @@ def check_min_distance_from_avg(
     For most expensive searches: window mean must be at least X% ABOVE range average.
 
     CRITICAL: Uses abs(range_avg) to scale the distance so the direction of the
-    threshold shift is always correct, even when range_avg is negative (Tibber
-    prices can go negative during grid oversupply). Multiplying a negative
+    threshold shift is always correct, even when range_avg is negative (prices
+    can go negative during grid oversupply). Multiplying a negative
     range_avg directly by (1 ± ratio) flips the intended direction (e.g. avg *
     1.05 makes a negative average MORE negative, i.e. cheaper, which is the
     wrong direction for a "most expensive" threshold). This mirrors the

@@ -3,7 +3,7 @@ Price data management for the coordinator.
 
 This module manages all price-related data for the Electricity Prices integration:
 
-**User Data** (fetched directly via API):
+**User Data** (the account at the price source, fetched directly):
 - Home metadata (name, address, timezone)
 - Account info (subscription status)
 - Currency settings
@@ -16,12 +16,12 @@ This module manages all price-related data for the Electricity Prices integratio
 - This manager coordinates the data flow and user data refresh
 
 Data flow:
-    Tibber API → IntervalPool → PriceDataManager → Coordinator → Sensors
+    Price source → IntervalPool → PriceDataManager → Coordinator → Sensors
                      ↑                  ↓
               (actual fetching)   (orchestration + user data)
 
 Note: Price data is NOT cached in this module - IntervalPool is the single
-source of truth. This module only caches user_data for daily refresh cycle.
+source of truth. This module only caches the account for the daily refresh cycle.
 """
 
 from datetime import timedelta
@@ -35,12 +35,11 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
 )
-from custom_components.electricity_prices.const import DOMAIN, get_default_currency_for_home
+from custom_components.electricity_prices.const import DOMAIN, get_default_currency_for_country
 from custom_components.electricity_prices.logic.subscription import (
     PHASE_ACTIVE,
     PHASE_ENDED,
     PHASE_PENDING,
-    find_subscription,
     get_subscription_phase,
     has_no_price_yet,
 )
@@ -56,7 +55,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from custom_components.electricity_prices.api import ElectricityPricesApiClient
+    from custom_components.electricity_prices.api import (
+        ElectricityPricesAccount,
+        ElectricityPricesContract,
+        ElectricityPricesHome,
+        ElectricityPricesProvider,
+    )
     from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 
@@ -73,7 +77,7 @@ def bounded_retry_after(error: Exception) -> float | None:
     """
     Return the seconds the coordinator waits after a rate limit, or None for the usual interval.
 
-    Tibber's own value is kept between RATE_LIMIT_MIN_RETRY_AFTER and the update
+    The source's own value is kept between RATE_LIMIT_MIN_RETRY_AFTER and the update
     interval, so a zero does not poll in a loop and a huge value does not stop polling.
     """
     if not isinstance(error, ElectricityPricesApiClientRateLimitError) or error.retry_after is None:
@@ -82,7 +86,7 @@ def bounded_retry_after(error: Exception) -> float | None:
 
 
 def _failure_level(error: Exception) -> int:
-    """Return the log level for a failed fetch that falls back to cached data: info when Tibber did not answer."""
+    """Return the log level for a failed fetch that falls back to cached data: info when the source did not answer."""
     return logging.INFO if isinstance(error, ElectricityPricesApiClientUnreachableError) else logging.WARNING
 
 
@@ -104,7 +108,7 @@ class ElectricityPricesPriceDataManager:
     def __init__(
         self,
         *,
-        api: ElectricityPricesApiClient,
+        provider: ElectricityPricesProvider,
         store: Any,
         log: ElectricityPricesLogAdapter,
         user_update_interval: timedelta,
@@ -117,7 +121,7 @@ class ElectricityPricesPriceDataManager:
         Initialize the price data manager.
 
         Args:
-            api: API client for direct requests (user data only).
+            provider: The price source, asked directly for the account only.
             store: Home Assistant storage for persistence.
             log: Logger of the coordinator, carrying the prefix of its home and view.
             user_update_interval: How often to refresh user data (default: 1 day).
@@ -129,7 +133,7 @@ class ElectricityPricesPriceDataManager:
                 apply - that data was published long ago.
 
         """
-        self.api = api
+        self._provider = provider
         self._store = store
         self._log = log.for_logger(_LOGGER)
         self._user_update_interval = user_update_interval
@@ -139,68 +143,73 @@ class ElectricityPricesPriceDataManager:
         self._historical = historical
 
         # Cached data (user data only - price data is in IntervalPool)
-        self._cached_user_data: dict[str, Any] | None = None
+        self._account: ElectricityPricesAccount | None = None
         self._last_user_update: datetime | None = None
-        self._subscription_source: dict[str, Any] | None = None
-        self._subscription: dict[str, Any] | None = None
-        interval_pool.set_user_data_source(lambda: self._cached_user_data)
+        interval_pool.set_home_source(lambda: self.home)
 
-    def _phase_of(self, subscription: dict[str, Any] | None) -> str:
+    def _phase_of(self, contract: ElectricityPricesContract | None) -> str:
         """
-        Return the phase of a subscription at the real current time.
+        Return the phase of a contract at the real current time.
 
-        Real time on purpose: the clock of an ended subscription is held on its
+        Real time on purpose: the clock of an ended contract is held on its
         last day, so ``self.time`` can never tell that the end has passed. A
         time-travel view shows the past of a running contract and has no phases.
         """
         if self._historical:
             return PHASE_ACTIVE
-        return get_subscription_phase(subscription, dt_util.now())
+        return get_subscription_phase(contract, dt_util.now())
 
-    def _has_no_price_yet(self, subscription: dict[str, Any] | None) -> bool:
+    def _has_no_price_yet(self, contract: ElectricityPricesContract | None) -> bool:
         """Return True if no current price is to be expected (see logic.subscription.has_no_price_yet)."""
-        return not self._historical and has_no_price_yet(subscription, dt_util.now())
+        return not self._historical and has_no_price_yet(contract, dt_util.now())
 
     @property
-    def subscription(self) -> dict[str, Any] | None:
-        """Return the cached subscription, looked up once per copy of the user data."""
-        if self._subscription_source is not self._cached_user_data:
-            self._subscription_source = self._cached_user_data
-            self._subscription = find_subscription(self._cached_user_data, self.home_id)
-        return self._subscription
+    def account(self) -> ElectricityPricesAccount | None:
+        """Return the cached account, or None before it was first fetched."""
+        return self._account
+
+    @property
+    def home(self) -> ElectricityPricesHome | None:
+        """Return what the cached account says about this manager's home."""
+        return self._account.home(self.home_id) if self._account else None
+
+    @property
+    def contract(self) -> ElectricityPricesContract | None:
+        """Return the contract of the home, or None without one."""
+        home = self.home
+        return home.contract if home else None
 
     @property
     def subscription_phase(self) -> str:
-        """Return the phase (pending, active, ended) of the cached subscription."""
-        return self._phase_of(self.subscription)
+        """Return the phase (pending, active, ended) of the contract."""
+        return self._phase_of(self.contract)
 
     async def load_cache(self) -> None:
         """Load cached user data from storage (price data is in IntervalPool)."""
         cache_data = await cache.load_cache(self._store, self._log, time=self.time)
 
-        self._cached_user_data = cache_data.user_data
+        self._account = cache_data.account
         self._last_user_update = cache_data.last_user_update
 
     def clear_user_data(self) -> None:
         """Forget the cached user data in memory."""
-        self._cached_user_data = None
+        self._account = None
         self._last_user_update = None
 
-    async def refresh_user_data(self, current_time: datetime) -> dict[str, Any]:
+    async def refresh_user_data(self, current_time: datetime) -> ElectricityPricesAccount:
         """
         Fetch user data now, whatever its age, and cache it.
 
         Returns:
-            The fetched user data.
+            The fetched account.
 
         Raises:
             ElectricityPricesApiClientError: If the user data cannot be fetched.
 
         """
-        user_data = await self.api.async_get_viewer_details()
-        self._cached_user_data = user_data
+        self._account = await self._provider.async_get_account()
         self._last_user_update = current_time
-        return user_data
+        return self._account
 
     def should_fetch_tomorrow_data(
         self,
@@ -210,7 +219,7 @@ class ElectricityPricesPriceDataManager:
         Determine if tomorrow's data should be requested from the API.
 
         This is the key intelligence that prevents API spam:
-        - Tibber publishes tomorrow's prices around 13:00 each day
+        - The day-ahead auction publishes tomorrow's prices around 13:00 each day
         - Before 13:00, requesting tomorrow data will always fail → wasted API call
         - If we already have tomorrow data, no need to request it again
 
@@ -257,101 +266,36 @@ class ElectricityPricesPriceDataManager:
     async def store_cache(self, last_midnight_check: datetime | None = None) -> None:
         """Store cache data (user metadata only, price data is in IntervalPool)."""
         cache_data = cache.ElectricityPricesCacheData(
-            user_data=self._cached_user_data,
+            account=self._account,
             last_user_update=self._last_user_update,
             last_midnight_check=last_midnight_check,
         )
         await cache.save_cache(self._store, cache_data, self._log)
 
-    def _validate_user_data(self, user_data: dict, home_id: str) -> bool:
+    def _validate_user_data(self, account: ElectricityPricesAccount | None) -> bool:
         """
-        Validate user data completeness.
+        Return True if the account says everything about the home that is needed.
 
-        Rejects incomplete/invalid data from API to prevent caching temporary errors.
-        Currency information is critical - if missing, we cannot safely calculate prices.
-        Exception: before a subscription starts and after it ended, Tibber sends no
-        current price, so there is no currency to demand (see _get_currency_for_home).
-
-        Args:
-            user_data: User data dict from API.
-            home_id: Home ID to validate against.
-
-        Returns:
-            True if data is valid and complete, False otherwise.
-
+        Rejects an incomplete answer, such as during maintenance at the source, so it is
+        not cached. Currency information is critical - if missing, we cannot safely
+        calculate prices. Exception: before a contract starts and after it ended, the
+        source has no current price, so there is no currency to demand (see _get_currency).
         """
-        # After the end of a contract the API may answer without a subscription at all,
+        # After the end of a contract the source may answer without a contract at all,
         # and before the start a contract just confirmed may have no price yet; both are
         # expected then and not worth a warning every time.
         level = logging.DEBUG if self.subscription_phase in (PHASE_PENDING, PHASE_ENDED) else logging.WARNING
 
-        if not user_data:
-            self._log.log(level, "User data validation failed: Empty data")
-            return False
-
-        viewer = user_data.get("viewer")
-        if not viewer or not isinstance(viewer, dict):
-            self._log.log(level, "User data validation failed: Missing or invalid viewer")
-            return False
-
-        homes = viewer.get("homes")
-        if not homes or not isinstance(homes, list) or len(homes) == 0:
-            self._log.log(level, "User data validation failed: No homes found")
-            return False
-
-        # Find our home and validate it has required data
-        home_found = False
-        for home in homes:
-            if home.get("id") == home_id:
-                home_found = True
-
-                # Validate home has timezone (required for cursor calculation)
-                if not home.get("timeZone"):
-                    self._log.log(level, "User data validation failed: Home missing timezone")
-                    return False
-
-                # Currency is REQUIRED - we cannot function without it
-                # The currency is nested in currentSubscription.priceInfo.current.currency
-                subscription = home.get("currentSubscription")
-                if not subscription:
-                    self._log.log(
-                        level,
-                        "User data validation failed: Home has no active subscription",
-                    )
-                    return False
-
-                # Not started yet / already ended: no current price exists, and nothing is fetched anyway
-                if self._has_no_price_yet(subscription):
-                    break
-
-                price_info = subscription.get("priceInfo")
-                if not price_info:
-                    self._log.log(
-                        level,
-                        "User data validation failed: Home subscription has no priceInfo",
-                    )
-                    return False
-
-                current = price_info.get("current")
-                if not current:
-                    self._log.log(
-                        level,
-                        "User data validation failed: Home priceInfo has no current data",
-                    )
-                    return False
-
-                currency = current.get("currency")
-                if not currency:
-                    self._log.log(
-                        level,
-                        "User data validation failed: Home has no currency",
-                    )
-                    return False
-
-                break
-
-        if not home_found:
-            self._log.log(level, "User data validation failed: Home not found in homes list")
+        home = account.home(self.home_id) if account else None
+        problem = None
+        if home is None:
+            problem = "Home not found in the account"
+        elif not home.timezone:
+            problem = "Home has no time zone"
+        elif not home.currency and not self._has_no_price_yet(home.contract):
+            problem = "Home has no currency" if home.contract else "Home has no contract and no prices"
+        if problem:
+            self._log.log(level, "User data validation failed: %s", problem)
             return False
 
         self._log.debug("User data validation passed")
@@ -364,20 +308,20 @@ class ElectricityPricesPriceDataManager:
         Only accepts complete and valid data. If API returns incomplete data
         (e.g., during maintenance), keeps existing cached data and retries later.
 
-        Once the subscription ended, the cached data is final: Tibber stops sending
-        a current subscription, and what the entities show is cached anyway. The
+        Once the contract ended, the cached data is final: the source stops sending
+        a contract, and what the entities show is cached anyway. The
         daily check then only looks for a renewed contract, and anything that is
         not one is dropped without a warning.
 
-        While the subscription is pending, the check runs hourly: once Tibber confirms
-        the switch the status turns "running", often weeks before the start, and the
+        While the contract is pending, the check runs hourly: once the source confirms
+        the switch the contract turns "running", often weeks before the start, and the
         prices come with it. A copy that cannot be used yet is tried again an hour later.
 
         Returns:
             True if user data was updated, False otherwise
 
         Raises:
-            ElectricityPricesApiClientAuthenticationError: If Tibber rejected the token.
+            ElectricityPricesApiClientAuthenticationError: If the source rejected the credentials.
 
         """
         phase = self.subscription_phase
@@ -386,16 +330,17 @@ class ElectricityPricesPriceDataManager:
             ended = phase == PHASE_ENDED
             try:
                 self._log.debug("Updating user data")
-                user_data = await self.api.async_get_viewer_details()
+                account = await self._provider.async_get_account()
 
                 # Validate before caching
-                valid = self._validate_user_data(user_data, self.home_id)
-                if ended and (not valid or self._phase_of(find_subscription(user_data, self.home_id)) == PHASE_ENDED):
+                valid = self._validate_user_data(account)
+                home = account.home(self.home_id)
+                if ended and (not valid or home is None or self._phase_of(home.contract) == PHASE_ENDED):
                     # Nothing new to learn: look again tomorrow, not every 15 minutes
                     self._last_user_update = current_time
                     return False
                 if not valid and phase == PHASE_PENDING:
-                    # E.g. "running" before Tibber's first price: keep the pending copy, look again in an hour
+                    # E.g. "running" before the first price: keep the pending copy, look again in an hour
                     self._log.debug("User data not usable yet - keeping the pending copy")
                     self._last_user_update = current_time
                     return False
@@ -406,7 +351,7 @@ class ElectricityPricesPriceDataManager:
                     return False  # Keep existing data, don't update timestamp
 
                 # Data is valid, cache it
-                self._cached_user_data = user_data
+                self._account = account
                 self._last_user_update = current_time
                 self._log.debug("User data updated successfully")
             except ElectricityPricesApiClientTransientError as ex:
@@ -420,36 +365,36 @@ class ElectricityPricesPriceDataManager:
         """
         Make sure user data is cached before anything depends on it.
 
-        User data carries the home's timezone, which the price cursor needs, and the
-        subscription, which decides whether prices are fetched at all.
+        User data carries the home's timezone, which the price request needs, and the
+        contract, which decides whether prices are fetched at all.
 
         Returns:
             True if user data was fetched, False if the cached copy was usable.
 
         Raises:
-            ElectricityPricesApiClientAuthenticationError: If Tibber rejected the token, cached copy or not.
+            ElectricityPricesApiClientAuthenticationError: If the source rejected the credentials, cached copy or not.
             ElectricityPricesApiClientError: If user data cannot be fetched or is incomplete.
 
         """
         # Cached data that no longer passes validation is stale in a way the daily
         # refresh would not fix in time: e.g. the contract started since, and the
         # copy from before has no current price to take the currency from.
-        if self._cached_user_data and self._validate_user_data(self._cached_user_data, self.home_id):
+        if self._account and self._validate_user_data(self._account):
             return False
 
         self._log.info("User data not cached or outdated, fetching before price data")
         try:
-            user_data = await self.api.async_get_viewer_details()
+            account = await self._provider.async_get_account()
         except ElectricityPricesApiClientTransientError as ex:
             return self._keep_cached_user_data(ex)
 
         # Validate data before accepting it (especially on initial setup)
-        if not self._validate_user_data(user_data, self.home_id):
+        if not self._validate_user_data(account):
             return self._keep_cached_user_data(
                 ElectricityPricesApiClientError("Received incomplete user data from API")
             )
 
-        self._cached_user_data = user_data
+        self._account = account
         self._last_user_update = current_time
         return True
 
@@ -461,17 +406,17 @@ class ElectricityPricesPriceDataManager:
             False, when a cached copy exists to keep using.
 
         Raises:
-            ElectricityPricesApiClientRateLimitError: If Tibber rate-limited the request and there is no cached copy.
-            ElectricityPricesApiClientUnreachableError: If Tibber did not answer and there is no cached copy.
+            ElectricityPricesApiClientRateLimitError: If the source rate-limited the request and there is no cached copy.
+            ElectricityPricesApiClientUnreachableError: If the source did not answer and there is no cached copy.
             ElectricityPricesApiClientError: If there is no cached copy to fall back to.
 
         """
-        if self._cached_user_data:
+        if self._account:
             # An outdated copy still beats failing every cycle; the next update tries again
             self._log.log(_failure_level(ex), "Could not refresh outdated user data, keeping the cached copy: %s", ex)
             return False
         if isinstance(ex, (ElectricityPricesApiClientRateLimitError, ElectricityPricesApiClientUnreachableError)):
-            # The coordinator reads the type: retry_after for a rate limit, the log level for an unreachable Tibber.
+            # The coordinator reads the type: retry_after for a rate limit, the log level for an unreachable source.
             raise ex
         msg = f"Failed to fetch user data (required for price fetching): {ex}"
         raise ElectricityPricesApiClientError(msg) from ex
@@ -514,13 +459,8 @@ class ElectricityPricesPriceDataManager:
         # This is critical for timezone-aware cursor calculation
         await self._ensure_user_data(current_time)
 
-        # At this point, _cached_user_data is guaranteed to be not None (checked above)
-        if not self._cached_user_data:
-            msg = "User data unexpectedly None after fetch attempt"
-            raise ElectricityPricesApiClientError(msg)
-
         # Retrieve price data via IntervalPool (single source of truth).
-        # Tibber has no prices for a contract that has not started, and none to add once
+        # There are no prices for a contract that has not started, and none to add once
         # it ended: the former needs no request, the latter only what is already cached.
         phase = self.subscription_phase
         if phase == PHASE_PENDING:
@@ -533,8 +473,7 @@ class ElectricityPricesPriceDataManager:
         else:
             price_info, api_called = await self._fetch_via_pool(include_tomorrow=include_tomorrow)
 
-        # Extract currency for this home from user_data
-        currency = self._get_currency_for_home(home_id)
+        currency = self._get_currency()
 
         self._log.debug(
             "Successfully fetched data (%d intervals, api_called=%s)",
@@ -561,7 +500,7 @@ class ElectricityPricesPriceDataManager:
         Retrieve price data via IntervalPool.
 
         The IntervalPool is the single source of truth for price data:
-        - Handles actual API calls to Tibber
+        - Fetches from the price source
         - Manages deduplication and caching
         - Provides intervals from day-before-yesterday to end-of-today/tomorrow
 
@@ -571,7 +510,7 @@ class ElectricityPricesPriceDataManager:
         Args:
             include_tomorrow: If True, request tomorrow's data too. If False,
                              only request up to end of today. This prevents
-                             API spam before 13:00 when Tibber doesn't have
+                             API spam before 13:00 when there is no
                              tomorrow data yet.
 
         Returns:
@@ -580,10 +519,6 @@ class ElectricityPricesPriceDataManager:
             - api_called: True if API was called to fetch missing data.
 
         """
-        # user_data is guaranteed by fetch_home_data(), but needed for type narrowing
-        if self._cached_user_data is None:
-            return [], False  # No data, no API call
-
         self._log.debug(
             "Retrieving price data via interval pool (include_tomorrow=%s)",
             include_tomorrow,
@@ -592,77 +527,32 @@ class ElectricityPricesPriceDataManager:
 
         return intervals, api_called
 
-    def _get_currency_for_home(self, home_id: str) -> str:
+    def _get_currency(self) -> str:
         """
-        Get currency for a specific home from cached user_data.
-
-        Note: The cached user_data is validated before storage, so if we have
-        cached data it should contain valid currency. This method extracts
-        the currency from the nested structure.
-
-        Returns:
-            Currency code (e.g., "EUR", "NOK", "SEK").
+        Return the currency of the home's prices.
 
         Raises:
-            ElectricityPricesApiClientError: If currency cannot be determined.
+            ElectricityPricesApiClientError: If the currency cannot be determined.
 
         """
-        if not self._cached_user_data:
-            msg = "No user data cached - cannot determine currency"
-            self._log.error(msg)
-            raise ElectricityPricesApiClientError(msg)
+        home = self.home
+        if home and home.currency:
+            return home.currency
+        if home and self._has_no_price_yet(home.contract):
+            # No current price before the contract starts or after it ended: the currency
+            # of the home's country is what it is billed in.
+            currency = get_default_currency_for_country(home.country)
+            self._log.debug("No current price yet or any more - using %s from the home's country", currency)
+            return currency
 
-        viewer = self._cached_user_data.get("viewer", {})
-        homes = viewer.get("homes", [])
-
-        for home in homes:
-            if home.get("id") == home_id:
-                # Extract currency from nested structure
-                # Use 'or {}' to handle None values (homes without active subscription)
-                subscription = home.get("currentSubscription") or {}
-                price_info = subscription.get("priceInfo") or {}
-                current = price_info.get("current") or {}
-                currency = current.get("currency")
-
-                if not currency and self._has_no_price_yet(subscription):
-                    # No current price before the contract starts or after it ended:
-                    # the currency of the home's country is what Tibber bills in there.
-                    currency = get_default_currency_for_home(home)
-                    self._log.debug("No current price yet or any more - using %s from the home's country", currency)
-
-                if not currency:
-                    # This should not happen if validation worked correctly
-                    msg = f"Home {partial_redact(home_id)} has no active subscription - currency unavailable"
-                    self._log.error(msg)
-                    raise ElectricityPricesApiClientError(msg)
-
-                self._log.debug("Extracted currency %s", currency)
-                return currency
-
-        # Home not found in cached data - data validation should have caught this
-        msg = f"Home {partial_redact(home_id)} not found in user data - data validation failed"
+        # An outdated copy kept after a failed refresh can get here
+        msg = f"Home {partial_redact(self.home_id)} has no active subscription - currency unavailable"
         self._log.error(msg)
         raise ElectricityPricesApiClientError(msg)
 
-    def _check_home_exists(self, home_id: str) -> bool:
-        """
-        Check if a home ID exists in cached user data.
-
-        Args:
-            home_id: The home ID to check.
-
-        Returns:
-            True if home exists, False otherwise.
-
-        """
-        if not self._cached_user_data:
-            # No user data yet - assume home exists (will be checked on next update)
-            return True
-
-        viewer = self._cached_user_data.get("viewer", {})
-        homes = viewer.get("homes", [])
-
-        return any(home.get("id") == home_id for home in homes)
+    def _check_home_exists(self) -> bool:
+        """Return False if the account no longer has the home; without an account yet, assume it does."""
+        return self._account is None or self.home is not None
 
     async def handle_main_entry_update(
         self,
@@ -678,7 +568,7 @@ class ElectricityPricesPriceDataManager:
         The IntervalPool is the single source of truth for price data:
         - It handles API fetching, deduplication, and caching internally
         - We decide WHEN to fetch tomorrow data (after 13:00, if not already present)
-        - This prevents API spam before 13:00 when Tibber doesn't have tomorrow data
+        - This prevents API spam before 13:00, when there is no tomorrow data yet
 
         This method:
         1. Updates user data if needed (daily)
@@ -703,10 +593,10 @@ class ElectricityPricesPriceDataManager:
         user_data_updated = await self.update_user_data_if_needed(current_time)
 
         # Check if this home still exists in user data after update
-        # This detects when a home was removed from the Tibber account
-        home_exists = self._check_home_exists(home_id)
+        # This detects when a home was removed from the account
+        home_exists = self._check_home_exists()
         if not home_exists:
-            self._log.warning("Home not found in Tibber account")
+            self._log.warning("Home not found in the account")
             # Return a special marker in the result that coordinator can check
             result = transform_fn({})
             result["_home_not_found"] = True  # Special marker for coordinator
@@ -750,6 +640,7 @@ class ElectricityPricesPriceDataManager:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
                 translation_key="invalid_access_token",
+                translation_placeholders={"provider": self._provider.name},
             ) from error
 
         failure = (
@@ -758,14 +649,9 @@ class ElectricityPricesPriceDataManager:
         raise failure(
             translation_domain=DOMAIN,
             translation_key="api_request_failed",
-            translation_placeholders={"error": str(error)},
+            translation_placeholders={"error": str(error), "provider": self._provider.name},
             retry_after=bounded_retry_after(error),
         ) from error
-
-    @property
-    def cached_user_data(self) -> dict[str, Any] | None:
-        """Get cached user data."""
-        return self._cached_user_data
 
     @property
     def last_user_update(self) -> datetime | None:

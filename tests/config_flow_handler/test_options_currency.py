@@ -36,7 +36,7 @@ async def test_reset_takes_the_display_unit_of_the_home_currency(
     hass: HomeAssistant, currency: str, expected: str
 ) -> None:
     """A factory reset picks the display unit that fits the currency the loaded home's prices carry."""
-    entry = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.LOADED)
+    entry = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.LOADED, data={"provider": "tibber"})
     entry.runtime_data = Mock(coordinator=Mock(data={"currency": currency}))
     entry.add_to_hass(hass)
 
@@ -47,17 +47,17 @@ async def test_reset_takes_the_display_unit_of_the_home_currency(
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("home_data", "expected"),
+    ("home", "expected"),
     [
-        pytest.param({"address": {"country": "NO"}}, DISPLAY_MODE_BASE, id="norwegian-home"),
+        pytest.param({"country": "NO"}, DISPLAY_MODE_BASE, id="norwegian-home"),
         pytest.param({}, DISPLAY_MODE_SUBUNIT, id="unknown-home"),
     ],
 )
 async def test_reset_of_an_entry_that_is_not_loaded_uses_the_stored_home(
-    hass: HomeAssistant, home_data: dict, expected: str
+    hass: HomeAssistant, home: dict, expected: str
 ) -> None:
     """Without prices, the home stored at setup decides; with nothing known, the general default applies."""
-    entry = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.NOT_LOADED, data={"home_data": home_data})
+    entry = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.NOT_LOADED, data={"provider": "tibber", "home": home})
     entry.add_to_hass(hass)
 
     await _reset_to_defaults(hass, entry)

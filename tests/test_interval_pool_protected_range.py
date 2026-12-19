@@ -32,10 +32,10 @@ def test_restored_pool_knows_the_homes_time_zone_before_its_first_fetch() -> Non
     """The home's time zone is stored with the pool: GC right after a restart protects the home's days."""
     now = datetime(2026, 10, 17, 1, 30, tzinfo=ZoneInfo("Europe/Oslo")).astimezone(ZoneInfo("America/New_York"))
     time = ElectricityPricesTimeService(reference_time=now)
-    pool = ElectricityPricesIntervalPool(home_id="home", api=MagicMock(), time_service=time)
+    pool = ElectricityPricesIntervalPool(home_id="home", provider=MagicMock(), time_service=time)
     pool.set_home_timezone("Europe/Oslo")
 
-    restored = ElectricityPricesIntervalPool.from_dict(pool.to_dict(), api=MagicMock(), time_service=time)
+    restored = ElectricityPricesIntervalPool.from_dict(pool.to_dict(), provider=MagicMock(), time_service=time)
 
     assert restored is not None
     assert restored._cache.get_protected_range()  # noqa: SLF001 == ("2026-10-15T00:00:00+02:00", "2026-10-19T00:00:00+02:00")

@@ -2,12 +2,13 @@
 
 import pytest
 
-from custom_components.electricity_prices.api.redaction import REDACT_KEYS, partial_redact, redact_data
+from custom_components.electricity_prices.api.redaction import partial_redact, redact_data
+from custom_components.electricity_prices.api.tibber.client import TIBBER_REDACT_KEYS
 from homeassistant.helpers import redact as ha_redact
 
 
 def test_redact_data_matches_home_assistant() -> None:
-    """Every REDACT_KEYS value is replaced at any depth, and empty values stay as they are."""
+    """The value of every key given is replaced at any depth, and empty values stay as they are."""
     data = {
         "data": {
             "viewer": {
@@ -20,7 +21,7 @@ def test_redact_data_matches_home_assistant() -> None:
         "errors": [],
     }
 
-    assert redact_data(data) == ha_redact.async_redact_data(data, REDACT_KEYS)
+    assert redact_data(data, TIBBER_REDACT_KEYS) == ha_redact.async_redact_data(data, TIBBER_REDACT_KEYS)
     assert data["data"]["viewer"]["userId"] == "user"
 
 

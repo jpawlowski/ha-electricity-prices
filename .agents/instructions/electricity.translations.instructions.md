@@ -1,5 +1,5 @@
 ---
-name: "Tibber Translations and User Docs"
+name: "Electricity Translations and User Docs"
 description: "Five languages, the two translation folders, generated attribute names and sensor reference, the Marketplace, user docs"
 applyTo: "custom_components/electricity_prices/translations/**, custom_components/electricity_prices/custom_translations/**, custom_components/electricity_prices/blueprints/**, script/i18n/**, docs/user/docs/**, README.md"
 paths:

@@ -493,7 +493,7 @@ blueprint:
       collapsed: true
       input:
         entry_id:
-          name: Tibber home
+          name: Home
           description: Only needed if you have more than one home.
           default: ""
           selector:

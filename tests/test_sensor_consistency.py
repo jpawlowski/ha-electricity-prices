@@ -50,7 +50,7 @@ def create_mock_coordinator() -> Mock:
 
     # Mock config_entry for entity initialization
     coordinator.config_entry = Mock()
-    coordinator.config_entry.data = {}
+    coordinator.config_entry.data = {"provider": "tibber"}
     coordinator.config_entry.entry_id = "test_entry_id"
     coordinator.config_entry.unique_id = "test_home_id"
 

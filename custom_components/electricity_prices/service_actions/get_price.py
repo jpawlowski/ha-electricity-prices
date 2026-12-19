@@ -3,7 +3,7 @@ Service handler for get_price service.
 
 This service fetches raw price interval data for any time range using the
 interval pool's intelligent caching. Only intervals not already cached are
-fetched from the Tibber API.
+fetched from the price source.
 
 Functions:
     handle_get_price: Service handler for fetching price data
@@ -87,7 +87,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
             translation_key="missing_home_id",
         )
 
-    home_tz = ZoneInfo(resolve_home_timezone(coordinator, home_id))
+    home_tz = ZoneInfo(resolve_home_timezone(coordinator))
     start_time = localize_to_home_tz(start_time, home_tz)
     end_time = localize_to_home_tz(end_time, home_tz)
 

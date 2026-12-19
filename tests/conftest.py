@@ -10,10 +10,19 @@ from zoneinfo import ZoneInfo
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, load_json_array_fixture
 
-from custom_components.electricity_prices.api import ElectricityPricesApiClient
-from custom_components.electricity_prices.api.queries import ElectricityPricesQueryType
+from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
+from custom_components.electricity_prices.api.tibber.provider import parse_home
+from custom_components.electricity_prices.api.tibber.queries import ElectricityPricesQueryType
 from custom_components.electricity_prices.config_flow_handler import ElectricityPricesConfigFlowHandler
-from custom_components.electricity_prices.const import DOMAIN, get_default_options
+from custom_components.electricity_prices.const import (
+    CONF_ACCOUNT_ID,
+    CONF_ACCOUNT_NAME,
+    CONF_HOME,
+    CONF_HOME_ID,
+    CONF_PROVIDER,
+    DOMAIN,
+    get_default_options,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
@@ -118,15 +127,16 @@ def config_entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         title="Teststraße 1, Berlin",
-        unique_id=f"{TEST_USER_ID}_{TEST_HOME_ID}",
+        unique_id=f"tibber_{TEST_USER_ID}_{TEST_HOME_ID}",
         version=ElectricityPricesConfigFlowHandler.VERSION,
         minor_version=ElectricityPricesConfigFlowHandler.MINOR_VERSION,
         data={
+            CONF_PROVIDER: "tibber",
             CONF_ACCESS_TOKEN: TEST_TOKEN,
-            "home_id": TEST_HOME_ID,
-            "home_data": TEST_HOME,
-            "homes": [TEST_HOME],
-            "user_login": TEST_VIEWER["login"],
+            CONF_ACCOUNT_ID: TEST_USER_ID,
+            CONF_ACCOUNT_NAME: TEST_VIEWER["login"],
+            CONF_HOME_ID: TEST_HOME_ID,
+            CONF_HOME: parse_home(TEST_HOME).as_dict(include_raw=False),
         },
         options=get_default_options("EUR"),
     )
@@ -141,14 +151,14 @@ def tibber_viewer() -> dict[str, Any]:
 @pytest.fixture
 def mock_api(tibber_viewer: dict[str, Any]) -> Iterator[AsyncMock]:
     """
-    Replace the API client's lowest request method, so every import site and the payload handling stay real.
+    Replace the Tibber client's lowest request method, so every import site and the payload handling stay real.
 
     The default answers the account query with ``tibber_viewer`` and every price query with four days of prices;
     set ``side_effect`` to an exception to fail every query.
     """
 
     async def answer(
-        _client: ElectricityPricesApiClient,
+        _client: ElectricityPricesTibberClient,
         data: dict | None = None,
         headers: dict | None = None,
         query_type: ElectricityPricesQueryType = ElectricityPricesQueryType.USER,
@@ -157,7 +167,7 @@ def mock_api(tibber_viewer: dict[str, Any]) -> Iterator[AsyncMock]:
             return {"viewer": tibber_viewer}
         return _price_response(query_type)
 
-    with patch.object(ElectricityPricesApiClient, "_api_wrapper", autospec=True, side_effect=answer) as api_wrapper:
+    with patch.object(ElectricityPricesTibberClient, "_api_wrapper", autospec=True, side_effect=answer) as api_wrapper:
         yield api_wrapper
 
 

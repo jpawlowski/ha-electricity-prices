@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 
 from .api.redaction import REDACT_KEYS, REDACTED
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
+from .utils.providers import get_provider
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -78,7 +79,9 @@ async def async_get_config_entry_diagnostics(
     # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
     secrets = {str(entry.data.get("home_id", "")), entry.title}
     secrets.update(view.subentry.title for view in entry.runtime_data.subentries.values())
-    return _scrub_strings(async_redact_data(data, REDACT_KEYS), {value for value in secrets if value})
+    return _scrub_strings(
+        async_redact_data(data, REDACT_KEYS | get_provider(entry).redact_keys), {value for value in secrets if value}
+    )
 
 
 def _scrub_strings(value: Any, secrets: set[str]) -> Any:
@@ -147,7 +150,7 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.subentries.items()
         ],
         "cache_status": {
-            "user_data_cached": coordinator.cached_user_data is not None,
+            "user_data_cached": coordinator.account is not None,
             "has_price_data": coordinator.data is not None and "priceInfo" in (coordinator.data or {}),
             "transformer_cache_valid": coordinator.transformed_data_cached,
             "period_calculator_cache_valid": coordinator.periods_cached,

@@ -32,7 +32,7 @@ _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
 @pytest.fixture
 def pool() -> ElectricityPricesIntervalPool:
     """Create an interval pool holding one day of quarter-hourly intervals."""
-    instance = ElectricityPricesIntervalPool(home_id="test_home_id", api=MagicMock())
+    instance = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     base = datetime(2026, 7, 27, 0, 0, tzinfo=UTC)
     intervals = [
         {
@@ -141,10 +141,9 @@ class TestLeadingGapDetection:
 
     def _fetcher(self) -> ElectricityPricesIntervalPoolFetcher:
         return ElectricityPricesIntervalPoolFetcher(
-            api=MagicMock(),
+            provider=MagicMock(),
             cache=MagicMock(),
             index=MagicMock(),
-            home_id="test_home_id",
             log=_LOG,
         )
 

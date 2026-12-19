@@ -42,7 +42,7 @@ async def test_diagnostics_redact_address_title_and_home_id() -> None:
         domain="electricity_prices",
         title=ADDRESS,
         state="loaded",
-        data={"home_id": HOME_ID, "access_token": "secret-token"},
+        data={"provider": "tibber", "home_id": HOME_ID, "access_token": "secret-token"},
         options={},
         runtime_data=SimpleNamespace(coordinator=coordinator, subentries={"sub1": view}),
     )

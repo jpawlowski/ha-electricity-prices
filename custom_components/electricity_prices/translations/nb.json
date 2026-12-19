@@ -3,16 +3,23 @@
     "step": {
       "account_choice": {
         "title": "Velg konto",
-        "description": "Du kan legge til et nytt hjem fra en eksisterende Tibber-konto eller skrive inn et nytt API-token for en annen konto.",
+        "description": "Legg til et nytt hjem fra en konto som allerede er satt opp, eller sett opp en annen konto.",
         "data": {
           "account_choice": "Konto"
         },
         "data_description": {
-          "account_choice": "Legg til et hjem fra en Tibber-konto som allerede er satt opp, eller skriv inn et token for en annen konto."
+          "account_choice": "Kontoen hjemmet tilhører."
         },
         "submit": "Fortsett →"
       },
-      "new_token": {
+      "provider": {
+        "title": "Velg priskilde",
+        "description": "Hvor skal prisene komme fra?",
+        "menu_options": {
+          "tibber": "Tibber"
+        }
+      },
+      "tibber": {
         "title": "Skriv inn API-token",
         "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
         "data": {
@@ -23,15 +30,16 @@
         },
         "submit": "Valider token"
       },
-      "user": {
-        "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
+      "reauth_tibber": {
+        "title": "Logg inn hos Tibber på nytt",
+        "description": "Tilgangstokenet for Tibber er ikke lenger gyldig. Vennligst oppgi et nytt API-tilgangstoken for å fortsette å bruke denne integrasjonen.\n\nFor å generere et nytt API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
         "data": {
           "access_token": "API-tilgangstoken"
         },
         "data_description": {
-          "access_token": "Ditt personlige tilgangstoken fra Tibbers utviklerside som er lenket ovenfor."
+          "access_token": "Et nytt personlig tilgangstoken fra Tibbers utviklerside som er lenket ovenfor. Hjemmene, entitetene og innstillingene dine forblir som de er."
         },
-        "submit": "Valider token"
+        "submit": "Oppdater token"
       },
       "select_home": {
         "description": "Velg et hjem for å hente prisinformasjon og vurderinger.",
@@ -43,49 +51,21 @@
         },
         "title": "Velg et hjem",
         "submit": "Velg hjem"
-      },
-      "finish": {
-        "description": "Velg et hjem for å hente prisinformasjon og vurderinger.",
-        "data": {
-          "home_id": "Hjem-ID"
-        },
-        "data_description": {
-          "home_id": "Hjemmet som denne oppføringen viser prisene for. For et annet hjem legger du til integrasjonen på nytt."
-        },
-        "title": "Velg et hjem",
-        "submit": "Velg hjem"
-      },
-      "reauth_confirm": {
-        "title": "Autentiser Tibber Prisintegrasjonen på nytt",
-        "description": "Tilgangstokenet for Tibber er ikke lenger gyldig. Vennligst oppgi et nytt API-tilgangstoken for å fortsette å bruke denne integrasjonen.\n\nFor å generere et nytt API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
-        "data": {
-          "access_token": "API-tilgangstoken"
-        },
-        "data_description": {
-          "access_token": "Et nytt personlig tilgangstoken fra Tibbers utviklerside som er lenket ovenfor. Hjemmene, entitetene og innstillingene dine forblir som de er."
-        },
-        "submit": "Oppdater token"
       }
     },
     "error": {
-      "auth": "Tibber-tilgangstokenet er ugyldig.",
-      "connection": "Kunne ikke koble til Tibber. Vennligst sjekk internettforbindelsen din.",
-      "rate_limited": "Tibber begrenser antall forespørsler akkurat nå. Tilkoblingen din fungerer; vent noen minutter og prøv igjen.",
-      "service_error": "Tibber ble nådd, men svarte med en feil. Dette er som regel et midlertidig problem hos Tibber; prøv igjen om noen minutter.",
+      "auth": "{provider} godtar ikke disse tilgangsdataene.",
+      "connection": "Kunne ikke koble til {provider}. Vennligst sjekk internettforbindelsen din.",
+      "rate_limited": "{provider} begrenser antall forespørsler akkurat nå. Tilkoblingen din fungerer; vent noen minutter og prøv igjen.",
+      "service_error": "{provider} ble nådd, men svarte med en feil. Dette er som regel et midlertidig problem hos {provider}; prøv igjen om noen minutter.",
       "unknown": "Uventet feil",
-      "cannot_connect": "Kunne ikke koble til",
-      "invalid_access_token": "Ugyldig tilgangstoken",
-      "missing_homes": "Det nye tilgangstokenet har ikke tilgang til dette hjemmet. Bruk et tilgangstoken fra Tibber-kontoen hjemmet tilhører.",
-      "home_already_configured": "Dette hjemmet er allerede konfigurert i en annen oppføring. Hvert hjem kan kun konfigureres én gang.",
-      "no_active_subscription": "Dette hjemmet har ikke en aktiv Tibber-kontrakt. Bare hjem med aktive strømkontrakter kan legges til Home Assistant.",
-      "subscription_expired": "Tibber-kontrakten for dette hjemmet har utløpt. Bare hjem med aktive eller fremtidige strømkontrakter kan legges til Home Assistant.",
-      "future_subscription_warning": "Merk: Tibber-kontrakten for dette hjemmet har ikke startet ennå. Funksjonaliteten kan være begrenset til kontrakten blir aktiv."
+      "missing_homes": "Disse tilgangsdataene har ikke tilgang til hjemmet. Bruk dem for {provider}-kontoen hjemmet tilhører.",
+      "no_active_subscription": "Dette hjemmet har ikke en aktiv {provider}-kontrakt. Bare hjem med aktive strømkontrakter kan legges til Home Assistant.",
+      "subscription_expired": "{provider}-kontrakten for dette hjemmet har utløpt. Bare hjem med aktive eller fremtidige strømkontrakter kan legges til Home Assistant."
     },
     "abort": {
-      "already_configured": "Alle tilgjengelige Tibber-hjem er allerede konfigurert. Hvert hjem kan kun konfigureres én gang.",
-      "entry_not_found": "Tibber-konfigurasjonsoppføring ikke funnet.",
-      "setup_complete": "Oppsett fullført! Du kan endre ytterligere alternativer for Electricity Prices i integrasjonens alternativer etter å ha lukket denne dialogen.",
-      "reauth_successful": "Ny autentisering vellykket. Integrasjonen har blitt oppdatert med det nye tilgangstokenet."
+      "already_configured": "Alle tilgjengelige {provider}-hjem er allerede konfigurert. Hvert hjem kan kun konfigureres én gang.",
+      "reauth_successful": "Ny autentisering vellykket. Integrasjonen bruker de nye tilgangsdataene."
     }
   },
   "common": {
@@ -128,7 +108,7 @@
         },
         "offset": {
           "title": "Sett opp tidsreisevisning",
-          "description": "Velg hvor langt tilbake visningen skal gå og hvordan den skal oppføre seg.\n\nKvartersvise priser finnes fra {earliest_date}, så akkurat nå er maksimalt **{max_days} dager** mulig (**{max_years} år** i årsmodus).\n\n**Anbefalt:** minst 2 dager, slik at visningen ikke overlapper «i går»-entitetene til sanntidsenheten.\n\n**Lagringstid:** Tibbers historikk er ikke ubegrenset. Utover omtrent {retention_days} dager kan en visning ikke finne noe, og entitetene forblir utilgjengelige.",
+          "description": "Velg hvor langt tilbake visningen skal gå og hvordan den skal oppføre seg.\n\nKvartersvise priser finnes fra {earliest_date}, så akkurat nå er maksimalt **{max_days} dager** mulig (**{max_years} år** i årsmodus).\n\n**Anbefalt:** minst 2 dager, slik at visningen ikke overlapper «i går»-entitetene til sanntidsenheten.\n\n**Lagringstid:** Historikken hos priskilden er ikke ubegrenset. Utover omtrent {retention_days} dager kan en visning ikke finne noe, og entitetene forblir utilgjengelige.",
           "data": {
             "virtual_time_offset_days": "Dager tilbake",
             "virtual_time_offset_years": "År tilbake",
@@ -142,13 +122,13 @@
             "virtual_time_offset_years": "Hvor mange år tilbake, til samme måned og dag. 29. februar er visningen utilgjengelig i år uten skuddår, framfor å vise en nærliggende dato.",
             "time_offset": "Valgfri finjustering i timer og minutter, i tillegg til forskyvningen over. Sekunder ignoreres.",
             "realistic_tomorrow": "Gjenskaper det opprinnelige døgnet: morgendagens priser holdes skjult til visningens egen klokke når publiseringstimen.",
-            "tomorrow_arrival_hour": "Timen da morgendagens priser dukker opp. Tibber publiserer dem rundt 13:00 lokal tid.",
+            "tomorrow_arrival_hour": "Timen da morgendagens priser dukker opp. De publiseres rundt 13:00 lokal tid.",
             "headless": "Oppretter ingen prisentiteter for denne visningen. Dataene hentes likevel og er tilgjengelige via tjenestene og diagrammene."
           }
         },
         "reconfigure": {
           "title": "Konfigurer tidsreisevisning på nytt",
-          "description": "Endre forskyvningen og oppførselen til denne visningen. Forskyvningsmodusen beholdes.\n\n**Viser nå:** {preview}\n\n**Lagringstid:** Tibbers historikk er ikke ubegrenset. Utover omtrent {retention_days} dager kan en visning ikke finne noe, og entitetene forblir utilgjengelige.",
+          "description": "Endre forskyvningen og oppførselen til denne visningen. Forskyvningsmodusen beholdes.\n\n**Viser nå:** {preview}\n\n**Lagringstid:** Historikken hos priskilden er ikke ubegrenset. Utover omtrent {retention_days} dager kan en visning ikke finne noe, og entitetene forblir utilgjengelige.",
           "data": {
             "virtual_time_offset_days": "Dager tilbake",
             "virtual_time_offset_years": "År tilbake",
@@ -162,14 +142,14 @@
             "virtual_time_offset_years": "Hvor mange år tilbake, til samme måned og dag. 29. februar er visningen utilgjengelig i år uten skuddår, framfor å vise en nærliggende dato.",
             "time_offset": "Valgfri finjustering i timer og minutter, i tillegg til forskyvningen over. Sekunder ignoreres.",
             "realistic_tomorrow": "Gjenskaper det opprinnelige døgnet: morgendagens priser holdes skjult til visningens egen klokke når publiseringstimen.",
-            "tomorrow_arrival_hour": "Timen da morgendagens priser dukker opp. Tibber publiserer dem rundt 13:00 lokal tid.",
+            "tomorrow_arrival_hour": "Timen da morgendagens priser dukker opp. De publiseres rundt 13:00 lokal tid.",
             "headless": "Oppretter ingen prisentiteter for denne visningen. Dataene hentes likevel og er tilgjengelige via tjenestene og diagrammene."
           }
         }
       },
       "error": {
         "no_time_offset": "En visning uten forskyvning ville vist nøyaktig det samme som live-enheten allerede viser. Velg hvor langt tilbake den skal reise, eller legg til en tidsforskyvning.",
-        "before_quarter_hourly": "**Ingen kvartersvise priser for den datoen.**\n\nTibber gikk over til kvartersvise priser {earliest_date}; visningen ville ikke hatt noe å vise. Velg en mindre forskyvning."
+        "before_quarter_hourly": "**Ingen kvartersvise priser for den datoen.**\n\nKvartersvise priser finnes siden {earliest_date}; visningen ville ikke hatt noe å vise. Velg en mindre forskyvning."
       },
       "abort": {
         "already_configured": "**En tidsreisevisning med denne eksakte tidsforskyvningen eksisterer allerede.**\n\nVelg en annen forskyvning.",
@@ -197,7 +177,7 @@
       },
       "general_settings": {
         "title": "⚙️ Generelle innstillinger",
-        "description": "**Konfigurer generelle innstillinger for Electricity Prices & Planning.**\n\n---\n\n**Bruker:** {user_login}",
+        "description": "**Konfigurer generelle innstillinger for Electricity Prices & Planning.**\n\n---\n\n**Bruker:** {account_name}",
         "data": {
           "extended_descriptions": "Utvidede beskrivelser",
           "average_sensor_display": "Gjennomsnittssensor-visning"
@@ -238,7 +218,7 @@
       },
       "price_level": {
         "title": "🏷️ Prisnivå-innstillinger",
-        "description": "**Konfigurer stabilisering for Tibbers prisnivå-klassifisering (veldig billig/billig/normal/dyr/veldig dyr).**\n\nTibbers API gir et prisnivå-felt for hvert intervall. Denne innstillingen jevner ut korte svingninger for å forhindre ustabilitet i automatiseringer.{entity_warning}",
+        "description": "**Konfigurer stabilisering for prisnivå-klassifiseringen (veldig billig/billig/normal/dyr/veldig dyr).**\n\nPriskilden gir et prisnivå for hvert intervall. Denne innstillingen jevner ut korte svingninger for å forhindre ustabilitet i automatiseringer.{entity_warning}",
         "data": {
           "price_level_gap_tolerance": "Gap-toleranse"
         },
@@ -432,7 +412,7 @@
       },
       "reset_to_defaults": {
         "title": "🔄 Tilbakestill til standard",
-        "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Ditt Tibber API-token\n• Valgt hjem\n• Valuta\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
+        "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
         "data": {
           "confirm_reset": "Ja, tilbakestill alt til standard"
         },
@@ -443,8 +423,6 @@
       }
     },
     "error": {
-      "auth": "Tibber-tilgangstokenet er ugyldig.",
-      "connection": "Kunne ikke koble til Tibber. Vennligst sjekk internettforbindelsen din.",
       "unknown": "En uventet feil oppstod. Vennligst sjekk loggene for detaljer.",
       "cannot_connect": "Kunne ikke koble til",
       "invalid_access_token": "Ugyldig tilgangstoken",
@@ -471,7 +449,6 @@
       "invalid_trend_strongly_falling_greater_than_falling": "Sterkt fallende-grense må være lavere (mer negativ) enn fallende-grense"
     },
     "abort": {
-      "entry_not_found": "Tibber-konfigurasjonsoppføring ikke funnet.",
       "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
       "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
       "finished": "Konfigurasjon fullført."
@@ -5133,7 +5110,7 @@
         }
       },
       "connection": {
-        "name": "Tibber API-tilkobling",
+        "name": "{provider} API-tilkobling",
         "state_attributes": {
           "timestamp": {
             "name": "Tidsstempel"
@@ -5408,23 +5385,23 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Prisdata for i morgen mangler for {home_name}",
-      "description": "Strømprisdata for i morgen er fortsatt utilgjengelig etter {warning_hour}:00. Dette er uvanlig, da Tibber vanligvis publiserer morgendagens priser på ettermiddagen (rundt 13:00-14:00 CET).\n\nMulige årsaker:\n- Tibber har ikke publisert morgendagens priser ennå\n- Midlertidige API-problemer\n- Strømleverandøren din har ikke sendt inn priser til Tibber\n\nDette problemet vil løse seg automatisk når morgendagens data blir tilgjengelig. Hvis dette vedvarer etter 20:00, vennligst sjekk Tibber-appen eller kontakt Tibber-support."
+      "description": "Strømprisdata for i morgen er fortsatt utilgjengelig etter {warning_hour}:00. Dette er uvanlig, da {provider} vanligvis publiserer morgendagens priser på ettermiddagen (rundt 13:00-14:00 CET).\n\nMulige årsaker:\n- {provider} har ikke publisert morgendagens priser ennå\n- Midlertidige API-problemer\n- Strømleverandøren din har ikke sendt inn priser til {provider}\n\nDette problemet vil løse seg automatisk når morgendagens data blir tilgjengelig. Hvis dette vedvarer etter 20:00, vennligst sjekk {provider}-appen eller kontakt {provider}-support."
     },
     "rate_limit_exceeded": {
       "title": "API-hastighetsbegrensning overskredet for {home_name}",
-      "description": "Tibber-APIet har hastighetsbegrenset denne integrasjonen etter {error_count} påfølgende feil. Dette betyr at forespørsler blir gjort for hyppig.\n\nIntegrasjonen vil automatisk prøve på nytt med økende forsinkelser. Dette problemet vil løse seg når hastighetsbegrensningen utløper.\n\nHvis dette vedvarer i flere timer, vurder:\n- Å sjekke om flere Home Assistant-instanser bruker samme API-token\n- Å verifisere at ingen andre applikasjoner bruker Tibber-API-tokenet ditt mye\n- Å redusere oppdateringsfrekvensen hvis du har tilpasset den"
+      "description": "{provider}-APIet har hastighetsbegrenset denne integrasjonen etter {error_count} påfølgende feil. Dette betyr at forespørsler blir gjort for hyppig.\n\nIntegrasjonen vil automatisk prøve på nytt med økende forsinkelser. Dette problemet vil løse seg når hastighetsbegrensningen utløper.\n\nHvis dette vedvarer i flere timer, vurder:\n- Å sjekke om flere Home Assistant-instanser bruker samme API-token\n- Å verifisere at ingen andre applikasjoner bruker {provider}-API-tokenet ditt mye\n- Å redusere oppdateringsfrekvensen hvis du har tilpasset den"
     },
     "api_outage": {
-      "title": "Tibber-API utilgjengelig for {home_name}",
-      "description": "Ingen ferske prisdata har blitt mottatt fra Tibber siden {since}. Integrasjonen fortsetter å bruke lokalt mellomlagrede priser der det er mulig, så sensorene dine kan fortsette å fungere - men de kan bli utilgjengelige hvis avbruddet vedvarer (for eksempel kan morgendagens priser mangle).\n\nDette skyldes vanligvis et midlertidig Tibber-avbrudd eller et nettverksproblem. Integrasjonen prøver automatisk på nytt ved hver oppdateringssyklus og fjerner dette problemet så snart ferske data ankommer.\n\nHvis dette vedvarer, sjekk Tibber-tjenestestatusen, internettforbindelsen din og at API-tokenet ditt fortsatt er gyldig (autentiser på nytt hvis du blir bedt om det)."
+      "title": "{provider}-API utilgjengelig for {home_name}",
+      "description": "Ingen ferske prisdata har blitt mottatt fra {provider} siden {since}. Integrasjonen fortsetter å bruke lokalt mellomlagrede priser der det er mulig, så sensorene dine kan fortsette å fungere - men de kan bli utilgjengelige hvis avbruddet vedvarer (for eksempel kan morgendagens priser mangle).\n\nDette skyldes vanligvis et midlertidig {provider}-avbrudd eller et nettverksproblem. Integrasjonen prøver automatisk på nytt ved hver oppdateringssyklus og fjerner dette problemet så snart ferske data ankommer.\n\nHvis dette vedvarer, sjekk {provider}-tjenestestatusen, internettforbindelsen din og at API-tokenet ditt fortsatt er gyldig (autentiser på nytt hvis du blir bedt om det)."
     },
     "home_not_found": {
-      "title": "Hjemmet {home_name} ble ikke funnet i Tibber-kontoen",
+      "title": "Hjemmet {home_name} ble ikke funnet i {provider}-kontoen",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Fjerne {home_name}?",
-            "description": "Hjemmet som er satt opp i denne integrasjonen (oppførings-ID: {entry_id}), er ikke lenger tilgjengelig i Tibber-kontoen din. Det skjer vanligvis når:\n- hjemmet er slettet fra Tibber-kontoen din\n- hjemmet er flyttet til en annen Tibber-konto\n- tilgangen til hjemmet er trukket tilbake\n\nBekrefter du, fjernes oppføringen {home_name} fra Home Assistant, med enheter og entiteter (den lagrede historikken blir værende). Legg til hjemmet på nytt hvis det fortsatt skal overvåkes. Kommer det tilbake til kontoen din (f.eks. fordi tilgangen er gjenopprettet), forsvinner denne meldingen av seg selv."
+            "description": "Hjemmet som er satt opp i denne integrasjonen (oppførings-ID: {entry_id}), er ikke lenger tilgjengelig i {provider}-kontoen din. Det skjer vanligvis når:\n- hjemmet er slettet fra {provider}-kontoen din\n- hjemmet er flyttet til en annen {provider}-konto\n- tilgangen til hjemmet er trukket tilbake\n\nBekrefter du, fjernes oppføringen {home_name} fra Home Assistant, med enheter og entiteter (den lagrede historikken blir værende). Legg til hjemmet på nytt hvis det fortsatt skal overvåkes. Kommer det tilbake til kontoen din (f.eks. fordi tilgangen er gjenopprettet), forsvinner denne meldingen av seg selv."
           }
         }
       }
@@ -5497,16 +5474,16 @@
       "message": "Flere Electricity Prices oppføringer funnet. Vennligst angi 'entry_id' for å velge hvilken oppføring som skal brukes."
     },
     "entry_missing_home_id": {
-      "message": "«{title}» har ikke noe Tibber-hjem tilordnet. Slett denne oppføringen og legg til hjemmet på nytt."
+      "message": "«{title}» har ikke noe hjem tilordnet. Slett denne oppføringen og legg til hjemmet på nytt."
     },
     "missing_access_token": {
-      "message": "«{title}» har ikke noe Tibber-tilgangstoken. Skriv inn tokenet ditt på nytt for å fortsette."
+      "message": "«{title}» mangler tilgangsdataene til priskilden. Skriv dem inn på nytt for å fortsette."
     },
     "invalid_access_token": {
-      "message": "Tibber godtar ikke lenger tilgangstokenet. Skriv inn et nytt token for å fortsette."
+      "message": "{provider} godtar ikke lenger tilgangsdataene. Skriv dem inn på nytt for å fortsette."
     },
     "api_request_failed": {
-      "message": "Forespørselen til Tibber mislyktes: {error}"
+      "message": "Forespørselen til {provider} mislyktes: {error}"
     },
     "missing_home_id": {
       "message": "Hjemme-ID ikke funnet i konfigurasjonsoppføringen. Vennligst rekonfigurer integrasjonen."
@@ -5515,7 +5492,7 @@
       "message": "Brukerdata er ikke tilgjengelig ennå. Vennligst vent til den første dataoppdateringen er fullført."
     },
     "timezone_not_found": {
-      "message": "Kunne ikke bestemme hjemmets tidssone. Vennligst sjekk hjemmekonfigurasjonen i Tibber-kontoen din."
+      "message": "Kunne ikke bestemme hjemmets tidssone. Vennligst sjekk hjemmekonfigurasjonen i {provider}-kontoen din."
     },
     "end_before_start": {
       "message": "Sluttidspunktet ({search_end}) må være etter starttidspunktet ({search_start}). Sjekk tid-parameterne og eventuelle day-offsets."
@@ -5663,7 +5640,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-IDen for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -5685,7 +5662,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfigureringsoppførings-IDen for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -5697,7 +5674,7 @@
         },
         "level_type": {
           "name": "Nivåtype",
-          "description": "Velg hvilken prisnivåklassifisering som skal visualiseres: 'rating_level' (lav/normal/høy basert på dine konfigurerte terskelverdier) eller 'level' (Tibber API-nivåer: veldig billig/billig/normal/dyr/veldig dyr)."
+          "description": "Velg hvilken prisnivåklassifisering som skal visualiseres: 'rating_level' (lav/normal/høy basert på dine konfigurerte terskelverdier) eller 'level' (nivåer fra priskilden: veldig billig/billig/normal/dyr/veldig dyr)."
         },
         "resolution": {
           "name": "Oppløsning",
@@ -5727,7 +5704,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfigureringsoppførings-IDen for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -5787,7 +5764,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -5827,7 +5804,7 @@
         },
         "include_level": {
           "name": "Inkluder prisnivå",
-          "description": "Inkluder Tibber-prisnivåfeltet (veldig billig/billig/normal/dyr/veldig dyr) i hvert datapunkt."
+          "description": "Inkluder prisnivåfeltet (veldig billig/billig/normal/dyr/veldig dyr) i hvert datapunkt."
         },
         "include_rating_level": {
           "name": "Inkluder prisvurdering",
@@ -5839,15 +5816,15 @@
         },
         "include_energy": {
           "name": "Inkluder energipris",
-          "description": "Inkluder rå energi-/spotpris (ekskludert skatter og avgifter) i hvert datapunkt. Dette er 'energy'-feltet fra Tibber-APIet, nyttig for innmatings-/nettomålingsberegninger."
+          "description": "Inkluder rå energi-/spotpris (ekskludert skatter og avgifter) i hvert datapunkt. Dette er 'energy'-feltet fra priskilden, nyttig for innmatings-/nettomålingsberegninger."
         },
         "include_tax": {
           "name": "Inkluder skatt",
-          "description": "Inkluder skatteandelen av prisen i hvert datapunkt. Dette er 'tax'-feltet fra Tibber-APIet, som representerer avgifter, skatter og nettleie."
+          "description": "Inkluder skatteandelen av prisen i hvert datapunkt. Dette er 'tax'-feltet fra priskilden, som representerer avgifter, skatter og nettleie."
         },
         "level_filter": {
           "name": "Prisnivåfilter",
-          "description": "Filtrer intervaller for å bare inkludere spesifikke Tibber-prisnivåer (veldig billig/billig/normal/dyr/veldig dyr). Hvis ikke angitt, inkluderes alle nivåer."
+          "description": "Filtrer intervaller for å bare inkludere spesifikke prisnivåer (veldig billig/billig/normal/dyr/veldig dyr). Hvis ikke angitt, inkluderes alle nivåer."
         },
         "rating_level_filter": {
           "name": "Prisvurderingsfilter",
@@ -5909,11 +5886,11 @@
     },
     "refresh_user_data": {
       "name": "Oppdater brukerdata",
-      "description": "Tvinger en oppdatering av brukerdataene (hjem, profilinformasjon) fra Tibber API. Dette kan være nyttig etter å ha gjort endringer i Tibber-kontoen din eller ved feilsøking av tilkoblingsproblemer.",
+      "description": "Tvinger en oppdatering av brukerdataene (hjem, profilinformasjon) fra priskilden. Dette kan være nyttig etter å ha gjort endringer i kontoen din eller ved feilsøking av tilkoblingsproblemer.",
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         }
       }
     },
@@ -5931,7 +5908,7 @@
         },
         "price_filter": {
           "name": "Prisnivåfilter",
-          "description": "Begrens søket til intervaller innenfor det angitte Tibber-prisnivåområdet."
+          "description": "Begrens søket til intervaller innenfor det angitte prisnivåområdet."
         },
         "search_tuning": {
           "name": "Finjustering av søkealgoritme",
@@ -5949,7 +5926,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -6009,11 +5986,11 @@
         },
         "max_price_level": {
           "name": "Maksimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller under dette Tibber-prisnivaeet. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
+          "description": "Ta bare med intervaller på eller under dette prisnivået. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
         },
         "min_price_level": {
           "name": "Minimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller over dette Tibber-prisnivaeet. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
+          "description": "Ta bare med intervaller på eller over dette prisnivået. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
         },
         "include_comparison_details": {
           "name": "Inkluder sammenligningsdetaljer",
@@ -6059,7 +6036,7 @@
         },
         "price_filter": {
           "name": "Prisnivåfilter",
-          "description": "Begrens søket til intervaller innenfor det angitte Tibber-prisnivåområdet."
+          "description": "Begrens søket til intervaller innenfor det angitte prisnivåområdet."
         },
         "search_tuning": {
           "name": "Finjustering av søkealgoritme",
@@ -6077,7 +6054,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -6137,11 +6114,11 @@
         },
         "max_price_level": {
           "name": "Maksimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller under dette Tibber-prisnivaeet. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
+          "description": "Ta bare med intervaller på eller under dette prisnivået. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
         },
         "min_price_level": {
           "name": "Minimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller over dette Tibber-prisnivaeet. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
+          "description": "Ta bare med intervaller på eller over dette prisnivået. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
         },
         "include_comparison_details": {
           "name": "Inkluder sammenligningsdetaljer",
@@ -6187,7 +6164,7 @@
         },
         "price_filter": {
           "name": "Prisnivåfilter",
-          "description": "Begrens søket til intervaller innenfor det angitte Tibber-prisnivåområdet."
+          "description": "Begrens søket til intervaller innenfor det angitte prisnivåområdet."
         },
         "search_tuning": {
           "name": "Finjustering av søkealgoritme",
@@ -6205,7 +6182,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -6269,11 +6246,11 @@
         },
         "max_price_level": {
           "name": "Maksimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller under dette Tibber-prisnivaeet. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
+          "description": "Ta bare med intervaller på eller under dette prisnivået. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
         },
         "min_price_level": {
           "name": "Minimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller over dette Tibber-prisnivaeet. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
+          "description": "Ta bare med intervaller på eller over dette prisnivået. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
         },
         "include_comparison_details": {
           "name": "Inkluder sammenligningsdetaljer",
@@ -6315,7 +6292,7 @@
         },
         "price_filter": {
           "name": "Prisnivåfilter",
-          "description": "Begrens søket til intervaller innenfor det angitte Tibber-prisnivåområdet."
+          "description": "Begrens søket til intervaller innenfor det angitte prisnivåområdet."
         },
         "search_tuning": {
           "name": "Finjustering av søkealgoritme",
@@ -6333,7 +6310,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -6397,11 +6374,11 @@
         },
         "max_price_level": {
           "name": "Maksimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller under dette Tibber-prisnivaeet. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
+          "description": "Ta bare med intervaller på eller under dette prisnivået. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
         },
         "min_price_level": {
           "name": "Minimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller over dette Tibber-prisnivaeet. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
+          "description": "Ta bare med intervaller på eller over dette prisnivået. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
         },
         "include_comparison_details": {
           "name": "Inkluder sammenligningsdetaljer",
@@ -6443,7 +6420,7 @@
         },
         "price_filter": {
           "name": "Prisnivåfilter",
-          "description": "Begrens søket til intervaller innenfor det angitte Tibber-prisnivåområdet."
+          "description": "Begrens søket til intervaller innenfor det angitte prisnivåområdet."
         },
         "search_tuning": {
           "name": "Finjustering av søkealgoritme",
@@ -6457,7 +6434,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfig-oppførings-ID for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -6521,11 +6498,11 @@
         },
         "max_price_level": {
           "name": "Maksimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller under dette Tibber-prisnivaeet. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
+          "description": "Ta bare med intervaller på eller under dette prisnivået. very_cheap = mest restriktivt, very_expensive = ingen begrensning."
         },
         "min_price_level": {
           "name": "Minimalt prisnivaae",
-          "description": "Ta bare med intervaller paa eller over dette Tibber-prisnivaeet. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
+          "description": "Ta bare med intervaller på eller over dette prisnivået. Nyttig for find_most_expensive for aa fokusere paa virkelig dyre intervaller."
         },
         "include_comparison_details": {
           "name": "Inkluder sammenligningsdetaljer",
@@ -6575,7 +6552,7 @@
         },
         "price_filter": {
           "name": "Prisnivåfilter",
-          "description": "Begrens søket til intervaller innenfor det angitte Tibber-prisnivået."
+          "description": "Begrens søket til intervaller innenfor det angitte prisnivået."
         },
         "search_tuning": {
           "name": "Finjustering av søkealgoritme",
@@ -6593,7 +6570,7 @@
       "fields": {
         "entry_id": {
           "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for Tibber-integrasjonen."
+          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
         },
         "view_id": {
           "name": "Tidsreisevisning",
@@ -6673,11 +6650,11 @@
         },
         "max_price_level": {
           "name": "Maksimalt prisnivå",
-          "description": "Vurder kun intervaller på eller under dette Tibber-prisnivået. very_cheap = mest restriktiv, very_expensive = ingen begrensning."
+          "description": "Vurder kun intervaller på eller under dette prisnivået. very_cheap = mest restriktiv, very_expensive = ingen begrensning."
         },
         "min_price_level": {
           "name": "Minimum prisnivå",
-          "description": "Vurder kun intervaller på eller over dette Tibber-prisnivået. Nyttig for å utelukke urealistisk billige vinduer med kun negative priser fra blandede søk."
+          "description": "Vurder kun intervaller på eller over dette prisnivået. Nyttig for å utelukke urealistisk billige vinduer med kun negative priser fra blandede søk."
         },
         "include_comparison_details": {
           "name": "Inkluder sammenligningsdetaljer",
@@ -6771,7 +6748,7 @@
   "selector": {
     "account_choice": {
       "options": {
-        "new_token": "Legg til ny Tibber-konto med API-token"
+        "new_account": "Legg til en annen konto"
       }
     },
     "day": {
@@ -6800,7 +6777,7 @@
     "level_type": {
       "options": {
         "rating_level": "Vurderingsnivå (lav/normal/høy)",
-        "level": "Tibber-nivå (veldig billig til veldig dyr)"
+        "level": "Prisnivå (veldig billig til veldig dyr)"
       }
     },
     "level_filter": {

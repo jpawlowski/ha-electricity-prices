@@ -1,6 +1,6 @@
-"""Enhanced coordinator for fetching Tibber price data with comprehensive caching."""
+"""Enhanced coordinator for fetching price data with comprehensive caching."""
 
-from datetime import timedelta, tzinfo
+from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -12,6 +12,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from custom_components.electricity_prices.api import (
+        ElectricityPricesAccount,
+        ElectricityPricesHome,
+        ElectricityPricesProvider,
+    )
     from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
     from homeassistant.config_entries import ConfigSubentry
@@ -19,20 +24,15 @@ if TYPE_CHECKING:
     from .listeners import TimeServiceCallback
 
 from custom_components.electricity_prices.api import (
-    ElectricityPricesApiClient,
     ElectricityPricesApiClientError,
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
 )
-from custom_components.electricity_prices.api.client import extract_home_timezones
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.logic.subscription import (
     PHASE_ACTIVE,
     PHASE_PENDING,
-    find_subscription,
-    get_subscription_end,
     get_subscription_last_interval_start,
-    get_subscription_start,
 )
 from custom_components.electricity_prices.time_travel import (
     QUARTER_HOURLY_SINCE,
@@ -178,7 +178,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self,
         hass: HomeAssistant,
         config_entry: ElectricityPricesConfigEntry,
-        api_client: ElectricityPricesApiClient,
+        provider: ElectricityPricesProvider,
         interval_pool: ElectricityPricesIntervalPool,
         subentry: ConfigSubentry | None = None,
     ) -> None:
@@ -188,7 +188,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         Args:
             hass: HomeAssistant instance.
             config_entry: The config entry this coordinator belongs to.
-            api_client: API client (token handling done in __init__.py).
+            provider: The price source, set up with the credentials of the entry.
             interval_pool: IntervalPool serving this coordinator's price data.
             subentry: Optional time-travel subentry. When given, the coordinator
                 runs on a clock shifted by the subentry's configured offset, and
@@ -215,9 +215,6 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         if not self._home_id:
             self._log.error("No home_id found in config entry %s", config_entry.entry_id)
 
-        # Use the API client from runtime_data (created in __init__.py with proper TOKEN handling)
-        self.api = api_client
-
         # Use the interval pool serving this coordinator. Time-travel subentries get
         # their own pool so their historical window is not garbage-collected by the
         # live coordinator's protected range (and vice versa).
@@ -232,15 +229,13 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # Initialize time service (single source of truth for all time operations).
         # Always create through _time_service_for() so the time-travel offset is
         # applied consistently everywhere; no user data is loaded yet.
-        self._home_timezone: tzinfo | None = None
-        self._home_timezone_source: dict[str, Any] | None = None
         self.time = self._time_service_for(None)
 
         # Initialize helper modules
         self._listener_manager = ElectricityPricesListenerManager(hass, self._log)
         self._midnight_handler = ElectricityPricesMidnightHandler()
         self._price_data_manager = ElectricityPricesPriceDataManager(
-            api=self.api,
+            provider=provider,
             store=self._store,
             log=self._log,
             user_update_interval=timedelta(days=1),
@@ -265,6 +260,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             hass=hass,
             entry_id=config_entry.entry_id,
             home_name=config_entry.title,
+            provider_name=provider.name,
             log=self._log,
             enabled=not self.is_time_travel,
         )
@@ -296,10 +292,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._listener_manager.schedule_minute_refresh(self._handle_minute_refresh)
 
     def _create_time_service(self) -> ElectricityPricesTimeService:
-        """Create a TimeService for a fresh update cycle, held at the end of the cached subscription."""
-        return self._time_service_for(self.cached_user_data)
+        """Create a TimeService for a fresh update cycle, held at the end of the contract."""
+        return self._time_service_for(self.home)
 
-    def _time_service_for(self, user_data: dict[str, Any] | None) -> ElectricityPricesTimeService:
+    def _time_service_for(self, home: ElectricityPricesHome | None) -> ElectricityPricesTimeService:
         """
         Create a TimeService for a fresh update cycle.
 
@@ -314,7 +310,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         turns that update into a failure so entities go unavailable rather than
         silently showing live prices.
         """
-        home_timezone = self._home_timezone_of(user_data) if user_data else None
+        home_timezone = dt_util.get_time_zone(home.timezone) if home and home.timezone else None
         # The shift moves the home's wall clock, so its target day is the home's
         real_now = dt_util.now().astimezone(home_timezone) if home_timezone is not None else dt_util.now()
         shifted = self._time_shift.resolve(real_now)
@@ -323,19 +319,11 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # After the end of the subscription the clock stays on the last interval of
         # its last day: "today" remains that day, "yesterday" the one before and
         # there is no "tomorrow". Nothing else in the integration needs to know.
-        last_interval = get_subscription_last_interval_start(find_subscription(user_data, self._home_id))
+        last_interval = get_subscription_last_interval_start(home.contract if home else None)
         if last_interval is not None and reference > last_interval:
             reference = dt_util.as_local(last_interval)
 
         return ElectricityPricesTimeService(reference_time=reference, home_timezone=home_timezone)
-
-    def _home_timezone_of(self, user_data: dict[str, Any]) -> tzinfo | None:
-        """Return the home's timezone named in `user_data`, resolved once per user data object."""
-        if user_data is not self._home_timezone_source:
-            name = extract_home_timezones(user_data).get(self._home_id)
-            self._home_timezone = dt_util.get_time_zone(name) if name else None
-            self._home_timezone_source = user_data
-        return self._home_timezone
 
     def _propagate_time_service(self, time_service: ElectricityPricesTimeService) -> None:
         """
@@ -347,8 +335,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         live coordinator leaves the pool on real time, which is what it already
         did before subentries existed.
 
-        The API client takes no TimeService: it is shared with the live
-        coordinator and all sibling views, and talks to Tibber in real time.
+        The provider takes no TimeService: it is shared with the live
+        coordinator and all sibling views, and talks to its API in real time.
         """
         self._price_data_manager.time = time_service
         self._data_transformer.time = time_service
@@ -377,7 +365,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._created_pending = self.subscription_phase == PHASE_PENDING
 
         # Reload at the very moment the contract starts, not at the next 15-minute check
-        start = get_subscription_start(self._price_data_manager.subscription)
+        contract = self._price_data_manager.contract
+        start = contract.start if contract else None
         if self._created_pending and start is not None:
             self.config_entry.async_on_unload(
                 async_track_point_in_utc_time(self.hass, self._handle_subscription_start, start)
@@ -428,7 +417,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         than as plausible-looking wrong prices:
 
         - The shifted date does not exist (29 February, non-leap target year).
-        - The shifted window predates Tibber's switch to quarter-hourly prices,
+        - The shifted window predates the switch to quarter-hourly prices,
           whose hourly data this integration cannot interpret.
 
         Raises:
@@ -448,7 +437,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         if not self._time_shift.has_data_coverage(real_now):
             msg = (
-                f"Time-travel target {self.time.now():%Y-%m-%d} predates Tibber's switch to "
+                f"Time-travel target {self.time.now():%Y-%m-%d} predates the switch to "
                 f"quarter-hourly prices on {QUARTER_HOURLY_SINCE:%Y-%m-%d} - no usable data"
             )
             raise UpdateFailed(msg)
@@ -474,9 +463,14 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return self._price_data_manager.last_user_update
 
     @property
-    def cached_user_data(self) -> dict[str, Any] | None:
-        """Return the cached user data, or None before it was first fetched."""
-        return self._price_data_manager.cached_user_data
+    def account(self) -> ElectricityPricesAccount | None:
+        """Return the cached account, or None before it was first fetched."""
+        return self._price_data_manager.account
+
+    @property
+    def home(self) -> ElectricityPricesHome | None:
+        """Return what the price source knows about the home, or None before it was first fetched."""
+        return self._price_data_manager.home
 
     async def async_get_intervals(
         self,
@@ -905,7 +899,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
     async def _async_update_data(self) -> dict[str, Any]:
         """
-        Fetch data from Tibber API (called by DataUpdateCoordinator timer).
+        Fetch data from the price source (called by DataUpdateCoordinator timer).
 
         This is Timer #1 (HA's built-in coordinator timer, every 15 min).
         """
@@ -925,7 +919,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._propagate_time_service(self.time)
 
         # Load cache if not already loaded (user data only, price data is in Pool)
-        if self.cached_user_data is None:
+        if self.account is None:
             await self.load_cache()
 
         # Initialize midnight handler on first run
@@ -1024,7 +1018,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         current_time: datetime,
     ) -> None:
         """Check and manage repair conditions after successful data update."""
-        # 1. Home not found detection (home was removed from Tibber account)
+        # 1. Home not found detection (home was removed from the account)
         if result and result.get("_home_not_found"):
             await self._repair_manager.create_home_not_found_repair()
             # Remove the marker before returning to entities
@@ -1128,7 +1122,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         Market prices exist for days the contract no longer covers, but the home
         has none: the last day of the contract is the last day there is.
         """
-        end = get_subscription_end(self._price_data_manager.subscription)
+        contract = self._price_data_manager.contract
+        end = contract.end if contract else None
         price_info = raw_data.get("price_info")
         # The data holds at most two days ahead of this coordinator's clock: a later end cuts nothing
         if end is None or not price_info or end > self.time.now() + timedelta(days=2):
@@ -1223,18 +1218,15 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         Force refresh of user data and return True if data was updated.
 
         Raises:
-            ElectricityPricesApiClientAuthenticationError: If Tibber rejected the token.
+            ElectricityPricesApiClientAuthenticationError: If the source rejected the credentials.
 
         """
         self._log.info("Forcing user data refresh (bypassing cache)")
         try:
-            user_data = await self._price_data_manager.refresh_user_data(self.time.now())
+            account = await self._price_data_manager.refresh_user_data(self.time.now())
         except ElectricityPricesApiClientTransientError:
             return False
-        self._log.info(
-            "User data refreshed successfully - found %d home(s)",
-            len(user_data.get("viewer", {}).get("homes", [])),
-        )
+        self._log.info("User data refreshed successfully - found %d home(s)", len(account.homes))
         await self._store_cache()
         return True
 
@@ -1242,13 +1234,5 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """Get user profile information."""
         return {
             "last_updated": self.last_user_update,
-            "cached_user_data": self.cached_user_data is not None,
+            "cached_user_data": self.account is not None,
         }
-
-    def get_user_homes(self) -> list[dict[str, Any]]:
-        """Get list of user homes."""
-        user_data = self.cached_user_data
-        if not user_data:
-            return []
-        viewer = user_data.get("viewer", {})
-        return viewer.get("homes", [])

@@ -1,10 +1,11 @@
 # Architecture Overview
 
 How the Electricity Prices & Planning custom integration is built: what each package does, how a price travels from
-Tibber's API to an entity, and where the deeper topics are documented.
+its source to an entity, and where the deeper topics are documented.
 
 | Topic                                         | Document                            |
 | --------------------------------------------- | ----------------------------------- |
+| Price sources and how to add one              | [`PROVIDERS.md`](PROVIDERS.md)      |
 | Best and peak price periods                   | [`PERIODS.md`](PERIODS.md)          |
 | Storage files, in-memory caches, invalidation | [`CACHING.md`](CACHING.md)          |
 | Time-travel views                             | [`TIME_TRAVEL.md`](TIME_TRAVEL.md)  |
@@ -24,7 +25,8 @@ custom_components/electricity_prices/
 ├── repairs.py               # Fix flows of the repair issues
 ├── time_travel.py           # Helpers for time-travel subentries
 ├── services.yaml            # Service action definitions (legacy filename)
-├── api/                     # Tibber GraphQL client: client.py, queries.py, exceptions.py, helpers.py
+├── api/                     # Price sources: provider.py (the interface), account.py, interval.py, exceptions.py
+│   └── tibber/              # One folder per source (see PROVIDERS.md)
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
@@ -62,8 +64,8 @@ custom_components/electricity_prices/
 ## Data flow
 
 ```text
-Tibber GraphQL API
-      │  api/client.py (ElectricityPricesApiClient)
+Price source
+      │  api/<provider>/ (ElectricityPricesProvider)
       ▼
 coordinator/core.py ──► price_data_manager.py ──► interval_pool/ (fetch only what is missing)
       │
@@ -74,18 +76,18 @@ data_transformation.py: enrich every interval, detect day patterns, calculate pe
 coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_actions/, cards
 ```
 
-1. **Setup.** `async_setup()` registers the service actions; `async_setup_entry()` creates the API client, the
+1. **Setup.** `async_setup()` registers the service actions; `async_setup_entry()` creates the price source, the
    interval pool and the coordinator, and forwards the four platforms.
-2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. User data (homes, subscription, currency) is
+2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. The account (homes, contract, currency) is
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
    for intervals it does not hold yet.
 3. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through
    `enrich_price_info_with_differences()` (`logic/price/rating.py`). It compares each price with the trailing 24-hour
    average and adds the `difference` in percent and the `rating_level`, with hysteresis and gap tolerance against
-   flicker; it also smooths isolated changes of Tibber's own `level`:
+   flicker; it also smooths isolated changes of the source's own `level`:
 
    ```python
-   {"startsAt": "…T14:00:00+01:00", "total": 0.2534, "level": "NORMAL"}  # from Tibber
+   {"startsAt": "…T14:00:00+01:00", "total": 0.2534, "level": "NORMAL"}  # from the source
    {"startsAt": "…T14:00:00+01:00", "total": 0.2534, "level": "NORMAL",
     "difference": 9.6, "rating_level": "NORMAL"}                         # after enrichment
    ```
@@ -101,15 +103,13 @@ Prices are never used raw: entities, periods and actions all rely on the enriche
 
 ## Core components
 
-### API client
+### Price sources
 
 `api/` imports nothing from `homeassistant` or the rest of the integration (`script/architecture-check` enforces it):
-the caller hands the client the shared aiohttp session, the finished `User-Agent` and the clock. `api/client.py` talks
-to Tibber's GraphQL API and maps failures to the exceptions in `api/exceptions.py` without retrying; the coordinator's
-next update is the retry. `api/queries.py` defines the query types: `PRICE_INFO` for recent prices, `PRICE_INFO_RANGE`
-for anything older than the window that query covers, and `USER`. Which one a request needs is decided in
-`coordinator/interval_pool/routing.py` against real time, because the boundary belongs to Tibber's API, not to the clock
-of a view.
+the caller hands the source the shared aiohttp session, the finished `User-Agent` and the clock. Each source is one
+folder that translates its answers into the neutral types of `api/` and maps failures to the exceptions in
+`api/exceptions.py` without retrying; the coordinator's next update is the retry. `interval_pool/conversion.py` turns
+its prices into the quarter hours the pool stores. [`PROVIDERS.md`](PROVIDERS.md) has the interface.
 
 ### Coordinator
 
@@ -123,9 +123,9 @@ of a view.
 `coordinator/interval_pool/` keeps every fetched interval in its own store file per entry: `fetcher.py` checks
 coverage and fetches the gaps, `index.py` looks intervals up by timestamp, `garbage_collector.py` evicts what lies
 outside the protected window, `storage.py` persists the pool, and `manager.py` ties it together. Prices live only
-here; [`CACHING.md`](CACHING.md) has the storage layout. The pool fetches with the API client it was built with and
-gets the user data from the price data manager; a service action asks for a range through
-`coordinator.async_get_intervals()` and never touches the client.
+here; [`CACHING.md`](CACHING.md) has the storage layout. The pool fetches from the price source it was built with and
+gets the home from the price data manager; a service action asks for a range through
+`coordinator.async_get_intervals()` and never touches the source.
 
 ### Time service
 
@@ -138,7 +138,7 @@ instance from `_create_time_service()`, so everything that reads `coordinator.ti
 
 `logic/subscription.py` sorts a contract into pending, active or ended. A pending contract has no prices yet, so only
 diagnostic entities exist; once it starts, the coordinator schedules one reload of the entry. An ended contract
-fetches nothing new: the clock is clamped to its last quarter hour and intervals from `validTo` on are dropped, so
+fetches nothing new: the clock is clamped to its last quarter hour and intervals from its end on are dropped, so
 its last day stays "today".
 
 ## Timers and listeners

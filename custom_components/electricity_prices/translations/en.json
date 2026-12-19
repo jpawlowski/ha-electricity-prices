@@ -3,16 +3,23 @@
     "step": {
       "account_choice": {
         "title": "Choose Account",
-        "description": "You can add another home of an existing Tibber account or enter a new API token for a different account.",
+        "description": "Add another home of an account that is already set up, or set up another account.",
         "data": {
           "account_choice": "Account"
         },
         "data_description": {
-          "account_choice": "Add a home from a Tibber account that is already set up, or enter a token for another account."
+          "account_choice": "The account the home belongs to."
         },
         "submit": "Continue →"
       },
-      "new_token": {
+      "provider": {
+        "title": "Choose price source",
+        "description": "Where should the prices come from?",
+        "menu_options": {
+          "tibber": "Tibber"
+        }
+      },
+      "tibber": {
         "title": "Enter API Token",
         "description": "Set up Electricity Prices & Planning.\n\nTo generate an API access token, visit [{tibber_url}]({tibber_url}).",
         "data": {
@@ -23,15 +30,16 @@
         },
         "submit": "Validate Token"
       },
-      "user": {
-        "description": "Set up Electricity Prices & Planning.\n\nTo generate an API access token, visit [{tibber_url}]({tibber_url}).",
+      "reauth_tibber": {
+        "title": "Reauthenticate with Tibber",
+        "description": "The access token for Tibber is no longer valid. Please enter a new API access token to continue using this integration.\n\nTo generate a new API access token, visit [{tibber_url}]({tibber_url}).",
         "data": {
           "access_token": "API access token"
         },
         "data_description": {
-          "access_token": "Your personal access token from the Tibber developer page linked above."
+          "access_token": "A new personal access token from the Tibber developer page linked above. Your homes, entities and settings stay as they are."
         },
-        "submit": "Validate Token"
+        "submit": "Update Token"
       },
       "select_home": {
         "description": "Select a home to fetch price information and ratings.",
@@ -43,49 +51,21 @@
         },
         "title": "Pick a Home",
         "submit": "Select Home"
-      },
-      "finish": {
-        "description": "Select a home to fetch price information and ratings.",
-        "data": {
-          "home_id": "Home ID"
-        },
-        "data_description": {
-          "home_id": "The home whose prices this entry shows. For another home, add the integration again."
-        },
-        "title": "Pick a home",
-        "submit": "Select Home"
-      },
-      "reauth_confirm": {
-        "title": "Reauthenticate Tibber Price Integration",
-        "description": "The access token for Tibber is no longer valid. Please enter a new API access token to continue using this integration.\n\nTo generate a new API access token, visit [{tibber_url}]({tibber_url}).",
-        "data": {
-          "access_token": "API access token"
-        },
-        "data_description": {
-          "access_token": "A new personal access token from the Tibber developer page linked above. Your homes, entities and settings stay as they are."
-        },
-        "submit": "Update Token"
       }
     },
     "error": {
-      "auth": "The Tibber Access Token is invalid.",
-      "connection": "Unable to connect to Tibber. Please check your internet connection.",
-      "rate_limited": "Tibber is limiting the number of requests right now. Your connection is fine; wait a few minutes and try again.",
-      "service_error": "Tibber was reached but answered with an error. This is usually a temporary problem at Tibber; try again in a few minutes.",
+      "auth": "{provider} does not accept this access data.",
+      "connection": "Unable to connect to {provider}. Please check your internet connection.",
+      "rate_limited": "{provider} is limiting the number of requests right now. Your connection is fine; wait a few minutes and try again.",
+      "service_error": "{provider} was reached but answered with an error. This is usually a temporary problem at {provider}; try again in a few minutes.",
       "unknown": "Unexpected error",
-      "cannot_connect": "Failed to connect",
-      "invalid_access_token": "Invalid access token",
-      "missing_homes": "The new access token has no access to this home. Use an access token of the Tibber account the home belongs to.",
-      "home_already_configured": "This home is already configured in another entry. Each home can only be configured once.",
-      "no_active_subscription": "This home does not have an active Tibber contract. Only homes with active electricity contracts can be added to Home Assistant.",
-      "subscription_expired": "The Tibber contract for this home has expired. Only homes with active or future electricity contracts can be added to Home Assistant.",
-      "future_subscription_warning": "Note: This home's Tibber contract has not started yet. Functionality may be limited until the contract becomes active."
+      "missing_homes": "This access data has no access to the home. Use that of the {provider} account the home belongs to.",
+      "no_active_subscription": "This home does not have an active {provider} contract. Only homes with active electricity contracts can be added to Home Assistant.",
+      "subscription_expired": "The {provider} contract for this home has expired. Only homes with active or future electricity contracts can be added to Home Assistant."
     },
     "abort": {
-      "already_configured": "All available Tibber homes are already configured. Each home can only be configured once.",
-      "entry_not_found": "Tibber configuration entry not found.",
-      "setup_complete": "Setup complete! You can change additional options for Electricity Prices in the integration's options after closing this dialog.",
-      "reauth_successful": "Reauthentication successful. The integration has been updated with the new access token."
+      "already_configured": "All available {provider} homes are already configured. Each home can only be configured once.",
+      "reauth_successful": "Reauthentication successful. The integration uses the new access data."
     }
   },
   "common": {
@@ -128,7 +108,7 @@
         },
         "offset": {
           "title": "Configure Time-Travel View",
-          "description": "Choose how far back this view should travel and how it should behave.\n\nQuarter-hourly prices start on {earliest_date}, so at the moment you can go back at most **{max_days} days** (**{max_years} year(s)** in yearly mode).\n\n**Recommended:** at least 2 days, so the view does not overlap the \"yesterday\" entities of the live device.\n\n**Retention:** Tibber's history is not unlimited. Beyond about {retention_days} days a view may find nothing to show and its entities stay unavailable.",
+          "description": "Choose how far back this view should travel and how it should behave.\n\nQuarter-hourly prices start on {earliest_date}, so at the moment you can go back at most **{max_days} days** (**{max_years} year(s)** in yearly mode).\n\n**Recommended:** at least 2 days, so the view does not overlap the \"yesterday\" entities of the live device.\n\n**Retention:** The history at the price source is not unlimited. Beyond about {retention_days} days a view may find nothing to show and its entities stay unavailable.",
           "data": {
             "virtual_time_offset_days": "Days Back",
             "virtual_time_offset_years": "Years Back",
@@ -138,17 +118,17 @@
             "headless": "Headless (diagnostic sensors only)"
           },
           "data_description": {
-            "virtual_time_offset_days": "How many days to travel back. Currently limited to {max_days} days by the amount of quarter-hourly data Tibber has.",
+            "virtual_time_offset_days": "How many days to travel back. Currently limited to {max_days} days by the amount of quarter-hourly data there is.",
             "virtual_time_offset_years": "How many years to travel back, landing on the same month and day. On 29 February the view is unavailable in non-leap target years rather than showing a nearby date.",
             "time_offset": "Optional fine-tuning in hours and minutes, subtracted on top of the offset above. Seconds are ignored.",
             "realistic_tomorrow": "Reproduces the original day: tomorrow's prices stay hidden until the view's own clock reaches the arrival hour. Turn off to always show the full historical range.",
-            "tomorrow_arrival_hour": "The hour at which tomorrow's prices appear. Tibber publishes them around 13:00 local time.",
+            "tomorrow_arrival_hour": "The hour at which tomorrow's prices appear. They are published around 13:00 local time.",
             "headless": "Creates no price entities for this view. The data is still fetched and remains available through the services and charts — useful for comparison views that would otherwise add dozens of entities."
           }
         },
         "reconfigure": {
           "title": "Reconfigure Time-Travel View",
-          "description": "Update this view's offset and behaviour. The offset mode stays as configured — create a second view to compare a different mode.\n\n**Currently showing:** {preview}\n\n**Retention:** Tibber's history is not unlimited. Beyond about {retention_days} days a view may find nothing to show and its entities stay unavailable.",
+          "description": "Update this view's offset and behaviour. The offset mode stays as configured — create a second view to compare a different mode.\n\n**Currently showing:** {preview}\n\n**Retention:** The history at the price source is not unlimited. Beyond about {retention_days} days a view may find nothing to show and its entities stay unavailable.",
           "data": {
             "virtual_time_offset_days": "Days Back",
             "virtual_time_offset_years": "Years Back",
@@ -158,18 +138,18 @@
             "headless": "Headless (diagnostic sensors only)"
           },
           "data_description": {
-            "virtual_time_offset_days": "How many days to travel back. Currently limited to {max_days} days by the amount of quarter-hourly data Tibber has.",
+            "virtual_time_offset_days": "How many days to travel back. Currently limited to {max_days} days by the amount of quarter-hourly data there is.",
             "virtual_time_offset_years": "How many years to travel back, landing on the same month and day. On 29 February the view is unavailable in non-leap target years rather than showing a nearby date.",
             "time_offset": "Optional fine-tuning in hours and minutes, subtracted on top of the offset above. Seconds are ignored.",
             "realistic_tomorrow": "Reproduces the original day: tomorrow's prices stay hidden until the view's own clock reaches the arrival hour. Turn off to always show the full historical range.",
-            "tomorrow_arrival_hour": "The hour at which tomorrow's prices appear. Tibber publishes them around 13:00 local time.",
+            "tomorrow_arrival_hour": "The hour at which tomorrow's prices appear. They are published around 13:00 local time.",
             "headless": "Creates no price entities for this view. The data is still fetched and remains available through the services and charts — useful for comparison views that would otherwise add dozens of entities."
           }
         }
       },
       "error": {
         "no_time_offset": "A view with no offset would show exactly what the live device already shows. Choose how far back it should travel, or add a time offset.",
-        "before_quarter_hourly": "**No quarter-hourly price data for that date.**\n\nTibber switched to quarter-hourly prices on {earliest_date}; this view would have nothing to show. Choose a smaller offset."
+        "before_quarter_hourly": "**No quarter-hourly price data for that date.**\n\nPrices are quarter-hourly since {earliest_date}; this view would have nothing to show. Choose a smaller offset."
       },
       "abort": {
         "already_configured": "**A time-travel view with this exact time offset already exists.**\n\nPlease choose a different offset.",
@@ -197,7 +177,7 @@
       },
       "general_settings": {
         "title": "⚙️ General Settings",
-        "description": "**Configure general settings for Electricity Prices & Planning.**\n\n---\n\n**User:** {user_login}",
+        "description": "**Configure general settings for Electricity Prices & Planning.**\n\n---\n\n**User:** {account_name}",
         "data": {
           "extended_descriptions": "Extended Descriptions",
           "average_sensor_display": "Average Sensor Display"
@@ -238,7 +218,7 @@
       },
       "price_level": {
         "title": "🏷️ Price Level Settings",
-        "description": "**Configure stabilization for Tibber's price level classification (very cheap/cheap/normal/expensive/very expensive).**\n\nTibber's API provides a price level field for each interval. This setting smooths out brief fluctuations to prevent automation instability.{entity_warning}",
+        "description": "**Configure stabilization for the price level classification (very cheap/cheap/normal/expensive/very expensive).**\n\nThe price source provides a price level for each interval. This setting smooths out brief fluctuations to prevent automation instability.{entity_warning}",
         "data": {
           "price_level_gap_tolerance": "Gap Tolerance"
         },
@@ -432,7 +412,7 @@
       },
       "reset_to_defaults": {
         "title": "🔄 Reset to Defaults",
-        "description": "⚠️ **Warning:** This will reset **ALL** settings to factory defaults.\n\n**What will be reset:**\n• All price rating thresholds\n• All volatility thresholds\n• All price trend thresholds\n• All best price period settings\n• All peak price period settings\n• Display settings\n• General settings\n\n**What will NOT be reset:**\n• Your Tibber API token\n• Selected home\n• Currency\n\n**💡 Tip:** This is useful if you want to start fresh after experimenting with settings.",
+        "description": "⚠️ **Warning:** This will reset **ALL** settings to factory defaults.\n\n**What will be reset:**\n• All price rating thresholds\n• All volatility thresholds\n• All price trend thresholds\n• All best price period settings\n• All peak price period settings\n• Display settings\n• General settings\n\n**What will NOT be reset:**\n• Your access data\n• Selected home\n• Currency\n\n**💡 Tip:** This is useful if you want to start fresh after experimenting with settings.",
         "data": {
           "confirm_reset": "Yes, reset everything to defaults"
         },
@@ -443,8 +423,6 @@
       }
     },
     "error": {
-      "auth": "The Tibber Access Token is invalid.",
-      "connection": "Unable to connect to Tibber. Please check your internet connection.",
       "unknown": "An unexpected error occurred. Please check the logs for details.",
       "cannot_connect": "Failed to connect",
       "invalid_access_token": "Invalid access token",
@@ -471,7 +449,6 @@
       "invalid_trend_strongly_falling_greater_than_falling": "Strongly falling threshold must be less (more negative) than falling threshold"
     },
     "abort": {
-      "entry_not_found": "Tibber configuration entry not found.",
       "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
       "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
       "finished": "Configuration completed."
@@ -5133,7 +5110,7 @@
         }
       },
       "connection": {
-        "name": "Tibber API Connection",
+        "name": "{provider} API Connection",
         "state_attributes": {
           "timestamp": {
             "name": "Timestamp"
@@ -5408,23 +5385,23 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Tomorrow's price data missing for {home_name}",
-      "description": "Tomorrow's electricity price data is still unavailable after {warning_hour}:00. This is unusual, as Tibber typically publishes tomorrow's prices in the afternoon (around 13:00-14:00 CET).\n\nPossible causes:\n- Tibber has not yet published tomorrow's prices\n- Temporary API issues\n- Your electricity provider has not submitted prices to Tibber\n\nThis issue will automatically resolve once tomorrow's data becomes available. If this persists beyond 20:00, please check the Tibber app or contact Tibber support."
+      "description": "Tomorrow's electricity price data is still unavailable after {warning_hour}:00. This is unusual, as {provider} typically publishes tomorrow's prices in the afternoon (around 13:00-14:00 CET).\n\nPossible causes:\n- {provider} has not yet published tomorrow's prices\n- Temporary API issues\n- Your electricity provider has not submitted prices to {provider}\n\nThis issue will automatically resolve once tomorrow's data becomes available. If this persists beyond 20:00, please check the {provider} app or contact {provider} support."
     },
     "rate_limit_exceeded": {
       "title": "API rate limit exceeded for {home_name}",
-      "description": "The Tibber API has rate-limited this integration after {error_count} consecutive errors. This means requests are being made too frequently.\n\nThe integration will automatically retry with increasing delays. This issue will resolve once the rate limit expires.\n\nIf this persists for several hours, consider:\n- Checking if multiple Home Assistant instances are using the same API token\n- Verifying no other applications are heavily using your Tibber API token\n- Reducing the update frequency if you've customized it"
+      "description": "The {provider} API has rate-limited this integration after {error_count} consecutive errors. This means requests are being made too frequently.\n\nThe integration will automatically retry with increasing delays. This issue will resolve once the rate limit expires.\n\nIf this persists for several hours, consider:\n- Checking if multiple Home Assistant instances are using the same API token\n- Verifying no other applications are heavily using your {provider} API token\n- Reducing the update frequency if you've customized it"
     },
     "api_outage": {
-      "title": "Tibber API unavailable for {home_name}",
-      "description": "No fresh price data has been received from Tibber since {since}. The integration keeps using locally cached prices where available, so your sensors may continue to work, but they can become unavailable if the outage continues (for example, tomorrow's prices may be missing).\n\nThis is usually caused by a temporary Tibber outage or a network problem. The integration retries automatically on every update cycle and clears this issue as soon as fresh data arrives.\n\nIf this persists, check the Tibber service status, your internet connection, and that your API token is still valid (re-authenticate if prompted)."
+      "title": "{provider} API unavailable for {home_name}",
+      "description": "No fresh price data has been received from {provider} since {since}. The integration keeps using locally cached prices where available, so your sensors may continue to work, but they can become unavailable if the outage continues (for example, tomorrow's prices may be missing).\n\nThis is usually caused by a temporary {provider} outage or a network problem. The integration retries automatically on every update cycle and clears this issue as soon as fresh data arrives.\n\nIf this persists, check the {provider} service status, your internet connection, and that your API token is still valid (re-authenticate if prompted)."
     },
     "home_not_found": {
-      "title": "Home {home_name} not found in Tibber account",
+      "title": "Home {home_name} not found in {provider} account",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Remove {home_name}?",
-            "description": "The home configured in this integration (entry ID: {entry_id}) is no longer available in your Tibber account. This typically happens when:\n- The home was deleted from your Tibber account\n- The home was moved to a different Tibber account\n- Access to this home was revoked\n\nConfirming removes the {home_name} entry from Home Assistant, with its devices and entities (the recorded history stays). Add the home again if it should still be monitored. Should it come back to your account (e.g. access restored), this notice disappears by itself."
+            "description": "The home configured in this integration (entry ID: {entry_id}) is no longer available in your {provider} account. This typically happens when:\n- The home was deleted from your {provider} account\n- The home was moved to a different {provider} account\n- Access to this home was revoked\n\nConfirming removes the {home_name} entry from Home Assistant, with its devices and entities (the recorded history stays). Add the home again if it should still be monitored. Should it come back to your account (e.g. access restored), this notice disappears by itself."
           }
         }
       }
@@ -5497,16 +5474,16 @@
       "message": "Multiple Electricity Prices entries found. Please specify 'entry_id' to select which entry to use."
     },
     "entry_missing_home_id": {
-      "message": "“{title}” has no Tibber home assigned. Delete this entry and add the home again."
+      "message": "“{title}” has no home assigned. Delete this entry and add the home again."
     },
     "missing_access_token": {
-      "message": "“{title}” has no Tibber access token. Enter your token again to continue."
+      "message": "“{title}” lacks the access data for its price source. Enter it again to continue."
     },
     "invalid_access_token": {
-      "message": "Tibber no longer accepts the access token. Enter a new token to continue."
+      "message": "{provider} no longer accepts the access data. Enter it again to continue."
     },
     "api_request_failed": {
-      "message": "The request to Tibber failed: {error}"
+      "message": "The request to {provider} failed: {error}"
     },
     "missing_home_id": {
       "message": "Home ID not found in the config entry. Please reconfigure the integration."
@@ -5515,7 +5492,7 @@
       "message": "User data is not yet available. Please wait for the first data update to complete."
     },
     "timezone_not_found": {
-      "message": "Could not determine the home timezone. Please verify the home configuration in your Tibber account."
+      "message": "Could not determine the home timezone. Please verify the home configuration in your {provider} account."
     },
     "end_before_start": {
       "message": "End time ({search_end}) must be after start time ({search_start}). Check your time parameters and any day offsets."
@@ -5663,7 +5640,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -5685,7 +5662,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -5697,7 +5674,7 @@
         },
         "level_type": {
           "name": "Level Type",
-          "description": "Select which price level classification to visualize: 'rating_level' (low/normal/high based on your configured thresholds) or 'level' (Tibber API levels: very cheap/cheap/normal/expensive/very expensive)."
+          "description": "Select which price level classification to visualize: 'rating_level' (low/normal/high based on your configured thresholds) or 'level' (levels of the price source: very cheap/cheap/normal/expensive/very expensive)."
         },
         "resolution": {
           "name": "Resolution",
@@ -5727,7 +5704,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -5787,7 +5764,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -5827,7 +5804,7 @@
         },
         "include_level": {
           "name": "Include Level",
-          "description": "Include the Tibber price level field (very cheap/cheap/normal/expensive/very expensive) in each data point."
+          "description": "Include the price level field (very cheap/cheap/normal/expensive/very expensive) in each data point."
         },
         "include_rating_level": {
           "name": "Include Rating Level",
@@ -5839,15 +5816,15 @@
         },
         "include_energy": {
           "name": "Include Energy Price",
-          "description": "Include the raw energy/spot price (excluding taxes and fees) in each data point. This is the 'energy' field from the Tibber API, useful for feed-in/net metering calculations."
+          "description": "Include the raw energy/spot price (excluding taxes and fees) in each data point. This is the 'energy' field from the price source, useful for feed-in/net metering calculations."
         },
         "include_tax": {
           "name": "Include Tax",
-          "description": "Include the tax component of the price in each data point. This is the 'tax' field from the Tibber API, representing fees, taxes, and grid charges."
+          "description": "Include the tax component of the price in each data point. This is the 'tax' field from the price source, representing fees, taxes, and grid charges."
         },
         "level_filter": {
           "name": "Level Filter",
-          "description": "Filter intervals to include only specific Tibber price levels (very cheap/cheap/normal/expensive/very expensive). If not specified, all levels are included."
+          "description": "Filter intervals to include only specific price levels (very cheap/cheap/normal/expensive/very expensive). If not specified, all levels are included."
         },
         "rating_level_filter": {
           "name": "Rating Level Filter",
@@ -5909,11 +5886,11 @@
     },
     "refresh_user_data": {
       "name": "Refresh User Data",
-      "description": "Forces a refresh of the user data (homes, profile information) from the Tibber API. This can be useful after making changes to your Tibber account or when troubleshooting connectivity issues.",
+      "description": "Forces a refresh of the user data (homes, profile information) from the price source. This can be useful after making changes to your account or when troubleshooting connectivity issues.",
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         }
       }
     },
@@ -5931,7 +5908,7 @@
         },
         "price_filter": {
           "name": "Price Level Filter",
-          "description": "Restrict search to intervals within the specified Tibber price level range."
+          "description": "Restrict search to intervals within the specified price level range."
         },
         "search_tuning": {
           "name": "Search Algorithm Tuning",
@@ -5949,7 +5926,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -6009,11 +5986,11 @@
         },
         "max_price_level": {
           "name": "Maximum Price Level",
-          "description": "Only consider intervals at or below this Tibber price level. very_cheap = most restrictive, very_expensive = no restriction."
+          "description": "Only consider intervals at or below this price level. very_cheap = most restrictive, very_expensive = no restriction."
         },
         "min_price_level": {
           "name": "Minimum Price Level",
-          "description": "Only consider intervals at or above this Tibber price level. Useful for find_most_expensive to focus on truly expensive intervals."
+          "description": "Only consider intervals at or above this price level. Useful for find_most_expensive to focus on truly expensive intervals."
         },
         "include_comparison_details": {
           "name": "Include Comparison Details",
@@ -6059,7 +6036,7 @@
         },
         "price_filter": {
           "name": "Price Level Filter",
-          "description": "Restrict search to intervals within the specified Tibber price level range."
+          "description": "Restrict search to intervals within the specified price level range."
         },
         "search_tuning": {
           "name": "Search Algorithm Tuning",
@@ -6077,7 +6054,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -6137,11 +6114,11 @@
         },
         "max_price_level": {
           "name": "Maximum Price Level",
-          "description": "Only consider intervals at or below this Tibber price level. very_cheap = most restrictive, very_expensive = no restriction."
+          "description": "Only consider intervals at or below this price level. very_cheap = most restrictive, very_expensive = no restriction."
         },
         "min_price_level": {
           "name": "Minimum Price Level",
-          "description": "Only consider intervals at or above this Tibber price level. Useful for find_most_expensive to focus on truly expensive intervals."
+          "description": "Only consider intervals at or above this price level. Useful for find_most_expensive to focus on truly expensive intervals."
         },
         "include_comparison_details": {
           "name": "Include Comparison Details",
@@ -6187,7 +6164,7 @@
         },
         "price_filter": {
           "name": "Price Level Filter",
-          "description": "Restrict search to intervals within the specified Tibber price level range."
+          "description": "Restrict search to intervals within the specified price level range."
         },
         "search_tuning": {
           "name": "Search Algorithm Tuning",
@@ -6205,7 +6182,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -6269,11 +6246,11 @@
         },
         "max_price_level": {
           "name": "Maximum Price Level",
-          "description": "Only consider intervals at or below this Tibber price level. very_cheap = most restrictive, very_expensive = no restriction."
+          "description": "Only consider intervals at or below this price level. very_cheap = most restrictive, very_expensive = no restriction."
         },
         "min_price_level": {
           "name": "Minimum Price Level",
-          "description": "Only consider intervals at or above this Tibber price level. Useful for find_most_expensive to focus on truly expensive intervals."
+          "description": "Only consider intervals at or above this price level. Useful for find_most_expensive to focus on truly expensive intervals."
         },
         "include_comparison_details": {
           "name": "Include Comparison Details",
@@ -6315,7 +6292,7 @@
         },
         "price_filter": {
           "name": "Price Level Filter",
-          "description": "Restrict search to intervals within the specified Tibber price level range."
+          "description": "Restrict search to intervals within the specified price level range."
         },
         "search_tuning": {
           "name": "Search Algorithm Tuning",
@@ -6333,7 +6310,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -6397,11 +6374,11 @@
         },
         "max_price_level": {
           "name": "Maximum Price Level",
-          "description": "Only consider intervals at or below this Tibber price level. very_cheap = most restrictive, very_expensive = no restriction."
+          "description": "Only consider intervals at or below this price level. very_cheap = most restrictive, very_expensive = no restriction."
         },
         "min_price_level": {
           "name": "Minimum Price Level",
-          "description": "Only consider intervals at or above this Tibber price level. Useful for find_most_expensive to focus on truly expensive intervals."
+          "description": "Only consider intervals at or above this price level. Useful for find_most_expensive to focus on truly expensive intervals."
         },
         "include_comparison_details": {
           "name": "Include Comparison Details",
@@ -6443,7 +6420,7 @@
         },
         "price_filter": {
           "name": "Price Level Filter",
-          "description": "Restrict search to intervals within the specified Tibber price level range."
+          "description": "Restrict search to intervals within the specified price level range."
         },
         "search_tuning": {
           "name": "Search Algorithm Tuning",
@@ -6457,7 +6434,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -6521,11 +6498,11 @@
         },
         "max_price_level": {
           "name": "Maximum Price Level",
-          "description": "Only consider intervals at or below this Tibber price level. very_cheap = most restrictive, very_expensive = no restriction."
+          "description": "Only consider intervals at or below this price level. very_cheap = most restrictive, very_expensive = no restriction."
         },
         "min_price_level": {
           "name": "Minimum Price Level",
-          "description": "Only consider intervals at or above this Tibber price level. Useful for find_most_expensive to focus on truly expensive intervals."
+          "description": "Only consider intervals at or above this price level. Useful for find_most_expensive to focus on truly expensive intervals."
         },
         "include_comparison_details": {
           "name": "Include Comparison Details",
@@ -6575,7 +6552,7 @@
         },
         "price_filter": {
           "name": "Price Level Filter",
-          "description": "Restrict search to intervals within the specified Tibber price level range."
+          "description": "Restrict search to intervals within the specified price level range."
         },
         "search_tuning": {
           "name": "Search Algorithm Tuning",
@@ -6593,7 +6570,7 @@
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "The config entry ID for the Tibber integration."
+          "description": "The config entry ID of the home."
         },
         "view_id": {
           "name": "Time-travel view",
@@ -6673,11 +6650,11 @@
         },
         "max_price_level": {
           "name": "Maximum Price Level",
-          "description": "Only consider intervals at or below this Tibber price level. very_cheap = most restrictive, very_expensive = no restriction."
+          "description": "Only consider intervals at or below this price level. very_cheap = most restrictive, very_expensive = no restriction."
         },
         "min_price_level": {
           "name": "Minimum Price Level",
-          "description": "Only consider intervals at or above this Tibber price level. Useful to exclude unrealistically cheap negative-price-only windows from mixed searches."
+          "description": "Only consider intervals at or above this price level. Useful to exclude unrealistically cheap negative-price-only windows from mixed searches."
         },
         "include_comparison_details": {
           "name": "Include Comparison Details",
@@ -6771,7 +6748,7 @@
   "selector": {
     "account_choice": {
       "options": {
-        "new_token": "Add new Tibber account API token"
+        "new_account": "Add another account"
       }
     },
     "day": {
@@ -6800,7 +6777,7 @@
     "level_type": {
       "options": {
         "rating_level": "Rating Level (low/normal/high)",
-        "level": "Tibber Level (very cheap to very expensive)"
+        "level": "Price level (very cheap to very expensive)"
       }
     },
     "level_filter": {

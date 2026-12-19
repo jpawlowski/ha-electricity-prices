@@ -348,7 +348,7 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
     """
     Return price data in chart-friendly format, for the get_chartdata action and the chart sensors.
 
-    Exports Tibber price data in customizable formats for chart visualization.
+    Exports price data in customizable formats for chart visualization.
     Supports both 15-minute intervals and hourly aggregation, with optional filtering by
     price level, rating level, or period (best_price/peak_price).
 

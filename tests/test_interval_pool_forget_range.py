@@ -8,7 +8,7 @@ from custom_components.electricity_prices.coordinator.interval_pool.manager impo
 
 def _pool_with_hourly_intervals() -> ElectricityPricesIntervalPool:
     """Create a pool holding one day of hourly intervals, as Tibber sent them before 2025-10-01."""
-    pool = ElectricityPricesIntervalPool(home_id="test_home_id", api=MagicMock())
+    pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     base = datetime(2025, 9, 29, 0, 0, tzinfo=UTC)
     intervals = [
         {"startsAt": (base + timedelta(hours=step)).isoformat(), "total": 0.20, "energy": 0.15, "tax": 0.05}

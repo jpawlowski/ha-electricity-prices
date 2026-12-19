@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import CONF_EXTENDED_DESCRIPTIONS, DEFAULT_EXTENDED_DESCRIPTIONS
+from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import async_get_entity_description, get_entity_description
 
 if TYPE_CHECKING:
@@ -78,6 +79,9 @@ def add_description_attributes(
         usage_tips = get_entity_description(platform, translation_key, language, "usage_tips")
         if usage_tips:
             desc_attrs["usage_tips"] = usage_tips
+
+    provider = get_provider(config_entry).name
+    desc_attrs = {key: text.replace("{provider}", provider) for key, text in desc_attrs.items()}
 
     # Add descriptions at appropriate position
     if position == "end":
@@ -186,6 +190,9 @@ async def async_add_description_attributes(
         )
         if usage_tips:
             desc_attrs["usage_tips"] = usage_tips
+
+    provider = get_provider(config_entry).name
+    desc_attrs = {key: text.replace("{provider}", provider) for key, text in desc_attrs.items()}
 
     # Add descriptions at appropriate position
     if position == "end":

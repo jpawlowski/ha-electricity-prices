@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 def _pool(hass: HomeAssistant, entry: MockConfigEntry | None) -> ElectricityPricesIntervalPool:
     return ElectricityPricesIntervalPool(
         home_id="home",
-        api=MagicMock(),
+        provider=MagicMock(),
         hass=hass,
         entry_id="entry",
         config_entry=entry,

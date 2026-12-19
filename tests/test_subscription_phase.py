@@ -11,11 +11,14 @@ After ``validTo`` the entities stay on the last day of the contract.
 from datetime import datetime, timedelta
 import logging
 from types import MethodType
+from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesContract
+from custom_components.electricity_prices.api.tibber.provider import parse_account
 from custom_components.electricity_prices.const import get_default_currency_for_country
 from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.coordinator.lifecycle import ElectricityPricesLifecycle
@@ -54,9 +57,11 @@ def _subscription(
     }
 
 
-def _user_data(subscription: dict | None) -> dict:
-    return {
-        "viewer": {
+def _user_data(subscription: dict | None) -> ElectricityPricesAccount:
+    """Return the account Tibber's answer with this subscription becomes."""
+    return parse_account(
+        {
+            "userId": "user",
             "homes": [
                 {
                     "id": HOME_ID,
@@ -64,14 +69,18 @@ def _user_data(subscription: dict | None) -> dict:
                     "address": {"country": "NL"},
                     "currentSubscription": subscription,
                 }
-            ]
+            ],
         }
-    }
+    )
 
 
-def _manager(user_data: dict | None = None) -> ElectricityPricesPriceDataManager:
+def _contract(subscription: dict | None) -> ElectricityPricesContract | None:
+    return _user_data(subscription).homes[0].contract
+
+
+def _manager(account: ElectricityPricesAccount | None = None) -> ElectricityPricesPriceDataManager:
     manager = ElectricityPricesPriceDataManager(
-        api=Mock(),
+        provider=Mock(),
         store=Mock(),
         log=_LOG,
         user_update_interval=timedelta(days=1),
@@ -79,8 +88,15 @@ def _manager(user_data: dict | None = None) -> ElectricityPricesPriceDataManager
         home_id=HOME_ID,
         interval_pool=Mock(),
     )
-    manager._cached_user_data = user_data  # noqa: SLF001
+    manager._account = account  # noqa: SLF001
     return manager
+
+
+def _account_answers(manager: ElectricityPricesPriceDataManager, **answer: Any) -> AsyncMock:
+    """Make the source answer the account query as an AsyncMock with these arguments does."""
+    query = AsyncMock(**answer)
+    manager._provider.async_get_account = query  # noqa: SLF001
+    return query
 
 
 # --- phase helper ---------------------------------------------------------------
@@ -90,14 +106,14 @@ def _manager(user_data: dict | None = None) -> ElectricityPricesPriceDataManager
 def test_phase_pending_before_valid_from() -> None:
     """A contract whose validFrom lies ahead is pending (the exact case of the issue)."""
     subscription = _subscription("2026-12-06T23:00:00+00:00")
-    assert get_subscription_phase(subscription, NOW) == PHASE_PENDING
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_PENDING
 
 
 @pytest.mark.unit
 def test_phase_active_before_valid_from_once_running_with_prices() -> None:
     """Issue #237: a confirmed switch is "running" with prices weeks before validFrom."""
     subscription = _subscription("2026-12-31T23:00:00+00:00", status="running", current=True)
-    assert get_subscription_phase(subscription, NOW) == PHASE_ACTIVE
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_ACTIVE
 
 
 @pytest.mark.unit
@@ -108,15 +124,15 @@ def test_phase_active_before_valid_from_once_running_with_prices() -> None:
 def test_phase_pending_before_valid_from_unless_running(status: str | None, current: bool) -> None:
     """Before validFrom, any status but "running" (or none) keeps the contract pending."""
     subscription = _subscription("2026-12-31T23:00:00+00:00", status=status, current=current)
-    assert get_subscription_phase(subscription, NOW) == PHASE_PENDING
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_PENDING
 
 
 @pytest.mark.unit
 def test_running_contract_stays_active_when_the_current_price_is_missing() -> None:
     """A null current price during Tibber's maintenance must not turn a running contract pending."""
     subscription = _subscription("2026-12-31T23:00:00+00:00", status="running")
-    assert get_subscription_phase(subscription, NOW) == PHASE_ACTIVE
-    assert _manager()._validate_user_data(_user_data(subscription), HOME_ID) is False  # noqa: SLF001
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_ACTIVE
+    assert _manager()._validate_user_data(_user_data(subscription)) is False  # noqa: SLF001
 
 
 @pytest.mark.unit
@@ -124,37 +140,37 @@ def test_phase_active_from_valid_from_on() -> None:
     """From validFrom on the contract is active."""
     subscription = _subscription("2026-12-06T23:00:00+00:00")
     start = datetime.fromisoformat("2026-12-06T23:00:00+00:00")
-    assert get_subscription_phase(subscription, start) == PHASE_ACTIVE
+    assert get_subscription_phase(_contract(subscription), start) == PHASE_ACTIVE
 
 
 @pytest.mark.unit
 def test_phase_ended_from_valid_to_on() -> None:
     """validTo is the first moment after the contract."""
     subscription = _subscription("2025-01-01T00:00:00+01:00", "2026-11-10T00:00:00+01:00")
-    assert get_subscription_phase(subscription, NOW) == PHASE_ENDED
-    assert get_subscription_phase(subscription, datetime(2026, 11, 9, 23, 59, tzinfo=BERLIN)) == PHASE_ACTIVE
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_ENDED
+    assert get_subscription_phase(_contract(subscription), datetime(2026, 11, 9, 23, 59, tzinfo=BERLIN)) == PHASE_ACTIVE
 
 
 @pytest.mark.unit
 @pytest.mark.parametrize("subscription", [None, {}, {"validFrom": "garbage", "validTo": "not a date"}])
 def test_phase_unknown_counts_as_active(subscription: dict | None) -> None:
     """Without usable dates nothing changes against the behaviour before phases existed."""
-    assert get_subscription_phase(subscription, NOW) == PHASE_ACTIVE
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_ACTIVE
 
 
 @pytest.mark.unit
 def test_phase_reads_dates_without_offset_as_utc() -> None:
     """A validTo without offset still ends the contract instead of being ignored."""
     subscription = _subscription("2025-01-01T00:00:00", "2026-11-10T00:00:00", current=True, status="running")
-    assert get_subscription_phase(subscription, NOW) == PHASE_ENDED
+    assert get_subscription_phase(_contract(subscription), NOW) == PHASE_ENDED
 
 
 @pytest.mark.unit
 def test_last_interval_start_is_the_quarter_before_valid_to() -> None:
     """The clock of an ended contract stands on its last quarter hour, not a second before midnight."""
     subscription = _subscription("2025-01-01T00:00:00+01:00", "2026-11-10T00:00:00+01:00")
-    assert get_subscription_last_interval_start(subscription) == datetime(2026, 11, 9, 23, 45, tzinfo=BERLIN)
-    assert get_subscription_last_interval_start(_subscription("2025-01-01T00:00:00+01:00")) is None
+    assert get_subscription_last_interval_start(_contract(subscription)) == datetime(2026, 11, 9, 23, 45, tzinfo=BERLIN)
+    assert get_subscription_last_interval_start(_contract(_subscription("2025-01-01T00:00:00+01:00"))) is None
 
 
 # --- user data validation and currency --------------------------------------------
@@ -165,7 +181,7 @@ def test_validation_accepts_pending_subscription_without_current_price() -> None
     """The error of the issue: 'priceInfo has no current data' must not reject a pending contract."""
     manager = _manager()
     user_data = _user_data(_subscription("2099-01-01T00:00:00+01:00"))
-    assert manager._validate_user_data(user_data, HOME_ID) is True  # noqa: SLF001
+    assert manager._validate_user_data(user_data) is True  # noqa: SLF001
 
 
 @pytest.mark.unit
@@ -173,21 +189,21 @@ def test_validation_still_rejects_active_subscription_without_current_price() ->
     """An active contract without a current price is an incomplete API answer (issue #60)."""
     manager = _manager()
     user_data = _user_data(_subscription("2020-01-01T00:00:00+01:00", status="running"))
-    assert manager._validate_user_data(user_data, HOME_ID) is False  # noqa: SLF001
+    assert manager._validate_user_data(user_data) is False  # noqa: SLF001
 
 
 @pytest.mark.unit
 def test_currency_of_pending_subscription_comes_from_the_country() -> None:
     """No current price means no currency from the API: the home's country decides."""
     manager = _manager(_user_data(_subscription("2099-01-01T00:00:00+01:00")))
-    assert manager._get_currency_for_home(HOME_ID) == "EUR"  # noqa: SLF001
+    assert manager._get_currency() == "EUR"  # noqa: SLF001
     assert get_default_currency_for_country("NO") == "NOK"
     assert get_default_currency_for_country("se") == "SEK"
     assert get_default_currency_for_country(None) == "EUR"
 
 
 @pytest.mark.unit
-def test_manager_phase_follows_cached_user_data() -> None:
+def test_manager_phase_follows_the_cached_account() -> None:
     """The manager derives the phase from the cached subscription."""
     assert _manager().subscription_phase == PHASE_ACTIVE
     assert _manager(_user_data(_subscription("2099-01-01T00:00:00+01:00"))).subscription_phase == PHASE_PENDING
@@ -217,7 +233,7 @@ async def test_running_subscription_before_valid_from_fetches_prices() -> None:
     fetched = [{"startsAt": "2026-11-20T12:00:00+01:00", "total": 0.3}]
     manager._fetch_via_pool = AsyncMock(return_value=(fetched, True))  # noqa: SLF001
 
-    assert manager._validate_user_data(_user_data(running), HOME_ID) is True  # noqa: SLF001
+    assert manager._validate_user_data(_user_data(running)) is True  # noqa: SLF001
     data, api_called = await manager.fetch_home_data(HOME_ID, NOW)
 
     assert manager.subscription_phase == PHASE_ACTIVE
@@ -247,10 +263,10 @@ async def test_stale_pending_copy_is_replaced_once_the_contract_started() -> Non
     started = _subscription("2020-01-01T00:00:00+01:00", status="running")  # cached while pending, now running
     manager = _manager(_user_data(started))
     fresh = _user_data(_subscription("2020-01-01T00:00:00+01:00", current=True))
-    manager.api.async_get_viewer_details = AsyncMock(return_value=fresh)
+    _account_answers(manager, return_value=fresh)
 
     assert await manager._ensure_user_data(NOW) is True  # noqa: SLF001
-    assert manager.cached_user_data == fresh
+    assert manager.account == fresh
 
 
 @pytest.mark.unit
@@ -259,10 +275,10 @@ async def test_ended_subscription_keeps_cache_when_api_has_nothing_new() -> None
     ended = _subscription("2020-01-01T00:00:00+01:00", "2021-01-01T00:00:00+01:00", current=True)
     cached = _user_data(ended)
     manager = _manager(cached)
-    manager.api.async_get_viewer_details = AsyncMock(return_value=_user_data(None))
+    _account_answers(manager, return_value=_user_data(None))
 
     assert await manager.update_user_data_if_needed(NOW) is False
-    assert manager.cached_user_data == cached
+    assert manager.account == cached
     assert manager._last_user_update == NOW  # noqa: SLF001
 
 
@@ -272,10 +288,10 @@ async def test_pending_subscription_looks_for_the_switch_hourly() -> None:
     manager = _manager(_user_data(_subscription("2099-01-01T00:00:00+01:00")))
     manager._last_user_update = NOW - timedelta(minutes=61)  # noqa: SLF001
     running = _user_data(_subscription("2099-01-01T00:00:00+01:00", status="running", current=True))
-    manager.api.async_get_viewer_details = AsyncMock(return_value=running)
+    _account_answers(manager, return_value=running)
 
     assert await manager.update_user_data_if_needed(NOW) is True
-    assert manager.cached_user_data == running
+    assert manager.account == running
     assert manager.subscription_phase == PHASE_ACTIVE
 
 
@@ -285,15 +301,15 @@ async def test_pending_subscription_keeps_its_copy_until_the_first_price() -> No
     cached = _user_data(_subscription("2099-01-01T00:00:00+01:00"))
     manager = _manager(cached)
     manager._last_user_update = NOW - timedelta(hours=2)  # noqa: SLF001
-    manager.api.async_get_viewer_details = AsyncMock(
-        return_value=_user_data(_subscription("2099-01-01T00:00:00+01:00", status="running"))
+    query = _account_answers(
+        manager, return_value=_user_data(_subscription("2099-01-01T00:00:00+01:00", status="running"))
     )
 
     assert await manager.update_user_data_if_needed(NOW) is False
-    assert manager.cached_user_data == cached
+    assert manager.account == cached
     assert manager._last_user_update == NOW  # noqa: SLF001
     assert await manager.update_user_data_if_needed(NOW + timedelta(minutes=30)) is False
-    assert manager.api.async_get_viewer_details.await_count == 1
+    assert query.await_count == 1
 
 
 # --- coordinator: the clock of an ended contract -----------------------------------
@@ -302,11 +318,9 @@ async def test_pending_subscription_keeps_its_copy_until_the_first_price() -> No
 def _coordinator_stub(subscription: dict | None) -> Mock:
     stub = Mock()
     stub._time_shift = TimeShift()  # noqa: SLF001
-    stub._home_id = HOME_ID  # noqa: SLF001
-    stub.cached_user_data = _user_data(subscription)
-    stub._home_timezone_of = Mock(return_value=BERLIN)  # noqa: SLF001
+    stub.home = _user_data(subscription).homes[0]
     stub._time_service_for = MethodType(ElectricityPricesDataUpdateCoordinator._time_service_for, stub)  # noqa: SLF001
-    stub._price_data_manager.subscription = subscription  # noqa: SLF001
+    stub._price_data_manager.contract = stub.home.contract  # noqa: SLF001
     return stub
 
 
@@ -408,8 +422,8 @@ def test_awaiting_market_after_start_still_has_no_price_yet() -> None:
     """Right at validFrom Tibber may still say "awaiting market": no current price, no error."""
     started = _subscription("2020-01-01T00:00:00+01:00")  # status "awaiting market", no current
     manager = _manager()
-    assert manager._validate_user_data(_user_data(started), HOME_ID) is True  # noqa: SLF001
-    assert _manager(_user_data(started))._get_currency_for_home(HOME_ID) == "EUR"  # noqa: SLF001
+    assert manager._validate_user_data(_user_data(started)) is True  # noqa: SLF001
+    assert _manager(_user_data(started))._get_currency() == "EUR"  # noqa: SLF001
 
 
 @pytest.mark.unit
@@ -420,10 +434,10 @@ async def test_outdated_cache_is_kept_when_the_refresh_fails() -> None:
     cached = _user_data(_subscription("2020-01-01T00:00:00+01:00", current=True))
     manager = _manager(cached)
     manager._validate_user_data = Mock(return_value=False)  # noqa: SLF001
-    manager.api.async_get_viewer_details = AsyncMock(side_effect=ElectricityPricesApiClientTransientError("down"))
+    _account_answers(manager, side_effect=ElectricityPricesApiClientTransientError("down"))
 
     assert await manager._ensure_user_data(NOW) is False  # noqa: SLF001
-    assert manager.cached_user_data == cached
+    assert manager.account == cached
 
 
 @pytest.mark.unit
@@ -439,9 +453,9 @@ def test_config_flow_accepts_future_subscription_without_status() -> None:
     """A contract with a start date but no status yet is still a contract."""
     from custom_components.electricity_prices.config_flow_handler.user_flow import ElectricityPricesConfigFlowHandler  # noqa: PLC0415
 
-    home = {"currentSubscription": {"status": None, "validFrom": "2099-01-01T00:00:00+01:00"}}
+    home = _user_data({"status": None, "validFrom": "2099-01-01T00:00:00+01:00"}).homes[0]
     assert ElectricityPricesConfigFlowHandler._get_subscription_status(home) == "future"  # noqa: SLF001
-    without_status = {"currentSubscription": {"status": None}}
+    without_status = _user_data({"status": None}).homes[0]
     assert ElectricityPricesConfigFlowHandler._get_subscription_status(without_status) == "none"  # noqa: SLF001
 
 
@@ -462,7 +476,7 @@ async def test_rate_limit_or_silence_without_cache_reaches_the_coordinator_uncha
         "unreachable": ElectricityPricesApiClientUnreachableError("timeout"),
     }
     error = errors[kind]
-    manager.api.async_get_viewer_details = AsyncMock(side_effect=error)
+    _account_answers(manager, side_effect=error)
 
     with pytest.raises(type(error)) as raised:
         await manager._ensure_user_data(NOW)  # noqa: SLF001
@@ -487,12 +501,12 @@ async def test_keeping_the_cached_copy_logs_an_unreachable_tibber_at_info(
         ElectricityPricesApiClientUnreachableError,
     )
 
-    manager = _manager({"viewer": {"homes": []}})
+    manager = _manager(ElectricityPricesAccount(id="user", name="login", homes=()))
     errors = {
         "communication": ElectricityPricesApiClientCommunicationError("bad gateway"),
         "unreachable": ElectricityPricesApiClientUnreachableError("timeout"),
     }
-    manager.api.async_get_viewer_details = AsyncMock(side_effect=errors[kind])
+    _account_answers(manager, side_effect=errors[kind])
 
     with caplog.at_level(logging.DEBUG):
         assert await manager._ensure_user_data(NOW) is False  # noqa: SLF001
@@ -510,7 +524,7 @@ async def test_rejected_token_on_user_data_reaches_the_coordinator_unchanged(cac
     manager = _manager(_user_data(_subscription("2020-01-01T00:00:00+01:00", current=True)) if cached else None)
     manager._validate_user_data = Mock(return_value=False)  # noqa: SLF001
     error = ElectricityPricesApiClientAuthenticationError("Invalid access token")
-    manager.api.async_get_viewer_details = AsyncMock(side_effect=error)
+    _account_answers(manager, side_effect=error)
 
     with pytest.raises(ElectricityPricesApiClientAuthenticationError) as raised:
         await manager._ensure_user_data(NOW)  # noqa: SLF001
@@ -524,9 +538,7 @@ async def test_rejected_token_on_daily_user_data_check_reaches_the_coordinator()
     from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientAuthenticationError  # noqa: PLC0415 - matches this module's other review follow-ups
 
     manager = _manager(_user_data(_subscription("2020-01-01T00:00:00+01:00", current=True)))
-    manager.api.async_get_viewer_details = AsyncMock(
-        side_effect=ElectricityPricesApiClientAuthenticationError("Invalid access token")
-    )
+    _account_answers(manager, side_effect=ElectricityPricesApiClientAuthenticationError("Invalid access token"))
 
     with pytest.raises(ElectricityPricesApiClientAuthenticationError):
         await manager.update_user_data_if_needed(NOW)
@@ -540,7 +552,7 @@ async def test_forbidden_user_data_query_keeps_the_cached_copy() -> None:
     cached = _user_data(_subscription("2020-01-01T00:00:00+01:00", current=True))
     manager = _manager(cached)
     manager._validate_user_data = Mock(return_value=False)  # noqa: SLF001
-    manager.api.async_get_viewer_details = AsyncMock(side_effect=ElectricityPricesApiClientPermissionError("Forbidden"))
+    _account_answers(manager, side_effect=ElectricityPricesApiClientPermissionError("Forbidden"))
 
     assert await manager._ensure_user_data(NOW) is False  # noqa: SLF001
-    assert manager.cached_user_data == cached
+    assert manager.account == cached

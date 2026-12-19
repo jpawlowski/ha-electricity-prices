@@ -1478,7 +1478,7 @@ DIAGNOSTIC_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
-        state_class=None,  # Static Tibber estimate, not an actual accumulating counter
+        state_class=None,  # Static estimate, not an actual accumulating counter
         suggested_display_precision=0,
     ),
     # Subscription data

@@ -8,7 +8,7 @@ if TYPE_CHECKING:
 
     from .queries import ElectricityPricesQueryType
 
-from .exceptions import (
+from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientPermissionError,
     ElectricityPricesApiClientRateLimitError,

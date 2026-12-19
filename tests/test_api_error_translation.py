@@ -23,8 +23,10 @@ _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
 
 
 def _manager() -> ElectricityPricesPriceDataManager:
+    provider = Mock()
+    provider.name = "Tibber"
     return ElectricityPricesPriceDataManager(
-        api=Mock(),
+        provider=provider,
         store=Mock(),
         log=_LOG,
         user_update_interval=timedelta(days=1),
@@ -64,4 +66,4 @@ async def test_other_errors_raise_translated_update_failed(
     assert type(raised.value) is expected
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_key == "api_request_failed"
-    assert raised.value.translation_placeholders == {"error": str(error)}
+    assert raised.value.translation_placeholders == {"error": str(error), "provider": "Tibber"}

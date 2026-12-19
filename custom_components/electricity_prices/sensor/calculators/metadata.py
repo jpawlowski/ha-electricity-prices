@@ -1,4 +1,4 @@
-"""Calculator for home metadata, metering point, and subscription data."""
+"""Calculator for what the price source knows about the home, and for the day patterns."""
 
 from custom_components.electricity_prices.entity_utils.helpers import find_current_segment_in_data
 from custom_components.electricity_prices.sensor.helpers import normalize_enum_state
@@ -9,106 +9,21 @@ from .base import ElectricityPricesBaseCalculator
 
 class ElectricityPricesMetadataCalculator(ElectricityPricesBaseCalculator):
     """
-    Calculator for home metadata, metering point, and subscription data.
+    Calculator for what the price source knows about the home, and for the day patterns.
 
     Handles sensors that expose static or slowly-changing user data from the
-    Tibber API, such as home characteristics, metering point information, and
+    price source, such as home characteristics, metering point information, and
     subscription details.
     """
 
-    def get_home_metadata_value(self, field: str) -> str | int | None:
-        """
-        Get home metadata value from user data.
+    def get_home_detail(self, key: str) -> str | float | None:
+        """Return a detail of the home, or None if the price source does not know it."""
+        home = self.coordinator.home
+        return home.details.get(key) if home else None
 
-        String values are converted to lowercase for ENUM device_class compatibility.
-
-        Args:
-            field: The metadata field name (e.g., "type", "size", "mainFuseSize").
-
-        Returns:
-            The field value, or None if not available.
-
-        """
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        # Find the home matching this sensor's home_id
-        home_id = self.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        value = home_data.get(field)
-
-        # Lowercase for ENUM device_class
-        return normalize_enum_state(value)
-
-    def get_metering_point_value(self, field: str) -> str | int | None:
-        """
-        Get metering point data value from user data.
-
-        Args:
-            field: The metering point field name (e.g., "gridCompany", "priceAreaCode").
-
-        Returns:
-            The field value, or None if not available.
-
-        """
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        home_id = self.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        metering_point = home_data.get("meteringPointData")
-        if not metering_point:
-            return None
-
-        return metering_point.get(field)
-
-    def get_subscription_value(self, field: str) -> str | None:
-        """
-        Get subscription value from user data.
-
-        String values are converted to lowercase for ENUM device_class compatibility.
-
-        Args:
-            field: The subscription field name (e.g., "status").
-
-        Returns:
-            The field value, or None if not available.
-
-        """
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        home_id = self.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        subscription = home_data.get("currentSubscription")
-        if not subscription:
-            return None
-
-        value = subscription.get(field)
-
-        # Lowercase for ENUM device_class
-        return normalize_enum_state(value)
+    def get_home_detail_option(self, key: str) -> str | None:
+        """Return a detail with fixed options, in the lower case a sensor of device class ENUM needs."""
+        return normalize_enum_state(self.get_home_detail(key))
 
     def get_day_pattern_value(self, day: str) -> str | None:
         """
