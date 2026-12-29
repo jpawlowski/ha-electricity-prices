@@ -266,8 +266,8 @@ async def test_two_homes_update_at_the_same_moment(
         await asyncio.gather(*(coordinator.async_refresh() for coordinator in coordinators))
         await hass.async_block_till_done()
 
-    # 1 p.m.: tomorrow's prices are looked for, and the source fails
-    freezer.move_to("2026-12-29T12:05:00+00:00")
+    # Past 1 p.m. and the longest random wait: tomorrow's prices are looked for, and the source fails
+    freezer.move_to("2026-12-29T12:15:00+00:00")
 
     async def fail_after_a_while(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
         # A real request takes time, during which the other home asks too
@@ -285,7 +285,7 @@ async def test_two_homes_update_at_the_same_moment(
     assert all(coordinator.last_update_success for coordinator in coordinators)
 
     # Published by the next update, an hour later, while Energy-Charts is still left alone
-    freezer.move_to("2026-12-29T13:10:00+00:00")
+    freezer.move_to("2026-12-29T13:15:00+00:00")
     _serve(aioclient_mock, days=17)
     await update()
     assert aioclient_mock.call_count == 1
