@@ -173,7 +173,7 @@
         "reconfigure": {
           "title": "Inställningar",
           "menu_options": {
-            "price_formula": "🧾 Priskomponenter",
+            "price_components": "🧾 Priskomponenter",
             "general_settings": "⚙️ Allmänna inställningar",
             "display_settings": "💱 Valutavisning",
             "current_interval_price_rating": "📊 Prisbetyg",
@@ -434,46 +434,16 @@
           },
           "submit": "Lägg till"
         },
-        "price_formula": {
+        "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Vad du betalar utöver börspriset.** Ange nettobelopp från ditt avtal och från elnätsbolagets prislista.\n\n(Börspris + påslag + fasta påslag + elnätsavgift) + moms\n\nMed de sparade värdena blir ett börspris på {spot} {unit} just nu {total} {unit}.",
-          "sections": {
-            "components": {
-              "name": "Priskomponenter",
-              "description": "De här gäller för varje kilowattimme.",
-              "data": {
-                "markup_percent": "Påslag",
-                "surcharge": "Fasta påslag",
-                "grid_fee": "Elnätsavgift",
-                "vat_percent": "Moms"
-              },
-              "data_description": {
-                "markup_percent": "Vad din leverantör lägger på i procent av börspriset. Ange 0 om påslaget är ett fast belopp.",
-                "surcharge": "Summan av alla fasta belopp per kilowattimme utom elnätsavgiften: leverantörens marginal, energiskatt och andra avgifter.",
-                "grid_fee": "Vad ditt elnätsbolag tar per kilowattimme. Låt det stå på 0 om du har räknat in det i de fasta påslagen.",
-                "vat_percent": "Mervärdesskatt på allt tillsammans."
-              }
-            },
-            "grid_fee_windows": {
-              "name": "Elnätsavgift efter tid på dygnet",
-              "description": "Bara om din elnätsavgift beror på tiden. Utanför tidsfönstren gäller elnätsavgiften ovan.",
-              "data": {
-                "low_grid_fee": "Låg elnätsavgift",
-                "low_windows": "Låga tidsfönster",
-                "high_grid_fee": "Hög elnätsavgift",
-                "high_windows": "Höga tidsfönster",
-                "quarters": "Kvartal"
-              },
-              "data_description": {
-                "low_grid_fee": "Elnätsavgiften i de låga tidsfönstren.",
-                "low_windows": "En post per tidsfönster, till exempel 00:00-06:00. Tider i hemmets tidszon, på hela kvartar.",
-                "high_grid_fee": "Elnätsavgiften i de höga tidsfönstren.",
-                "high_windows": "En post per tidsfönster, till exempel 17:00-20:00.",
-                "quarters": "Kvartalen då tidsfönstren gäller. I de andra gäller den vanliga elnätsavgiften hela dygnet."
-              }
-            }
+          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
+          "data": {
+            "components": "Komponenter"
           },
-          "submit": "↩ Spara & tillbaka"
+          "data_description": {
+            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det."
+          },
+          "submit": "↩ Spara och gå tillbaka"
         }
       },
       "error": {
@@ -499,9 +469,10 @@
         "invalid_price_trend_strongly_falling": "Kraftigt fallande trendtröskel måste vara mellan -100% och -2%",
         "invalid_trend_strongly_rising_less_than_rising": "Kraftigt stigande-tröskel måste vara högre än stigande-tröskel",
         "invalid_trend_strongly_falling_greater_than_falling": "Kraftigt fallande-tröskel måste vara lägre (mer negativ) än fallande-tröskel",
-        "invalid_window": "Ange varje tidsfönster som början och slut på hela kvartar, till exempel 17:00-20:00.",
-        "overlapping_windows": "Ett lågt och ett högt tidsfönster överlappar varandra. Varje tidpunkt kan bara ha en elnätsavgift.",
-        "no_quarter": "Välj minst ett kvartal, eller ta bort tidsfönstren."
+        "invalid_window": "Ange varje tidsfönster som start och slut på hela kvartar, till exempel 17:00-20:00.",
+        "invalid_validity": "Den sista dagen för en post ligger före den första.",
+        "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
+        "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -6954,12 +6925,95 @@
         "appliance_smart_plug": "Smart plugg"
       }
     },
-    "grid_fee_quarters": {
+    "price_component": {
+      "fields": {
+        "kind": {
+          "name": "Typ",
+          "description": "Vad posten är"
+        },
+        "name": {
+          "name": "Namn",
+          "description": "Valfritt. Utan namn får posten namn efter sin typ och sina tider"
+        },
+        "value": {
+          "name": "Värde",
+          "description": "Per kWh i enheten ovan. För procentuellt påslag, statligt stöd och moms i procent"
+        },
+        "threshold": {
+          "name": "Börjar över",
+          "description": "Endast för statligt stöd: börspriset utan moms som det börjar över"
+        },
+        "vat": {
+          "name": "Lägg till moms",
+          "description": "Stäng av om värdet redan innehåller moms eller om det inte är någon"
+        },
+        "windows": {
+          "name": "Tidsfönster",
+          "description": "Begränsar posten till tider på dygnet, till exempel 22:00-06:00. Tomt betyder hela dygnet"
+        },
+        "weekdays": {
+          "name": "Veckodagar",
+          "description": "Tomt betyder varje dag"
+        },
+        "months": {
+          "name": "Månader",
+          "description": "Tomt betyder hela året"
+        },
+        "valid_from": {
+          "name": "Första dag",
+          "description": "Tomt betyder att den alltid har gällt"
+        },
+        "valid_to": {
+          "name": "Sista dag",
+          "description": "Tomt betyder att den inte har något slut. När ett belopp ändras anger du det gamla med en sista dag och det nya med en första dag"
+        }
+      }
+    },
+    "price_component_kind": {
       "options": {
-        "1": "Januari till mars",
-        "2": "April till juni",
-        "3": "Juli till september",
-        "4": "Oktober till december"
+        "grid_fee": "Elnätsavgift",
+        "energy_tax": "Energiskatt",
+        "levy": "Avgifter",
+        "margin": "Påslag",
+        "markup": "Påslag i procent av börspriset",
+        "bonus": "Bonus (sänker priset)",
+        "support": "Statligt stöd över ett pris",
+        "fixed_energy": "Fast pris i stället för börspriset",
+        "other": "Övrigt",
+        "vat": "Moms"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "0": "måndag",
+        "1": "tisdag",
+        "2": "onsdag",
+        "3": "torsdag",
+        "4": "fredag",
+        "5": "lördag",
+        "6": "söndag"
+      }
+    },
+    "months": {
+      "options": {
+        "1": "januari",
+        "2": "februari",
+        "3": "mars",
+        "4": "april",
+        "5": "maj",
+        "6": "juni",
+        "7": "juli",
+        "8": "augusti",
+        "9": "september",
+        "10": "oktober",
+        "11": "november",
+        "12": "december"
+      }
+    },
+    "price_basis": {
+      "options": {
+        "nothing": "ingenting utöver börspriset",
+        "unconfirmed": "(inte kontrollerat för ditt land, så jämför med din faktura)"
       }
     }
   }

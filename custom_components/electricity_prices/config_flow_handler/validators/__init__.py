@@ -10,6 +10,9 @@ from custom_components.electricity_prices.config_flow_handler.validators.periods
     validate_period_length,
     validate_relaxation_attempts,
 )
+from custom_components.electricity_prices.config_flow_handler.validators.price_components import (
+    validate_price_components,
+)
 from custom_components.electricity_prices.config_flow_handler.validators.thresholds import (
     validate_price_rating_threshold_high,
     validate_price_rating_threshold_low,
@@ -32,6 +35,7 @@ __all__ = [
     "validate_gap_count",
     "validate_min_periods",
     "validate_period_length",
+    "validate_price_components",
     "validate_price_rating_threshold_high",
     "validate_price_rating_threshold_low",
     "validate_price_rating_thresholds",

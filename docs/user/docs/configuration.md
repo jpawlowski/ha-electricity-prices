@@ -63,7 +63,7 @@ graph LR
 
 | Section | What you configure |
 |---------|-------------------|
-| [🧾 Price Components](energy-charts.md#price-components) | Only with Energy-Charts: markup, surcharges, grid fees, VAT |
+| [🧾 Price Components](price-components.md) | What you pay that your price source does not include: grid fee, taxes, margin, VAT |
 | [⚙️ General Settings](config-general.md) | Extended descriptions, average sensor display mode (Median / Mean) |
 | [💱 Currency Display](config-currency.md) | Base currency vs. subunit display, price precision |
 | [📊 Price Rating](config-price-rating.md) | LOW / HIGH thresholds, hysteresis, gap tolerance |

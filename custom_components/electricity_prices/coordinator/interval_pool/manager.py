@@ -84,6 +84,10 @@ def _clean_dst_extras(extras: list[Any], primary_start: datetime | None) -> list
     return result
 
 
+# How long to wait after a source had nothing for a part of the history days
+HISTORY_RETRY_INTERVAL = timedelta(hours=1)
+
+
 class ElectricityPricesIntervalPool:
     """
     High-performance interval cache manager for a single home.
@@ -128,6 +132,7 @@ class ElectricityPricesIntervalPool:
         time_service: ElectricityPricesTimeService | None = None,
         log: ElectricityPricesLogAdapter | None = None,
         history_days: int = 0,
+        wants_history: Callable[[], bool] | None = None,
     ) -> None:
         """
         Initialize interval pool manager.
@@ -143,10 +148,13 @@ class ElectricityPricesIntervalPool:
                          If None, uses real time (dt_util.now()).
             log: Logger carrying the prefix of the home and view; one with the masked home ID if None.
             history_days: Days before the sensor window to keep as well, for what is calculated from earlier prices.
+            wants_history: Returns whether those days are needed right now; always if None.
 
         """
         self._home_id = home_id
         self._history = timedelta(days=history_days)
+        self._wants_history = wants_history
+        self._history_pause_until: datetime | None = None
         log = log or ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(home_id, None))
         self._log = log.for_logger(_LOGGER)
         self._log_details = log.for_logger(_LOGGER_DETAILS)
@@ -431,6 +439,35 @@ class ElectricityPricesIntervalPool:
         """Return the cached intervals of the history days before a moment, never calling the API."""
         return self._get_cached_intervals((before - self._history).isoformat(), before.isoformat())
 
+    async def async_fetch_history(self) -> bool:
+        """
+        Fetch the history days if they are wanted and missing.
+
+        Apart from the prices the sensors show: those must not fail over older days, which a source may not even have. So
+        an outage is no error here; rejected credentials are. After a try that left a gap, the next one waits.
+
+        Returns:
+            Whether the source was asked and sent something.
+
+        """
+        now = dt_util.utcnow()
+        if (
+            not self._history
+            or (self._wants_history is not None and not self._wants_history())
+            or (self._history_pause_until is not None and now < self._history_pause_until)
+        ):
+            return False
+        end, _, _ = self._sensor_window()
+        start = end - self._history
+        try:
+            intervals, fetched = await self.get_intervals(start, end, track_degraded=False)
+        except ElectricityPricesApiClientTransientError as error:
+            self._log.debug("The days before the sensor window are not available: %s", error)
+            intervals, fetched = [], False
+        gaps = self._fetcher.check_coverage(intervals, start.isoformat(), end.isoformat())
+        self._history_pause_until = now + HISTORY_RETRY_INTERVAL if gaps else None
+        return fetched and bool(intervals)
+
     async def get_sensor_data(
         self,
         *,
@@ -489,10 +526,11 @@ class ElectricityPricesIntervalPool:
 
         # Fetch data (may be partial if include_tomorrow=False)
         _intervals, api_called = await self.get_intervals(
-            start_time=day_before_yesterday - self._history,
+            start_time=day_before_yesterday,
             end_time=fetch_end_time,
             track_degraded=True,
         )
+        await self.async_fetch_history()
 
         # Return FULL protected range (including any cached tomorrow data)
         # This ensures cached tomorrow data is available even when include_tomorrow=False
@@ -1142,6 +1180,7 @@ class ElectricityPricesIntervalPool:
         time_service: ElectricityPricesTimeService | None = None,
         log: ElectricityPricesLogAdapter | None = None,
         history_days: int = 0,
+        wants_history: Callable[[], bool] | None = None,
     ) -> ElectricityPricesIntervalPool | None:
         """
         Restore interval pool manager from storage.
@@ -1185,6 +1224,7 @@ class ElectricityPricesIntervalPool:
             time_service=time_service,
             log=log,
             history_days=history_days,
+            wants_history=wants_history,
         )
 
         # Restore fetch groups to cache

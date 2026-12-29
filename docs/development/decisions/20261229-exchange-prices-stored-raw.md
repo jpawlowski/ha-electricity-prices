@@ -1,7 +1,7 @@
 ---
 id: 20261229-exchange-prices-stored-raw
-status: accepted
-rule: .agents/instructions/electricity.coordinator.instructions.md
+status: superseded
+superseded-by: 20261229-price-components
 ---
 
 # Store the exchange price and work out what a household pays when reading

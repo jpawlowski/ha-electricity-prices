@@ -1,0 +1,102 @@
+---
+sidebar_label: 🧾 Price Components
+---
+
+# Price components
+
+Price sources deliver different prices. One states everything you pay per kWh, another only the price at the exchange. Under **Price Components** you add what yours does not include, so that all sensors, periods and actions work with the price you really pay.
+
+Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**.
+
+## What your source includes
+
+| Source | Includes | Usually missing |
+|--------|----------|-----------------|
+| [Energy-Charts](energy-charts.md) | Only the exchange price | Everything else, also VAT |
+| [Octopus Energy Germany](octopus-germany.md) | Everything per kWh | Nothing |
+| Tibber in Germany | Everything per kWh, also the grid fee | Nothing |
+| Tibber in the Netherlands | Everything per kWh | Nothing; the grid is paid by connection |
+| Tibber in Sweden | Exchange price, Tibber's margin (with its certificates), VAT | Grid fee and energy tax, which the grid company bills |
+| Tibber in other countries | Exchange price, Tibber's margin, VAT | Not checked yet. Compare with your bill |
+
+If your source includes everything, leave the list empty. The prices then stay exactly as the source states them.
+
+## Adding components
+
+The list starts with what households in your country usually pay, without amounts. Select an entry to fill it in, delete what does not apply to you, and add what is missing. An entry without a value does not count; one with the value 0 counts as free. The page shows how the saved entries make up your price right now, so you can compare it with your bill.
+
+| Field | Meaning |
+|-------|---------|
+| **Type** | What the entry is, see below |
+| **Name** | Optional. Without one, the entry is named after its type and times |
+| **Value** | The amount per kWh, in the unit you chose under [Currency Display](config-currency.md). For some types in percent |
+| **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT. Percentages always refer to net prices |
+| **Time windows**, **Days of the week**, **Months** | Limits the entry to these times. Empty means always |
+| **First day**, **Last day** | When the amount is valid. Empty means no limit |
+
+| Type | Counts as |
+|------|-----------|
+| **Grid fee**, **Electricity tax**, **Levies**, **Supplier margin**, **Other** | An amount per kWh |
+| **Supplier margin in percent of the exchange price** | Percent of the exchange price. A negative price gets more negative |
+| **Bonus** | An amount per kWh that lowers the price |
+| **State support above a price** | Percent of what the exchange price is above the price in **Starts above** |
+| **Fixed price instead of the exchange price** | Takes the place of the exchange price |
+| **VAT** | Percent on the exchange price and every entry marked for it. If your source includes VAT, it only counts on what you add |
+
+The types that refer to the exchange price are only offered if your source tells it. Types your source already includes stay in the list, but do not count. They apply again if you use a source without them.
+
+Monthly fees do not belong here: they do not change with the time of day.
+
+A change applies at once, also to the prices of the past days.
+
+## Amounts that depend on the time
+
+Add the component a second time with the same type and limit it. While the limited entry applies, it replaces the general one of its type.
+
+**Example: grid fee in Norway**, cheaper at night and on weekends:
+
+| Type | Value | Time windows | Days of the week |
+|------|-------|--------------|------------------|
+| Grid fee | 21 øre | | |
+| Grid fee | 29 øre | `06:00-22:00` | Monday to Friday |
+
+**Example: module 3 of § 14a EnWG in Germany**, with windows in two quarters:
+
+| Type | Value | Time windows | Months |
+|------|-------|--------------|--------|
+| Grid fee | 8 ct | | |
+| Grid fee | 1.5 ct | `00:00-06:00` | January to March, October to December |
+| Grid fee | 13 ct | `17:00-20:00` | January to March, October to December |
+
+- A window can cross midnight (`22:00-06:00`) and starts and ends on a full quarter hour. `24:00` is the end of the day.
+- Times are in the time zone of the home and follow daylight saving time.
+- Two limited entries of one type must not overlap.
+- A limited entry replaces **all** general entries of its type. If you have several, add up their amounts.
+
+## Amounts that change with the year
+
+Add the component once per period, with its first and last day. You can enter the new amounts as soon as you know them, and prices of the past keep the amounts of their time. Give **both** entries dates: amounts of one type add up while they are valid at the same time.
+
+Of VAT, state support, a fixed price and a margin in percent, only one can apply. There, an entry with dates replaces one without, for example for a temporary VAT rate.
+
+| Type | Value | First day | Last day |
+|------|-------|-----------|----------|
+| Electricity tax | 2.05 ct | | 2026-12-31 |
+| Electricity tax | 0.1 ct | 2027-01-01 | 2027-12-31 |
+
+## State support in Norway
+
+- **Strømstøtte:** type **State support above a price**, value 90 %, **Starts above** the threshold without VAT.
+- **Norgespris:** type **Fixed price instead of the exchange price**, with the price without VAT. It then takes the place of strømstøtte as well.
+
+Both end at a monthly amount of energy. The integration does not know what you use, so it applies them to every kWh.
+
+## Price levels
+
+Once you add components, the integration works out the [price levels](energy-charts.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
+
+## Limitations
+
+- Public holidays count as the day of the week they are on.
+- Prices per kW (demand charges) and monthly fees are not covered.
+- VAT rates and times in the lists for the countries are a starting point from December 2026. Check them against your bill.

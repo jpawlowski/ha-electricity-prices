@@ -65,7 +65,7 @@ async def test_the_home_shows_its_tariff_with_a_calculated_level(hass: HomeAssis
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "home"), context={"source": SOURCE_RECONFIGURE, "subentry_id": home}
     )
-    assert "price_formula" not in result["menu_options"]
+    assert "price_components" in result["menu_options"]
 
 
 async def test_wrong_credentials_keep_the_form_open(hass: HomeAssistant, server: OctopusServer) -> None:

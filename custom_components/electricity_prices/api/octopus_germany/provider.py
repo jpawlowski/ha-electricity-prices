@@ -19,6 +19,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientTransientError,
 )
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
+from custom_components.electricity_prices.api.price_basis import ALL_PARTS, ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import (
     ElectricityPricesCredentialField,
     ElectricityPricesProvider,
@@ -53,6 +54,12 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
     home_details = frozenset({"estimated_annual_consumption", "grid_company"})
     states_levels = False
     redact_keys: ClassVar[frozenset[str]] = frozenset({"accountNumber", "dno", "maloNumber"})
+
+    @override
+    @classmethod
+    def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
+        """Return that the price is all a customer pays per kWh, with nothing said about the exchange."""
+        return ElectricityPricesPriceBasis(includes=ALL_PARTS)
 
     @override
     def __init__(

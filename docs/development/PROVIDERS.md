@@ -17,7 +17,7 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `credentials`         | The fields of the setup form; empty for a source without login                     |
 | `setup_placeholders`  | Values for the texts of the setup steps, such as a link                            |
 | `home_details`        | Which entries of `HOME_DETAILS` it can fill; the other entities are not created    |
-| `exchange_prices`     | True for net prices without fees and level, which the home then completes          |
+| `price_basis()`       | What the prices contain in a country, and whether `energy` is the exchange price   |
 | `states_levels`       | False if its prices have no level; the integration then works it out               |
 | `data_credit`         | Who the attribution has to name, where a licence asks for more than `name`         |
 | `redact_keys`         | Keys in its own answers that diagnostics and logs must hide                        |
@@ -49,7 +49,8 @@ detail to `HOME_DETAILS` with its entity, rather than a special case for one sou
 - `level` stays `None` where the source has none, and `states_levels` is then False. The integration works the level out
   from the price to pay (`logic/price/level.py`) and keeps the days that needs in the interval pool.
 - A price that may lack a part is worse than none: the pool would keep it. Raise the error for an outage instead.
-- With `exchange_prices`, `energy` holds the exchange price in the currency of the home, and `total` is the same. Why:
-  [the decision record](decisions/20261229-exchange-prices-stored-raw.md).
+- `price_basis()` decides what users are asked for. Compare it with real prices, and set `confirmed=False` where you could
+  not. Why it differs by country: [the decision record](decisions/20261229-price-components.md).
+- Where `total` is the bare exchange price, `energy` holds the same.
 - `now` is always the real clock, also under a time-travel view.
 - The folder imports neither Home Assistant nor anything outside `api/`; `script/architecture-check` enforces it.

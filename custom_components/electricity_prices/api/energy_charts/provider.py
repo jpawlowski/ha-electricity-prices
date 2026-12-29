@@ -11,6 +11,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientRateLimitError,
 )
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
+from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
 
 from .client import SpotPrice, async_get_energy_charts_prices
@@ -37,10 +38,15 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
     key = "energy_charts"
     name = "Energy-Charts"
     url = "https://www.energy-charts.info"
-    exchange_prices = True
     states_levels = False
     data_credit = "Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0)"
     home_details = frozenset({"price_area_code"})
+
+    @override
+    @classmethod
+    def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
+        """Return that the price is the bare one of the exchange."""
+        return ElectricityPricesPriceBasis(has_exchange_price=True)
 
     @override
     def __init__(

@@ -29,11 +29,10 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 - **Only `api/<provider>/` may name a price source or read its raw answers.** Everything else works with the types of
   `api/`; how to add a source: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
   Source: docs/development/decisions/20261216-one-folder-per-price-source.md
-- **Read prices through the coordinator (`coordinator.data`, `async_get_intervals()`), never from the interval pool.** For a
-  source with `exchange_prices`, the pool holds the bare exchange price; `coordinator/price_completion.py` adds the price
-  components and the level. For exchange prices it works out everything from
-  `energy`, never from `total`. A source with `states_levels = False` gets its levels there too, from the price to pay.
-  Source: docs/development/decisions/20261229-exchange-prices-stored-raw.md
+- **Read prices through the coordinator (`coordinator.data`, `async_get_intervals()`), never from the interval pool.** The
+  pool holds what the source said; `coordinator/price_completion.py` adds the price components and the level. It starts from
+  `source` where an interval has it, never from a `total` it worked out before.
+  Source: docs/development/decisions/20261229-price-components.md
 - **Read the time from `coordinator.time`, never `dt_util.now()` — except for the price source's clock and the
   subscription phase.** A time-travel view runs the same code on a moved clock; both exceptions talk about the source,
   which lives in real time and takes that clock as `now=dt_util.now` from whoever creates it.

@@ -17,6 +17,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesAccount,
     ElectricityPricesHome,
     ElectricityPricesInterval,
+    ElectricityPricesPriceBasis,
     ElectricityPricesProvider,
 )
 from custom_components.electricity_prices.const import DOMAIN
@@ -37,6 +38,11 @@ class ElectricityPricesExampleProvider(ElectricityPricesProvider):
     name = "Example"
     url = "https://example.com"
     home_details = frozenset({"price_area_code"})
+
+    @override
+    @classmethod
+    def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
+        return ElectricityPricesPriceBasis()
 
     @override
     def __init__(

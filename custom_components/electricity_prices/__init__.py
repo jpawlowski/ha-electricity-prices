@@ -254,7 +254,10 @@ async def _async_create_interval_pool(
     storage_id = subentry_storage_id(entry.entry_id, view.subentry_id if view else home_config.subentry_id)
     log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, view))
     # Levels compare with the 72 hours before; one day more, because a local day in spring has 23 hours
-    history_days = 0 if provider.states_levels else LEVEL_WINDOW.days + 1
+    history_days = LEVEL_WINDOW.days + 1
+
+    def wants_history() -> bool:
+        return not provider.states_levels or home_config.price_model.changes_price
 
     pool_state = await async_load_pool_state(hass, storage_id)
     if pool_state:
@@ -266,6 +269,7 @@ async def _async_create_interval_pool(
             config_entry=entry,
             log=log,
             history_days=history_days,
+            wants_history=wants_history,
         )
         if restored is not None:
             log.debug("Interval pool restored from storage (auto-save enabled)")
@@ -286,6 +290,7 @@ async def _async_create_interval_pool(
         config_entry=entry,
         log=log,
         history_days=history_days,
+        wants_history=wants_history,
     )
 
 

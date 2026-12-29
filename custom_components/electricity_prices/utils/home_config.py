@@ -7,10 +7,14 @@ from custom_components.electricity_prices.const import (
     CONF_HOME,
     CONF_HOME_ID,
     CONF_OPTIONS,
-    CONF_PRICE_FORMULA,
+    CONF_PRICE_COMPONENTS,
+    COUNTRY_CURRENCY,
     SUBENTRY_TYPE_HOME,
 )
-from custom_components.electricity_prices.logic.price.formula import ElectricityPricesFormula
+from custom_components.electricity_prices.logic.price.components import (
+    ElectricityPricesComponent,
+    ElectricityPricesPriceModel,
+)
 from homeassistant.util import dt as dt_util
 
 from .providers import get_provider
@@ -19,7 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
     from datetime import tzinfo
 
-    from custom_components.electricity_prices.api import ElectricityPricesProvider
+    from custom_components.electricity_prices.api import ElectricityPricesPriceBasis, ElectricityPricesProvider
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 
 
@@ -73,9 +77,25 @@ class ElectricityPricesHomeConfig:
         return ZoneInfo(name) if name else dt_util.get_default_time_zone()
 
     @property
-    def price_formula(self) -> ElectricityPricesFormula:
-        """Return the price components of the home, for a source that delivers exchange prices."""
-        return ElectricityPricesFormula.from_options(self.options.get(CONF_PRICE_FORMULA) or {})
+    def price_basis(self) -> ElectricityPricesPriceBasis:
+        """Return what the prices of the source contain for this home."""
+        return self.provider.price_basis(self.country)
+
+    @property
+    def country(self) -> str | None:
+        """Return the country of the home, from its currency where the source does not tell it."""
+        if country := self.home.get("country"):
+            return country.upper()
+        countries = [country for country, currency in COUNTRY_CURRENCY.items() if currency == self.home.get("currency")]
+        return countries[0] if len(countries) == 1 else None
+
+    @property
+    def price_model(self) -> ElectricityPricesPriceModel:
+        """Return how the price to pay follows from the one of the source."""
+        return ElectricityPricesPriceModel(
+            components=tuple(map(ElectricityPricesComponent.from_dict, self.options.get(CONF_PRICE_COMPONENTS) or ())),
+            included=frozenset(self.price_basis.includes),
+        )
 
     @property
     def unique_id(self) -> str:

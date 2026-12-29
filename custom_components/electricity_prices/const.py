@@ -114,7 +114,7 @@ CONF_ACCOUNT_NAME = "account_name"
 CONF_HOME = "home"
 CONF_HOME_ID = "home_id"
 CONF_OPTIONS = "options"
-CONF_PRICE_FORMULA = "price_formula"
+CONF_PRICE_COMPONENTS = "price_components"
 
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations
 SUBENTRY_TYPE_HOME = "home"

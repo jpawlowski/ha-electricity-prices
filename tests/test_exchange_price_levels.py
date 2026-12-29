@@ -1,18 +1,33 @@
 """Levels worked out from exchange prices agree with the ones Tibber states for the same days."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 from pytest_homeassistant.common import load_json_object_fixture
 
 from custom_components.electricity_prices.coordinator.price_completion import complete_prices
-from custom_components.electricity_prices.logic.price.formula import ElectricityPricesFormula
+from custom_components.electricity_prices.logic.price.components import (
+    ElectricityPricesComponent,
+    ElectricityPricesComponentKind as Kind,
+    ElectricityPricesPriceModel,
+)
 from custom_components.electricity_prices.logic.price.level import calculate_levels, classify_level
 
 BERLIN = ZoneInfo("Europe/Berlin")
 QUARTER_HOUR = timedelta(minutes=15)
 START = datetime(2026, 11, 2, tzinfo=UTC)
+
+
+def _model(margin: float, vat: float) -> ElectricityPricesPriceModel:
+    """Return a margin with VAT on top of a net price."""
+    return ElectricityPricesPriceModel(
+        components=(
+            ElectricityPricesComponent(kind=Kind.MARGIN, value=margin),
+            ElectricityPricesComponent(kind=Kind.VAT, value=vat),
+        )
+    )
 
 
 @pytest.mark.unit
@@ -22,12 +37,18 @@ def test_levels_from_exchange_prices_match_tibber(day: str) -> None:
     reference = load_json_object_fixture("tibber_levels_de.json")["days"][day]  # type: ignore[index, call-overload]
     first = datetime.fromisoformat(day).replace(tzinfo=BERLIN).astimezone(UTC) - timedelta(days=3)
     intervals = [
-        {"startsAt": (first + i * QUARTER_HOUR).astimezone(BERLIN).isoformat(), "energy": spot / 1000}
+        {
+            "startsAt": (first + i * QUARTER_HOUR).astimezone(BERLIN).isoformat(),
+            "energy": spot / 1000,
+            "total": spot / 1000,
+        }
         for i, spot in enumerate(reference["spot_from_three_days_before"])  # type: ignore[index, call-overload, arg-type]
     ]
-    formula = ElectricityPricesFormula(surcharge=0.1864 / 1.19, vat_percent=19)
+    model = _model(0.1864 / 1.19, 19)
 
-    result = complete_prices(intervals[-96:], intervals[:-96], formula, BERLIN)
+    result = complete_prices(
+        intervals[-96:], intervals[:-96], model, BERLIN, has_exchange_price=True, states_levels=False
+    )
 
     tibber: list[tuple[float, str]] = reference["tibber"]  # type: ignore[index, call-overload, assignment]
     assert [item["level"] for item in result] == [level for _, level in tibber]
@@ -69,12 +90,19 @@ def test_no_level_without_enough_history() -> None:
 
 
 @pytest.mark.unit
-def test_completing_twice_changes_nothing() -> None:
-    """A changed setting works out the prices again from intervals that are complete already."""
-    intervals = [{"startsAt": START, "energy": 0.1, "level": "EXPENSIVE"}]
-    formula = ElectricityPricesFormula(surcharge=0.1, vat_percent=20)
+def test_completing_again_starts_from_the_source() -> None:
+    """A changed setting works out the prices from complete intervals; without components, the source is back."""
+    intervals = [{"startsAt": START, "total": 0.13, "energy": 0.1, "tax": 0.03, "level": "EXPENSIVE"}]
 
-    once = complete_prices(intervals, [], formula, BERLIN)
+    def complete(intervals: list[dict[str, Any]], margin: float) -> list[dict[str, Any]]:
+        return complete_prices(intervals, [], _model(margin, 20), BERLIN, has_exchange_price=True, states_levels=True)
 
-    assert once == [{"startsAt": START, "energy": 0.1, "total": 0.24, "tax": 0.14}]
-    assert complete_prices(once, [], formula, BERLIN) == once
+    once = complete(intervals, 0.1)
+
+    source = {"total": 0.13, "tax": 0.03, "level": "EXPENSIVE"}
+    assert once == [{"startsAt": START, "energy": 0.1, "total": 0.276, "tax": 0.176, "source": source}]
+    assert complete(once, 0.1) == once
+    assert (
+        complete_prices(once, [], ElectricityPricesPriceModel(), BERLIN, has_exchange_price=True, states_levels=True)
+        == intervals
+    )

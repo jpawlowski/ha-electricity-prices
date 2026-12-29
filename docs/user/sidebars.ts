@@ -29,6 +29,7 @@ const sidebars: SidebarsConfig = {
           link: { type: 'doc', id: 'configuration' },
           items: [
             'config-general',
+            'price-components',
             'config-currency',
             'config-price-rating',
             'config-price-level',
