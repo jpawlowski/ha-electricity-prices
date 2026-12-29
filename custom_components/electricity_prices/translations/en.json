@@ -8,7 +8,8 @@
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts",
-          "entsoe": "ENTSO-E"
+          "entsoe": "ENTSO-E",
+          "nord_pool": "Nord Pool"
         }
       },
       "tibber": {
@@ -110,6 +111,17 @@
         },
         "submit": "Continue"
       },
+      "nord_pool": {
+        "title": "Exchange prices from Nord Pool",
+        "description": "For contracts that follow the electricity exchange. The day-ahead prices come from the data portal of Nord Pool. You need no account.\n\n**The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this source at your own risk. For most price zones, Energy-Charts or ENTSO-E are the alternative.\n\nThese are **exchange prices, without fees and taxes**. After the setup, open the settings of your home and enter under **Price Components** what your contract and your grid add. Until then, all prices are too low.",
+        "data": {
+          "confirm": "I take this risk"
+        },
+        "data_description": {
+          "confirm": "Without this confirmation, the setup does not go on."
+        },
+        "submit": "Continue"
+      },
       "zones": {
         "title": "Select your price zone",
         "description": "Everybody in a price zone has the same exchange price. For zones outside the euro, prices are converted with the rate of the European Central Bank.",
@@ -153,7 +165,8 @@
       "no_active_subscription": "No active {provider} contract: {homes}. You can only add homes with an active electricity contract.",
       "subscription_expired": "The {provider} contract has expired: {homes}. You can only add homes with an active or future electricity contract.",
       "wrong_account": "This access data belongs to another {provider} account. Use that of the connected account, or add the integration again to connect another one.",
-      "no_home_selected": "Select at least one home."
+      "no_home_selected": "Select at least one home.",
+      "not_confirmed": "Tick the box to go on, or choose another price source."
     },
     "abort": {
       "already_configured": "This {provider} account is already connected. To add another home of it, open the integration and select **Add home**.",

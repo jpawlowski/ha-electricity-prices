@@ -36,7 +36,7 @@ flowchart LR
     style Sensors fill:#e6fff5,stroke:#00c853,stroke-width:2px
 ```
 
-The integration fetches raw quarter-hourly prices from Tibber, [Octopus Energy Germany](octopus-germany.md), [Energy-Charts](energy-charts.md) or [ENTSO-E](entsoe.md), enriches them with statistical context (averages, differences), and exposes the results as sensors you can use in automations and dashboards.
+The integration fetches raw quarter-hourly prices from Tibber, [Octopus Energy Germany](octopus-germany.md), [Energy-Charts](energy-charts.md), [ENTSO-E](entsoe.md) or [Nord Pool](nord-pool.md), enriches them with statistical context (averages, differences), and exposes the results as sensors you can use in automations and dashboards.
 
 ## Price Intervals
 

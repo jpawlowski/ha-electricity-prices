@@ -20,7 +20,7 @@ from homeassistant.core import callback
 from .home_flow import ElectricityPricesHomeFlowHandler
 from .homes import get_home_error, home_option, home_subentry_data
 from .options_flow import ElectricityPricesOptionsFlowHandler
-from .schemas import CONF_HOMES, get_credentials_schema, get_homes_schema
+from .schemas import CONF_CONFIRM, CONF_HOMES, get_credentials_schema, get_homes_schema
 from .validators import async_check_credentials
 from .view_flow import ElectricityPricesViewFlowHandler
 
@@ -127,7 +127,10 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         """
         error = None
         if user_input is not None:
-            account, error = await async_check_credentials(self.hass, provider, user_input)
+            credentials = {key: value for key, value in user_input.items() if key != CONF_CONFIRM}
+            account, error = None, "not_confirmed"
+            if not provider.requires_confirmation or user_input.get(CONF_CONFIRM):
+                account, error = await async_check_credentials(self.hass, provider, credentials)
             if account is not None:
                 await self.async_set_unique_id(f"{provider.key}_{account.id}")
                 self._abort_if_unique_id_configured(
@@ -139,7 +142,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                     return self.async_abort(reason="no_homes", description_placeholders={"provider": provider.name})
                 LOGGER.debug("%s account received with %d home(s)", provider.name, len(account.homes))
                 self._provider = provider
-                self._credentials = user_input
+                self._credentials = credentials
                 self._account = account
                 return await self.async_step_homes()
 
@@ -153,9 +156,12 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         suggested: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Show the form with the credentials of a price source."""
+        # Only the setup asks for the tick, not the replacement of credentials
+        confirm = provider.requires_confirmation and step_id == provider.key
+        schema = get_credentials_schema(provider, confirm=confirm)
         return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(get_credentials_schema(provider), suggested),
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors={"base": error} if error else None,
             description_placeholders={"provider": provider.name, **provider.setup_placeholders},
         )

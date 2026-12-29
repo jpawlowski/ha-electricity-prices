@@ -8,6 +8,7 @@ import aiohttp
 from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
+    ElectricityPricesApiClientPermissionError,
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientUnreachableError,
 )
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 HTTP_UNAUTHORIZED = 401
+HTTP_FORBIDDEN = 403
 HTTP_TOO_MANY_REQUESTS = 429
 HTTP_ERROR = 400
 
@@ -48,6 +50,7 @@ async def async_get(
     Raises:
         ElectricityPricesApiClientAuthenticationError: If it does not accept the token.
         ElectricityPricesApiClientRateLimitError: If the server asks to wait.
+        ElectricityPricesApiClientPermissionError: If it refuses the request with HTTP 401 or 403.
         ElectricityPricesApiClientUnreachableError: If it does not answer.
         ElectricityPricesApiClientCommunicationError: If it answers with an error.
 
@@ -65,6 +68,9 @@ async def async_get(
             if token and response.status == HTTP_UNAUTHORIZED:
                 msg = f"{url} does not accept the token"
                 raise ElectricityPricesApiClientAuthenticationError(msg)
+            if response.status in (HTTP_UNAUTHORIZED, HTTP_FORBIDDEN) and response.status != readable:
+                msg = f"{url} refused the request with HTTP {response.status}"
+                raise ElectricityPricesApiClientPermissionError(msg)
             if response.status >= HTTP_ERROR and response.status != readable:
                 msg = f"{url} answered with HTTP {response.status}"
                 raise ElectricityPricesApiClientCommunicationError(msg)

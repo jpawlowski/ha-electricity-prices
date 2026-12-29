@@ -50,6 +50,8 @@ class ElectricityPricesProvider(ABC):
             details are not created.
         offers_zones: Whether its homes are price zones to choose from, not the homes of an account.
         states_levels: Whether its prices come with a level. Otherwise the integration works it out.
+        requires_confirmation: Whether the setup only goes on once the user ticks a box, under the text of its step. The
+            tick is not stored.
         data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
 
@@ -63,6 +65,7 @@ class ElectricityPricesProvider(ABC):
     home_details: ClassVar[frozenset[str]] = frozenset()
     offers_zones: ClassVar[bool] = False
     states_levels: ClassVar[bool] = True
+    requires_confirmation: ClassVar[bool] = False
     data_credit: ClassVar[str | None] = None
     redact_keys: ClassVar[frozenset[str]] = frozenset()
 

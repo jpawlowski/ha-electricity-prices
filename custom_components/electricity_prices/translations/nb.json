@@ -8,7 +8,8 @@
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts",
-          "entsoe": "ENTSO-E"
+          "entsoe": "ENTSO-E",
+          "nord_pool": "Nord Pool"
         }
       },
       "tibber": {
@@ -110,6 +111,17 @@
         },
         "submit": "Fortsett"
       },
+      "nord_pool": {
+        "title": "Børspriser fra Nord Pool",
+        "description": "For avtaler som følger strømbørsen. Prisene for neste dag kommer fra dataportalen til Nord Pool. Du trenger ingen konto.\n\n**Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne kilden på egen risiko. For de fleste prisområder er Energy-Charts eller ENTSO-E alternativet.\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave.",
+        "data": {
+          "confirm": "Jeg tar denne risikoen"
+        },
+        "data_description": {
+          "confirm": "Uten denne bekreftelsen går ikke oppsettet videre."
+        },
+        "submit": "Fortsett"
+      },
       "zones": {
         "title": "Velg prisområdet ditt",
         "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.",
@@ -153,7 +165,8 @@
       "no_active_subscription": "Ingen aktiv {provider}-kontrakt: {homes}. Du kan bare legge til hjem med en aktiv strømkontrakt.",
       "subscription_expired": "{provider}-kontrakten har utløpt: {homes}. Du kan bare legge til hjem med en aktiv eller fremtidig strømkontrakt.",
       "wrong_account": "Disse tilgangsdataene hører til en annen {provider}-konto. Bruk dem for den tilkoblede kontoen, eller legg til integrasjonen på nytt for å koble til en annen.",
-      "no_home_selected": "Velg minst ett hjem."
+      "no_home_selected": "Velg minst ett hjem.",
+      "not_confirmed": "Kryss av i boksen for å gå videre, eller velg en annen priskilde."
     },
     "abort": {
       "already_configured": "Denne {provider}-kontoen er allerede tilkoblet. For å legge til et annet hjem fra den åpner du integrasjonen og velger **Legg til hjem**.",

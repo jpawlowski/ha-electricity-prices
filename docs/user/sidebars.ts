@@ -24,6 +24,7 @@ const sidebars: SidebarsConfig = {
         'octopus-germany',
         'energy-charts',
         'entsoe',
+        'nord-pool',
         {
           type: 'category',
           label: '⚙️ Configuration',

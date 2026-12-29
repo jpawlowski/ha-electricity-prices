@@ -2,7 +2,7 @@
 
 Every price source, called provider in the code, is one folder in `custom_components/electricity_prices/api/`. Nothing
 outside that folder knows which source it talks to. There are Tibber (`api/tibber/`), with an account and finished prices,
-Octopus Energy Germany (`api/octopus_germany/`), which works out prices from the rules of a tariff, and Energy-Charts (`api/energy_charts/`), without a login and with exchange prices, and ENTSO-E (`api/entsoe/`), with a token and exchange prices. `tests/test_example_provider.py` holds
+Octopus Energy Germany (`api/octopus_germany/`), which works out prices from the rules of a tariff, and Energy-Charts (`api/energy_charts/`), without a login and with exchange prices, ENTSO-E (`api/entsoe/`), with a token and exchange prices, and Nord Pool (`api/nord_pool/`), which users have to confirm in the setup. `tests/test_example_provider.py` holds
 the smallest complete one.
 
 ## What a folder contains
@@ -10,20 +10,21 @@ the smallest complete one.
 A folder has one class derived from `ElectricityPricesProvider` (`api/provider.py`). How it splits the rest is its own
 business; `api/tibber/` has the HTTP client, the queries and the translation into the neutral types in separate modules.
 
-| Part of the class     | What it says                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `key`                 | Identifies the source in config entries and names its setup steps. Never change it |
-| `name`, `url`         | Shown in the attribution, on the device page and in messages                       |
-| `credentials`         | The fields of the setup form; empty for a source without login                     |
-| `setup_placeholders`  | Values for the texts of the setup steps, such as a link                            |
-| `home_details`        | Which entries of `HOME_DETAILS` it can fill; the other entities are not created    |
-| `price_basis()`       | What the prices contain in a country, and whether `energy` is the exchange price   |
-| `offers_zones`        | True if its homes are price zones to choose from, not the homes of an account      |
-| `states_levels`       | False if its prices have no level; the integration then works it out               |
-| `data_credit`         | Who the attribution has to name, where a licence asks for more than `name`         |
-| `redact_keys`         | Keys in its own answers that diagnostics and logs must hide                        |
-| `async_get_account()` | Checks the credentials and returns the account with its homes                      |
-| `async_get_prices()`  | Returns the prices of one home for a range                                         |
+| Part of the class       | What it says                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `key`                   | Identifies the source in config entries and names its setup steps. Never change it |
+| `name`, `url`           | Shown in the attribution, on the device page and in messages                       |
+| `credentials`           | The fields of the setup form; empty for a source without login                     |
+| `setup_placeholders`    | Values for the texts of the setup steps, such as a link                            |
+| `home_details`          | Which entries of `HOME_DETAILS` it can fill; the other entities are not created    |
+| `price_basis()`         | What the prices contain in a country, and whether `energy` is the exchange price   |
+| `offers_zones`          | True if its homes are price zones to choose from, not the homes of an account      |
+| `states_levels`         | False if its prices have no level; the integration then works it out               |
+| `requires_confirmation` | True if users have to tick a box under the text of the setup step                  |
+| `data_credit`           | Who the attribution has to name, where a licence asks for more than `name`         |
+| `redact_keys`           | Keys in its own answers that diagnostics and logs must hide                        |
+| `async_get_account()`   | Checks the credentials and returns the account with its homes                      |
+| `async_get_prices()`    | Returns the prices of one home for a range                                         |
 
 The setup form, replacing the credentials, the interval pool, caching, quarter hours and the home's clock come from the shared
 code.

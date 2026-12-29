@@ -134,7 +134,7 @@ If you prefer not to use the Marketplace:
 
 Follow the setup wizard:
 
-1. Select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) or [**ENTSO-E**](https://jpawlowski.github.io/ha-electricity-prices/user/entsoe) for another contract that follows the exchange
+1. Select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) or [**ENTSO-E**](https://jpawlowski.github.io/ha-electricity-prices/user/entsoe) or [**Nord Pool**](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) (at your own risk) for another contract that follows the exchange
 2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
 3. Select your Tibber homes and confirm
 
@@ -201,7 +201,7 @@ Most Tibber integrations give you a single price sensor. This one gives you a **
 - **Self-healing price data** — Missing intervals are detected and fetched automatically
 - **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
 - **Feed-in prices** — What you get for solar energy next to what you pay, with your payment, deductions and rules for negative prices
-- **Exchange prices with your fees** — Energy-Charts for 15 European price zones without an account, ENTSO-E for nearly all of Europe with a free token, with markup, surcharges, VAT and grid fees by time of day
+- **Exchange prices with your fees** — Energy-Charts for 15 European price zones without an account, ENTSO-E for nearly all of Europe with a free token, [Nord Pool](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) at your own risk, with markup, surcharges, VAT and grid fees by time of day
 - **Official Tibber API** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
 
 </details>
@@ -302,13 +302,13 @@ automation:
 
 ### During Setup
 
-| Name             | Required | Description                                                                          |
-| ---------------- | -------- | ------------------------------------------------------------------------------------ |
-| Price source     | Yes      | Where the prices come from: Tibber, Octopus Energy Germany, Energy-Charts or ENTSO-E |
-| Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token)      |
-| Email, password  | Octopus  | The login of the Octopus app                                                         |
-| Security token   | ENTSO-E  | From your account at [transparency.entsoe.eu](https://transparency.entsoe.eu)        |
-| Homes            | Yes      | The homes whose prices you want; you can add more later                              |
+| Name             | Required | Description                                                                                     |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| Price source     | Yes      | Where the prices come from: Tibber, Octopus Energy Germany, Energy-Charts, ENTSO-E or Nord Pool |
+| Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token)                 |
+| Email, password  | Octopus  | The login of the Octopus app                                                                    |
+| Security token   | ENTSO-E  | From your account at [transparency.entsoe.eu](https://transparency.entsoe.eu)                   |
+| Homes            | Yes      | The homes whose prices you want; you can add more later                                         |
 
 ### After Setup (Options)
 
