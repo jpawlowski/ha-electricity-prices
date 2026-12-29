@@ -3,12 +3,14 @@
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.electricity_prices.api import ElectricityPricesApiClientAuthenticationError
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.logic.price.level import LEVEL_WINDOW
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
@@ -249,3 +251,20 @@ async def test_the_history_covers_72_hours_when_summer_time_begins(entry: Config
     earliest = midnight - home.coordinator.interval_pool._history  # noqa: SLF001 - Filling the pool for March would only repeat this.
 
     assert midnight.astimezone(UTC) - earliest.astimezone(UTC) >= LEVEL_WINDOW
+
+
+async def test_settings_apply_even_when_the_source_rejects_the_login(
+    hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The next update starts the reauth; saving a setting must not depend on the source."""
+    [home] = entry.runtime_data.homes.values()
+    monkeypatch.setattr(
+        home.coordinator.interval_pool,
+        "async_fetch_history",
+        AsyncMock(side_effect=ElectricityPricesApiClientAuthenticationError("revoked")),
+    )
+    result = await _open_components(hass, entry)
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": COMPONENTS})
+    await hass.async_block_till_done()
+
+    assert _price(hass) == pytest.approx(35.7)

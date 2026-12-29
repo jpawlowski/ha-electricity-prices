@@ -269,7 +269,7 @@ def find_overlap(
     components: Iterable[ElectricityPricesComponent],
 ) -> tuple[ElectricityPricesComponent, ElectricityPricesComponent] | None:
     """Return two components of the same kind of which only one can apply, but both do at some moment, or None."""
-    exclusive = [part for part in components if part.limited or part.kind in SINGLE_KINDS]
+    exclusive = [part for part in components if part.value is not None and (part.limited or part.kind in SINGLE_KINDS)]
     return next(
         (
             (first, second)

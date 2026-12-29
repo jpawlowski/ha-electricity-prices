@@ -191,6 +191,7 @@ def test_the_parts_make_up_the_price() -> None:
     ("components", "error"),
     [
         pytest.param(NORWAY, None, id="fine"),
+        pytest.param([*NORWAY, {"kind": "grid_fee", "windows": ["7:00-9:00"]}], None, id="empty-entry"),
         pytest.param([{"kind": "grid_fee", "windows": ["6-8"]}], "invalid_window", id="no-window"),
         pytest.param(
             [{"kind": "levy", "valid_from": "2027-01-01", "valid_to": "2026-01-01"}], "invalid_validity", id="dates"

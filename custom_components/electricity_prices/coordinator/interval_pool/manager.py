@@ -439,12 +439,16 @@ class ElectricityPricesIntervalPool:
         """Return the cached intervals of the history days before a moment, never calling the API."""
         return self._get_cached_intervals((before - self._history).isoformat(), before.isoformat())
 
-    async def async_fetch_history(self) -> None:
+    async def async_fetch_history(self) -> bool:
         """
         Fetch the history days if they are wanted and missing.
 
-        Apart from the prices the sensors show, and without an error: those must not fail over older days, which a source
-        may not even have. After a try that left a gap, the next one waits.
+        Apart from the prices the sensors show: those must not fail over older days, which a source may not even have. So
+        an outage is no error here; rejected credentials are. After a try that left a gap, the next one waits.
+
+        Returns:
+            Whether the source was asked and sent something.
+
         """
         now = dt_util.utcnow()
         if (
@@ -452,16 +456,17 @@ class ElectricityPricesIntervalPool:
             or (self._wants_history is not None and not self._wants_history())
             or (self._history_pause_until is not None and now < self._history_pause_until)
         ):
-            return
+            return False
         end, _, _ = self._sensor_window()
         start = end - self._history
         try:
-            intervals, _ = await self.get_intervals(start, end, track_degraded=False)
+            intervals, fetched = await self.get_intervals(start, end, track_degraded=False)
         except ElectricityPricesApiClientTransientError as error:
             self._log.debug("The days before the sensor window are not available: %s", error)
-            intervals = []
+            intervals, fetched = [], False
         gaps = self._fetcher.check_coverage(intervals, start.isoformat(), end.isoformat())
         self._history_pause_until = now + HISTORY_RETRY_INTERVAL if gaps else None
+        return fetched and bool(intervals)
 
     async def get_sensor_data(
         self,
