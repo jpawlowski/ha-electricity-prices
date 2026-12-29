@@ -2,12 +2,14 @@
 
 from datetime import datetime
 from typing import Any
+from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
 from custom_components.electricity_prices.sensor.attributes.timing import add_period_timing_attributes
+from custom_components.electricity_prices.sensor.calculators.timing import ElectricityPricesTimingCalculator
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -54,6 +56,21 @@ def test_a_duration_is_no_countdown(key: str) -> None:
     )
 
     assert attributes["timestamp"] == NOW.replace(minute=15)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("periods", [None, {"periods": []}])
+def test_without_a_period_there_is_no_time_until_one(periods: dict[str, Any] | None) -> None:
+    """0 would read as a period that starts now."""
+    coordinator = Mock(data={"priceInfo": [{}], "pricePeriods": {"best_price": periods}})
+    calculator = ElectricityPricesTimingCalculator(coordinator)
+
+    values = {
+        value_type: calculator.get_period_timing_value(period_type="best_price", value_type=value_type)
+        for value_type in ("next_in_minutes", "remaining_minutes", "progress")
+    }
+
+    assert values == {"next_in_minutes": None, "remaining_minutes": 0, "progress": 0}
 
 
 @pytest.mark.integration

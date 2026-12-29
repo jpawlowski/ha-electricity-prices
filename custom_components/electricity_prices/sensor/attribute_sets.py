@@ -78,7 +78,7 @@ PRICE_RATING = (
     attribute("rating_id"),
     attribute("rating_value"),
     attribute("diff_percent"),
-    *PRICE_LEVEL,
+    *ICON_COLOR,
 )
 HOUR_PRICE_RATING = (*ROLLING_WINDOW, *PRICE_RATING)
 

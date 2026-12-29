@@ -102,8 +102,8 @@ def add_statistics_attributes(
         if cached_data.get("last_rating_difference") is not None:
             attributes["diff_percent"] = cached_data["last_rating_difference"]
         if cached_data.get("last_rating_level") is not None:
-            attributes["level_id"] = cached_data["last_rating_level"]
-            attributes["level_value"] = PRICE_RATING_MAPPING.get(
+            attributes["rating_id"] = cached_data["last_rating_level"]
+            attributes["rating_value"] = PRICE_RATING_MAPPING.get(
                 cached_data["last_rating_level"], cached_data["last_rating_level"]
             )
         return
