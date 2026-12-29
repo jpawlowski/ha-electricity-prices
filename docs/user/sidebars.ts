@@ -21,6 +21,7 @@ const sidebars: SidebarsConfig = {
       link: { type: 'doc', id: 'installation' },
       items: [
         'installation',
+        'choose-a-source',
         'octopus-germany',
         'energy-charts',
         'entsoe',

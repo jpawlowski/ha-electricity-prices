@@ -12,6 +12,13 @@ from .account import (
     ElectricityPricesContractState,
     ElectricityPricesHome,
 )
+from .advice import (
+    ElectricityPricesAdvice,
+    ElectricityPricesAdviceCase,
+    ElectricityPricesFeedIn,
+    ElectricityPricesPricing,
+    advise,
+)
 from .energy_charts import ElectricityPricesEnergyChartsProvider
 from .entsoe import ElectricityPricesEntsoeProvider
 from .exceptions import (
@@ -28,6 +35,7 @@ from .nord_pool import ElectricityPricesNordPoolProvider
 from .octopus_germany import ElectricityPricesOctopusGermanyProvider
 from .price_basis import ElectricityPricesPriceBasis, ElectricityPricesPricePart
 from .provider import ElectricityPricesCredentialField, ElectricityPricesProvider
+from .source_profile import ElectricityPricesReservation, ElectricityPricesSourceProfile
 from .tibber import ElectricityPricesTibberProvider
 
 PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
@@ -46,6 +54,8 @@ __all__ = [
     "HOME_DETAILS",
     "PROVIDERS",
     "ElectricityPricesAccount",
+    "ElectricityPricesAdvice",
+    "ElectricityPricesAdviceCase",
     "ElectricityPricesApiClientAuthenticationError",
     "ElectricityPricesApiClientCommunicationError",
     "ElectricityPricesApiClientError",
@@ -58,12 +68,17 @@ __all__ = [
     "ElectricityPricesCredentialField",
     "ElectricityPricesEnergyChartsProvider",
     "ElectricityPricesEntsoeProvider",
+    "ElectricityPricesFeedIn",
     "ElectricityPricesHome",
     "ElectricityPricesInterval",
     "ElectricityPricesNordPoolProvider",
     "ElectricityPricesOctopusGermanyProvider",
     "ElectricityPricesPriceBasis",
     "ElectricityPricesPricePart",
+    "ElectricityPricesPricing",
     "ElectricityPricesProvider",
+    "ElectricityPricesReservation",
+    "ElectricityPricesSourceProfile",
     "ElectricityPricesTibberProvider",
+    "advise",
 ]

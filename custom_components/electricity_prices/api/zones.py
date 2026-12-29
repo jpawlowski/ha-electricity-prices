@@ -5,7 +5,7 @@ from .exchange_price import ElectricityPricesZone
 ZONES = {
     zone.code: zone
     for zone in (
-        ElectricityPricesZone("DE-LU", "Germany and Luxembourg", "DE", "Europe/Berlin"),
+        ElectricityPricesZone("DE-LU", "Germany and Luxembourg", "DE", "Europe/Berlin", further_countries=("LU",)),
         ElectricityPricesZone("AT", "Austria", "AT", "Europe/Vienna"),
         ElectricityPricesZone("BE", "Belgium", "BE", "Europe/Brussels"),
         ElectricityPricesZone("BG", "Bulgaria", "BG", "Europe/Sofia"),

@@ -13,6 +13,7 @@ This is an independent, community-maintained integration. It is **not** an offic
 ## 📚 Documentation
 
 -   **[Installation](installation.md)** - How to install from the Marketplace and configure the integration
+-   **[Choose a price source](choose-a-source.md)** - Which source suits your supplier, contract and country
 -   **[Exchange Prices](energy-charts.md)** - Use it without Tibber, with your own price components
 -   **[Configuration](configuration.md)** - Setting up your Tibber API token and price thresholds
 -   **[Period Calculation](period-calculation.md)** - How Best/Peak Price periods are calculated and configured

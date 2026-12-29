@@ -3,7 +3,13 @@
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.api import PROVIDERS
+from custom_components.electricity_prices.api import (
+    PROVIDERS,
+    ElectricityPricesAdviceCase,
+    ElectricityPricesFeedIn,
+    ElectricityPricesPricing,
+    advise,
+)
 from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
@@ -16,11 +22,24 @@ from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_
 from custom_components.electricity_prices.utils.providers import get_provider
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
+from homeassistant.helpers.selector import SelectOptionDict
 
 from .home_flow import ElectricityPricesHomeFlowHandler
 from .homes import get_home_error, home_option, home_subentry_data
 from .options_flow import ElectricityPricesOptionsFlowHandler
-from .schemas import CONF_CONFIRM, CONF_HOMES, get_credentials_schema, get_homes_schema
+from .schemas import (
+    CONF_CONFIRM,
+    CONF_COUNTRY,
+    CONF_FEED_IN,
+    CONF_HOMES,
+    CONF_NEW_ACCOUNT,
+    CONF_PRICING,
+    CONF_SUPPLIER,
+    get_advisor_schema,
+    get_credentials_schema,
+    get_feed_in_payment_schema,
+    get_homes_schema,
+)
 from .validators import async_check_credentials
 from .view_flow import ElectricityPricesViewFlowHandler
 
@@ -29,6 +48,7 @@ if TYPE_CHECKING:
 
     from custom_components.electricity_prices.api import (
         ElectricityPricesAccount,
+        ElectricityPricesAdvice,
         ElectricityPricesHome,
         ElectricityPricesProvider,
     )
@@ -41,7 +61,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
 
     Every price source has steps of its own for setup, reauth and reconfigure (`<key>`, `reauth_<key>` and
     `reconfigure_<key>`), so that each has its own texts. Their forms are built from the credentials the source
-    declares (see __getattr__).
+    declares (see __getattr__). The help with choosing a source ends in a menu step named after what it advises.
     """
 
     VERSION = 1
@@ -49,11 +69,15 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     _provider: type[ElectricityPricesProvider]
     _credentials: dict[str, Any]
     _account: ElectricityPricesAccount
+    _answers: dict[str, Any] | None = None
+    _advice: ElectricityPricesAdvice | None = None
 
     def __getattr__(self, name: str) -> Callable[..., Any]:
-        """Offer the steps of every registered price source, which Home Assistant looks up by name."""
+        """Offer the steps of every registered price source and of the advice, which Home Assistant looks up by name."""
         step = name.removeprefix("async_step_")
         if step != name:
+            if self._advice is not None and step == _advice_step_id(self._advice):
+                return partial(self._async_step_advice, self._advice)
             if provider := PROVIDERS.get(step):
                 return partial(self._async_step_credentials, provider)
             reason, _, key = step.partition("_")
@@ -114,8 +138,69 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         return self._show_credentials_form(f"{reason}_{provider.key}", provider, error)
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Let the user choose the price source."""
-        return self.async_show_menu(step_id="user", menu_options=list(PROVIDERS))
+        """Let the user choose the price source, or ask for help with that."""
+        return self.async_show_menu(step_id="user", menu_options=["advisor", *PROVIDERS])
+
+    async def async_step_advisor(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask what decides which price source suits the household."""
+        if user_input is None:
+            suppliers = [
+                SelectOptionDict(value=key, label=provider.profile.supplier)
+                for key, provider in PROVIDERS.items()
+                if provider.profile.supplier
+            ]
+            return self.async_show_form(
+                step_id="advisor",
+                data_schema=self.add_suggested_values_to_schema(
+                    get_advisor_schema(suppliers), self._answers or {CONF_COUNTRY: self.hass.config.country}
+                ),
+            )
+
+        self._answers = {**(self._answers or {}), **user_input}
+        # Without an earlier answer about feeding in, which the next form asks again
+        self._advice = self._advise(user_input)
+        # Feeding in changes the advice only where no source knows the price, so only then is it asked for
+        if self._advice.case in (ElectricityPricesAdviceCase.FIXED, ElectricityPricesAdviceCase.TIME_OF_DAY):
+            return await self.async_step_solar()
+        return await self._async_step_advice(self._advice)
+
+    async def async_step_solar(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask how the household is paid for what it feeds into the grid."""
+        if user_input is None or self._answers is None:
+            return self.async_show_form(
+                step_id="solar",
+                data_schema=self.add_suggested_values_to_schema(get_feed_in_payment_schema(), self._answers),
+            )
+
+        self._answers = {**self._answers, **user_input}
+        self._advice = self._advise(self._answers)
+        return await self._async_step_advice(self._advice)
+
+    def _advise(self, answers: Mapping[str, Any]) -> ElectricityPricesAdvice:
+        """Return the advice for what was answered so far."""
+        return advise(
+            PROVIDERS,
+            country=answers[CONF_COUNTRY],
+            supplier=answers[CONF_SUPPLIER],
+            pricing=ElectricityPricesPricing(answers[CONF_PRICING]),
+            new_account=answers[CONF_NEW_ACCOUNT],
+            feed_in=ElectricityPricesFeedIn(answers.get(CONF_FEED_IN, ElectricityPricesFeedIn.NONE)),
+        )
+
+    async def _async_step_advice(
+        self, advice: ElectricityPricesAdvice, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """
+        Show what to take and why, with a way into the setup of every source that would do.
+
+        The step is named after the case and the recommended source, so that each has texts of its own.
+        """
+        sources = [advice.recommended, *advice.alternatives] if advice.recommended else list(advice.alternatives)
+        return self.async_show_menu(
+            step_id=_advice_step_id(advice),
+            menu_options=[*sources, "advisor"] if sources else ["user", "advisor"],
+            description_placeholders={"zones": ", ".join(advice.zones)},
+        )
 
     async def _async_step_credentials(
         self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
@@ -211,3 +296,8 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
             return [home.id for home in self._account.homes if get_home_error(home) is None]
         nearby = [home.id for home in self._account.homes if home.country == self.hass.config.country]
         return nearby if len(nearby) == 1 else []
+
+
+def _advice_step_id(advice: ElectricityPricesAdvice) -> str:
+    """Return the step that shows an advice."""
+    return f"{advice.case}_{advice.recommended}" if advice.recommended else str(advice.case)

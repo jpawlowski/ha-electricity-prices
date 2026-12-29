@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from .account import ElectricityPricesAccount, ElectricityPricesHome
     from .interval import ElectricityPricesInterval
     from .price_basis import ElectricityPricesPriceBasis
+    from .source_profile import ElectricityPricesSourceProfile
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -54,6 +55,7 @@ class ElectricityPricesProvider(ABC):
             tick is not stored.
         data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
+        profile: What decides whom the source suits, for the help in the setup.
 
     """
 
@@ -68,6 +70,7 @@ class ElectricityPricesProvider(ABC):
     requires_confirmation: ClassVar[bool] = False
     data_credit: ClassVar[str | None] = None
     redact_keys: ClassVar[frozenset[str]] = frozenset()
+    profile: ClassVar[ElectricityPricesSourceProfile]
 
     @classmethod
     @abstractmethod

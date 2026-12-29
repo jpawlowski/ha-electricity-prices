@@ -5,11 +5,267 @@
         "title": "Välj priskälla",
         "description": "Var ska priserna komma ifrån?",
         "menu_options": {
+          "advisor": "Hjälp mig att välja",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts",
           "entsoe": "ENTSO-E",
           "nord_pool": "Nord Pool"
+        }
+      },
+      "advisor": {
+        "title": "Vilken priskälla passar dig?",
+        "description": "Fyra korta frågor, sedan får du en rekommendation.",
+        "data": {
+          "country": "Land",
+          "supplier": "Elleverantör",
+          "pricing": "Hur bestäms ditt elpris?",
+          "new_account": "Jag kan registrera mig på en webbplats till"
+        },
+        "data_description": {
+          "country": "Där hemmet med elavtalet ligger.",
+          "supplier": "Företaget som skickar din elräkning.",
+          "pricing": "Det står i ditt avtal eller på räkningen.",
+          "new_account": "Vissa källor kräver ett eget gratiskonto eller en åtkomstnyckel. Inloggning hos din elleverantör avses inte."
+        },
+        "submit": "Visa rekommendation"
+      },
+      "solar": {
+        "title": "Matar du in el på nätet?",
+        "description": "Till exempel från solceller.",
+        "data": {
+          "feed_in": "Vad får du betalt för den?"
+        },
+        "data_description": {
+          "feed_in": "Det står i ditt avtal om inmatning."
+        },
+        "submit": "Visa rekommendation"
+      },
+      "finished_tibber": {
+        "title": "Rekommendation: Tibber",
+        "description": "**Varför:** Tibber är din leverantör och anger hela priset per kWh i ditt land.\n\n**Fördelar**\n- Priset du betalar, med alla skatter och avgifter: inget att fylla i\n- Tibbers egna prisnivåer\n- Tidigare dagar finns\n\n**Nackdelar**\n- Bara för Tibbers kunder\n- Du behöver en åtkomsttoken från Tibbers utvecklarsida",
+        "menu_options": {
+          "tibber": "Ställ in Tibber (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Bara börspriser, dina påslag anger du själv. Inget konto",
+          "entsoe": "Bara börspriser, och du behöver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "partial_tibber": {
+        "title": "Rekommendation: Tibber",
+        "description": "**Varför:** Tibber är din leverantör.\n\n**Fördelar**\n- Börspriset med Tibbers del och moms, från ditt eget avtal\n- Tibbers egna prisnivåer\n- Tidigare dagar finns\n\n**Nackdelar**\n- I ditt land kan elnätsavgift och energiskatt saknas, som nätbolaget ofta fakturerar själv. Ange dem under **Priskomponenter** och jämför med räkningen\n- Bara för Tibbers kunder\n- Du behöver en åtkomsttoken från Tibbers utvecklarsida",
+        "menu_options": {
+          "tibber": "Ställ in Tibber (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Bara börspriser, dina påslag anger du själv. Inget konto",
+          "entsoe": "Bara börspriser, och du behöver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "finished_octopus_germany": {
+        "title": "Rekommendation: Octopus Energy Germany",
+        "description": "**Varför:** Octopus Energy är din leverantör, och deras källa anger hela priset per kWh.\n\n**Fördelar**\n- Priset i ditt avtal med alla skatter och avgifter: inget att fylla i\n- Fasta, tidsberoende och dynamiska avtal\n\n**Nackdelar**\n- ⚠️ Ny och ännu inte testad med ett riktigt konto. Jämför priserna med ditt avtal\n- Home Assistant sparar ditt lösenord, och Octopus har meddelat att den här inloggningen ska upphöra\n- Med dynamiskt avtal finns inga priser för tidigare dagar\n- Bara för Octopus kunder",
+        "menu_options": {
+          "octopus_germany": "Ställ in Octopus Energy Germany (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Bara börspriser, dina påslag anger du själv. Inget konto",
+          "entsoe": "Bara börspriser, och du behöver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "exchange_energy_charts": {
+        "title": "Rekommendation: Energy-Charts",
+        "description": "**Varför:** Ditt avtal följer elbörsen, eller så vet du inte än. Elområden här: **{zones}**. Saknas ditt, välj en annan källa.\n\n**Fördelar**\n- Inget konto\n- Tidigare dagar finns\n\n**Nackdelar**\n- Bara börspriser: ange under **Priskomponenter** vad leverantören och elnätet lägger på, annars är priserna för låga\n\nVisar det sig att ditt pris är fast, ange det där som **Fast pris i stället för börspriset**.",
+        "menu_options": {
+          "energy_charts": "Ställ in Energy-Charts (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Har fler elområden, men kräver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "fixed_energy_charts": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ett fastprisavtal hos din leverantör. Med samma pris hela dygnet och utan ersättning som följer börsen **finns inget att planera**: integrationen ger dig lite.\n\n**Det som går:** hämta börspriserna för ditt elområde från Energy-Charts (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nFår du ett fast belopp för inmatning anger du det under **Inmatningspris** som **Fast ersättning**.\n\n**Fördelar**\n- Sensorerna visar priset du betalar\n- Inget konto\n\n**Nackdelar**\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "energy_charts": "Ställ in Energy-Charts (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Har fler elområden, men kräver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "time_of_day_energy_charts": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ditt avtal hos din leverantör. Avtalets tidsfönster går ändå att planera efter.\n\n**Det som går:** hämta börspriserna för ditt elområde från Energy-Charts (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nÄndras ditt pris under dygnet gör du en post per tidsfönster, till exempel en för högpris och en för lågpris.\n\nFår du ett fast belopp för inmatning anger du det under **Inmatningspris** som **Fast ersättning**.\n\n**Fördelar**\n- Billiga och dyra perioder följer dina tidsfönster\n- Inget konto\n\n**Nackdelar**\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "energy_charts": "Ställ in Energy-Charts (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Har fler elområden, men kräver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "feed_in_energy_charts": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ditt avtal hos din leverantör. Eftersom ersättningen för inmatning följer börsen finns något att planera: när du använder, lagrar eller matar in.\n\n**Det som går:** hämta börspriserna för ditt elområde från Energy-Charts (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nÄndras ditt pris under dygnet gör du en post per tidsfönster, till exempel en för högpris och en för lågpris.\n\nSlå på **Jag matar in el på nätet** under **Inmatningspris**. Utgångspunkten är börspriset; ange vad ditt avtal lägger till eller drar av.\n\n**Fördelar**\n- Inmatningspris och prisskillnad för dina automationer\n- Inget konto\n\n**Nackdelar**\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "energy_charts": "Ställ in Energy-Charts (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Har fler elområden, men kräver en token, vilket kan ta tre arbetsdagar",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "exchange_entsoe": {
+        "title": "Rekommendation: ENTSO-E",
+        "description": "**Varför:** Ditt avtal följer elbörsen, eller så vet du inte än. Elområden här: **{zones}**.\n\n**Fördelar**\n- Nästan hela Europa, från nätoperatörernas officiella publicering\n- Tidigare dagar finns\n\n**Nackdelar**\n- Du behöver ett gratiskonto och en token, vilket kan ta upp till tre arbetsdagar\n- Bara börspriser: ange under **Priskomponenter** vad leverantören och elnätet lägger på, annars är priserna för låga\n- ⚠️ Ny och ännu inte testad med en riktig token\n\nVisar det sig att ditt pris är fast, ange det där som **Fast pris i stället för börspriset**.",
+        "menu_options": {
+          "entsoe": "Ställ in ENTSO-E (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Inget konto, men har bara några av elområdena i ditt land",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "fixed_entsoe": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ett fastprisavtal hos din leverantör. Med samma pris hela dygnet och utan ersättning som följer börsen **finns inget att planera**: integrationen ger dig lite.\n\n**Det som går:** hämta börspriserna för ditt elområde från ENTSO-E (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nFår du ett fast belopp för inmatning anger du det under **Inmatningspris** som **Fast ersättning**.\n\n**Fördelar**\n- Sensorerna visar priset du betalar\n\n**Nackdelar**\n- Du behöver ett gratiskonto och en token, vilket kan ta upp till tre arbetsdagar\n- ⚠️ Ny och ännu inte testad med en riktig token\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "entsoe": "Ställ in ENTSO-E (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Inget konto, men har bara några av elområdena i ditt land",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "time_of_day_entsoe": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ditt avtal hos din leverantör. Avtalets tidsfönster går ändå att planera efter.\n\n**Det som går:** hämta börspriserna för ditt elområde från ENTSO-E (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nÄndras ditt pris under dygnet gör du en post per tidsfönster, till exempel en för högpris och en för lågpris.\n\nFår du ett fast belopp för inmatning anger du det under **Inmatningspris** som **Fast ersättning**.\n\n**Fördelar**\n- Billiga och dyra perioder följer dina tidsfönster\n\n**Nackdelar**\n- Du behöver ett gratiskonto och en token, vilket kan ta upp till tre arbetsdagar\n- ⚠️ Ny och ännu inte testad med en riktig token\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "entsoe": "Ställ in ENTSO-E (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Inget konto, men har bara några av elområdena i ditt land",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "feed_in_entsoe": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ditt avtal hos din leverantör. Eftersom ersättningen för inmatning följer börsen finns något att planera: när du använder, lagrar eller matar in.\n\n**Det som går:** hämta börspriserna för ditt elområde från ENTSO-E (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nÄndras ditt pris under dygnet gör du en post per tidsfönster, till exempel en för högpris och en för lågpris.\n\nSlå på **Jag matar in el på nätet** under **Inmatningspris**. Utgångspunkten är börspriset; ange vad ditt avtal lägger till eller drar av.\n\n**Fördelar**\n- Inmatningspris och prisskillnad för dina automationer\n\n**Nackdelar**\n- Du behöver ett gratiskonto och en token, vilket kan ta upp till tre arbetsdagar\n- ⚠️ Ny och ännu inte testad med en riktig token\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "entsoe": "Ställ in ENTSO-E (rekommenderas)",
+          "energy_charts": "Ställ in Energy-Charts",
+          "nord_pool": "Ställ in Nord Pool",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Inget konto, men har bara några av elområdena i ditt land",
+          "nord_pool": "Inget konto, men webbplatsens villkor tillåter inte automatisk hämtning, och åtkomsten kan spärras"
+        }
+      },
+      "exchange_nord_pool": {
+        "title": "Rekommendation: Nord Pool",
+        "description": "**Varför:** Ditt avtal följer elbörsen, eller så vet du inte än, du vill inte registrera dig någonstans, och ingen annan källa passar utan det. Elområden här: **{zones}**.\n\n**Fördelar**\n- Inget konto\n\n**Nackdelar**\n- ⚠️ **Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här källan på egen risk. Installationen ber dig bekräfta det\n- Ny och ännu inte testad mot tjänsten\n- Äldre dagar kan saknas\n- Bara börspriser: ange under **Priskomponenter** vad leverantören och elnätet lägger på, annars är priserna för låga\n\nVisar det sig att ditt pris är fast, ange det där som **Fast pris i stället för börspriset**.",
+        "menu_options": {
+          "nord_pool": "Ställ in Nord Pool (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Tillåtet och officiellt, men kräver en token, vilket kan ta tre arbetsdagar"
+        }
+      },
+      "fixed_nord_pool": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ett fastprisavtal hos din leverantör. Med samma pris hela dygnet och utan ersättning som följer börsen **finns inget att planera**: integrationen ger dig lite.\n\n**Det som går:** hämta börspriserna för ditt elområde från Nord Pool (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nFår du ett fast belopp för inmatning anger du det under **Inmatningspris** som **Fast ersättning**.\n\n**Fördelar**\n- Sensorerna visar priset du betalar\n- Inget konto\n\n**Nackdelar**\n- ⚠️ **Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här källan på egen risk. Installationen ber dig bekräfta det\n- Ny och ännu inte testad mot tjänsten\n- Äldre dagar kan saknas\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "nord_pool": "Ställ in Nord Pool (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Tillåtet och officiellt, men kräver en token, vilket kan ta tre arbetsdagar"
+        }
+      },
+      "time_of_day_nord_pool": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ditt avtal hos din leverantör. Avtalets tidsfönster går ändå att planera efter.\n\n**Det som går:** hämta börspriserna för ditt elområde från Nord Pool (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nÄndras ditt pris under dygnet gör du en post per tidsfönster, till exempel en för högpris och en för lågpris.\n\nFår du ett fast belopp för inmatning anger du det under **Inmatningspris** som **Fast ersättning**.\n\n**Fördelar**\n- Billiga och dyra perioder följer dina tidsfönster\n- Inget konto\n\n**Nackdelar**\n- ⚠️ **Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här källan på egen risk. Installationen ber dig bekräfta det\n- Ny och ännu inte testad mot tjänsten\n- Äldre dagar kan saknas\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "nord_pool": "Ställ in Nord Pool (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Tillåtet och officiellt, men kräver en token, vilket kan ta tre arbetsdagar"
+        }
+      },
+      "feed_in_nord_pool": {
+        "title": "Ingen källa känner till ditt pris",
+        "description": "Ingen källa känner till priset i ditt avtal hos din leverantör. Eftersom ersättningen för inmatning följer börsen finns något att planera: när du använder, lagrar eller matar in.\n\n**Det som går:** hämta börspriserna för ditt elområde från Nord Pool (här: **{zones}**) och ange ditt eget pris under **Priskomponenter** som **Fast pris i stället för börspriset**. Stäng av **Lägg till moms** om momsen redan ingår.\n\nÄndras ditt pris under dygnet gör du en post per tidsfönster, till exempel en för högpris och en för lågpris.\n\nSlå på **Jag matar in el på nätet** under **Inmatningspris**. Utgångspunkten är börspriset; ange vad ditt avtal lägger till eller drar av.\n\n**Fördelar**\n- Inmatningspris och prisskillnad för dina automationer\n- Inget konto\n\n**Nackdelar**\n- ⚠️ **Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här källan på egen risk. Installationen ber dig bekräfta det\n- Ny och ännu inte testad mot tjänsten\n- Äldre dagar kan saknas\n- Du håller ditt eget pris aktuellt",
+        "menu_options": {
+          "nord_pool": "Ställ in Nord Pool (rekommenderas)",
+          "entsoe": "Ställ in ENTSO-E",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Tillåtet och officiellt, men kräver en token, vilket kan ta tre arbetsdagar"
+        }
+      },
+      "needs_account": {
+        "title": "Inte utan att registrera sig",
+        "description": "Utan att registrera dig på en webbplats till passar ingen källa för ditt land. Det som skulle fungera kräver ett gratiskonto.",
+        "menu_options": {
+          "entsoe": "Ställ in ENTSO-E ändå",
+          "advisor": "Svara på frågorna igen"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Bara börspriser, och du behöver en token, vilket kan ta tre arbetsdagar"
+        }
+      },
+      "no_data": {
+        "title": "Ingen källa för det här landet",
+        "description": "Ingen priskälla i den här integrationen har priser för ditt land, så det finns inget att ställa in. Har din leverantör en egen källa, välj den i listan över alla källor.",
+        "menu_options": {
+          "user": "Visa alla priskällor",
+          "advisor": "Svara på frågorna igen"
         }
       },
       "tibber": {
@@ -7307,6 +7563,26 @@
     "price_component_base": {
       "options": {
         "energy": "Energi (källans pris, eller det fasta priset i dess ställe)"
+      }
+    },
+    "advisor_supplier": {
+      "options": {
+        "other": "Någon annan"
+      }
+    },
+    "contract_pricing": {
+      "options": {
+        "exchange": "Det följer elbörsen: det ändras varje timme eller kvart",
+        "fixed": "Det är detsamma hela dygnet",
+        "time_of_day": "Det är fast men beror på klockslaget, till exempel hög- och lågpris",
+        "unknown": "Vet inte"
+      }
+    },
+    "feed_in_payment": {
+      "options": {
+        "none": "Jag matar inte in",
+        "exchange": "Ersättningen följer elbörsen",
+        "fixed": "En fast ersättning"
       }
     }
   }

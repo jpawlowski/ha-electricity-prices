@@ -13,6 +13,10 @@ from custom_components.electricity_prices.api.provider import (
     ElectricityPricesCredentialField,
     ElectricityPricesProvider,
 )
+from custom_components.electricity_prices.api.source_profile import (
+    ElectricityPricesReservation,
+    ElectricityPricesSourceProfile,
+)
 from custom_components.electricity_prices.api.zones import ZONES
 
 from .client import AREAS, async_get_entsoe_prices
@@ -37,6 +41,9 @@ class ElectricityPricesEntsoeProvider(ElectricityPricesProvider):
     states_levels = False
     data_credit = "ENTSO-E Transparency Platform"
     home_details = frozenset({"price_area_code"})
+    profile = ElectricityPricesSourceProfile(
+        zones=frozenset(AREAS), reservations=frozenset({ElectricityPricesReservation.UNTESTED})
+    )
 
     @override
     @classmethod

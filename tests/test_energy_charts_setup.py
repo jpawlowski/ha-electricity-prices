@@ -41,7 +41,14 @@ async def _connect(hass: HomeAssistant) -> dict[str, Any]:
     """Choose Energy-Charts and confirm its explanation."""
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    assert list(result["menu_options"]) == ["tibber", "octopus_germany", "energy_charts", "entsoe", "nord_pool"]
+    assert list(result["menu_options"]) == [
+        "advisor",
+        "tibber",
+        "octopus_germany",
+        "energy_charts",
+        "entsoe",
+        "nord_pool",
+    ]
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "energy_charts"
