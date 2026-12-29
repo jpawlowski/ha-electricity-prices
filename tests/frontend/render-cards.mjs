@@ -274,6 +274,14 @@ const SERIES = {
     energy: (i) => (day(i) === 2 ? null : 12 + 8 * wave(i)),
     feed_in: (i) => (day(i) === 1 ? 8 + 6 * wave(i) : null),
   },
+  // A contract that has just started: no price levels, or only from noon today on
+  no_levels: { total: (i) => 30 + 10 * wave(i), energy: () => 12, feed_in: () => 8, level: () => null },
+  levels_start: {
+    total: (i) => 30 + 10 * wave(i),
+    energy: () => 12,
+    feed_in: () => 8,
+    level: (i) => (i < 96 + 48 ? null : "cheap"),
+  },
   // Nothing for today
   today_missing: {
     total: (i) => 30 + 10 * wave(i),
@@ -283,6 +291,7 @@ const SERIES = {
 };
 
 function makeHass(series) {
+  const levelAt = series.level || (() => "cheap");
   const list = (value) => Array.from({ length: count }, (_, i) => value(i));
   const prices = list(series.total);
   const block = (from, to, extra = {}) => {
@@ -298,7 +307,7 @@ function makeHass(series) {
       price_max: sorted[sorted.length - 1],
       price_min_at: iso(from + values.indexOf(sorted[0]) * QUARTER),
       price_max_at: iso(from + values.indexOf(sorted[sorted.length - 1]) * QUARTER),
-      level: "cheap",
+      level: levelAt(Math.round((from - start) / QUARTER)),
       volatility: "low",
       ...extra,
     };
@@ -338,7 +347,7 @@ function makeHass(series) {
       prices,
       energy: list(series.energy),
       feed_in: list(series.feed_in),
-      levels: list(() => "cheap"),
+      levels: list(levelAt),
     },
   });
   add("best_price_period", "binary_sensor.best", "on", { periods: spans });
