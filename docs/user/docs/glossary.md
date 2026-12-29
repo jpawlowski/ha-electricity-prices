@@ -51,7 +51,7 @@ Quick reference for terms used throughout the documentation.
 ## L
 
 **Level**
-: Price classification from VERY_CHEAP to VERY_EXPENSIVE against the average of the 72 hours before, from Tibber or [calculated](energy-charts.md#price-levels).
+: Price classification from VERY_CHEAP to VERY_EXPENSIVE against the average of the 72 hours before, from Tibber or [calculated](exchange-prices.md#price-levels).
 
 ## M
 

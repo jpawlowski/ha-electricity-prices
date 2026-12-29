@@ -134,7 +134,7 @@ If you prefer not to use the Marketplace:
 
 Follow the setup wizard:
 
-1. Select **Help me choose** if you are not sure where your prices should come from ([how to choose](https://jpawlowski.github.io/ha-electricity-prices/user/choose-a-source)). Or select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) or [**ENTSO-E**](https://jpawlowski.github.io/ha-electricity-prices/user/entsoe) or [**Nord Pool**](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) (at your own risk) for another contract that follows the exchange
+1. Select **Help me choose** if you are not sure where your prices should come from ([how to choose](https://jpawlowski.github.io/ha-electricity-prices/user/choose-a-source)). Or select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Exchange prices**](https://jpawlowski.github.io/ha-electricity-prices/user/exchange-prices) for another contract that follows the exchange, and choose the services that deliver them
 2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
 3. Select your Tibber homes and confirm
 
@@ -202,7 +202,7 @@ Most Tibber integrations give you a single price sensor. This one gives you a **
 - **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
 - **Feed-in prices** — What you get for solar energy next to what you pay, with your payment, deductions and rules for negative prices
 - **Price forecast** — Optional predicted prices for the days after tomorrow, from [EpexPredictor](https://github.com/b3nn0/EpexPredictor), always marked and kept apart from published prices ([guide](https://jpawlowski.github.io/ha-electricity-prices/user/price-forecast))
-- **Exchange prices with your fees** — Energy-Charts for 15 European price zones without an account, ENTSO-E for nearly all of Europe with a free token, [Nord Pool](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) at your own risk, with markup, surcharges, VAT and grid fees by time of day
+- **[Exchange prices](https://jpawlowski.github.io/ha-electricity-prices/user/exchange-prices) with your fees** — Energy-Charts for 15 European price zones without an account, ENTSO-E for nearly all of Europe with a free token, [Nord Pool](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) at your own risk; several services stand in for one another, with markup, surcharges, VAT and grid fees by time of day
 - **Official Tibber API** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
 
 </details>
@@ -303,13 +303,14 @@ automation:
 
 ### During Setup
 
-| Name             | Required | Description                                                                                     |
-| ---------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| Price source     | Yes      | Where the prices come from: Tibber, Octopus Energy Germany, Energy-Charts, ENTSO-E or Nord Pool |
-| Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token)                 |
-| Email, password  | Octopus  | The login of the Octopus app                                                                    |
-| Security token   | ENTSO-E  | From your account at [transparency.entsoe.eu](https://transparency.entsoe.eu)                   |
-| Homes            | Yes      | The homes whose prices you want; you can add more later                                         |
+| Name             | Required | Description                                                                     |
+| ---------------- | -------- | ------------------------------------------------------------------------------- |
+| Price source     | Yes      | Where the prices come from: Tibber, Octopus Energy Germany or Exchange prices   |
+| Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
+| Email, password  | Octopus  | The login of the Octopus app                                                    |
+| Services         | Exchange | Energy-Charts, ENTSO-E, Nord Pool: which to ask, and in which order             |
+| Security token   | ENTSO-E  | From your account at [transparency.entsoe.eu](https://transparency.entsoe.eu)   |
+| Homes            | Yes      | The homes whose prices you want; you can add more later                         |
 
 ### After Setup (Options)
 

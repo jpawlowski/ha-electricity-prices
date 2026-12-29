@@ -29,6 +29,9 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 - **Only `api/<provider>/` may name a price source or read its raw answers.** Everything else works with the types of
   `api/`; how to add a source: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
   Source: docs/development/decisions/20261216-one-folder-per-price-source.md
+- **A further way to the exchange price is a service of `api/exchange/`, not a price source of its own**, and only
+  exchange prices stand in for one another: no unique ID may name a service, and a delivery day comes whole from one.
+  Source: docs/development/decisions/20261229-exchange-prices-one-source.md
 - **Read prices through the coordinator (`coordinator.data`, `async_get_intervals()`), never from the interval pool.** The
   pool holds what the source said; `coordinator/price_completion.py` adds the price components and the level. It starts from
   `source` where an interval has it, never from a `total` it worked out before.

@@ -23,6 +23,7 @@ const sidebars: SidebarsConfig = {
         'installation',
         'choose-a-source',
         'octopus-germany',
+        'exchange-prices',
         'energy-charts',
         'entsoe',
         'nord-pool',
