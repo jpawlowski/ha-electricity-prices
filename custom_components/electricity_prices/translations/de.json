@@ -473,10 +473,12 @@
           "title": "🧾 Preisbestandteile",
           "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
           "data": {
-            "components": "Bestandteile"
+            "components": "Bestandteile",
+            "hourly_billing": "Mein Vertrag rechnet stündlich ab"
           },
           "data_description": {
-            "components": "Ein Eintrag ohne Wert bewirkt nichts, einer mit dem Wert 0 zählt als kostenlos. Die Mehrwertsteuer ist ein eigener Bestandteil und zählt auf jeden Eintrag, der dafür markiert ist."
+            "components": "Ein Eintrag ohne Wert bewirkt nichts, einer mit dem Wert 0 zählt als kostenlos. Die Mehrwertsteuer ist ein eigener Bestandteil und zählt auf jeden Eintrag, der dafür markiert ist.",
+            "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin."
           },
           "submit": "↩ Speichern & Zurück"
         },
@@ -486,12 +488,14 @@
           "data": {
             "enabled": "Ich speise Strom ins Netz ein",
             "components": "Bestandteile",
+            "hourly": "Mein Vertrag vergütet stündlich",
             "stops_when_negative": "Keine Vergütung bei negativem Börsenpreis",
             "never_negative": "Ich zahle nie fürs Einspeisen"
           },
           "data_description": {
             "enabled": "Schalte es ein, um die Sensoren für den Einspeisepreis zu bekommen.",
             "components": "Ein Eintrag ohne Wert bewirkt nichts. Gib Abzüge als positive Beträge ein. Begrenze einen Eintrag auf Zeiten oder Tage, wenn sich der Betrag ändert.",
+            "hourly": "Für Verträge, die den durchschnittlichen Börsenpreis jeder Uhrstunde verwenden statt des Preises jeder Viertelstunde.",
             "stops_when_negative": "Für Verträge und Gesetze, nach denen es dann nichts gibt, zum Beispiel § 51 EEG für neuere Anlagen in Deutschland.",
             "never_negative": "Der Preis fällt dann nicht unter null."
           },

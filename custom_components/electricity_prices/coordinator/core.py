@@ -1,5 +1,6 @@
 """Enhanced coordinator for fetching price data with comprehensive caching."""
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -56,7 +57,7 @@ from .lifecycle import ElectricityPricesLifecycle
 from .listeners import ElectricityPricesListenerManager
 from .midnight_handler import ElectricityPricesMidnightHandler
 from .periods import ElectricityPricesPeriodCalculator
-from .price_completion import complete_prices
+from .price_completion import clock_hour, complete_prices
 from .price_data_manager import ElectricityPricesPriceDataManager
 from .repairs import ElectricityPricesRepairManager
 from .time_service import ElectricityPricesTimeService
@@ -497,8 +498,19 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             ElectricityPricesApiClientError: If the API call fails or the range is invalid.
 
         """
+        around: list[dict[str, Any]] = []
+        around_called = False
+        if self.home_config.averages_hours:
+            # The pool compares times of the home by the clock on the wall
+            zone = self.home_config.time_zone
+            around, around_called = await self.interval_pool.get_intervals(
+                clock_hour(start_time).astimezone(zone),
+                clock_hour(end_time + timedelta(minutes=59, seconds=59)).astimezone(zone),
+                track_degraded=False,
+            )
         intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
-        completed = self._complete_prices(intervals)
+        api_called = api_called or around_called
+        completed = self._complete_prices(intervals, around)
         return [{key: value for key, value in each.items() if key != "source"} for each in completed], api_called
 
     @property
@@ -1149,15 +1161,25 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             )
         )
 
-    def _complete_prices(self, intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Add price components and levels, unless the source delivers all there is to know."""
+    def _complete_prices(
+        self, intervals: list[dict[str, Any]], around: Sequence[dict[str, Any]] = ()
+    ) -> list[dict[str, Any]]:
+        """
+        Add price components and levels, unless the source delivers all there is to know.
+
+        Args:
+            intervals: The intervals wanted.
+            around: Those that fill up their first and last clock hour, for a contract that bills by the hour.
+
+        """
         if not intervals:
             return intervals
         model = self.home_config.price_model
         states_levels = self.home_config.provider.states_levels
         feed_in = self.home_config.feed_in_model
         untouched = "source" not in intervals[0] and not any("feed_in" in interval for interval in intervals)
-        if states_levels and not model.changes_price and feed_in is None and untouched:
+        hourly = self.home_config.bills_hourly
+        if states_levels and not model.changes_price and not hourly and feed_in is None and untouched:
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
@@ -1165,12 +1187,13 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         zone = self.home_config.time_zone
         return complete_prices(
             intervals,
-            self.interval_pool.get_cached_history(first.astimezone(zone)),
+            [*self.interval_pool.get_cached_history(first.astimezone(zone)), *around],
             model,
             zone,
             feed_in=feed_in,
             has_exchange_price=self.home_config.price_basis.has_exchange_price,
             states_levels=states_levels,
+            hourly=hourly,
         )
 
     def _apply_subscription_window(self, raw_data: dict[str, Any]) -> dict[str, Any]:

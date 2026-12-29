@@ -257,7 +257,7 @@ async def _async_create_interval_pool(
     history_days = LEVEL_WINDOW.days + 1
 
     def wants_history() -> bool:
-        return not provider.states_levels or home_config.price_model.changes_price
+        return not provider.states_levels or home_config.price_model.changes_price or home_config.bills_hourly
 
     pool_state = await async_load_pool_state(hass, storage_id)
     if pool_state:

@@ -5,7 +5,7 @@ from typing import Any
 
 import probatio
 
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import CONF_HOURLY_BILLING, DOMAIN
 from custom_components.electricity_prices.logic.price.components import (
     BASE_ENERGY,
     BASE_KINDS,
@@ -97,13 +97,14 @@ def _select_base(kinds: Iterable[str], kinds_labels: str, texts: Mapping[str, st
 
 
 def get_price_components_schema(
-    entered: list[dict[str, Any]], *, has_exchange_price: bool, texts: Mapping[str, str]
+    entered: list[dict[str, Any]], *, hourly: bool, has_exchange_price: bool, texts: Mapping[str, str]
 ) -> probatio.Schema:
     """
     Return the form for what the household pays.
 
     Args:
         entered: The components in the units of the form, see `to_form()`.
+        hourly: Whether the contract bills by the hour.
         has_exchange_price: Whether the source tells the price at the exchange, which some kinds need.
         texts: The `selector` translations of the integration.
 
@@ -113,7 +114,8 @@ def get_price_components_schema(
         {
             probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): _component_list(
                 kinds, PRICE_KINDS, texts, with_threshold=has_exchange_price
-            )
+            ),
+            probatio.Required(CONF_HOURLY_BILLING, default=hourly): BooleanSelector(),
         }
     )
 
@@ -132,7 +134,7 @@ def get_feed_in_schema(
 
     """
     kinds = [kind for kind in FEED_IN_KINDS if has_exchange_price or kind != ElectricityPricesComponentKind.MARKUP]
-    switches = ("stops_when_negative", "never_negative") if has_exchange_price else ("never_negative",)
+    switches = ("hourly", "stops_when_negative", "never_negative") if has_exchange_price else ("never_negative",)
     return probatio.Schema(
         {
             probatio.Required("enabled", default=bool(stored.get("enabled"))): BooleanSelector(),

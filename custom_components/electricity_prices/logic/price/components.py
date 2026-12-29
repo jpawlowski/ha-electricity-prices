@@ -290,12 +290,14 @@ class ElectricityPricesFeedInModel:
         components: What the user entered, with kinds from `FEED_IN_KINDS`.
         stops_when_negative: Whether nothing is paid while the exchange price is negative (Germany: § 51 EEG).
         never_negative: Whether the household never pays for feeding in.
+        hourly: Whether the contract pays the mean exchange price of each clock hour. Whoever asks for a price gives it.
 
     """
 
     components: tuple[ElectricityPricesComponent, ...] = ()
     stops_when_negative: bool = False
     never_negative: bool = False
+    hourly: bool = False
 
     def price(self, moment: datetime, exchange_price: float | None) -> float | None:
         """

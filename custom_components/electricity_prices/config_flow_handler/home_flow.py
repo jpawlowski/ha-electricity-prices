@@ -1,7 +1,7 @@
 """Subentry flow for electricity_prices: add a home of the connected account, or change the settings of one."""
 
 from copy import deepcopy
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -64,6 +64,7 @@ from custom_components.electricity_prices.const import (
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_FEED_IN,
     CONF_HOME_ID,
+    CONF_HOURLY_BILLING,
     CONF_MIN_PERIODS_BEST,
     CONF_MIN_PERIODS_PEAK,
     CONF_OPTIONS,
@@ -93,6 +94,7 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.coordinator.price_completion import average_hours, clock_hour
 from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
 from custom_components.electricity_prices.logic.price.templates import get_component_template, get_feed_in_template
 from custom_components.electricity_prices.time_travel import build_log_prefix
@@ -447,7 +449,9 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             if user_input.get("confirm_reset", False):
                 # Completely replace options with fresh defaults (factory reset)
                 contract = {
-                    key: self._options[key] for key in (CONF_PRICE_COMPONENTS, CONF_FEED_IN) if key in self._options
+                    key: self._options[key]
+                    for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEED_IN)
+                    if key in self._options
                 }
                 self._options = get_default_options(get_home_currency(self._get_entry(), self._home_config))
                 # What a contract costs is no preference that could have a default
@@ -490,20 +494,25 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         if saved is None:
             saved = get_component_template(self._home_config.country, basis.includes)
         entered = to_form(saved, display_factor, texts)
+        hourly = self._home_config.bills_hourly
 
         if user_input is not None:
             entered = user_input.get(CONF_COMPONENTS) or []
+            hourly = user_input[CONF_HOURLY_BILLING]
             components = from_form(entered, display_factor, texts, saved)
             if error := validate_price_components(components):
                 errors["base"] = error
             else:
                 self._options[CONF_PRICE_COMPONENTS] = components
+                self._options[CONF_HOURLY_BILLING] = hourly
                 self._save_options_if_changed()
                 return await self.async_step_reconfigure()
 
         return self.async_show_form(
             step_id="price_components",
-            data_schema=get_price_components_schema(entered, has_exchange_price=basis.has_exchange_price, texts=texts),
+            data_schema=get_price_components_schema(
+                entered, hourly=hourly, has_exchange_price=basis.has_exchange_price, texts=texts
+            ),
             errors=errors,
             description_placeholders={
                 "provider": self._home_config.provider.name,
@@ -557,7 +566,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
 
     def _feed_in_example(self, display_factor: int, price_unit: str) -> str:
         """Return the feed-in price right now with the saved settings."""
-        model, current = self._home_config.feed_in_model, self._current_interval()
+        model = self._home_config.feed_in_model
+        current = self._current_interval(hourly=model.hourly) if model else None
         if model is None or current is None:
             return "–"
         moment, _, exchange_price = current
@@ -574,7 +584,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
 
     def _price_example(self, display_factor: int, price_unit: str, texts: Mapping[str, str]) -> str:
         """Return how the saved components make up the price right now, one line each."""
-        current = self._current_interval()
+        current = self._current_interval(hourly=self._home_config.bills_hourly)
         if current is None:
             return "–"
         moment, source_price, exchange_price = current
@@ -589,18 +599,25 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         total = round(sum(amount for _, amount in parts) * display_factor, 2)
         return "\n".join(f"- {line}" for line in (*lines, f"**= {total:g} {price_unit}**"))
 
-    def _current_interval(self) -> tuple[datetime, float, float | None] | None:
-        """Return the current moment in the time of the home, and what the source said about it."""
+    def _current_interval(self, *, hourly: bool) -> tuple[datetime, float, float | None] | None:
+        """Return the current moment in the time of the home, and what the source said about it or its clock hour."""
         loaded = getattr(self._get_entry(), "runtime_data", None)
         home = loaded.homes.get(self._home_config.subentry_id) if loaded else None
         now = dt_util.now()
+        sources = {}
         for interval in (home.coordinator.data or {}).get("priceInfo", []) if home else []:
             starts_at = interval["startsAt"]
             start = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
-            if start <= now < start + timedelta(minutes=15):
-                source = interval.get("source") or interval
-                return now.astimezone(self._home_config.time_zone), source["total"], interval.get("energy")
-        return None
+            sources[start.astimezone(UTC)] = interval.get("source") or interval
+        if hourly:
+            source = average_hours(sources).get(clock_hour(now))
+        else:
+            source = next(
+                (each for start, each in sources.items() if start <= now < start + timedelta(minutes=15)), None
+            )
+        if source is None:
+            return None
+        return now.astimezone(self._home_config.time_zone), source["total"], source.get("energy")
 
     async def async_step_general_settings(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Configure general settings."""
