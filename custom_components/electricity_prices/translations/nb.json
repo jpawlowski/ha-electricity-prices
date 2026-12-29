@@ -6339,6 +6339,15 @@
     },
     "source_gone": {
       "message": "{title} bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern oppføringen og legg til integrasjonen på nytt med Børspriser."
+    },
+    "battery_charging_needs": {
+      "message": "Lading fra nettet trenger {field}."
+    },
+    "battery_target_below_reserve": {
+      "message": "Nivået det lades opp til ({target} %) må være over reserven ({reserve} %)."
+    },
+    "battery_value_out_of_range": {
+      "message": "{field} er {value}; verdien må være mellom {minimum} og {maximum}."
     }
   },
   "services": {
@@ -7239,6 +7248,60 @@
         "include_forecast": {
           "name": "Ta med prognose",
           "description": "Bruk også forutsagte priser etter de publiserte. Svaret merker hvert intervall og sier om resultatet bygger på en prognose. Krever hjemmets prisprognose."
+        }
+      }
+    },
+    "plan_battery": {
+      "name": "Planlegg batteri (eksperimentell)",
+      "description": "For et lite batteri som dekker forbruket i huset: sier hvor dyr hvert kommende kvarter er og, hvis tillatt, hvilken ene ladeblokk fra strømnettet som sparer mest, med besparelsen eller grunnen til at det ikke finnes noen. Styrer ingenting og kjenner ingen prognose for forbruk eller solproduksjon.",
+      "fields": {
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem eller en av tidsreisevisningene med klokken og prisene til visningen. Trengs bare hvis du har mer enn ett hjem, eller for en visning."
+        },
+        "battery_capacity_kwh": {
+          "name": "Batterikapasitet",
+          "description": "Brukbar kapasitet i batteriet."
+        },
+        "current_soc_percent": {
+          "name": "Ladetilstand",
+          "description": "Ladetilstanden nå. Trengs for å planlegge lading."
+        },
+        "average_consumption_w": {
+          "name": "Gjennomsnittlig forbruk",
+          "description": "Hva huset bruker mens batteriet dekker det."
+        },
+        "reserve_soc_percent": {
+          "name": "Reserve",
+          "description": "Ladetilstand som aldri brukes."
+        },
+        "allow_grid_charging": {
+          "name": "Lad fra nettet",
+          "description": "Tillat å planlegge en ladeblokk fra nettet."
+        },
+        "target_soc_percent": {
+          "name": "Lad opp til",
+          "description": "Ladetilstanden der lading fra nettet stopper. Må være over reserven."
+        },
+        "max_charge_power_w": {
+          "name": "Ladeeffekt",
+          "description": "Hva batteriet tar fra nettet. Trengs for å planlegge lading."
+        },
+        "round_trip_efficiency": {
+          "name": "Virkningsgrad tur-retur",
+          "description": "Energien du får ut delt på energien du legger inn, som en andel mellom 0,4 og 1."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minste fordel per kWh",
+          "description": "Hva en kWh må gi, i prisenheten til hjemmet. Prisene deles inn i bånd med denne bredden, regnet fra den billigste, og ett bånd regnes som like dyrt."
+        },
+        "charge_not_before": {
+          "name": "Ikke før",
+          "description": "Tidligste start for en ladeblokk."
+        },
+        "use_base_unit": {
+          "name": "Bruk basisvalutaenhet",
+          "description": "Les og returner beløp i basisvalutaen (EUR, NOK) i stedet for den konfigurerte visningsenheten (ct, øre)."
         }
       }
     },

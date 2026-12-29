@@ -6339,6 +6339,15 @@
     },
     "source_gone": {
       "message": "{title} nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne den Eintrag und füge die Integration mit Börsenpreise neu hinzu."
+    },
+    "battery_charging_needs": {
+      "message": "Zum Laden aus dem Netz fehlt {field}."
+    },
+    "battery_target_below_reserve": {
+      "message": "Der Stand, bis zu dem geladen wird ({target} %), muss über der Reserve ({reserve} %) liegen."
+    },
+    "battery_value_out_of_range": {
+      "message": "{field} ist {value}; erlaubt ist {minimum} bis {maximum}."
     }
   },
   "services": {
@@ -7239,6 +7248,60 @@
         "include_forecast": {
           "name": "Prognose einbeziehen",
           "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
+        }
+      }
+    },
+    "plan_battery": {
+      "name": "Batterie planen (experimentell)",
+      "description": "Für eine kleine Batterie, die den Verbrauch des Hauses deckt: sagt, wie teuer jede kommende Viertelstunde ist, und, falls erlaubt, welcher eine Ladeblock aus dem Netz am meisten spart, mit der Ersparnis oder dem Grund, warum es keinen gibt. Steuert nichts und kennt keine Prognose von Verbrauch oder Solarerzeugung.",
+      "fields": {
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
+        },
+        "battery_capacity_kwh": {
+          "name": "Batteriekapazität",
+          "description": "Nutzbare Kapazität der Batterie."
+        },
+        "current_soc_percent": {
+          "name": "Ladestand",
+          "description": "Ladestand jetzt. Nötig, um das Laden zu planen."
+        },
+        "average_consumption_w": {
+          "name": "Durchschnittsverbrauch",
+          "description": "Was das Haus zieht, während die Batterie es deckt."
+        },
+        "reserve_soc_percent": {
+          "name": "Reserve",
+          "description": "Ladestand, der nie genutzt wird."
+        },
+        "allow_grid_charging": {
+          "name": "Aus dem Netz laden",
+          "description": "Erlaubt, einen Ladeblock aus dem Netz zu planen."
+        },
+        "target_soc_percent": {
+          "name": "Laden bis",
+          "description": "Ladestand, bei dem das Laden aus dem Netz endet. Muss über der Reserve liegen."
+        },
+        "max_charge_power_w": {
+          "name": "Ladeleistung",
+          "description": "Was die Batterie aus dem Netz nimmt. Nötig, um das Laden zu planen."
+        },
+        "round_trip_efficiency": {
+          "name": "Wirkungsgrad hin und zurück",
+          "description": "Entnommene Energie geteilt durch hineingesteckte, als Anteil zwischen 0,4 und 1."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Mindestvorteil je kWh",
+          "description": "Was eine kWh einbringen muss, in der Preiseinheit des Zuhauses. Die Preise werden ab dem günstigsten in Bänder dieser Breite eingeteilt; ein Band gilt als gleich teuer."
+        },
+        "charge_not_before": {
+          "name": "Nicht vor",
+          "description": "Frühester Beginn eines Ladeblocks."
+        },
+        "use_base_unit": {
+          "name": "Basiswährungseinheit verwenden",
+          "description": "Liest und liefert Beträge in der Basiswährung (EUR, NOK) statt in der konfigurierten Anzeigeeinheit (ct, øre)."
         }
       }
     },

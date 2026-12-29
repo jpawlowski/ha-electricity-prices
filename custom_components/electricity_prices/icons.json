@@ -305,6 +305,9 @@
         "output": "mdi:tune-variant"
       }
     },
+    "plan_battery": {
+      "service": "mdi:home-battery"
+    },
     "plan_charging": {
       "service": "mdi:battery-charging",
       "sections": {

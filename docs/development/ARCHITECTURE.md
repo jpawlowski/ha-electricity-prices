@@ -53,13 +53,13 @@ custom_components/electricity_prices/
 ├── entity_utils/            # device.py (the one DeviceInfo of a home or view), attribute, icon, colour and window helpers
 ├── logic/                   # Computation without Home Assistant, called by coordinator/ and service_actions/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
-│   ├── charging/            # The plan_charging solver
+│   ├── charging/            # The plan_charging and plan_battery planners
 │   ├── price/               # Price components, levels, volatility, ratings, gap tolerance, aggregation, price trend
 │   ├── stats.py, trend.py, price_window.py, subscription.py
 │   ├── const.py             # The constants it needs; const.py re-exports them
 │   └── time.py              # TimeSource, the clock methods it may call
 ├── utils/                   # Helpers that read coordinator data or the home timezone: average.py, price_lookup.py, day_outlook.py, translations.py, …
-├── service_actions/         # One module per action; the plan_charging solver lives in logic/charging/
+├── service_actions/         # One module per action; the planners of plan_charging and plan_battery live in logic/charging/
 ├── frontend/                # The bundled dashboard cards (frontend/cards/)
 ├── blueprints/              # Automation and script blueprints shipped with the integration
 ├── translations/            # Home Assistant translations (de, en, nb, nl, sv)
@@ -211,7 +211,7 @@ charts group by clock hour (`aggregate_to_hourly()` in `utils/chart_formatters.p
 
 `service_actions/` has one module per action — price lookup, cheapest and most expensive blocks and hours,
 scheduling, chart data, ApexCharts and dashboard YAML, user data refresh — registered by `async_setup_services()`
-from `async_setup()`. `logic/charging/` holds the solver behind `plan_charging`.
+from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging` and `plan_battery`.
 
 ## Dashboard cards
 

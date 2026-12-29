@@ -22,6 +22,15 @@ Tibber limits the number of requests per API token. If other integrations use th
 
 The integration reads electricity prices and the details of your home. It does not read your consumption or live readings from a Tibber Pulse. The **Realtime Consumption Enabled** (`realtime_consumption_enabled`) sensor only shows whether real-time consumption is turned on for your home.
 
+## Prices and simple automations, no energy management
+
+The integration is for prices and for simple automations around them, such as running an appliance in the cheapest window or keeping a balcony battery for the dear hours. It does not forecast consumption or solar production, and it does not optimize a system with a large battery, several consumers or feeding in.
+
+Tools made for that can use its prices:
+
+- **[EMHASS](https://emhass.readthedocs.io/en/latest/forecasts.html#passing-your-own-forecast-data)** accepts your own price lists as `load_cost_forecast` and `prod_price_forecast`, in currency per kWh. The [`get_price` action](data-actions.md) returns prices in that unit for every quarter hour (`total`, and `feed_in` if you have a feed-in price). You write the automation that passes them on; match the time step EMHASS uses.
+- **[evcc](https://docs.evcc.io/en/user-defined-devices)** has custom tariffs that read a price forecast from a source you define. There is no ready-made connection to this integration.
+
 ## Homes are added by hand and cannot be paused
 
 A home that is new in your Tibber account does not appear by itself; add it as described in [Adding another home](configuration.md#adding-another-home). A single home cannot be disabled: you can disable the whole account, or remove the home. With more than one home, actions need to know which one to use. See [Choosing the home](actions.md#choosing-the-home).
