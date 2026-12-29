@@ -6273,6 +6273,12 @@
     },
     "battery_target_below_reserve": {
       "message": "The level to charge to ({target} %) has to be above the reserve ({reserve} %)."
+    },
+    "takeover_failed": {
+      "message": "“{title}” could not be taken over from Tibber Prices & Planning. The log says why. Reload the entry to try again."
+    },
+    "takeover_changed": {
+      "message": "A home changed in Tibber Prices & Planning while it was being taken over. The setup starts over."
     }
   },
   "services": {

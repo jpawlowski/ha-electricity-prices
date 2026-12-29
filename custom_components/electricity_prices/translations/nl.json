@@ -6273,6 +6273,12 @@
     },
     "battery_target_below_reserve": {
       "message": "Het niveau tot waar wordt geladen ({target} %) moet boven de reserve ({reserve} %) liggen."
+    },
+    "takeover_failed": {
+      "message": "„{title}” kon niet worden overgenomen uit Tibber Prices & Planning. In het logboek staat waarom. Laad het item opnieuw om het nog eens te proberen."
+    },
+    "takeover_changed": {
+      "message": "Een huis is in Tibber Prices & Planning gewijzigd terwijl het werd overgenomen. De installatie begint opnieuw."
     }
   },
   "services": {

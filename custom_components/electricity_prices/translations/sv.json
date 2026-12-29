@@ -6273,6 +6273,12 @@
     },
     "battery_target_below_reserve": {
       "message": "Nivån att ladda till ({target} %) måste vara över reserven ({reserve} %)."
+    },
+    "takeover_failed": {
+      "message": "”{title}” kunde inte tas över från Tibber Prices & Planning. Loggen säger varför. Ladda om posten för att försöka igen."
+    },
+    "takeover_changed": {
+      "message": "Ett hem ändrades i Tibber Prices & Planning medan det togs över. Konfigurationen börjar om."
     }
   },
   "services": {
