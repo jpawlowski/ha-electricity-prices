@@ -2888,7 +2888,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const marks = new Set();
     // Without any price only as empty slots, where asked for (a day still to come)
     if (!values.length && !empty) return { html: "", marks: [] };
-    if (values.length) marks.add("zbar").add("level");
+    if (values.length) marks.add("zbar");
+    if (values.length && !this._feedIn()) marks.add("level");
     if (bands) marks.add("times");
     // Scaled to the bars alone, so the quarter hours of an hour show their differences; the
     // day's line only where it falls inside (the hero and tiles say how far off it is)

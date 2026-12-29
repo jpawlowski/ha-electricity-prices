@@ -81,6 +81,8 @@ While there is no period today, the attribute `no_period_reason` of the binary s
 | `no_feed_in_price` | Nothing says what you get today |
 | `too_short` | The good quarter hours cannot be extended to the minimum length |
 
+Without a reason, the prices of today are not known to the end of the day yet.
+
 A day counts once its prices are known to its end, today as well: tomorrow only after the auction has decided all of it. A day on which every price above zero is a fixed payment is judged by these prices only, so hours without a payment (while the exchange price is negative, for example) do not make a best time.
 
 The attributes `period_count_today` and `period_count_tomorrow` count the periods that start on that day, like those of the best and peak price periods, so one that began yesterday evening is not counted today.

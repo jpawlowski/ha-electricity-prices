@@ -170,7 +170,7 @@ export const STRINGS = {
       level: ["Price level", "The color shows the price level:"],
       bar: ["Bar", { mean: "Its height is the hour's average price", median: "Its height is the hour's median price" }],
       span: ["Span", "Lowest to highest price of the part of the day; the pointer marks its median"],
-      reference: "Anything below the dashed line is cheaper than the day as a whole",
+      reference: "Anything below the dashed line is a lower price than that of the day as a whole",
       cheapest: [
         "Cheapest of the day",
         "Per day, how much cheaper than now its cheapest hour or part of the day is: today's from now on, tomorrow's once its prices are in. A night counts towards the day it ends on",
@@ -482,7 +482,7 @@ export const STRINGS = {
         { mean: "Seine Höhe ist der Durchschnittspreis der Stunde", median: "Seine Höhe ist der Median der Stunde" },
       ],
       span: ["Spanne", "Niedrigster bis höchster Preis der Tageszeit, der Zeiger markiert ihren Median"],
-      reference: "Was unter der gestrichelten Linie liegt, ist günstiger als der Tag insgesamt",
+      reference: "Was unter der gestrichelten Linie liegt, ist ein niedrigerer Preis als der des Tages insgesamt",
       cheapest: [
         "Günstigste des Tages",
         "Je Tag, um wie viel die günstigste Stunde oder Tageszeit billiger ist als jetzt: heute ab jetzt, morgen, sobald die Preise da sind. Eine Nacht zählt zum Tag, an dem sie endet",
@@ -791,7 +791,7 @@ export const STRINGS = {
       level: ["Prisnivå", "Fargen viser prisnivået:"],
       bar: ["Stolpe", { mean: "Høyden er timens gjennomsnittspris", median: "Høyden er timens medianpris" }],
       span: ["Spenn", "Laveste til høyeste pris i tiden på døgnet, pekeren markerer medianen"],
-      reference: "Det som ligger under den stiplede linjen, er billigere enn døgnet totalt",
+      reference: "Det som ligger under den stiplede linjen, er en lavere pris enn for døgnet totalt",
       cheapest: [
         "Billigst per dag",
         "Per dag, hvor mye billigere enn nå den billigste timen eller tiden på døgnet er: i dag fra nå, i morgen når prisene er kommet. En natt teller for dagen den slutter",
@@ -1100,7 +1100,7 @@ export const STRINGS = {
         { mean: "De hoogte is de gemiddelde prijs van het uur", median: "De hoogte is de mediaanprijs van het uur" },
       ],
       span: ["Bereik", "Laagste tot hoogste prijs van het dagdeel; de wijzer markeert de mediaan"],
-      reference: "Wat onder de stippellijn ligt, is goedkoper dan de dag als geheel",
+      reference: "Wat onder de stippellijn ligt, is een lagere prijs dan die van de dag als geheel",
       cheapest: [
         "Goedkoopst per dag",
         "Per dag hoeveel goedkoper dan nu het goedkoopste uur of dagdeel is: vandaag vanaf nu, morgen zodra de prijzen er zijn. Een nacht telt mee voor de dag waarop hij eindigt",
@@ -1405,7 +1405,7 @@ export const STRINGS = {
       level: ["Prisnivå", "Färgen visar prisnivån:"],
       bar: ["Stapel", { mean: "Höjden är timmens genomsnittspris", median: "Höjden är timmens medianpris" }],
       span: ["Spann", "Lägsta till högsta pris under tiden på dygnet, pekaren markerar medianen"],
-      reference: "Det som ligger under den streckade linjen är billigare än dygnet som helhet",
+      reference: "Det som ligger under den streckade linjen är ett lägre pris än dygnet som helhet",
       cheapest: [
         "Billigast per dag",
         "Per dag, hur mycket billigare än nu den billigaste timmen eller tiden på dygnet är: i dag från nu, imorgon när priserna har kommit. En natt räknas till dagen den slutar",
