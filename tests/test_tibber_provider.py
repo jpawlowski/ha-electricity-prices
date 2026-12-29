@@ -3,12 +3,14 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, Mock
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from custom_components.electricity_prices.api import HOME_DETAILS, ElectricityPricesHome
 from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesContractState
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
+from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
 from custom_components.electricity_prices.api.tibber.provider import ElectricityPricesTibberProvider, parse_account
 
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
@@ -102,3 +104,36 @@ async def test_an_empty_range_is_refused() -> None:
 
     with pytest.raises(ElectricityPricesApiClientError, match="Invalid time range"):
         await provider.async_get_prices(HOME, NOW, NOW)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("today", "expected"),
+    [
+        pytest.param(datetime(2026, 12, 14), 192, id="usual"),
+        pytest.param(datetime(2026, 10, 26), 196, id="day after the change in autumn"),
+        pytest.param(datetime(2026, 10, 27), 196, id="second day after"),
+        pytest.param(datetime(2026, 10, 28), 192, id="third day after"),
+        pytest.param(datetime(2026, 3, 30), 188, id="day after the change in spring"),
+    ],
+)
+async def test_recent_days_are_asked_for_in_full(today: datetime, expected: int) -> None:
+    """With a fixed number, the last hour of yesterday was missing after the clocks went back."""
+    client = ElectricityPricesTibberClient(access_token="token", session=Mock(), user_agent="test")
+    client._api_wrapper = AsyncMock(return_value={"viewer": {}})  # noqa: SLF001 - The query is what is tested
+
+    await client.async_get_price_info("home-1", today.replace(tzinfo=ZoneInfo("Europe/Berlin")) - timedelta(days=2))
+
+    assert f"first:{expected}," in client._api_wrapper.await_args.kwargs["data"]["query"]  # noqa: SLF001 - See above
+
+
+@pytest.mark.unit
+async def test_a_range_within_the_repeated_hour_is_not_empty() -> None:
+    berlin = ZoneInfo("Europe/Berlin")
+    provider, _, older = _provider()
+
+    await provider.async_get_prices(
+        HOME, datetime(2026, 10, 25, 2, 30, tzinfo=berlin), datetime(2026, 10, 25, 2, 15, fold=1, tzinfo=berlin)
+    )
+
+    older.assert_awaited_once()

@@ -188,6 +188,8 @@ class ElectricityPricesTibberClient:
 
         """
         cursor = self._encode_cursor(start_time)
+        # The two days before today, which have an hour more or less when the clocks change
+        interval_count = int(((start_time + timedelta(days=2)).timestamp() - start_time.timestamp()) // 900)
 
         # Simple single-home query (no alias needed)
         query = f"""
@@ -195,7 +197,7 @@ class ElectricityPricesTibberClient:
                 home(id: "{home_id}") {{
                     id
                     currentSubscription {{
-                        priceInfoRange(resolution:QUARTER_HOURLY, first:192, after: "{cursor}") {{
+                        priceInfoRange(resolution:QUARTER_HOURLY, first:{interval_count}, after: "{cursor}") {{
                             pageInfo{{ count }}
                             edges{{node{{
                                 startsAt total energy tax level

@@ -22,6 +22,7 @@ from custom_components.electricity_prices.utils.entity_resolver import or_entity
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.redact import partial_redact
+from homeassistant.util import dt as dt_util
 
 from .helpers import (
     async_fetch_service_intervals,
@@ -93,7 +94,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
     end_time = localize_to_home_tz(end_time, home_tz)
 
     # Validate: end must be after start
-    if end_time <= start_time:
+    if dt_util.as_utc(end_time) <= dt_util.as_utc(start_time):
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="end_before_start",
@@ -113,6 +114,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
         end_time=end_time,
         service_label="get_price",
         include_forecast=include_forecast,
+        quarter_hours=False,
     )
 
     if not fetch_ok:
