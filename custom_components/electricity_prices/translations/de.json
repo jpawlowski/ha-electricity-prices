@@ -6705,7 +6705,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
@@ -6837,7 +6837,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
@@ -6969,7 +6969,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
@@ -7101,7 +7101,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
@@ -7225,7 +7225,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "allow_relaxation": {
           "name": "Lockerung erlauben",
@@ -7431,7 +7431,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Glättet Preisausreißer vor der Suche. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass eine einzelne Spitze oder ein Tief das Ergebnis nicht dominiert. Die Antwort zeigt immer die ursprünglichen (ungeglätteten) Preise. Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Mindestabstand zum Durchschnitt",

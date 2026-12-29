@@ -73,6 +73,7 @@ async def test_the_charging_plan_searches_the_real_prices_too(monkeypatch: pytes
         # Seven quarter hours: the run with the spike averages 14.3 ct, six of its others and one more 10.3 ct
         "min_distance_from_avg": 45.0,
         "use_base_unit": True,
+        "smooth_outliers": True,
         "allow_relaxation": False,
     }
 
