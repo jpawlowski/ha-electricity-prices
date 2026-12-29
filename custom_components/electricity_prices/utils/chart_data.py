@@ -1209,12 +1209,12 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
 
 
 def _reaches_published_end(coordinator: ElectricityPricesDataUpdateCoordinator, days: list[str]) -> bool:
-    """Return whether the last published price falls on one of the days."""
+    """Return whether the days go as far as the last published price, so that the forecast after it leaves out none."""
     if not (price_info := coordinator.data.get("priceInfo")):
         return False
     last = coordinator.time.as_local(price_info[-1]["startsAt"]).date()
     offsets = {"yesterday": -1, "today": 0, "tomorrow": 1}
-    return any(coordinator.time.get_local_midnight(offsets[day]).date() == last for day in days)
+    return any(coordinator.time.get_local_midnight(offsets[day]).date() >= last for day in days)
 
 
 def _forecast_fields(chart_data: list[dict]) -> dict[str, Any]:

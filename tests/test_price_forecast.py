@@ -517,3 +517,37 @@ async def test_the_default_server_is_not_stored(
 
     [home] = entry.subentries.values()
     assert home.data["options"]["price_forecast"] == {"enabled": True}
+
+
+async def test_chart_data_of_a_day_that_is_only_predicted(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The forecast begins with that day, so nothing is left out before it."""
+    await _turn_on(hass, entry, aioclient_mock)
+
+    tomorrow = await _call(hass, "get_chartdata", {"day": ["tomorrow"], "include_forecast": True})
+
+    assert tomorrow["based_on_forecast"]
+    assert all(point["forecast"] for point in tomorrow["data"])
+
+
+@pytest.mark.parametrize("action", ["find_cheapest_block", "find_cheapest_hours"])
+async def test_the_distance_from_the_average_is_that_of_published_prices(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, action: str
+) -> None:
+    """Dearer predicted prices must not make a usual price look cheap."""
+    await _turn_on(hass, entry, aioclient_mock)
+    after_the_cheap_hour = datetime(2026, 12, 29, 14, tzinfo=BERLIN)
+    search = {
+        "duration": {"hours": 1},
+        "min_distance_from_avg": 20,
+        "allow_relaxation": False,
+        "search_start": after_the_cheap_hour,
+    }
+
+    plain = await _call(hass, action, search)
+    with_forecast = await _call(hass, action, {**search, "include_forecast": True})
+
+    assert not with_forecast["based_on_forecast"]
+    assert with_forecast["reason"] == plain["reason"]
+    assert "distance_threshold" in plain["reason"]

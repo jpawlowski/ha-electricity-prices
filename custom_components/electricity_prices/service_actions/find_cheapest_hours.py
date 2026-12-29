@@ -188,7 +188,7 @@ def _attempt_find_hours(
 
     # Check distance constraint
     if min_distance_from_avg is not None:
-        range_avg = calculate_search_range_avg(price_info)
+        range_avg = calculate_search_range_avg(comparison_intervals(price_info, result["intervals"]))
         window_mean = sum(iv["total"] for iv in result["intervals"]) / len(result["intervals"])
         if range_avg is not None and not check_min_distance_from_avg(
             window_mean, range_avg, min_distance_from_avg, reverse=reverse
