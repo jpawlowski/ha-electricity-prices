@@ -26,6 +26,7 @@ from .home_flow import ElectricityPricesHomeFlowHandler
 from .homes import async_home_options, get_home_error, home_option, home_subentry_data
 from .options_flow import ElectricityPricesOptionsFlowHandler
 from .schemas import CONF_HOMES, get_credentials_schema, get_homes_schema
+from .takeover_flow import ElectricityPricesTakeoverSteps
 from .validators import async_check_credentials
 from .view_flow import ElectricityPricesViewFlowHandler
 
@@ -41,7 +42,11 @@ if TYPE_CHECKING:
 
 
 class ElectricityPricesConfigFlowHandler(
-    ElectricityPricesExchangeSteps, ElectricityPricesFeesSteps, ConfigFlow, domain=DOMAIN
+    ElectricityPricesExchangeSteps,
+    ElectricityPricesFeesSteps,
+    ElectricityPricesTakeoverSteps,
+    ConfigFlow,
+    domain=DOMAIN,
 ):
     """
     Config flow for electricity_prices.
@@ -130,8 +135,9 @@ class ElectricityPricesConfigFlowHandler(
         return self._show_credentials_form(f"{reason}_{provider.key}", provider, error)
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Let the user choose the price source."""
-        return self.async_show_menu(step_id="user", menu_options=list(PROVIDERS))
+        """Let the user choose the price source, or take over what the old integration has."""
+        takeover = ["takeover"] if self.offers_takeover() else []
+        return self.async_show_menu(step_id="user", menu_options=[*takeover, *PROVIDERS])
 
     async def _async_step_credentials(
         self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None

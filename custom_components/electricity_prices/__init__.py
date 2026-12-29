@@ -54,7 +54,7 @@ from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
 from .utils.providers import create_provider, find_provider
 from .utils.registry_move import finish_interrupted_moves
-from .utils.takeover import ElectricityPricesTakeover, prepare_takeover, resume_takeovers
+from .utils.takeover import ElectricityPricesTakeover, async_conclude_takeover, prepare_takeover, resume_takeovers
 from .utils.translations import async_load_translations
 
 if TYPE_CHECKING:
@@ -234,6 +234,9 @@ async def async_setup_entry(
             await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
         raise
         raise
+    if takeover.needs_conclusion:
+        await async_conclude_takeover(hass, entry)
+        takeover.conclude()
 
     # A new contract or a new price component can make the price vary at any time
     for running in entry.runtime_data.homes_and_views():

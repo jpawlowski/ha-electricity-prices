@@ -38,6 +38,7 @@ from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    issue_registry as ir,
     label_registry as lr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -793,6 +794,9 @@ async def test_an_old_entry_deleted_before_the_registries_were_saved_loses_nothi
     assert (entity.config_entry_id, entity.config_subentry_id) == (new.entry_id, OLD_ENTRY_ID)
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, PREFIX), new.entry_id)
     assert (device.id, device.name_by_user, entity.device_id) == (device_id, "My house", device_id)
+    # Its notice may have been lost as well
+    notice = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_done_{new.entry_id}")
+    assert bool(notice) == (not disabled and not (entities_moved and device_moved))
     resume_takeovers(hass)
     assert _phases(new) is None
 

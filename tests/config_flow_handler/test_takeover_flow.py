@@ -1,0 +1,309 @@
+"""Taking over a setup of tibber_prices through the steps of the setup, and the notices it leaves."""
+
+from collections.abc import Iterator
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+import custom_components.electricity_prices as integration
+from custom_components.electricity_prices.api import (
+    ElectricityPricesApiClientAuthenticationError,
+    ElectricityPricesApiClientCommunicationError,
+)
+from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.utils.blueprints import async_load_selection
+from custom_components.electricity_prices.utils.takeover import resume_takeovers
+from homeassistant.components.repairs import repairs_flow_manager
+from homeassistant.config_entries import SOURCE_USER, ConfigEntries, ConfigEntry, ConfigEntryDisabler, ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.setup import async_setup_component
+from tests.conftest import TEST_TOKEN, TEST_USER_ID, home_subentry
+from tests.takeover.common import OLD_ENTRY_ID, old_entry, old_view
+from tests.takeover.old_integration import old_integration
+
+pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
+
+
+@pytest.fixture(autouse=True)
+def surroundings(hass: HomeAssistant, tmp_path: Any) -> Iterator[None]:
+    """Have the old integration on disk, a folder for blueprints, and no storage files of homes that are gone."""
+    hass.config.config_dir = str(tmp_path)
+    with patch.object(integration, "_stored_subentry_ids", return_value=set()), old_integration(hass):
+        yield
+
+
+@pytest.fixture(autouse=True)
+async def unload(hass: HomeAssistant) -> Any:
+    """Unload what a test set up, whose timers would outlive it."""
+    yield
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state in (ConfigEntryState.LOADED, ConfigEntryState.SETUP_RETRY):
+            await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def _run_old(hass: HomeAssistant, *entries: MockConfigEntry) -> None:
+    for entry in entries:
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def _choose(hass: HomeAssistant) -> dict[str, Any]:
+    """Open the setup and choose to move."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"][0] == "takeover"
+    return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "takeover"}))
+
+
+async def _go_on(hass: HomeAssistant, result: dict[str, Any], user_input: dict[str, Any] | None = None) -> Any:
+    return dict(await hass.config_entries.flow.async_configure(result["flow_id"], user_input or {}))
+
+
+async def _move(hass: HomeAssistant, result: dict[str, Any]) -> dict[str, Any]:
+    """Go from the preview to the end."""
+    assert result["step_id"] == "takeover_preview"
+    result = await _go_on(hass, result)
+    assert result["step_id"] == "takeover_confirm"
+    assert result["description_placeholders"]["backup_url"] == "/config/backup"
+    result = await _go_on(hass, result)
+    # Without anything to wait for there is no progress to show
+    while result["type"] is FlowResultType.SHOW_PROGRESS:
+        await hass.async_block_till_done()
+        result = dict(await hass.config_entries.flow.async_configure(result["flow_id"]))
+    assert result["type"] is FlowResultType.ABORT
+    return result
+
+
+def _account(hass: HomeAssistant) -> ConfigEntry | None:
+    return hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, f"tibber_{TEST_USER_ID}")
+
+
+async def _confirm_issue(hass: HomeAssistant, issue_id: str) -> None:
+    assert await async_setup_component(hass, "repairs", {})
+    manager = repairs_flow_manager(hass)
+    result = await manager.async_init(DOMAIN, context={"issue_id": issue_id})
+    assert result["step_id"] == "confirm"
+    result = await manager.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_without_the_old_integration_the_menu_is_as_before(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    assert "takeover" not in result["menu_options"]
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_from_the_menu_to_the_notice_that_deletes_the_old_entry(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """The user sees what to change before and after, and can delete the old entry only after a restart."""
+    hass_storage["tibber_prices.blueprints"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": "tibber_prices.blueprints",
+        "data": {"selected": ["appliance_smart_plug"]},
+    }
+    call = {"action": "tibber_prices.get_price", "data": {"entry_id": OLD_ENTRY_ID}}
+    assert await async_setup_component(hass, "script", {"script": {"plan": {"alias": "Plan", "sequence": [call]}}})
+    await _run_old(hass, old_entry(views=[old_view()]))
+    entities = {entity.id for entity in er.async_entries_for_config_entry(er.async_get(hass), OLD_ENTRY_ID)}
+
+    result = await _choose(hass)
+    shown = result["description_placeholders"]
+    assert "Teststraße 1, BERLIN" in shown["homes"]
+    assert "Time-travel views: 1" in shown["homes"]
+    assert shown["count"] == "1"
+    assert (
+        "**Script: Plan**\n- Replace `tibber_prices.get_price` with `electricity_prices.get_price`" in shown["changes"]
+    )
+    assert "instead of `entry_id`, enter `device_id: " in shown["changes"]
+    assert _account(hass) is None
+
+    result = await _move(hass, result)
+
+    assert result["reason"] == "takeover_successful"
+    assert "electricity_prices.get_price" in result["description_placeholders"]["changes"]
+    account = _account(hass)
+    assert account is not None
+    assert account.title == "Tibber (test@example.com)"
+    assert entities <= {entity.id for entity in er.async_entries_for_config_entry(er.async_get(hass), account.entry_id)}
+    assert await async_load_selection(hass) == ["appliance_smart_plug"]
+    issues = ir.async_get(hass)
+    notice = issues.async_get_issue(DOMAIN, f"takeover_done_{account.entry_id}")
+    assert "electricity_prices.get_price" in notice.translation_placeholders["changes"]
+    old_entries = f"takeover_old_entries_{account.entry_id}"
+    assert issues.async_get_issue(DOMAIN, old_entries) is None
+
+    # What Home Assistant does when it starts
+    resume_takeovers(hass)
+    assert issues.async_get_issue(DOMAIN, old_entries) is not None
+
+    await _confirm_issue(hass, f"takeover_done_{account.entry_id}")
+    assert issues.async_get_issue(DOMAIN, f"takeover_done_{account.entry_id}") is None
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID) is not None
+    await _confirm_issue(hass, old_entries)
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID) is None
+    assert entities <= {entity.id for entity in er.async_entries_for_config_entry(er.async_get(hass), account.entry_id)}
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_an_old_entry_in_use_again_is_not_deleted(hass: HomeAssistant) -> None:
+    await _run_old(hass, old_entry())
+    await _move(hass, await _choose(hass))
+    resume_takeovers(hass)
+    await hass.config_entries.async_set_disabled_by(OLD_ENTRY_ID, None)
+
+    await _confirm_issue(hass, f"takeover_old_entries_{_account(hass).entry_id}")
+
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID) is not None
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_one_of_two_accounts_is_chosen(hass: HomeAssistant) -> None:
+    await _run_old(hass, old_entry("a1"), old_entry("b1", home_id="home-9", user_id="user-9"))
+
+    result = await _choose(hass)
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "takeover")
+    result = await _move(hass, await _go_on(hass, result, {"account": TEST_USER_ID}))
+
+    assert result["reason"] == "takeover_successful"
+    assert hass.config_entries.async_get_entry("b1").state is ConfigEntryState.LOADED
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_an_account_that_is_here_already_gets_the_homes(
+    hass: HomeAssistant, config_entry: MockConfigEntry, tibber_viewer: dict[str, Any]
+) -> None:
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-2", "appNickname": "Cabin"})
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await _run_old(hass, old_entry(home_id="home-2"))
+
+    result = await _move(hass, await _choose(hass))
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_successful"
+    assert hass.config_entries.async_entries(DOMAIN) == [config_entry]
+    assert OLD_ENTRY_ID in config_entry.subentries
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_what_is_in_the_way_is_said_before_anything_happens(hass: HomeAssistant) -> None:
+    old_entry(version=(1, 2)).add_to_hass(hass)
+
+    result = await _choose(hass)
+
+    assert result["reason"] == "takeover_blocked"
+    assert "Update “Tibber Prices & Planning” to version 1.1.0" in result["description_placeholders"]["problems"]
+
+
+async def test_without_a_connection_nothing_happens(hass: HomeAssistant, mock_api: AsyncMock) -> None:
+    await _run_old(hass, old_entry())
+    mock_api.side_effect = ElectricityPricesApiClientCommunicationError("no")
+
+    result = await _choose(hass)
+
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "takeover_no_connection")
+
+
+async def test_a_rejected_token_is_asked_for(hass: HomeAssistant, mock_api: AsyncMock) -> None:
+    """Also when the one entered first is that of another account."""
+    await _run_old(hass, old_entry(token="stale"))
+    answer = mock_api.side_effect
+    mock_api.side_effect = ElectricityPricesApiClientAuthenticationError("no")
+
+    result = await _choose(hass)
+    assert (result["step_id"], result["errors"]) == ("takeover_token", None)
+    result = await _go_on(hass, result, {"access_token": "wrong"})
+    assert result["errors"] == {"base": "auth"}
+    mock_api.side_effect = None
+    mock_api.return_value = {"viewer": {"userId": "user-9", "homes": []}}
+    result = await _go_on(hass, result, {"access_token": "other"})
+    assert result["errors"] == {"base": "wrong_account"}
+    mock_api.side_effect = answer
+    result = await _move(hass, await _go_on(hass, result, {"access_token": TEST_TOKEN}))
+
+    assert result["reason"] == "takeover_successful"
+    assert _account(hass).data["access_token"] == TEST_TOKEN
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_the_preview_names_disabled_homes_and_homes_without_prices(hass: HomeAssistant) -> None:
+    old_entry("a1", disabled_by=ConfigEntryDisabler.USER).add_to_hass(hass)
+    old_entry("a2", home_id="home-gone").add_to_hass(hass)
+
+    result = await _choose(hass)
+
+    disabled, gone = result["description_placeholders"]["homes"].split("\n- ")
+    assert "It will run after the move" in disabled
+    assert "Has no prices at the moment" in gone
+    assert "Has no prices" not in disabled
+
+
+def _failing_disable() -> Any:
+    original = ConfigEntries.async_set_disabled_by
+
+    async def disable(entries: ConfigEntries, entry_id: str, disabled_by: ConfigEntryDisabler | None) -> bool:
+        result = await original(entries, entry_id, disabled_by)
+        if disabled_by:
+            raise HomeAssistantError(entry_id)
+        return result
+
+    return patch.object(ConfigEntries, "async_set_disabled_by", disable)
+
+
+@pytest.mark.usefixtures("mock_api")
+@pytest.mark.parametrize("account_is_here", [False, True])
+async def test_after_a_failure_the_user_can_start_again(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    tibber_viewer: dict[str, Any],
+    account_is_here: bool,
+) -> None:
+    """Nothing of the attempt stays, so that the menu offers the move again."""
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-2", "appNickname": "Cabin"})
+    here = [config_entry] * account_is_here
+    for entry in here:
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await _run_old(hass, old_entry(home_id="home-2"))
+
+    with _failing_disable():
+        result = await _move(hass, await _choose(hass))
+        await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_failed"
+    assert hass.config_entries.async_entries(DOMAIN) == here
+    assert [entry.state for entry in here] == [ConfigEntryState.LOADED] * account_is_here
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID).state is ConfigEntryState.LOADED
+
+    result = await _move(hass, await _choose(hass))
+
+    assert result["reason"] == "takeover_successful"
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_a_home_set_up_here_while_the_page_was_open_stops_the_move(hass: HomeAssistant) -> None:
+    await _run_old(hass, old_entry())
+    result = await _choose(hass)
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=f"tibber_{TEST_USER_ID}",
+        data={"provider": "tibber", "access_token": TEST_TOKEN, "account_id": TEST_USER_ID, "account_name": ""},
+        subentries_data=[home_subentry()],
+    ).add_to_hass(hass)
+
+    result = await _move(hass, result)
+
+    assert result["reason"] == "takeover_blocked"
+    assert "set up here already" in result["description_placeholders"]["problems"]
