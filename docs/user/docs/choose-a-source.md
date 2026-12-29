@@ -27,12 +27,12 @@ The price source is where the prices come from. The setup offers three: **Tibber
 ## Which services of exchange prices
 
 - **[Energy-Charts](energy-charts.md)** if it has your zone, because it needs no account.
-- **[ENTSO-E](entsoe.md)** if Energy-Charts does not have your zone. In Norway, Sweden and Italy, Energy-Charts has only some of the zones; the setup offers both there and preselects what has your zone. ENTSO-E is also a good second service.
+- **[ENTSO-E](entsoe.md)** if Energy-Charts does not have your zone. In Norway, Sweden and Italy, Energy-Charts has only some of the zones (NO2, SE4 and IT-North). For the others, such as NO1 or SE3, the setup preselects ENTSO-E. ENTSO-E is also a good second service.
 - **[Nord Pool](nord-pool.md)** only if you want no account and Energy-Charts does not have your country (Bulgaria, Estonia, Finland, Latvia, Lithuania, Romania). **The terms of its website do not permit automatic extraction.** Access may be blocked at any time, you use it at your own risk, and the setup asks you to confirm that. The setup never preselects it while another service has your zone; with a free token, [ENTSO-E](entsoe.md) is the permitted way.
 
 ## A fixed price or one by time of day
 
-No source knows such a price at another supplier. **With the same price all day, there is nothing to plan**, unless you are paid the exchange price for what you feed in. Take [exchange prices](exchange-prices.md) and enter your own price under [Price Components](price-components.md) as **Fixed price instead of the exchange price**, with one entry per time window if it changes during the day, such as a high and a low tariff.
+No source knows such a price at another supplier. Take [exchange prices](exchange-prices.md) and enter your own price under [Price Components](price-components.md) as **Fixed price instead of the exchange price**, with one entry per time window if it changes during the day, such as a high and a low tariff.
 
 What it is good for also depends on what you feed into the grid, for example from solar panels:
 
@@ -40,7 +40,10 @@ What it is good for also depends on what you feed into the grid, for example fro
 |---|---|---|
 | Fixed or by time of day | Follows the exchange | Something to plan: when to use, store or feed in. Turn on the [feed-in price](feed-in-price.md) |
 | By time of day | Fixed, none, or you don't feed in | Best and peak price periods follow your time windows. Enter a fixed payment as [feed-in price](feed-in-price.md) |
-| The same all day | Fixed, none, or you don't feed in | Nothing to plan. The integration brings you little |
+| The same all day | Fixed, none, or you don't feed in | Planning saves you no money |
+| The same all day, and you want to use electricity when there is plenty of it | Any | The exchange price shows when that is. **Do not enter your fixed price** |
+
+With a fixed price, a low price at the exchange still shows that there is much electricity. To plan around that, take exchange prices and leave your fixed price out; the prices shown are then not what you pay.
 
 If you feed in and get nothing for it, as many do with a balcony power plant, the [feed-in price](feed-in-price.md) can stay turned off. Using or storing the energy yourself saves the full price.
 

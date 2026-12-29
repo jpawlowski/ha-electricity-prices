@@ -4,7 +4,7 @@ sidebar_label: "⚡ Service: Energy-Charts"
 
 # Energy-Charts
 
-A service of [exchange prices](exchange-prices.md) without an account. It is preselected in the setup.
+A service of [exchange prices](exchange-prices.md) without an account. The setup preselects it for the price zones it has.
 
 :::info Not affiliated with Energy-Charts or SMARD
 The prices come from [Energy-Charts](https://www.energy-charts.info) of the Fraunhofer Institute for Solar Energy Systems ISE and from [SMARD](https://www.smard.de) of the German Federal Network Agency (Bundesnetzagentur), under the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Neither of them supports or endorses this integration.

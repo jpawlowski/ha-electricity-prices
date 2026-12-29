@@ -4,7 +4,7 @@ sidebar_label: 📈 Exchange Prices
 
 # Exchange prices
 
-Many electricity contracts follow the price at the electricity exchange: each quarter hour costs what the day-ahead auction decided, plus the fees of your supplier and your grid. If you have such a contract, you do not need an account with your supplier. Select **Exchange prices** as the price source, choose the services that deliver the prices, choose your price zone and enter your fees.
+Many electricity contracts follow the price at the electricity exchange: each quarter hour costs what the day-ahead auction decided, plus the fees of your supplier and your grid. If you have such a contract, you do not need an account with your supplier. Select **Exchange prices** as the price source, choose your price zone, then the services that deliver the prices, and enter your fees.
 
 You get the same sensors, periods, actions and cards as with any other source.
 
