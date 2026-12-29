@@ -44,3 +44,15 @@ this integration's own rules to `haci.translations`, `blueprint.translations` an
   pages use.** It links the multi-language sensor reference, which is where users find an entity that looks missing.
 - **Examples use a European home: heat pump, dishwasher ECO program, EV charging, water heater; prices in ct/kWh or
   øre/kWh; 24-hour times; ISO dates.** Tibber's markets are European, and US appliance habits mislead there.
+
+## Which page meets which Quality Scale `docs-*` rule
+
+| Rules                                                                                                 | Where                                                                     |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `docs-high-level-description`, `docs-supported-devices`, `docs-supported-functions`, `docs-use-cases` | `README.md`, `docs/user/docs/intro.md`, `concepts.md`                     |
+| `docs-installation-instructions`, `docs-installation-parameters`                                      | `docs/user/docs/installation.md`                                          |
+| `docs-configuration-parameters`                                                                       | `docs/user/docs/configuration.md` and the `config-*.md` pages             |
+| `docs-data-update`                                                                                    | `docs/user/docs/faq.md` ("How often does the integration update data?")   |
+| `docs-troubleshooting`                                                                                | `docs/user/docs/troubleshooting.md`                                       |
+| `docs-actions`, `docs-examples`                                                                       | `docs/user/docs/actions.md`, the `*-actions.md` and `*-examples.md` pages |
+| `docs-removal-instructions`, `docs-known-limitations`                                                 | `docs/user/docs/removal.md`, `docs/user/docs/known-limitations.md`        |
