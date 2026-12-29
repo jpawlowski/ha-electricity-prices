@@ -100,6 +100,18 @@ async def test_a_wider_range_only_asks_for_the_days_that_are_missing() -> None:
     assert prices == sorted(prices, key=lambda price: price.start)
 
 
+async def test_a_range_that_looks_empty_on_the_clock_is_asked_by_days() -> None:
+    """From 02:30 summer time to 02:15 winter time the clock runs backwards."""
+    source = _Source()
+    source.published = _day(1)
+    shared = _shared(source)
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=BERLIN)
+
+    await shared.async_get_prices(HOME, start, datetime(2026, 10, 25, 2, 15, fold=1, tzinfo=BERLIN))
+
+    assert source.requests == [("DE-LU", date(2026, 10, 25), date(2026, 10, 26))]
+
+
 async def test_each_zone_has_its_own_prices() -> None:
     source = _Source()
     shared = _shared(source)

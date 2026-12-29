@@ -215,3 +215,15 @@ async def test_a_start_within_the_last_hourly_price_is_no_gap() -> None:
 
     assert not fetched
     assert _moments(intervals) == [change.astimezone(UTC)]
+
+
+async def test_a_range_that_looks_empty_on_the_clock_is_not() -> None:
+    """From 02:30 summer time to 02:15 winter time are three quarter hours, though the clock runs backwards."""
+    pool = _pool(_Source())
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=BERLIN)
+    end = datetime(2026, 10, 25, 2, 15, fold=1, tzinfo=BERLIN)
+
+    intervals, _fetched = await pool.get_intervals(start, end, track_degraded=False)
+
+    assert _moments(intervals) == [price.start for price in _prices(start, end)]
+    assert len(intervals) == 3

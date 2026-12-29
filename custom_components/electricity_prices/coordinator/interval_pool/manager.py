@@ -245,7 +245,8 @@ class ElectricityPricesIntervalPool:
             msg = "The home must be known before its prices can be fetched"
             raise ElectricityPricesApiClientTransientError(msg)
 
-        if start_time >= end_time:
+        # As moments: two times of one zone compare by the clock on the wall, which runs backwards once a year
+        if start_time.timestamp() >= end_time.timestamp():
             msg = f"Invalid time range: start_time ({start_time}) must be before end_time ({end_time})"
             raise ElectricityPricesApiClientError(msg)
 
