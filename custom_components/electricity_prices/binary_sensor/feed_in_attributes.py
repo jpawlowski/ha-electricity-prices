@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import get_display_unit_factor
+from custom_components.electricity_prices.logic.time import as_utc
 
 from .attributes import _convert_periods_to_display_units, add_period_count_attributes, add_price_attributes
 
@@ -29,9 +30,10 @@ def get_feed_in_period_attributes(
     found = coordinator_data.get("feedInPeriods") or {}
     now = time.now()
     today_start = time.start_of_local_day(now)
-    periods = [period for period in found.get("periods", []) if period["end"] >= today_start]
-    # The next one: the first that has not ended yet
-    current = next((period for period in periods if period["end"] > now), None)
+    # In UTC: local times compare by the wall clock, which repeats an hour when the clocks go back
+    periods = [period for period in found.get("periods", []) if as_utc(period["end"]) >= as_utc(today_start)]
+    # The running or next one: the first that has not ended yet
+    current = next((period for period in periods if as_utc(period["end"]) > as_utc(now)), None)
     factor = get_display_unit_factor(home_config)
 
     attributes: dict = {"start": None, "end": None}

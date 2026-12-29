@@ -649,7 +649,7 @@
     },
     "best_feed_in_next_start_time": {
       "description": "Wanneer het volgende beste terugleveren begint",
-      "long_description": "Begin van de huidige of volgende beste terugleverperiode",
+      "long_description": "Begin van de volgende beste terugleverperiode na de lopende",
       "usage_tips": "Plan het laden zo dat de batterij dan vol is"
     },
     "best_feed_in_end_time": {

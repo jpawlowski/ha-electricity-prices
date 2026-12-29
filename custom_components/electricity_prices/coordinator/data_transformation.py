@@ -5,6 +5,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices import const as _const
+from custom_components.electricity_prices.coordinator.helpers import get_tomorrow_status
 from custom_components.electricity_prices.logic.feed_in_periods import find_feed_in_periods
 from custom_components.electricity_prices.logic.period_handlers.day_pattern import detect_day_patterns
 from custom_components.electricity_prices.logic.price.rating import enrich_price_info_with_differences
@@ -310,14 +311,24 @@ class ElectricityPricesDataTransformer:
         return transformed_data
 
     def _feed_in_periods(self, intervals: list[dict[str, Any]], currency: str) -> dict[str, Any]:
-        """Return the best times to feed in and why days have none, by the date of the day."""
+        """
+        Return the best times to feed in and why days have none, by the date of the day.
+
+        A day after today counts only once its auction has decided all of it: east of Central European Time, the first
+        hours of tomorrow are known before that and would get a highest price of their own.
+        """
+        model = self.home_config.feed_in_model
+        today = self.time.now().date()
+        tomorrow_known = get_tomorrow_status({"priceInfo": intervals}, time=self.time) == "full"
         periods, reasons = find_feed_in_periods(
             (
                 (start, interval.get("feed_in"))
                 for interval in intervals
                 if (start := self.time.get_interval_time(interval)) is not None
+                and (start.date() <= today or tomorrow_known)
             ),
             currency=currency,
+            pays_fixed=model.pays_fixed if model else lambda _: False,
             **self.home_config.feed_in_period_settings,
         )
         return {"periods": periods, "reasons": {day.isoformat(): reason for day, reason in reasons.items()}}

@@ -5,7 +5,7 @@ Not the best and peak price periods: those compare a price with its average in p
 around or below zero. This rule only uses differences between prices, so their sign and level do not matter.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 import math
 from statistics import fmean
@@ -37,11 +37,13 @@ def find_feed_in_periods(
     currency: str,
     min_length: int = DEFAULT_MIN_PERIOD_LENGTH,
     share: float = DEFAULT_SHARE,
+    pays_fixed: Callable[[datetime], bool] = lambda _: False,
 ) -> tuple[list[dict[str, Any]], dict[date, str]]:
     """
     Return the best times to feed in, and why days have none.
 
-    1. A day qualifies if its highest price is above zero and at least `MIN_SPREAD` above its lowest one.
+    1. A day qualifies if its highest price is above zero and at least `MIN_SPREAD` above its lowest one. Where every
+       price above zero of a day is a fixed payment, only those count: hours without a payment are no reason to wait.
     2. On such a day, the quarter hours within `share` percent of that spread below the highest price are selected.
        None at or below zero.
     3. Selected quarter hours that follow each other form a block, also across midnight.
@@ -53,6 +55,7 @@ def find_feed_in_periods(
         currency: ISO code of the currency the prices are in.
         min_length: Shortest block in minutes.
         share: How selective the rule is, in percent of the spread of a day.
+        pays_fixed: Whether the price at a moment is a fixed payment rather than the exchange price.
 
     Returns:
         The blocks in order, each with `start`, `end`, `duration_minutes`, `price_min`, `price_max` and `price_mean`,
@@ -74,7 +77,9 @@ def find_feed_in_periods(
             reasons[day] = REASON_NO_PRICE
             continue
         highest = max(price for _, price in prices)
-        spread = highest - min(price for _, price in prices)
+        above_zero = [(start, price) for start, price in prices if price > 0]
+        only_fixed = all(pays_fixed(start) for start, _ in above_zero)
+        spread = highest - min(price for _, price in (above_zero if only_fixed and above_zero else prices))
         if highest <= 0:
             reasons[day] = REASON_NOT_ABOVE_ZERO
             continue

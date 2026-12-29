@@ -47,7 +47,8 @@ The feed-in price starts from the exchange price. A **fixed payment** takes its 
 | **Price Difference to Feed-In** | What a kilowatt hour from the grid costs more than a fed-in one brings, right now |
 | **Feed-In Price (Energy Dashboard)** | The feed-in price in the base currency, off by default |
 | **Best Feed-In Period** (binary sensor) | On during the [best times to feed in](#best-times-to-feed-in) |
-| **Best Feed-In Start**, **End**, **Remaining Time** | When the current or next best time starts and ends, and how much of the current one is left |
+| **Best Feed-In Start** | When the next best time starts, after the running one |
+| **Best Feed-In End**, **Remaining Time** | When the current or next best time ends, and how much of the current one is left |
 | **Feed-In Costs Money** (binary sensor) | On while the feed-in price is below zero |
 | **Consumption Earns Money** (binary sensor) | On while the price you pay is below zero |
 
@@ -79,6 +80,10 @@ While there is no period today, the attribute `no_period_reason` of the binary s
 | `not_above_zero` | Feeding in brings nothing at any time |
 | `no_feed_in_price` | Nothing says what you get today |
 | `too_short` | The good quarter hours cannot be extended to the minimum length |
+
+A day counts once its prices are known: tomorrow only after the auction has decided all of it. A day on which every price above zero is a fixed payment is judged by these prices only, so hours without a payment (while the exchange price is negative, for example) do not make a best time.
+
+The attributes `period_count_today` and `period_count_tomorrow` count the periods that start on that day, like those of the best and peak price periods, so one that began yesterday evening is not counted today.
 
 The binary sensor also lists all periods of today and tomorrow in `periods`, each with start, end and the lowest, highest and mean price.
 

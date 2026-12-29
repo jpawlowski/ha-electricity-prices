@@ -649,7 +649,7 @@
     },
     "best_feed_in_next_start_time": {
       "description": "Wann die nächste beste Einspeisezeit beginnt",
-      "long_description": "Beginn des laufenden oder nächsten besten Einspeise-Zeitraums",
+      "long_description": "Beginn des nächsten besten Einspeise-Zeitraums nach dem laufenden",
       "usage_tips": "Plane das Laden so, dass der Speicher bis dahin voll ist"
     },
     "best_feed_in_end_time": {

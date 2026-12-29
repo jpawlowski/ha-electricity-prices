@@ -649,7 +649,7 @@
     },
     "best_feed_in_next_start_time": {
       "description": "When the next best time to feed in starts",
-      "long_description": "Start of the current or next best feed-in period",
+      "long_description": "Start of the next best feed-in period after the running one",
       "usage_tips": "Schedule charging so that the battery is full by then"
     },
     "best_feed_in_end_time": {

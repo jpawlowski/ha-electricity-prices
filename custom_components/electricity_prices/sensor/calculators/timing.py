@@ -16,6 +16,8 @@ The calculator provides smart defaults:
 
 from typing import TYPE_CHECKING
 
+from custom_components.electricity_prices.logic.time import as_utc
+
 from .base import ElectricityPricesBaseCalculator  # Constants
 
 if TYPE_CHECKING:
@@ -171,7 +173,7 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
         """
         time = self.coordinator.time
         upcoming = (p for p in periods if p is not current_period and p.get("start") and time.is_in_future(p["start"]))
-        return min(upcoming, key=lambda p: p["start"], default=None)
+        return min(upcoming, key=lambda p: as_utc(p["start"]), default=None)
 
     def _calc_remaining_minutes(self, period: dict) -> int:
         """

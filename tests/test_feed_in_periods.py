@@ -2,16 +2,24 @@
 
 from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
+from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.electricity_prices.binary_sensor.feed_in_attributes import get_feed_in_period_attributes
+from custom_components.electricity_prices.coordinator.data_transformation import ElectricityPricesDataTransformer
+from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
 from custom_components.electricity_prices.logic.feed_in_periods import (
     REASON_NO_PRICE,
     REASON_NOT_ABOVE_ZERO,
     REASON_SPREAD_TOO_SMALL,
     REASON_TOO_SHORT,
     find_feed_in_periods,
+)
+from custom_components.electricity_prices.logic.price.components import (
+    ElectricityPricesComponent,
+    ElectricityPricesFeedInModel,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -230,3 +238,67 @@ async def test_the_cards_get_the_feed_in_prices(hass: HomeAssistant, entry: Conf
     assert len(series["feed_in"]) == len(series["prices"])
     assert {price for price in series["feed_in"] if price is not None} == {5.0, 10.0}
     assert "best_feed_in" in found[1]["outlook_past_periods"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("months", [(), ("12",)], ids=["all-year", "limited-to-months"])
+def test_a_fixed_payment_has_no_best_time_whatever_its_zero_hours_are(months: tuple[str, ...]) -> None:
+    """Nothing is paid while the exchange price is negative; that makes no best time of the other hours."""
+    fixed = {"kind": "fixed_energy", "value": 0.0778, "vat": False, "months": list(months)}
+    model = ElectricityPricesFeedInModel(
+        components=(ElectricityPricesComponent.from_dict(fixed),), stops_when_negative=True
+    )
+    prices = [(start, model.price(start, -0.02 if 12 <= start.hour < 15 else 0.09)) for start in _quarters(DAY)]
+
+    periods, reasons = find_feed_in_periods(prices, currency="EUR", pays_fixed=model.pays_fixed)
+
+    assert periods == []
+    assert reasons == {DAY: REASON_SPREAD_TOO_SMALL}
+
+
+@pytest.mark.unit
+def test_a_fixed_payment_that_differs_over_the_day_has_one() -> None:
+    """A higher rate in the evening is a best time."""
+    prices = _prices(_quarters(DAY), 0.05, (_at(18), 8, 0.15))
+
+    periods, _ = find_feed_in_periods(prices, currency="EUR", pays_fixed=lambda _: True)
+
+    assert _times(periods) == [(_at(18), _at(20))]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("known_tomorrow", "expected_days"),
+    [pytest.param(4, 1, id="before-the-auction"), pytest.param(96, 2, id="after-it")],
+)
+def test_tomorrow_counts_once_its_auction_decided_it(known_tomorrow: int, expected_days: int) -> None:
+    """East of the market time zone the first hour of tomorrow is known early; it gets no highest price of its own."""
+    home_config = Mock()
+    home_config.feed_in_model = ElectricityPricesFeedInModel()
+    home_config.feed_in_period_settings = {}
+    home_config.options = {}
+    time = ElectricityPricesTimeService(_at(10))
+    starts = _quarters(DAY) + _quarters(DAY + timedelta(days=1))[:known_tomorrow]
+    intervals = [{"startsAt": start, "total": 0.2, "feed_in": 0.05 + (start.hour == 0) * 0.1} for start in starts]
+    transformer = ElectricityPricesDataTransformer(home_config, Mock(), Mock(), time)
+
+    found = transformer.transform_data({"price_info": intervals, "currency": "EUR"})["feedInPeriods"]
+
+    assert len({period["start"].date() for period in found["periods"]}) == expected_days
+
+
+@pytest.mark.unit
+def test_a_running_period_stays_when_the_clocks_go_back() -> None:
+    """02:45 of the first pass is before 02:15 of the second, though not by the wall clock."""
+    first_pass = datetime(2026, 10, 25, 2, 15, tzinfo=BERLIN)
+    period = {"start": first_pass, "end": datetime(2026, 10, 25, 2, 15, fold=1, tzinfo=BERLIN), "duration_minutes": 60}
+    now = datetime(2026, 10, 25, 2, 45, tzinfo=BERLIN)
+    home_config = Mock(options={})
+
+    attributes = get_feed_in_period_attributes(
+        {"feedInPeriods": {"periods": [period], "reasons": {}}},
+        time=ElectricityPricesTimeService(now),
+        home_config=home_config,
+    )
+
+    assert attributes["start"] == period["start"]

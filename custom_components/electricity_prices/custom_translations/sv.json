@@ -649,7 +649,7 @@
     },
     "best_feed_in_next_start_time": {
       "description": "När nästa bästa inmatningstid börjar",
-      "long_description": "Start för pågående eller nästa bästa inmatningsperiod",
+      "long_description": "Start för nästa bästa inmatningsperiod efter den pågående",
       "usage_tips": "Planera laddningen så att batteriet är fullt till dess"
     },
     "best_feed_in_end_time": {
