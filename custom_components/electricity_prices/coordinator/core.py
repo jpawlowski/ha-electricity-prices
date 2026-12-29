@@ -507,7 +507,6 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         around: list[dict[str, Any]] = []
         if self.home_config.averages_hours:
-            # The pool compares times of the home by the clock on the wall
             zone = self.home_config.time_zone
             around, api_called = await self.interval_pool.get_intervals(
                 clock_hour_key(start_time).astimezone(zone),

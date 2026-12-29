@@ -1,4 +1,4 @@
-"""Regression for #233: DST fall-back extras must not grow with every re-add."""
+"""The night the clocks go back: both 02:00 hours are kept, once each, however often they are fetched (#233)."""
 
 from datetime import UTC, datetime, timedelta
 import logging
@@ -25,18 +25,20 @@ def _fall_back_intervals() -> list[dict]:
     return result
 
 
-def test_re_adding_fall_back_intervals_keeps_one_extra_per_timestamp() -> None:
+def _both_hours(pool: ElectricityPricesIntervalPool) -> list[dict]:
+    """Return what the pool holds from 02:00 summer time to 03:00 winter time."""
+    return pool._get_cached_intervals("2026-10-25T02:00:00+02:00", "2026-10-25T03:00:00+01:00")  # noqa: SLF001 - reads the cache alone
+
+
+def test_re_adding_fall_back_intervals_keeps_each_once() -> None:
     """Every re-fetch used to append another CET copy; reads returned them all."""
     pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     intervals = _fall_back_intervals()
 
     for run in range(5):
-        pool._add_intervals(intervals, f"2026-10-25T10:0{run}:00+01:00")  # noqa: SLF001
+        pool._add_intervals(intervals, f"2026-10-25T10:0{run}:00+01:00")  # noqa: SLF001 - fills the cache without a source
 
-    result = pool._get_cached_intervals("2026-10-25T02:00:00", "2026-10-25T03:00:00")  # noqa: SLF001
-
-    assert len(result) == 8
-    assert all(len(extras) == 1 for extras in pool._dst_extras.values())  # noqa: SLF001
+    assert [each["startsAt"] for each in _both_hours(pool)] == [each["startsAt"] for each in intervals]
 
 
 def _fetcher() -> ElectricityPricesIntervalPoolFetcher:
@@ -79,50 +81,35 @@ def test_check_coverage_reports_no_gap_on_spring_forward_day() -> None:
     assert missing == []
 
 
-def test_re_fetched_extra_carries_the_latest_price() -> None:
-    """A revised price for the CET copy replaces the stored one instead of being dropped."""
+def test_both_hours_follow_the_same_rule_when_they_come_again() -> None:
+    """The cache keeps what it has, for the first 02:00 as for the second."""
     pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     intervals = _fall_back_intervals()
-    pool._add_intervals(intervals, "2026-10-25T10:00:00+01:00")  # noqa: SLF001
+    pool._add_intervals(intervals, "2026-10-25T10:00:00+01:00")  # noqa: SLF001 - fills the cache without a source
 
     revised = [{**interval, "total": 0.9} for interval in intervals]
-    pool._add_intervals(revised, "2026-10-25T10:15:00+01:00")  # noqa: SLF001
+    pool._add_intervals(revised, "2026-10-25T10:15:00+01:00")  # noqa: SLF001 - fills the cache without a source
 
-    extras = [extra for entries in pool._dst_extras.values() for extra in entries]  # noqa: SLF001
-    assert len(extras) == 4
-    assert all(extra["total"] == 0.9 for extra in extras)
+    assert [each["total"] for each in _both_hours(pool)] == [0.2] * 8
 
 
-def _restore(extras: dict) -> ElectricityPricesIntervalPool:
+def test_a_pool_stored_with_extras_still_loads() -> None:
+    """Their hour is fetched again; nothing in them may break the restore."""
     pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
-    pool._add_intervals(_fall_back_intervals(), "2026-10-25T10:00:00+01:00")  # noqa: SLF001
+    pool._add_intervals(_fall_back_intervals()[:4], "2026-10-25T10:00:00+01:00")  # noqa: SLF001 - fills the cache without a source
     data = pool.to_dict()
-    data["dst_extras"] = extras
+    data["dst_extras"] = {"2026-10-25T02:00:00": [{"total": 1.0}, {"startsAt": "garbage"}]}
+
     restored = ElectricityPricesIntervalPool.from_dict(data, provider=MagicMock())
+
     assert restored is not None
-    return restored
+    assert len(_both_hours(restored)) == 4
 
 
-def test_restore_shrinks_a_bloated_stored_pool_to_one_extra_per_timestamp() -> None:
-    """Pools stored by affected versions held hundreds of copies per key."""
-    cet = _fall_back_intervals()[4]  # 02:00+01:00
-    key = cet["startsAt"][:19]
+def test_a_stored_pool_that_cannot_be_read_is_dropped() -> None:
+    data = {"version": 1, "home_id": "x", "fetch_groups": [{"fetched_at": "garbage", "intervals": []}]}
 
-    restored = _restore({key: [dict(cet, total=0.1 * n) for n in range(1, 400)]})
-
-    assert len(restored._dst_extras[key]) == 1  # noqa: SLF001
-    assert restored._dst_extras[key][0]["total"] == 0.1 * 399  # noqa: SLF001 - the latest copy wins
-
-
-def test_restore_drops_extras_that_repeat_the_indexed_interval_or_cannot_be_read() -> None:
-    """An extra equal to the primary would be returned twice; a malformed one must not break the restore."""
-    intervals = _fall_back_intervals()
-    cest, cet = intervals[0], intervals[4]
-    key = cest["startsAt"][:19]
-
-    restored = _restore({key: [dict(cest), {"total": 1.0}, {"startsAt": "garbage"}, dict(cet)]})
-
-    assert [extra["startsAt"] for extra in restored._dst_extras[key]] == [cet["startsAt"]]  # noqa: SLF001
+    assert ElectricityPricesIntervalPool.from_dict(data, provider=MagicMock()) is None
 
 
 def test_check_coverage_reads_a_naive_bound_as_utc() -> None:

@@ -134,21 +134,19 @@ class ElectricityPricesIntervalPoolFetcher:
 
         # Check gap before first cached interval.
         #
-        # The gap must span at least one whole interval to be worth fetching. A shorter gap means the range simply
-        # starts partway into an interval - a start of 14:47 sits 13 minutes before
-        # the 15:00 interval, yet no interval begins in between. Reporting that as
-        # missing would request a range the API cannot fill, so the gap would survive
-        # every fetch and the same range would be requested again on every call.
-        min_leading_gap_seconds = MIN_GAP_QUARTER_HOURLY if first_cached_dt >= resolution_change_dt else MIN_GAP_HOURLY
-        time_diff_before_first = (first_cached_dt - start_time_dt).total_seconds()
-        if time_diff_before_first >= min_leading_gap_seconds:
+        # It is one only if an interval can begin in it. A range often starts partway into an interval - a start of
+        # 14:47 sits 13 minutes before the 15:00 interval, yet no interval begins in between. Reporting that as
+        # missing would request a range the source cannot fill, so the gap would survive every fetch and the same
+        # range would be requested again on every call. Intervals begin on full quarter hours, on full hours before
+        # quarter hours began.
+        step = MIN_GAP_QUARTER_HOURLY if start_time_dt >= resolution_change_dt else MIN_GAP_HOURLY
+        next_start = datetime.fromtimestamp(-(-start_time_dt.timestamp() // step) * step, UTC)
+        if next_start < first_cached_dt:
             missing_ranges.append((start_time_iso, sorted_intervals[0]["startsAt"]))
             self._log_details.debug(
-                "Missing range before first cached interval: %s to %s (%.1f seconds, need >= %d)",
+                "Missing range before first cached interval: %s to %s",
                 start_time_iso,
                 sorted_intervals[0]["startsAt"],
-                time_diff_before_first,
-                min_leading_gap_seconds,
             )
 
         # Check gaps between consecutive cached intervals

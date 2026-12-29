@@ -109,11 +109,12 @@ class TestIndexKeysInRange:
 
         keys = index.keys_in_range("2025-09-30T22:00:00+02:00", "2025-10-01T00:30:00+02:00")
 
+        # The keys are the moments, in UTC
         assert keys == [
+            "2025-09-30T20:00:00",
+            "2025-09-30T21:00:00",
             "2025-09-30T22:00:00",
-            "2025-09-30T23:00:00",
-            "2025-10-01T00:00:00",
-            "2025-10-01T00:15:00",
+            "2025-09-30T22:15:00",
         ]
 
     def test_selection_is_chronological_regardless_of_insertion_order(self) -> None:

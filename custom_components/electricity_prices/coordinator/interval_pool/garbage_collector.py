@@ -1,6 +1,5 @@
 """Garbage collector for interval cache eviction."""
 
-from datetime import datetime
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -14,15 +13,9 @@ _LOGGER = logging.getLogger(__name__)
 _LOGGER_DETAILS = logging.getLogger(__name__ + ".details")
 
 # Maximum number of intervals to cache
-# 10 days @ 15min resolution = 10 * 96 = 960 intervals
+# 10 days @ 15min resolution = 10 * 96 = 960 intervals. A target, not a hard limit: the protected days are never evicted,
+# and with four days of history they can be more, 1056 for one
 MAX_CACHE_SIZE = 960
-
-
-def _normalize_starts_at(starts_at: datetime | str) -> str:
-    """Normalize startsAt to consistent format (YYYY-MM-DDTHH:MM:SS)."""
-    if isinstance(starts_at, datetime):
-        return starts_at.strftime("%Y-%m-%dT%H:%M:%S")
-    return starts_at[:19]
 
 
 class ElectricityPricesIntervalPoolGarbageCollector:
@@ -190,8 +183,7 @@ class ElectricityPricesIntervalPoolGarbageCollector:
             living_intervals = []
 
             for interval_idx, interval in enumerate(old_intervals):
-                starts_at_normalized = _normalize_starts_at(interval["startsAt"])
-                index_entry = self._index.get(starts_at_normalized)
+                index_entry = self._index.get(interval["startsAt"])
 
                 if index_entry is not None:
                     # Check if index points to THIS position

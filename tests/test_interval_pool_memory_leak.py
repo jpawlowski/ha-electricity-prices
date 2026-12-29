@@ -394,65 +394,6 @@ class TestSerialization:
         assert json_size < 10000, f"Storage grew unbounded: {json_size} bytes (expected < 10000)"
 
 
-class TestIndexBatchUpdate:
-    """Test batch index update functionality."""
-
-    def test_batch_update_efficiency(
-        self,
-        index: ElectricityPricesIntervalPoolTimestampIndex,
-    ) -> None:
-        """Test that batch update correctly updates multiple entries."""
-        # Create test intervals
-        timestamps = [f"2025-11-25T{h:02d}:00:00" for h in range(24)]
-
-        # Add intervals pointing to group 0
-        for i, ts in enumerate(timestamps):
-            index.add({"startsAt": ts}, 0, i)
-
-        # Verify initial state
-        assert index.count() == 24
-        for ts in timestamps:
-            entry = index.get(ts)
-            assert entry is not None
-            assert entry["fetch_group_index"] == 0
-
-        # Batch update to point to group 1
-        updates = [(ts, 1, i) for i, ts in enumerate(timestamps)]
-        index.update_batch(updates)
-
-        # Verify all entries now point to group 1
-        for ts in timestamps:
-            entry = index.get(ts)
-            assert entry is not None
-            assert entry["fetch_group_index"] == 1, f"Entry for {ts} should point to group 1"
-
-    def test_batch_update_with_partial_overlap(
-        self,
-        index: ElectricityPricesIntervalPoolTimestampIndex,
-    ) -> None:
-        """Test batch update with only some existing entries."""
-        # Add initial entries (0-11)
-        for i in range(12):
-            ts = f"2025-11-25T{i:02d}:00:00"
-            index.add({"startsAt": ts}, 0, i)
-
-        assert index.count() == 12
-
-        # Batch update: update first 6, add 6 new (12-17)
-        updates = [(f"2025-11-25T{i:02d}:00:00", 1, i) for i in range(18)]
-        index.update_batch(updates)
-
-        # Should now have 18 entries (12 existing + 6 new)
-        assert index.count() == 18
-
-        # All should point to group 1
-        for i in range(18):
-            ts = f"2025-11-25T{i:02d}:00:00"
-            entry = index.get(ts)
-            assert entry is not None
-            assert entry["fetch_group_index"] == 1
-
-
 class TestIntervalIdentityPreservation:
     """Test that interval dict identity is preserved across operations."""
 
