@@ -187,6 +187,7 @@ class ElectricityPricesIntervalPool:
         # coordinator can expose this on the connection sensor. Reset on success.
         self._last_fetch_degraded = False
         self._last_fetch_error: str | None = None
+        self._sensor_request_made = False
 
         # DST fall-back extra intervals.
         # On DST fall-back nights (e.g. last Sunday October in EU), wall-clock
@@ -238,6 +239,11 @@ class ElectricityPricesIntervalPool:
     def last_fetch_degraded(self) -> bool:
         """Return True if the most recent API fetch fell back to cached data."""
         return self._last_fetch_degraded
+
+    @property
+    def sensor_request_made(self) -> bool:
+        """Return True if the last sensor fetch asked the source, rather than using what another pool had asked."""
+        return self._sensor_request_made
 
     @property
     def last_fetch_error(self) -> str | None:
@@ -322,6 +328,10 @@ class ElectricityPricesIntervalPool:
                 "Coverage check: full coverage in cache - no API calls needed",
             )
 
+        requests: list[bool] = []
+        if track_degraded:
+            self._sensor_request_made = False
+
         # Fetch missing ranges from API
         api_fetch_failed = False
         fallback_intervals: list[dict[str, Any]] | None = None
@@ -341,6 +351,7 @@ class ElectricityPricesIntervalPool:
                     home=home,
                     missing_ranges=missing_ranges,
                     on_intervals_fetched=lambda intervals, _: keep(intervals, fetch_time_iso),
+                    on_request=lambda: requests.append(True),
                 )
             except ElectricityPricesApiClientTransientError as err:
                 if not track_degraded:
@@ -398,6 +409,9 @@ class ElectricityPricesIntervalPool:
             final_result = _merge_intervals(cached_intervals, fetched)
         else:
             final_result = cached_intervals
+
+        if track_degraded:
+            self._sensor_request_made = bool(requests)
 
         # Track if API was called (True if any missing ranges were attempted)
         # If fetch failed but we fell back to cache, treat as "no API call succeeded"

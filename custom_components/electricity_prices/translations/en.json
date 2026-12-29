@@ -865,6 +865,7 @@
         "source_change_failed": "The price source could not be changed. The home still uses {provider}; the log says why.",
         "source_unavailable": "{provider} is set up, but not available right now. Check it under Devices & services, then try again.",
         "source_change_not_now": "The change cannot start right now: one of the two price sources is not loaded. Check both under Devices & services, then try again. Nothing was changed.",
+        "source_home_taken": "This home has been added to {new_provider} in the meantime. Nothing was changed.",
         "source_change_interrupted": "{new_provider} already holds a copy of this home from a change that was interrupted. Restart Home Assistant, which finishes it, then try again."
       }
     },

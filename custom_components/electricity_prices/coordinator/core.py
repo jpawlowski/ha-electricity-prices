@@ -1045,7 +1045,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             )
 
             fetched = bool(api_called and result and "priceInfo" in result and len(result["priceInfo"]) > 0)
-            self._lifecycle.end_fetch(current_time, fetched=fetched)
+            # Prices another home or view asked for are new here, but not a call of this one
+            self._lifecycle.end_fetch(current_time, fetched=fetched and self.interval_pool.sensor_request_made)
             if fetched:
                 self._log.debug("API call completed: Fetched %d intervals", len(result["priceInfo"]))
             elif not api_called:

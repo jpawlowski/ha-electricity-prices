@@ -865,6 +865,7 @@
         "source_change_failed": "Priskilden kunne ikke byttes. Hjemmet bruker fortsatt {provider}; loggen forklarer hvorfor.",
         "source_unavailable": "{provider} er satt opp, men ikke tilgjengelig akkurat nå. Sjekk under Enheter og tjenester, og prøv deretter igjen.",
         "source_change_not_now": "Byttet kan ikke starte akkurat nå: en av de to priskildene er ikke lastet inn. Sjekk begge under Enheter og tjenester, og prøv deretter igjen. Ingenting er endret.",
+        "source_home_taken": "Dette hjemmet er i mellomtiden lagt til hos {new_provider}. Ingenting ble endret.",
         "source_change_interrupted": "{new_provider} har allerede en kopi av dette hjemmet fra et bytte som ble avbrutt. Start Home Assistant på nytt, det fullfører byttet, og prøv deretter igjen."
       }
     },

@@ -149,9 +149,19 @@ def check_can_change(
         or not entry.state.recoverable
     ):
         return "source_change_not_now"
+    # A home of an account may have been added while the page was open; only a price zone can be there twice
+    if _is_taken(current, target):
+        return "source_home_taken"
     # Adding a subentry would silently replace one with the same ID
     ids = {subentry_id, *(view.subentry_id for view in _views_of(entry, subentry_id))}
     return "source_change_interrupted" if ids & current.subentries.keys() else None
+
+
+def _is_taken(entry: ConfigEntry, target: ElectricityPricesSourceTarget) -> bool:
+    """Return whether the target is a home of an account that the entry holds by now."""
+    return not get_provider(entry).offers_zones and any(
+        home.home_id == target.home.id for home in iter_home_configs(entry)
+    )
 
 
 def _views_of(entry: ConfigEntry, subentry_id: str) -> list[ConfigSubentry]:
@@ -286,6 +296,11 @@ async def async_change_source(
     try:
         for unloading in (entry, target.entry):
             await _async_unload(hass, unloading)
+
+        # Once more: unloading takes a while, and nothing must come between this and adding the subentries
+        if _is_taken(target.entry, target):
+            await _async_take_back(hass, entry, target.entry, undo)
+            return "source_home_taken"
 
         for new in new_subentries:
             hass.config_entries.async_add_subentry(target.entry, new)

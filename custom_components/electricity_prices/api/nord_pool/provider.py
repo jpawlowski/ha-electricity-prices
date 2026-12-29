@@ -21,7 +21,7 @@ from custom_components.electricity_prices.api.source_profile import (
 )
 from custom_components.electricity_prices.api.zones import ZONES
 
-from .client import AREAS, async_get_nord_pool_prices
+from .client import AREAS, MARKET_TIMEZONE, async_get_nord_pool_prices
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -39,6 +39,7 @@ class ElectricityPricesNordPoolProvider(ElectricityPricesProvider):
     name = "Nord Pool"
     url = "https://data.nordpoolgroup.com"
     offers_zones = True
+    market_timezone = MARKET_TIMEZONE.key
     states_levels = False
     requires_confirmation = True
     home_details = frozenset({"price_area_code"})

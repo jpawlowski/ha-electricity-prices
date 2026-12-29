@@ -119,7 +119,8 @@ def _create_price_source(
         return provider
     return ElectricityPricesSharedPrices(
         provider,
-        lambda request: entry.async_create_background_task(hass, request, f"{DOMAIN}_shared_prices"),
+        # Not a task of the entry: unloading it would cancel a request that a running action still waits for
+        lambda request: hass.async_create_background_task(request, f"{DOMAIN}_shared_prices"),
     )
 
 

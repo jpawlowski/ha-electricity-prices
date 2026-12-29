@@ -865,6 +865,7 @@
         "source_change_failed": "Die Preisquelle konnte nicht gewechselt werden. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll.",
         "source_unavailable": "{provider} ist eingerichtet, aber gerade nicht verfügbar. Prüfe das unter Geräte & Dienste und versuche es dann erneut.",
         "source_change_not_now": "Der Wechsel kann gerade nicht beginnen: Eine der beiden Preisquellen ist nicht geladen. Prüfe beide unter Geräte & Dienste und versuche es dann erneut. Es wurde nichts geändert.",
+        "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert.",
         "source_change_interrupted": "{new_provider} enthält von einem unterbrochenen Wechsel schon eine Kopie dieses Zuhauses. Starte Home Assistant neu, was ihn abschließt, und versuche es dann erneut."
       }
     },

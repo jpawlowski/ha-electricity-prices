@@ -865,6 +865,7 @@
         "source_change_failed": "Priskällan kunde inte bytas. Hemmet använder fortfarande {provider}; loggen säger varför.",
         "source_unavailable": "{provider} är konfigurerad men inte tillgänglig just nu. Kontrollera under Enheter och tjänster och försök sedan igen.",
         "source_change_not_now": "Bytet kan inte börja just nu: en av de två priskällorna är inte inläst. Kontrollera båda under Enheter och tjänster och försök sedan igen. Inget har ändrats.",
+        "source_home_taken": "Det här hemmet har under tiden lagts till hos {new_provider}. Ingenting ändrades.",
         "source_change_interrupted": "{new_provider} har redan en kopia av det här hemmet från ett byte som avbröts. Starta om Home Assistant, vilket slutför bytet, och försök sedan igen."
       }
     },

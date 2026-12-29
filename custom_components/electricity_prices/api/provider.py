@@ -64,6 +64,8 @@ class ElectricityPricesProvider(ABC):
         home_details: The keys from `HOME_DETAILS` the source fills in `ElectricityPricesHome.details`. Entities for the other
             details are not created.
         offers_zones: Whether its homes are price zones to choose from, not the homes of an account.
+        market_timezone: For a source with zones whose server counts days in one time zone for all of them, its name.
+            None where a day is that of the zone.
         states_levels: Whether its prices come with a level. Otherwise the integration works it out.
         requires_confirmation: Whether the setup only goes on once the user ticks a box, under the text of its step. The
             tick is not stored.
@@ -80,6 +82,7 @@ class ElectricityPricesProvider(ABC):
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     home_details: ClassVar[frozenset[str]] = frozenset()
     offers_zones: ClassVar[bool] = False
+    market_timezone: ClassVar[str | None] = None
     states_levels: ClassVar[bool] = True
     requires_confirmation: ClassVar[bool] = False
     data_credit: ClassVar[str | None] = None

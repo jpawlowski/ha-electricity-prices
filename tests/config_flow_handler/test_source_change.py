@@ -363,6 +363,27 @@ async def test_without_another_source_the_page_says_how_to_add_one(
     assert result["reason"] == "no_other_source"
 
 
+async def test_a_home_added_while_the_page_was_open_is_not_set_up_twice(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
+) -> None:
+    """Only a price zone can be there more than once."""
+    tibber = init_integration
+    await _move(hass, tibber, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
+    page = await _confirm_page(hass, exchange, TEST_HOME_SUBENTRY_ID, tibber, TEST_HOME_ID)
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init((tibber.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
+    await subentries.async_configure(result["flow_id"], {CONF_HOME_ID: TEST_HOME_ID})
+    await hass.async_block_till_done()
+
+    result = await subentries.async_configure(page["flow_id"], {})
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "source_home_taken"
+    assert len(tibber.subentries) == 1
+    assert list(exchange.subentries) == [TEST_HOME_SUBENTRY_ID]
+    assert exchange.state is ConfigEntryState.LOADED
+
+
 async def _add_zone(hass: HomeAssistant, entry: ConfigEntry, zone: str) -> str:
     """Add a price zone as a home and return its subentry ID."""
     subentries = hass.config_entries.subentries

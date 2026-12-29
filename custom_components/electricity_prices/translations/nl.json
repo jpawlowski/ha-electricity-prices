@@ -865,6 +865,7 @@
         "source_change_failed": "De prijsbron kon niet worden gewijzigd. De woning gebruikt nog steeds {provider}; het logboek zegt waarom.",
         "source_unavailable": "{provider} is ingesteld, maar nu niet beschikbaar. Controleer het onder Apparaten en diensten en probeer het daarna opnieuw.",
         "source_change_not_now": "De wijziging kan nu niet beginnen: een van de twee prijsbronnen is niet geladen. Controleer beide onder Apparaten en diensten en probeer het daarna opnieuw. Er is niets gewijzigd.",
+        "source_home_taken": "Deze woning is ondertussen aan {new_provider} toegevoegd. Er is niets gewijzigd.",
         "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw."
       }
     },

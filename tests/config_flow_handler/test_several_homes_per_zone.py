@@ -214,6 +214,8 @@ async def test_homes_and_views_of_a_zone_are_fetched_once(
 
     assert len(both.runtime_data.homes) == 2
     assert aioclient_mock.call_count == requests
+    # Only the home that asked counts a call
+    assert sorted(home.coordinator.lifecycle.api_calls_today for home in both.runtime_data.homes.values()) == [0, 1]
     await hass.config_entries.async_unload(both.entry_id)
 
 
@@ -329,6 +331,38 @@ async def test_a_home_moves_into_a_zone_in_use_and_back(hass: HomeAssistant, ini
     assert _unique_ids(hass, tibber, TEST_HOME_SUBENTRY_ID) >= old_unique_ids
     assert _unique_ids(hass, exchange, resident) == resident_ids
     await hass.config_entries.async_unload(exchange.entry_id)
+
+
+async def test_an_action_that_waits_for_a_request_outlives_a_reload(
+    hass: HomeAssistant, zone_entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    release = asyncio.Event()
+
+    async def answer_when_released(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        await release.wait()
+        body = energy_charts_answer(FIRST_DAY, [100.0] * (16 * 96))
+        return AiohttpClientMockResponse(method, url, json=body)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, side_effect=answer_when_released)
+    call = hass.async_create_task(
+        hass.services.async_call(
+            DOMAIN,
+            "get_price",
+            {"start_time": datetime(2026, 12, 15, tzinfo=BERLIN), "end_time": datetime(2026, 12, 17, tzinfo=BERLIN)},
+            blocking=True,
+            return_response=True,
+        )
+    )
+    while not aioclient_mock.mock_calls:
+        await asyncio.sleep(0)
+
+    await hass.config_entries.async_unload(zone_entry.entry_id)
+    release.set()
+    result = await call
+
+    assert result is not None
+    assert result["interval_count"] == 2 * 96
 
 
 async def test_a_source_with_an_account_is_asked_directly(init_integration: MockConfigEntry) -> None:

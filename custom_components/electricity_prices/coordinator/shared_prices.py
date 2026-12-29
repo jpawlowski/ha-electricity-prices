@@ -5,16 +5,22 @@ Each of them has an interval pool of its own, and each pool asks for what it lac
 answer only depends on the zone, so the pools share one of these instead of asking the source themselves. Kept in
 memory only, for the config entry it belongs to.
 
-A request is taken apart into whole days in the time zone of the zone: the ranges differ from home to home (history,
-what a pool already has), the days do not. Every source with zones asks its server for whole days anyway.
+A request is taken apart into whole days, as the source counts them (`market_timezone`, else those of the zone): the
+ranges differ from home to home (history, what a pool already has), the days do not. Every source with zones asks its
+server for whole days anyway. Where a caller wants only a part of a day and the answer for the day lacks it, the source
+is asked for exactly that part, because it may have another way to it then, such as a second server.
 """
 
 import asyncio
 from datetime import date, datetime, time, timedelta
+import logging
 from typing import TYPE_CHECKING, NamedTuple
 from zoneinfo import ZoneInfo
 
+from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
 from homeassistant.util import dt as dt_util
+
+_LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -26,14 +32,21 @@ if TYPE_CHECKING:
         ElectricityPricesProvider,
     )
 
+# When the day-ahead auction closes. From then on tomorrow's prices can appear any moment
+MARKET_TIMEZONE = ZoneInfo("Europe/Brussels")
+AUCTION_CLOSES = time(12)
+
 # Far longer than the homes and views of an entry take to update one after another, and shorter than the 15 minutes
 # after which each of them asks again
 REUSE = timedelta(minutes=10)
-# A day without all of its prices, such as tomorrow before the auction, may have them any moment
+# A day without all of its prices may get the rest later. Tomorrow after the auction is not kept at all: a home that
+# was handed an empty one would only ask again 15 minutes later
 REUSE_INCOMPLETE = timedelta(minutes=2)
 
 # A service action can ask for months, which must not stay in memory
 MAX_DAYS_KEPT = 32
+
+QUARTER_HOUR = timedelta(minutes=15)
 
 
 class _Day(NamedTuple):
@@ -45,6 +58,10 @@ class _Day(NamedTuple):
 
 type _Days = dict[date, tuple[ElectricityPricesInterval, ...]]
 type _Key = tuple[str, date]
+
+
+class ElectricityPricesReusedPrices(list["ElectricityPricesInterval"]):
+    """Prices that no request was made for: they were here already, or another caller's request brought them."""
 
 
 class ElectricityPricesSharedPrices:
@@ -72,24 +89,28 @@ class ElectricityPricesSharedPrices:
         self._create_task = create_task
         self._days: dict[_Key, _Day] = {}
         self._running: dict[_Key, asyncio.Task[_Days]] = {}
-        self._account: tuple[ElectricityPricesAccount, datetime] | None = None
-        self._account_lock = asyncio.Lock()
 
     async def async_get_account(self) -> ElectricityPricesAccount:
-        """Return the zones. Some sources ask their server to check the credentials, so this is reused as well."""
-        async with self._account_lock:
-            if self._account is None or dt_util.utcnow() >= self._account[1]:
-                account = await self._provider.async_get_account()
-                self._account = (account, dt_util.utcnow() + REUSE)
-            return self._account[0]
+        """
+        Return the zones, from the source every time.
+
+        Some sources check the credentials with this, and a check must not be answered from memory.
+        """
+        return await self._provider.async_get_account()
 
     async def async_get_prices(
         self, home: ElectricityPricesHome, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:
-        """Return the prices of the zone for every day the range touches, as `ElectricityPricesProvider` does."""
+        """
+        Return the prices of the zone for every day the range touches, as `ElectricityPricesProvider` does.
+
+        Returns:
+            `ElectricityPricesReusedPrices` if this call made no request of its own.
+
+        """
         if start >= end or home.timezone is None:
             return await self._provider.async_get_prices(home, start, end)
-        zone = ZoneInfo(home.timezone)
+        zone = ZoneInfo(self._provider.market_timezone or home.timezone)
         first = start.astimezone(zone).date()
         last = (end - timedelta(microseconds=1)).astimezone(zone).date()
         days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
@@ -118,7 +139,31 @@ class ElectricityPricesSharedPrices:
             answer = await asyncio.shield(task)
             found.update({day: answer[day] for day in wanted})
 
-        return [interval for day in days for interval in found[day]]
+        asked = bool(missing)
+        # Only the first and the last day can be wanted in part
+        for day in dict.fromkeys((first, last)):
+            wanted = max(start, _midnight(day, zone)), min(end, _midnight(day + timedelta(days=1), zone))
+            if wanted == (_midnight(day, zone), _midnight(day + timedelta(days=1), zone)) or not found[day]:
+                continue
+            for hole in _holes(found[day], *wanted):
+                asked = True
+                if added := await self._async_fetch_hole(home, *hole):
+                    found[day] = tuple(sorted((*found[day], *added), key=lambda each: each.start))
+                    self._keep(home.id, day, zone, found[day])
+
+        prices = [interval for day in days for interval in found[day]]
+        return prices if asked else ElectricityPricesReusedPrices(prices)
+
+    async def _async_fetch_hole(
+        self, home: ElectricityPricesHome, start: datetime, end: datetime
+    ) -> list[ElectricityPricesInterval]:
+        """Ask for exactly what the answer for the whole day lacks. Without it, the caller has the rest."""
+        try:
+            intervals = await self._provider.async_get_prices(home, start, end)
+        except ElectricityPricesApiClientTransientError as error:
+            _LOGGER.debug("Nothing for the gap from %s to %s: %s", start.isoformat(), end.isoformat(), error)
+            return []
+        return [each for each in intervals if start <= each.start < end]
 
     def _start(self, home: ElectricityPricesHome, zone: ZoneInfo, days: list[date]) -> asyncio.Task[_Days]:
         """Start the request for a run of days and note that it is running."""
@@ -147,16 +192,28 @@ class ElectricityPricesSharedPrices:
             if (day := interval.start.astimezone(zone).date()) in by_day:
                 by_day[day].append(interval)
 
-        now = dt_util.utcnow()
         answer: _Days = {}
         for day, prices in by_day.items():
             answer[day] = tuple(prices)
-            self._days.pop((home.id, day), None)
-            reuse = REUSE if _covers(prices, day, zone) else REUSE_INCOMPLETE
-            self._days[home.id, day] = _Day(answer[day], now + reuse)
+            self._keep(home.id, day, zone, answer[day])
+        return answer
+
+    def _keep(self, home_id: str, day: date, zone: ZoneInfo, intervals: tuple[ElectricityPricesInterval, ...]) -> None:
+        """Note what there is for a day, for as long as it can be reused."""
+        now = dt_util.utcnow()
+        self._days.pop((home_id, day), None)
+        if _covers(intervals, day, zone):
+            self._days[home_id, day] = _Day(intervals, now + REUSE)
+        elif not (_is_auctioned(now) and _midnight(day, zone) > now):
+            self._days[home_id, day] = _Day(intervals, now + REUSE_INCOMPLETE)
         while len(self._days) > MAX_DAYS_KEPT:
             del self._days[next(iter(self._days))]
-        return answer
+
+
+def _is_auctioned(now: datetime) -> bool:
+    """Return whether today's auction has closed, so that tomorrow's prices may be there."""
+    local = now.astimezone(MARKET_TIMEZONE)
+    return local >= datetime.combine(local.date(), AUCTION_CLOSES, MARKET_TIMEZONE)
 
 
 def _midnight(day: date, zone: ZoneInfo) -> datetime:
@@ -164,7 +221,24 @@ def _midnight(day: date, zone: ZoneInfo) -> datetime:
     return datetime.combine(day, time(), zone)
 
 
-def _covers(intervals: list[ElectricityPricesInterval], day: date, zone: ZoneInfo) -> bool:
+def _holes(
+    intervals: tuple[ElectricityPricesInterval, ...], start: datetime, end: datetime
+) -> list[tuple[datetime, datetime]]:
+    """Return the parts of a range that no price fills, of a whole quarter hour at least."""
+    holes = []
+    reached = start
+    for each in intervals:
+        if each.start >= end:
+            break
+        if each.start - reached >= QUARTER_HOUR:
+            holes.append((reached, each.start))
+        reached = max(reached, each.end)
+    if end - reached >= QUARTER_HOUR:
+        holes.append((reached, end))
+    return holes
+
+
+def _covers(intervals: tuple[ElectricityPricesInterval, ...], day: date, zone: ZoneInfo) -> bool:
     """Return whether the prices fill the whole day, which has 23 or 25 hours when the clocks change."""
     length = _midnight(day + timedelta(days=1), zone).timestamp() - _midnight(day, zone).timestamp()
     return sum(each.end.timestamp() - each.start.timestamp() for each in intervals) >= length
