@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, load_json_array_fixture
 
+from custom_components.electricity_prices.api.epex_predictor import ElectricityPricesEpexPredictorSource
 from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
 from custom_components.electricity_prices.api.tibber.provider import parse_home
 from custom_components.electricity_prices.api.tibber.queries import ElectricityPricesQueryType
@@ -103,6 +104,13 @@ def _price_response(query_type: ElectricityPricesQueryType) -> dict[str, Any]:
             "priceInfo": {"today": _intervals(today, 1), "tomorrow": _intervals(today + timedelta(days=1), 1)},
         }
     return {"viewer": {"home": {"id": TEST_HOME_ID, "currentSubscription": subscription}}}
+
+
+@pytest.fixture(autouse=True)
+def forecast_pauses() -> Iterator[None]:
+    """Forget the pause a forecast server asked for, which the class keeps beyond a test."""
+    with patch.dict(ElectricityPricesEpexPredictorSource._paused_until, clear=True):  # noqa: SLF001
+        yield
 
 
 @pytest.fixture

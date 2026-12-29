@@ -32,6 +32,10 @@ The server learns nothing about you but your price zone, the address your reques
 
 Predicted prices have no price level or rating, so `include_forecast` cannot be combined with level, rating or period filters. In `get_chartdata` with `output_format: array_of_arrays`, put `{forecast}` into your own `array_fields` to see the mark; the default fields have it.
 
+`price_comparison` compares published prices with published prices. Only when the window or schedule found contains predicted prices does the comparison use them too, so `based_on_forecast: false` means that nothing in the answer is predicted.
+
+`get_chartdata` adds the forecast only when the days you ask for reach the end of the published prices: with `day: ["today"]` not once tomorrow is published.
+
 Without the option, every action answers with published prices only, as before. The end of a search stays the end of tomorrow unless you give a later one:
 
 ```yaml
@@ -51,6 +55,8 @@ Plan with it, but act on published prices: ask again once the prices of the day 
 A predicted price is a price at the exchange. Your [price components](price-components.md), billing by the hour and your [feed-in price](feed-in-price.md) apply to it as to published prices.
 
 Tibber sends the finished price without listing all of it. The integration learns from the prices of the last days what comes on top of the exchange price: the VAT and the amount for each time of day. If your known prices do not follow such a rule, for example because a fee differs between weekdays and the weekend, there is no forecast for your home, and the sensor shows *Unknown*.
+
+A fee can also differ between working days and weekends, and the last days alone do not always tell. So the forecast of such a source only covers the kinds of days it has seen: from Wednesday to Friday it usually knows working days only and ends before Saturday; once a Saturday or Sunday is among the known days, it goes on across weekends. Public holidays count like the day of the week they fall on. Exchange prices from Energy-Charts, ENTSO-E or Nord Pool are not affected.
 
 ## Limits
 

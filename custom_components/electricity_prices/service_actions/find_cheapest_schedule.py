@@ -37,6 +37,7 @@ from .helpers import (
     async_fetch_service_intervals,
     build_rating_lookup,
     build_response_interval,
+    comparison_intervals,
     filter_intervals_by_price_level,
     forecast_response_fields,
     interval_end,
@@ -665,7 +666,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
                 "intervals": task_response_intervals,
                 "price_comparison": _compute_task_price_comparison(
                     task_intervals,
-                    price_info,
+                    comparison_intervals(price_info, task_intervals),
                     unit_factor,
                     include_details=include_comparison_details,
                     power_profile=task.get("power_profile"),

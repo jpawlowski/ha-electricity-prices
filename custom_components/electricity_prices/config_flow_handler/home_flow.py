@@ -668,7 +668,10 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             except ValueError:
                 errors[CONF_FORECAST_SERVER] = "invalid_server_url"
             else:
-                self._options[CONF_PRICE_FORECAST] = {"enabled": enabled, CONF_FORECAST_SERVER: address}
+                self._options[CONF_PRICE_FORECAST] = {"enabled": enabled}
+                # The default is not stored, so that a home follows it should it ever move
+                if address != normalize_server_url(FORECAST_SOURCE.default_server):
+                    self._options[CONF_PRICE_FORECAST][CONF_FORECAST_SERVER] = address
                 self._save_options_if_changed()
                 return await self.async_step_reconfigure()
 

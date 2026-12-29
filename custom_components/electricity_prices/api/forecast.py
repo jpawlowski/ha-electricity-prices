@@ -10,6 +10,9 @@ from typing import TYPE_CHECKING, ClassVar
 from urllib.parse import urlsplit, urlunsplit
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
     import aiohttp
 
     from .exchange_price import ElectricityPricesZone
@@ -37,7 +40,9 @@ class ElectricityPricesForecastSource(ABC):
     default_server: ClassVar[str]
     zones: ClassVar[frozenset[str]]
 
-    def __init__(self, server: str, *, session: aiohttp.ClientSession, user_agent: str) -> None:
+    def __init__(
+        self, server: str, *, session: aiohttp.ClientSession, user_agent: str, now: Callable[[], datetime]
+    ) -> None:
         """
         Set up the source for one server, without talking to it.
 
@@ -45,11 +50,13 @@ class ElectricityPricesForecastSource(ABC):
             server: The address of the server, as `normalize_server_url()` returns it.
             session: The HTTP session to use.
             user_agent: What every request names itself with.
+            now: Returns the real current time, aware.
 
         """
         self._server = server
         self._session = session
         self._user_agent = user_agent
+        self._now = now
 
     @abstractmethod
     async def async_get_forecast(self, zone: ElectricityPricesZone) -> list[ElectricityPricesInterval]:

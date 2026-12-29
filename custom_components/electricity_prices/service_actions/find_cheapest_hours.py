@@ -36,6 +36,7 @@ from .helpers import (
     build_response_interval,
     calculate_search_range_avg,
     check_min_distance_from_avg,
+    comparison_intervals,
     filter_intervals_by_price_level,
     forecast_response_fields,
     interval_end,
@@ -532,7 +533,10 @@ async def _handle_find_hours(
 
     # Find opposite-direction selection for price comparison (from full unfiltered list)
     comparison_result = find_cheapest_n_intervals(
-        price_info, effective_total, min_segment_intervals, reverse=not reverse
+        comparison_intervals(price_info, result["intervals"]),
+        effective_total,
+        min_segment_intervals,
+        reverse=not reverse,
     )
 
     found_response = _build_found_response(

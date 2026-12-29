@@ -994,13 +994,13 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
 
     def _get_price_forecast_end(self) -> datetime | None:
         """Return up to when prices are predicted."""
-        forecast = self.coordinator.data.get("priceForecast")
+        forecast = self.coordinator.price_forecast
         return self.coordinator.time.get_interval_end(forecast[-1]["startsAt"]) if forecast else None
 
     def _get_price_forecast_attributes(self) -> dict[str, Any]:
         """Return the predicted prices in the base currency, each marked as a forecast."""
         entries = []
-        for interval in self.coordinator.data.get("priceForecast", []):
+        for interval in self.coordinator.price_forecast:
             entry = {
                 "start_time": interval["startsAt"].isoformat(),
                 "price_per_kwh": round(interval["total"], 4),

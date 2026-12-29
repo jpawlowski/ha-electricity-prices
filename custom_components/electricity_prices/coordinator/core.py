@@ -524,6 +524,17 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """Return the contract of the home, or None without one."""
         return self._price_data_manager.contract
 
+    @property
+    def price_forecast(self) -> list[dict[str, Any]]:
+        """
+        Return the predicted intervals, none if the forecast is off or too old.
+
+        Read them here: while the source of the prices is down, nothing rebuilds the data that holds them.
+        """
+        if self._forecast is None or self._forecast.expired or not self.data:
+            return []
+        return self.data.get("priceForecast", [])
+
     @callback
     def async_publish_forecast(self) -> None:
         """Put the newest price forecast into the data and tell the entities."""
@@ -1039,6 +1050,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                 )
         except ElectricityPricesApiClientError as err:
             self._lifecycle.end_fetch(current_time, fetched=False)
+            # The forecast has a source of its own, which may well answer while this one does not
+            if self._forecast is not None and self.data:
+                self._forecast.request_refresh(self.data.get("priceInfo") or [])
 
             # Track rate limit errors for repair system
             await self._track_rate_limit_error(err)

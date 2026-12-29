@@ -36,6 +36,7 @@ from .helpers import (
     build_response_interval,
     calculate_search_range_avg,
     check_min_distance_from_avg,
+    comparison_intervals,
     filter_intervals_by_price_level,
     forecast_response_fields,
     interval_end,
@@ -475,8 +476,9 @@ async def _handle_find_block(
     effective_duration_minutes = effective_duration * INTERVAL_MINUTES
 
     # Find the opposite-direction window for price comparison (from full unfiltered list)
+    compared = comparison_intervals(price_info, result["intervals"])
     comparison_result = find_cheapest_contiguous_window(
-        price_info, effective_duration, reverse=not reverse, power_profile=power_profile
+        compared, effective_duration, reverse=not reverse, power_profile=power_profile
     )
 
     # Calculate statistics and build response
@@ -492,7 +494,7 @@ async def _handle_find_block(
     loads = interval_loads_kwh(len(result["intervals"]), energy_kwh, power_profile)
     start_now_intervals = await async_start_now_intervals(
         coordinator,
-        price_info,
+        compared,
         now=now,
         interval_count=len(result["intervals"]),
         service_label=service_label,

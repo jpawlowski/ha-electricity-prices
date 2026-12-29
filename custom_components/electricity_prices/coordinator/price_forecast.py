@@ -91,6 +91,8 @@ class ElectricityPricesForecastManager:
         source, zone = self._source, coordinator.home_config.forecast_zone
         if source is None or zone is None:
             return
+        # Set before asking, so that no failure, also one nobody foresaw, is followed by another request at once
+        self._next_attempt = dt_util.utcnow() + RETRY_INTERVAL
         try:
             spot = await source.async_get_forecast(zone)
         except ElectricityPricesApiClientError as error:
@@ -126,9 +128,15 @@ class ElectricityPricesForecastManager:
                     server,
                     session=async_get_clientsession(coordinator.hass),
                     user_agent=build_user_agent(coordinator.config_entry.runtime_data.integration),
+                    now=dt_util.utcnow,
                 )
             )
         return server
+
+    @property
+    def expired(self) -> bool:
+        """Return whether there is no forecast young enough to show."""
+        return self._fetched_at is None or dt_util.utcnow() - self._fetched_at > MAX_AGE
 
     def attach(self, data: dict[str, Any]) -> dict[str, Any]:
         """Return the data with the forecast, or without the key where the home has the forecast off."""
@@ -148,7 +156,7 @@ class ElectricityPricesForecastManager:
         home_config = coordinator.home_config
         until = published_until(price_info)
         now = dt_util.utcnow()
-        if until is None or self._fetched_at is None or now - self._fetched_at > MAX_AGE:
+        if until is None or self.expired:
             return []
         if (link := self._price_link(price_info)) is None:
             return []
@@ -161,7 +169,8 @@ class ElectricityPricesForecastManager:
             moment = each.start.astimezone(zone)
             exchange = each.total
             if (total := link.total(moment, exchange)) is None:
-                continue
+                # No gaps: the forecast says up to when it reaches
+                break
             intervals.append(
                 {"startsAt": moment, "total": total, "energy": exchange, "tax": round(total - exchange, 6)}
             )

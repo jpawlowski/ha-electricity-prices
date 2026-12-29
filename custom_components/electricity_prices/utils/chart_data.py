@@ -472,6 +472,11 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
             translation_key="array_fields_requires_array_format",
         )
 
+    # The forecast follows the last published price, so it only belongs where the days asked for reach that far
+    forecast: list[dict[str, Any]] = []
+    if include_forecast and _reaches_published_end(coordinator, days):
+        forecast = coordinator.price_forecast
+
     # === METADATA-ONLY MODE ===
     # Early return: calculate and return only metadata, skip all data processing
     if metadata == "only":
@@ -480,6 +485,8 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
         day_offset_map = {"yesterday": -1, "today": 0, "tomorrow": 1}
         offsets = [day_offset_map[day] for day in days]
         all_intervals = get_intervals_for_day_offsets(coordinator.data, offsets, time=coordinator.time)
+
+        all_intervals = [*all_intervals, *forecast]
 
         # Build minimal chart_data for metadata calculation
         chart_data_for_meta = []
@@ -534,6 +541,8 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
                     metadata[f"yaxis_suggested_{extra_source}"] = yaxis_extra
 
         result_meta: dict[str, Any] = {"metadata": metadata}
+        if include_forecast:
+            result_meta |= _forecast_fields([{"forecast": True} for _ in forecast])
         if resolved_refs:
             result_meta["_resolved"] = resolved_refs
         return result_meta
@@ -1090,7 +1099,6 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
     if include_forecast:
         for data_point in chart_data:
             data_point["forecast"] = False
-        forecast = coordinator.data.get("priceForecast", [])
         if resolution == "hourly":
             forecast = _hourly_forecast(forecast)
         for interval in forecast:
@@ -1198,6 +1206,15 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
         result["_resolved"] = resolved_refs
 
     return result
+
+
+def _reaches_published_end(coordinator: ElectricityPricesDataUpdateCoordinator, days: list[str]) -> bool:
+    """Return whether the last published price falls on one of the days."""
+    if not (price_info := coordinator.data.get("priceInfo")):
+        return False
+    last = coordinator.time.as_local(price_info[-1]["startsAt"]).date()
+    offsets = {"yesterday": -1, "today": 0, "tomorrow": 1}
+    return any(coordinator.time.get_local_midnight(offsets[day]).date() == last for day in days)
 
 
 def _forecast_fields(chart_data: list[dict]) -> dict[str, Any]:

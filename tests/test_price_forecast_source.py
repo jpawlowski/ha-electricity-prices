@@ -5,10 +5,12 @@ import json
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api import (
+    ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesEpexPredictorSource,
@@ -19,6 +21,7 @@ from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.logic.price.forecast import fit_price_link
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 
 from .conftest import make_home_config
 
@@ -39,7 +42,9 @@ def forecast_answer(start: datetime, prices: list[float]) -> dict[str, Any]:
 
 
 def _source(hass: HomeAssistant) -> ElectricityPricesEpexPredictorSource:
-    return ElectricityPricesEpexPredictorSource(SERVER, session=async_get_clientsession(hass), user_agent="test")
+    return ElectricityPricesEpexPredictorSource(
+        SERVER, session=async_get_clientsession(hass), user_agent="test", now=dt_util.utcnow
+    )
 
 
 async def test_prices_come_per_kwh_for_the_region(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -76,12 +81,84 @@ async def test_a_zone_with_its_own_currency(hass: HomeAssistant, aioclient_mock:
         pytest.param({"detail": "no"}, id="other form"),
         pytest.param({"prices": [{"startsAt": "2026-12-29T10:00:00", "total": 1}]}, id="no offset"),
         pytest.param({"prices": [{"startsAt": "2026-12-29T10:00:00Z", "total": None}]}, id="no number"),
+        pytest.param({"prices": [{"startsAt": "2026-12-29T10:00:00Z", "total": 10**400}]}, id="too large a number"),
+        pytest.param({"prices": [{"startsAt": "2026-12-29T10:05:00Z", "total": 1}]}, id="off the quarter hour"),
+        pytest.param({"prices": [{"startsAt": "2026-12-29T10:00:00Z", "total": 1}] * 2}, id="the same time twice"),
+        pytest.param(
+            {"prices": [{"startsAt": f"2026-12-29T{hour}:00:00Z", "total": 1} for hour in (11, 10)]},
+            id="times out of order",
+        ),
     ],
 )
 def test_an_answer_in_an_unknown_form(answer: dict[str, Any]) -> None:
     """It is an error, not a forecast of nothing."""
     with pytest.raises(ElectricityPricesApiClientTransientError):
         parse_forecast(json.dumps(answer))
+
+
+def test_hourly_prices_cover_their_quarter_hours() -> None:
+    """A price lasts until the next one where that is an hour later, the last one as long as the one before."""
+    answer = {"prices": [{"startsAt": f"2026-12-29T{hour}:00:00Z", "total": hour} for hour in (10, 11)]}
+
+    spot = parse_forecast(json.dumps(answer))
+
+    assert [price for _, _, price in spot] == [10] * 4 + [11] * 4
+    assert [start.minute for start, _, _ in spot] == [0, 15, 30, 45] * 2
+    assert all(end - start == timedelta(minutes=15) for start, end, _ in spot)
+
+
+def test_a_broken_answer_stays_out_of_the_log() -> None:
+    """The error names the kind and the place, not what the server sent."""
+    answer = {"prices": [{"startsAt": "2026-12-29T10:00:00Z", "total": 1}, {"startsAt": "secret", "total": 1}]}
+
+    with pytest.raises(ElectricityPricesApiClientTransientError) as error:
+        parse_forecast(json.dumps(answer))
+
+    assert "ValueError after 1 prices" in str(error.value)
+    assert "secret" not in str(error.value)
+    assert error.value.__cause__ is None
+
+
+async def test_an_answer_that_is_not_text(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """It is an error of the source like any other."""
+    aioclient_mock.get(f"{SERVER}/prices", content=b"\xff\xfe\xfa")
+
+    with pytest.raises(ElectricityPricesApiClientCommunicationError):
+        await _source(hass).async_get_forecast(ZONES["AT"])
+
+
+@pytest.mark.parametrize("asked", ["999999999999999", "9" * 5000])
+async def test_a_wait_of_more_than_a_day(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, asked: str) -> None:
+    """It is limited to a day."""
+    aioclient_mock.get(f"{SERVER}/prices", status=429, headers={"Retry-After": asked})
+
+    with pytest.raises(ElectricityPricesApiClientRateLimitError) as error:
+        await _source(hass).async_get_forecast(ZONES["AT"])
+
+    assert error.value.retry_after == 86400
+
+
+async def test_a_refusal_holds_for_every_source_of_the_server(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """A reload creates a new source; the server still wants its rest. Another server is another matter."""
+    aioclient_mock.get(f"{SERVER}/prices", status=429, headers={"Retry-After": "7200"})
+    aioclient_mock.get("http://other/prices", json=forecast_answer(START, [1.0]))
+    with pytest.raises(ElectricityPricesApiClientRateLimitError):
+        await _source(hass).async_get_forecast(ZONES["AT"])
+
+    with pytest.raises(ElectricityPricesApiClientRateLimitError):
+        await _source(hass).async_get_forecast(ZONES["AT"])
+    other = ElectricityPricesEpexPredictorSource(
+        "http://other", session=async_get_clientsession(hass), user_agent="test", now=dt_util.utcnow
+    )
+    assert await other.async_get_forecast(ZONES["AT"])
+    assert aioclient_mock.call_count == 2
+
+    freezer.tick(timedelta(hours=2))
+    with pytest.raises(ElectricityPricesApiClientRateLimitError):
+        await _source(hass).async_get_forecast(ZONES["AT"])
+    assert aioclient_mock.call_count == 3
 
 
 async def test_too_many_requests(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -159,6 +236,21 @@ def test_the_price_of_a_source_with_finished_prices() -> None:
 def test_prices_that_do_not_say(samples: list[tuple[datetime, float, float]]) -> None:
     """Then there is nothing to derive a forecast from."""
     assert fit_price_link(samples) is None
+
+
+def test_days_of_a_kind_that_was_not_seen() -> None:
+    """From working days alone nothing says what a weekend costs."""
+    monday = datetime(2026, 12, 14, tzinfo=BERLIN)
+    saturday = datetime(2026, 12, 19, 12, tzinfo=BERLIN)
+
+    working_days = fit_price_link(_samples(4, lambda _: 0.15, first=monday))
+    with_a_weekend = fit_price_link(_samples(4, lambda _: 0.15, first=monday + timedelta(days=3)))
+
+    assert working_days is not None
+    assert working_days.total(saturday, 0.1) is None
+    assert working_days.total(saturday - timedelta(days=1), 0.1) is not None
+    assert with_a_weekend is not None
+    assert with_a_weekend.total(saturday, 0.1) is not None
 
 
 @pytest.mark.parametrize(

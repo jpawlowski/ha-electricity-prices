@@ -23,6 +23,9 @@ HTTP_FORBIDDEN = 403
 HTTP_TOO_MANY_REQUESTS = 429
 HTTP_ERROR = 400
 
+MAX_RETRY_AFTER = 24 * 60 * 60
+"""The longest a server can ask to be left alone, in seconds. More is a mistake and would overflow the arithmetic."""
+
 
 async def async_get(
     session: aiohttp.ClientSession,
@@ -63,8 +66,7 @@ async def async_get(
             timeout=aiohttp.ClientTimeout(total=timeout),
         ) as response:
             if response.status == HTTP_TOO_MANY_REQUESTS:
-                retry_after = response.headers.get("Retry-After", "")
-                raise ElectricityPricesApiClientRateLimitError(int(retry_after) if retry_after.isdecimal() else None)
+                raise ElectricityPricesApiClientRateLimitError(_retry_after(response.headers.get("Retry-After", "")))
             if token and response.status == HTTP_UNAUTHORIZED:
                 msg = f"{url} does not accept the token"
                 raise ElectricityPricesApiClientAuthenticationError(msg)
@@ -76,6 +78,10 @@ async def async_get(
                 raise ElectricityPricesApiClientCommunicationError(msg)
             body = await response.text()
             return body.replace(token[1], "***") if token else body
+    except UnicodeDecodeError:
+        # The error holds the bytes of the whole answer
+        msg = f"{url} sent an answer that is not text"
+        raise ElectricityPricesApiClientCommunicationError(msg) from None
     except TimeoutError as error:
         msg = f"{url} did not answer within {timeout:g} s"
         # The original error can hold the whole address
@@ -88,3 +94,11 @@ async def async_get(
         raise ElectricityPricesApiClientUnreachableError(
             ElectricityPricesApiClientCommunicationError.CONNECTION_ERROR.format(exception=error)
         ) from error
+
+
+def _retry_after(value: str) -> int | None:
+    """Return the seconds of a Retry-After header, at most a day, or None without a number."""
+    if not value.isdecimal():
+        return None
+    # Python refuses to read very long numbers at all
+    return MAX_RETRY_AFTER if len(value) > len(str(MAX_RETRY_AFTER)) else min(int(value), MAX_RETRY_AFTER)

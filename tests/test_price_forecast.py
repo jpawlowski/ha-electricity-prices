@@ -397,3 +397,123 @@ async def test_a_finished_price_is_derived_from_the_known_days(
     assert forecast[0]["total"] == pytest.approx(1.19 * 0.2 + 0.15, abs=0.001)
 
     await hass.config_entries.async_unload(config_entry.entry_id)
+
+
+@pytest.mark.parametrize("action", ["find_cheapest_block", "find_cheapest_hours", "find_cheapest_schedule"])
+async def test_a_published_result_is_compared_with_published_prices(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, action: str
+) -> None:
+    """Nothing in an answer that rests on no forecast may come from one, though dearer predicted prices are in range."""
+    await _turn_on(hass, entry, aioclient_mock)
+    wanted = (
+        {"tasks": [{"name": "dryer", "duration": {"hours": 1}}]}
+        if action == "find_cheapest_schedule"
+        else {"duration": {"hours": 1}}
+    )
+    search = {**wanted, "use_base_unit": True, "include_comparison_details": True}
+
+    plain = await _call(hass, action, search)
+    with_forecast = await _call(hass, action, {**search, "include_forecast": True})
+
+    def comparison(answer: dict[str, Any]) -> Any:
+        return answer["tasks"][0]["price_comparison"] if "tasks" in answer else answer["price_comparison"]
+
+    assert not with_forecast["based_on_forecast"]
+    assert comparison(with_forecast)["comparison_price_max"] == pytest.approx(0.1)
+    assert comparison(with_forecast) == comparison(plain)
+
+
+async def test_a_forecast_ages_while_the_prices_fail(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """It is asked for all the same, and an old one is not shown though nothing rebuilds the data."""
+    await _turn_on(hass, entry, aioclient_mock)
+    [home] = entry.runtime_data.homes.values()
+    coordinator = home.coordinator
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, status=500)
+    aioclient_mock.get(SMARD, status=500)
+    aioclient_mock.get(SERVER, json=_forecast())
+
+    async def update(hours: int) -> int:
+        freezer.tick(timedelta(hours=hours))
+        # The first update of a new day only turns the data over, the second one fetches
+        for _ in range(2):
+            await coordinator.async_refresh()
+            await _settle(hass)
+        return sum("epexpredictor" in str(call[1]) for call in aioclient_mock.mock_calls)
+
+    # Two days on, the pool has nothing for today, so the update of the prices fails
+    assert await update(48) >= 1
+    assert not coordinator.last_update_success
+    assert coordinator.price_forecast
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, status=500)
+    aioclient_mock.get(SMARD, status=500)
+    aioclient_mock.get(SERVER, status=500)
+    assert await update(13) == 1
+    assert not coordinator.price_forecast
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pytest.param({"content": b"\xff\xfe"}, id="not text"),
+        pytest.param({"text": '{"prices":[{"startsAt":"2026-12-29T10:00:00Z","total":' + "9" * 400 + "}]}"}, id="huge"),
+        pytest.param({"status": 429, "headers": {"Retry-After": "999999999999999"}}, id="endless wait"),
+        pytest.param({"exc": RuntimeError("unforeseen")}, id="anything else"),
+    ],
+)
+async def test_every_failure_is_followed_by_a_rest(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    answer: dict[str, Any],
+) -> None:
+    """Not another request at the next update."""
+    aioclient_mock.get(SERVER, **answer)
+    await _set(hass, entry, "price_forecast", {"enabled": True})
+    [home] = entry.runtime_data.homes.values()
+
+    for _ in range(3):
+        freezer.tick(timedelta(minutes=15))
+        await home.coordinator.async_refresh()
+        await _settle(hass)
+
+    assert sum("epexpredictor" in str(call[1]) for call in aioclient_mock.mock_calls) == 1
+
+
+async def test_chart_data_ends_with_the_days_asked_for(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Once tomorrow is published, the forecast does not follow today."""
+    await _turn_on(hass, entry, aioclient_mock)
+
+    today = await _call(hass, "get_chartdata", {"day": ["yesterday"], "include_forecast": True})
+    meta = await _call(hass, "get_chartdata", {"day": ["today"], "include_forecast": True, "metadata": "only"})
+    plain = await _call(hass, "get_chartdata", {"day": ["today"], "metadata": "only"})
+
+    assert len(today["data"]) == 96
+    assert not today["based_on_forecast"]
+    assert meta["based_on_forecast"]
+    assert "EpexPredictor" in meta["attribution"]
+    assert meta["metadata"]["price_stats"]["combined"]["max"] == pytest.approx(0.2)
+    assert meta["metadata"]["time_range"]["end"] > plain["metadata"]["time_range"]["end"]
+    assert meta["metadata"]["yaxis_suggested"]["max"] > plain["metadata"]["yaxis_suggested"]["max"]
+    assert "based_on_forecast" not in plain
+
+
+async def test_the_default_server_is_not_stored(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """So a home follows the default should it move."""
+    aioclient_mock.get(SERVER, json=_forecast())
+
+    await _set(
+        hass, entry, "price_forecast", {"enabled": True, "forecast_server": "https://epexpredictor.batzill.com/"}
+    )
+
+    [home] = entry.subentries.values()
+    assert home.data["options"]["price_forecast"] == {"enabled": True}

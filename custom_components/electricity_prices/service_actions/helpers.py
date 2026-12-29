@@ -435,9 +435,22 @@ def _forecast_intervals(
     """Return the forecast intervals that start within a range, in the form of the interval pool."""
     return [
         {**interval, "startsAt": interval["startsAt"].isoformat()}
-        for interval in (coordinator.data or {}).get("priceForecast", [])
+        for interval in coordinator.price_forecast
         if start_time <= interval["startsAt"] < end_time
     ]
+
+
+def comparison_intervals(
+    price_info: list[dict[str, Any]], result_intervals: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """
+    Return what a result is compared with: published prices only, unless the result itself is predicted.
+
+    So a response whose `based_on_forecast` is false holds no number that rests on a forecast.
+    """
+    if any(interval.get("forecast") for interval in result_intervals):
+        return price_info
+    return [interval for interval in price_info if not interval.get("forecast")]
 
 
 async def async_fetch_service_intervals(
