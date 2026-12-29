@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 
+from custom_components.electricity_prices.api.account import parse_moment
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientUnreachableError,
@@ -19,6 +20,10 @@ from custom_components.electricity_prices.api.redaction import REDACT_KEYS, part
 
 from .helpers import flatten_price_info, prepare_headers, verify_graphql_response, verify_response_or_raise
 from .queries import ElectricityPricesQueryType
+
+QUARTER_HOUR = timedelta(minutes=15)
+MAX_PAGE_SIZE = 672
+"""The most prices Tibber sends at once, whatever a query asks for."""
 
 _LOGGER = logging.getLogger(__name__)
 _LOGGER_API_DETAILS = logging.getLogger(__name__ + ".details")
@@ -245,6 +250,8 @@ class ElectricityPricesTibberClient:
         """
         Return the prices of a range before the day before yesterday, over as many pages as Tibber needs.
 
+        They are quarter hours for any time: four of the same price for an hour from before October 2025.
+
         Args:
             home_id: Home ID to fetch price data for.
             start_time: Start of the range (inclusive, timezone-aware).
@@ -254,123 +261,31 @@ class ElectricityPricesTibberClient:
             ElectricityPricesApiClientError: If the request fails.
 
         """
-        return await self._fetch_price_info_with_paging(
-            home_id=home_id,
-            start_cursor=self._encode_cursor(start_time),
-            interval_count=self._calculate_interval_count(start_time, end_time),
-        )
-
-    def _calculate_interval_count(self, start_time: datetime, end_time: datetime) -> int:
-        """
-        Return how many intervals start in a range: hours before quarter hours began, quarter hours since.
-
-        Rounded up, so that an end within an interval asks for it too.
-        """
-        start, end = start_time.astimezone(UTC), end_time.astimezone(UTC)
-        change = datetime(2025, 10, 1, tzinfo=start_time.tzinfo).astimezone(UTC)
-        change = min(max(change, start), end)
-        hourly = math.ceil((change - start) / timedelta(hours=1))
-        quarter_hourly = math.ceil((end - change) / timedelta(minutes=15))
-        _LOGGER_API_DETAILS.debug("Expecting %d hourly and %d quarter-hourly intervals", hourly, quarter_hourly)
-        return hourly + quarter_hourly
-
-    async def _fetch_price_info_with_paging(
-        self,
-        home_id: str,
-        start_cursor: str,
-        interval_count: int,
-    ) -> list[dict[str, Any]]:
-        """
-        Fetch price info with automatic pagination if API limits batch size.
-
-        GraphQL Cursor Pagination:
-        - endCursor points to the last returned element (inclusive)
-        - Use 'after: endCursor' to get elements AFTER that cursor
-        - If count < requested, more pages available
-
-        Args:
-            home_id: Home ID to fetch price data for.
-            start_cursor: Base64-encoded start cursor.
-            interval_count: Total number of intervals to fetch.
-
-        Returns:
-            List of all price interval dicts across all pages.
-
-        """
-        price_info = []
-        remaining_intervals = interval_count
-        cursor = start_cursor
+        prices: dict[datetime, dict[str, Any]] = {}
+        position = start_time.astimezone(UTC)
+        end = end_time.astimezone(UTC)
         page = 0
-
-        while remaining_intervals > 0:
+        while position < end:
             page += 1
-
-            # Fetch one page
-            page_data = await self._fetch_single_page(
+            # The cursor counts from its full hour on, so a page can begin with intervals of the one before
+            missing = math.ceil((end - position.replace(minute=0, second=0, microsecond=0)) / QUARTER_HOUR)
+            nodes = await self._fetch_single_page(
                 home_id=home_id,
-                cursor=cursor,
-                requested_count=remaining_intervals,
+                cursor=self._encode_cursor(position.astimezone(start_time.tzinfo)),
+                requested_count=min(missing, MAX_PAGE_SIZE),
                 page=page,
             )
-
-            if not page_data:
+            found = {moment.astimezone(UTC): node for node in nodes if (moment := parse_moment(node.get("startsAt")))}
+            reached = max(found, default=position) + QUARTER_HOUR
+            if not found or reached <= position:
                 break
-
-            # Extract intervals and pagination info
-            page_intervals = page_data["intervals"]
-            returned_count = page_data["count"]
-            end_cursor = page_data["end_cursor"]
-            has_next_page = page_data.get("has_next_page", False)
-
-            price_info.extend(page_intervals)
-
-            _LOGGER_API_DETAILS.debug(
-                "Page %d: Received %d intervals for home %s (total so far: %d/%d, endCursor=%s, hasNextPage=%s)",
-                page,
-                returned_count,
-                partial_redact(home_id),
-                len(price_info),
-                interval_count,
-                end_cursor,
-                has_next_page,
-            )
-
-            # Update remaining count
-            remaining_intervals -= returned_count
-
-            # Check if we need more pages
-            # Continue if: (1) we still need more intervals AND (2) API has more data
-            if remaining_intervals > 0 and end_cursor:
-                cursor = end_cursor
-                _LOGGER_API_DETAILS.debug(
-                    "Still need %d more intervals - fetching next page with cursor %s",
-                    remaining_intervals,
-                    cursor,
-                )
-            else:
-                # Done: Either we have all intervals we need, or API has no more data
-                if remaining_intervals > 0:
-                    _LOGGER.warning(
-                        "API has no more data - received %d out of %d requested intervals (missing %d)",
-                        len(price_info),
-                        interval_count,
-                        remaining_intervals,
-                    )
-                else:
-                    _LOGGER.debug(
-                        "Pagination complete - received all %d requested intervals",
-                        interval_count,
-                    )
-                break
+            prices.update({moment: node for moment, node in found.items() if moment < end})
+            position = reached
 
         _LOGGER_API_DETAILS.debug(
-            "Fetched %d total historical intervals for home %s across %d page(s)",
-            len(price_info),
-            partial_redact(home_id),
-            page,
+            "Fetched %d historical intervals for home %s over %d page(s)", len(prices), partial_redact(home_id), page
         )
-
-        return price_info
+        return [prices[moment] for moment in sorted(prices)]
 
     async def _fetch_single_page(
         self,
@@ -378,7 +293,7 @@ class ElectricityPricesTibberClient:
         cursor: str,
         requested_count: int,
         page: int,
-    ) -> dict[str, Any] | None:
+    ) -> list[dict[str, Any]]:
         """
         Fetch a single page of price intervals.
 
@@ -389,7 +304,7 @@ class ElectricityPricesTibberClient:
             page: Page number (for logging).
 
         Returns:
-            Dict with "intervals", "count", and "end_cursor" keys, or None if no data.
+            The intervals, none if there is no data.
 
         """
         query = f"""
@@ -398,14 +313,7 @@ class ElectricityPricesTibberClient:
                     id
                     currentSubscription {{
                         priceInfoRange(resolution:QUARTER_HOURLY, first:{requested_count}, after: "{cursor}") {{
-                            pageInfo{{
-                                count
-                                hasNextPage
-                                startCursor
-                                endCursor
-                            }}
                             edges{{
-                                cursor
                                 node{{
                                     startsAt total energy tax level
                                 }}
@@ -435,29 +343,16 @@ class ElectricityPricesTibberClient:
 
         if not home:
             _LOGGER.warning("Home %s not found in API response", partial_redact(home_id))
-            return None
+            return []
 
         if "currentSubscription" not in home or home["currentSubscription"] is None:
             _LOGGER.warning(
                 "Home %s has no active subscription - price data will be unavailable", partial_redact(home_id)
             )
-            return None
+            return []
 
-        # Extract priceInfoRange data
-        subscription = home["currentSubscription"]
-        price_info_range = subscription.get("priceInfoRange", {})
-        page_info = price_info_range.get("pageInfo", {})
-        edges = price_info_range.get("edges", [])
-
-        # Flatten edges to interval list
-        intervals = [edge["node"] for edge in edges if "node" in edge]
-
-        return {
-            "intervals": intervals,
-            "count": page_info.get("count", len(intervals)),
-            "end_cursor": page_info.get("endCursor"),
-            "has_next_page": page_info.get("hasNextPage", False),
-        }
+        price_info_range = home["currentSubscription"].get("priceInfoRange") or {}
+        return [edge["node"] for edge in price_info_range.get("edges") or [] if "node" in edge]
 
     def _encode_cursor(self, timestamp: datetime) -> str:
         """
