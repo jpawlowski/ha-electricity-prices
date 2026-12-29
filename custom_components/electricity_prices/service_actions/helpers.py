@@ -33,8 +33,8 @@ from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.entity_utils.device import device_identifier
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
 from custom_components.electricity_prices.logic.time import shift_real_time
+from custom_components.electricity_prices.utils.home_config import iter_home_configs
 from custom_components.electricity_prices.utils.providers import get_provider
-from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, service
 from homeassistant.util import dt as dt_util
@@ -281,41 +281,48 @@ class ServiceTarget:
 
 
 def resolve_account(hass: HomeAssistant, entry_id: str) -> ConfigEntry:
-    """Resolve the loaded config entry of an account by ID, auto-selecting when exactly one is loaded."""
-    if entry_id:
-        return service.async_get_config_entry(hass, DOMAIN, entry_id)
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
-    if not entries:
-        configured = hass.config_entries.async_entries(DOMAIN, include_ignore=False, include_disabled=False)
-        if not configured:
+    """
+    Resolve the loaded config entry of an account by ID, or the only account there is.
+
+    An account that is not loaded counts as well: which one is meant must not depend on whether another one happens to
+    be down.
+    """
+    if not entry_id:
+        accounts = _accounts(hass)
+        if not accounts:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_entries_found")
-        raise ServiceValidationError(
-            translation_domain=HOMEASSISTANT_DOMAIN,
-            translation_key="service_config_entry_not_loaded",
-            translation_placeholders={"domain": DOMAIN, "entry_title": ", ".join(e.title for e in configured)},
-        )
-    if len(entries) > 1:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="multiple_entries_no_entry_id")
-    return entries[0]
+        if len(accounts) > 1:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="multiple_entries_no_entry_id")
+        entry_id = accounts[0].entry_id
+    return service.async_get_config_entry(hass, DOMAIN, entry_id)
+
+
+def _accounts(hass: HomeAssistant) -> list[ConfigEntry]:
+    """Return the entries of all accounts the user has not disabled."""
+    return hass.config_entries.async_entries(DOMAIN, include_ignore=False, include_disabled=False)
 
 
 def _only_home(hass: HomeAssistant) -> ServiceTarget:
-    """Return the one home there is, over all accounts, for a call that names no device."""
-    homes = [
-        ServiceTarget(entry=entry, coordinator=home.coordinator)
-        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
-        for home in entry.runtime_data.homes.values()
-    ]
+    """
+    Return the one home there is, over all accounts, for a call that names no device.
+
+    The error does not name the homes: Home Assistant logs it, and a home is often called by its address.
+    """
+    homes = [(entry, home_config) for entry in _accounts(hass) for home_config in iter_home_configs(entry)]
     if not homes:
-        resolve_account(hass, "")  # Says whether nothing is set up or not loaded
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_entries_found")
     if len(homes) > 1:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="several_homes_no_device_id",
-            translation_placeholders={"homes": ", ".join(home.coordinator.home_config.title for home in homes)},
-        )
-    return homes[0]
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="several_homes_no_device_id")
+    [(entry, home_config)] = homes
+    return _running_target(resolve_account(hass, entry.entry_id), home_config.subentry_id)
+
+
+def _running_target(entry: ConfigEntry, subentry_id: str | None) -> ServiceTarget:
+    """Return the home or view of a subentry, which may have been removed or not be set up yet."""
+    for running in entry.runtime_data.homes_and_views():
+        if running.subentry_id == subentry_id:
+            return ServiceTarget(entry=entry, coordinator=running.coordinator)
+    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_not_set_up")
 
 
 def resolve_service_target(hass: HomeAssistant, device_id: str = "") -> ServiceTarget:
@@ -347,13 +354,7 @@ def resolve_service_target(hass: HomeAssistant, device_id: str = "") -> ServiceT
     if device is None or owner is None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_device")
 
-    entry = resolve_account(hass, owner.entry_id)
-    for running in entry.runtime_data.homes_and_views():
-        if running.subentry_id == device.config_subentry_id:
-            return ServiceTarget(entry=entry, coordinator=running.coordinator)
-    # The device exists but nothing runs behind it - its home or view was removed, or the
-    # entry has not finished setting it up.
-    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_not_set_up")
+    return _running_target(resolve_account(hass, owner.entry_id), device.config_subentry_id)
 
 
 def raise_token_rejected(hass: HomeAssistant, entry: ConfigEntry, err: Exception) -> NoReturn:

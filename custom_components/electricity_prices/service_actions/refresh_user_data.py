@@ -78,12 +78,15 @@ async def handle_refresh_user_data(call: ServiceCall) -> dict[str, Any]:
     else:
         if updated:
             coordinator = updated[0]
+            complete = len(updated) == len(coordinators)
             user_profile = coordinator.get_user_profile()
             homes = [dict(home.raw) for home in coordinator.account.homes] if coordinator.account else []
 
             return {
-                "success": True,
-                "message": "User data refreshed successfully",
+                "success": complete,
+                "message": "User data refreshed successfully"
+                if complete
+                else f"User data refreshed for {len(updated)} of {len(coordinators)} homes only, try again later",
                 "user_profile": user_profile,
                 "homes_count": len(homes),
                 "homes": homes,

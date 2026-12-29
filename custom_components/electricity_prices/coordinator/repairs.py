@@ -13,17 +13,15 @@ Repair Types:
 
 from datetime import timedelta
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.const import DOMAIN
-from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,6 +86,21 @@ class ElectricityPricesRepairManager:
     def _issue_id(self, key: str) -> str:
         """Return the ID of the home's issue of a kind."""
         return f"{key}_{self._entry_id}_{self._subentry_id}"
+
+    def _create_issue(self, key: str, **kwargs: Any) -> None:
+        """Create an issue that Home Assistant deletes with the home, unless the home was removed just now."""
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None or self._subentry_id not in entry.subentries:
+            return
+        ir.async_create_issue(
+            self._hass,
+            DOMAIN,
+            self._issue_id(key),
+            config_entry_id=self._entry_id,
+            config_subentry_id=self._subentry_id,
+            translation_key=key,
+            **kwargs,
+        )
 
     def _issue(self, key: str) -> ir.IssueEntry | None:
         """Return the stored issue; a restart leaves it inactive until it is created again."""
@@ -212,15 +225,11 @@ class ElectricityPricesRepairManager:
             "Home not found in the account - creating repair issue",
         )
 
-        ir.async_create_issue(
-            self._hass,
-            DOMAIN,
-            self._issue_id("home_not_found"),
-            config_entry_id=self._entry_id,
+        self._create_issue(
+            "home_not_found",
             # Its fix (repairs.py) removes the home, as the notice suggests
             is_fixable=True,
             severity=ir.IssueSeverity.ERROR,
-            translation_key="home_not_found",
             translation_placeholders={
                 "home_name": self._home_name,
                 "provider": self._provider_name,
@@ -250,14 +259,10 @@ class ElectricityPricesRepairManager:
             TOMORROW_DATA_WARNING_HOUR,
         )
 
-        ir.async_create_issue(
-            self._hass,
-            DOMAIN,
-            self._issue_id("tomorrow_data_missing"),
-            config_entry_id=self._entry_id,
+        self._create_issue(
+            "tomorrow_data_missing",
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="tomorrow_data_missing",
             translation_placeholders={
                 "home_name": self._home_name,
                 "provider": self._provider_name,
@@ -282,15 +287,11 @@ class ElectricityPricesRepairManager:
             self._rate_limit_error_count,
         )
 
-        ir.async_create_issue(
-            self._hass,
-            DOMAIN,
-            self._issue_id("rate_limit_exceeded"),
-            config_entry_id=self._entry_id,
+        self._create_issue(
+            "rate_limit_exceeded",
             is_fixable=False,
             is_persistent=True,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="rate_limit_exceeded",
             translation_placeholders={
                 "home_name": self._home_name,
                 "provider": self._provider_name,
@@ -316,15 +317,11 @@ class ElectricityPricesRepairManager:
             since,
         )
 
-        ir.async_create_issue(
-            self._hass,
-            DOMAIN,
-            self._issue_id("api_outage"),
-            config_entry_id=self._entry_id,
+        self._create_issue(
+            "api_outage",
             is_fixable=False,
             is_persistent=True,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="api_outage",
             translation_placeholders={
                 "home_name": self._home_name,
                 "provider": self._provider_name,
@@ -341,12 +338,3 @@ class ElectricityPricesRepairManager:
             DOMAIN,
             self._issue_id("api_outage"),
         )
-
-
-@callback
-def async_delete_issues_of_removed_homes(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete the issues of homes that are gone: Home Assistant deletes issues only together with the entry."""
-    for domain, issue_id in list(ir.async_get(hass).issues):
-        _, separator, subentry_id = issue_id.partition(f"_{entry.entry_id}_")
-        if domain == DOMAIN and separator and subentry_id not in entry.subentries:
-            ir.async_delete_issue(hass, DOMAIN, issue_id)

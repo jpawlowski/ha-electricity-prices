@@ -5656,13 +5656,16 @@
       "message": "Et diagram kan bytte mellom perioder eller mellom oppløsninger, ikke begge. Sett dagen eller oppløsningen til en fast verdi."
     },
     "several_homes_no_device_id": {
-      "message": "Du har flere hjem: {homes}. Velg enheten til ett av dem."
+      "message": "Du har flere hjem. Velg enheten til det du mener."
     },
     "invalid_device": {
       "message": "Ukjent enhet. Velg enheten til et hjem eller en tidsreisevisning fra Electricity Prices."
     },
     "device_not_set_up": {
       "message": "Hjemmet eller tidsreisevisningen til denne enheten er ikke satt opp akkurat nå. Det kan ha blitt fjernet, eller integrasjonen laster fortsatt."
+    },
+    "no_prices_yet": {
+      "message": "Det finnes ingen priser for dette hjemmet ennå. Prøv igjen om noen minutter."
     }
   },
   "services": {

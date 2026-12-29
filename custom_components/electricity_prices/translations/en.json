@@ -5656,13 +5656,16 @@
       "message": "A chart can switch between periods or between resolutions, not both. Set the day or the resolution to a fixed value."
     },
     "several_homes_no_device_id": {
-      "message": "You have several homes: {homes}. Select the device of one of them."
+      "message": "You have several homes. Select the device of the one you mean."
     },
     "invalid_device": {
       "message": "Unknown device. Select the device of an Electricity Prices home or of a time-travel view."
     },
     "device_not_set_up": {
       "message": "The home or time-travel view of this device is not set up right now. It may have been removed, or the integration is still loading."
+    },
+    "no_prices_yet": {
+      "message": "There are no prices for this home yet. Try again in a few minutes."
     }
   },
   "services": {

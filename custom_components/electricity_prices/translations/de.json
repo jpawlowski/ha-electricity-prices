@@ -5656,13 +5656,16 @@
       "message": "Ein Diagramm kann zwischen Zeiträumen oder zwischen Auflösungen umschalten, nicht beides. Setze den Tag oder die Auflösung auf einen festen Wert."
     },
     "several_homes_no_device_id": {
-      "message": "Du hast mehrere Zuhause: {homes}. Wähle das Gerät von einem davon aus."
+      "message": "Du hast mehrere Zuhause. Wähle das Gerät des Zuhauses aus, das du meinst."
     },
     "invalid_device": {
       "message": "Unbekanntes Gerät. Wähle das Gerät eines Zuhauses oder einer Zeitreise-Ansicht von Electricity Prices."
     },
     "device_not_set_up": {
       "message": "Das Zuhause oder die Zeitreise-Ansicht dieses Geräts ist gerade nicht eingerichtet. Möglicherweise wurde es entfernt, oder die Integration lädt noch."
+    },
+    "no_prices_yet": {
+      "message": "Für dieses Zuhause gibt es noch keine Preise. Versuche es in ein paar Minuten erneut."
     }
   },
   "services": {

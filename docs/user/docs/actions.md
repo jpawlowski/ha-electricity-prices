@@ -6,7 +6,7 @@ Behind the scenes, YAML still uses the `service:` key — but the UI calls them 
 
 ## Choosing the Home
 
-**If you only have one home, you can leave this out** — the action uses it. With several homes, an action needs to know which one you mean: pass the device of the home as `device_id`. Without it, the action stops with an error that names your homes.
+**If you only have one home, you can leave this out** — the action uses it. With several homes, an action needs to know which one you mean: pass the device of the home as `device_id`. Without it, the action stops with an error, even while one of them is not loaded.
 
 ### In the action UI — no lookup needed
 

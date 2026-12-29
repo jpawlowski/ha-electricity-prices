@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -21,7 +21,7 @@ from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState, ConfigSubentry, ConfigSubentryDataWithId
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
 
 CURRENT_PRICE = "sensor.teststrasse_1_berlin_current_electricity_price"
@@ -321,7 +321,7 @@ async def test_changed_settings_reach_only_their_home(
 @pytest.mark.integration
 @pytest.mark.usefixtures("mock_api")
 @pytest.mark.parametrize("loaded", [True, False], ids=["loaded", "not-loaded"])
-async def test_a_removed_home_takes_its_views_and_issues_along(
+async def test_a_removed_home_takes_its_views_along(
     hass: HomeAssistant, config_entry: MockConfigEntry, tibber_viewer: dict[str, Any], loaded: bool
 ) -> None:
     """Home Assistant removes only the home itself; the rest goes with the next setup, whenever that is."""
@@ -333,11 +333,6 @@ async def test_a_removed_home_takes_its_views_and_issues_along(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert list(entry.runtime_data.views) == ["01JTESTVIEW1"]
-    issues = [f"api_outage_{entry.entry_id}_{home}" for home in (TEST_HOME_SUBENTRY_ID, CABIN)]
-    for issue_id in issues:
-        ir.async_create_issue(
-            hass, DOMAIN, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING, translation_key="api_outage"
-        )
 
     hass.config_entries.async_remove_subentry(entry, CABIN)
     if not loaded:
@@ -346,8 +341,6 @@ async def test_a_removed_home_takes_its_views_and_issues_along(
 
     assert list(entry.subentries) == [TEST_HOME_SUBENTRY_ID]
     assert entry.runtime_data.views == {}
-    registry = ir.async_get(hass)
-    assert registry.async_get_issue(DOMAIN, issues[1]) is None
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -365,3 +358,51 @@ def test_only_stored_subentries_of_the_entry_are_found(tmp_path: Path) -> None:
         (tmp_path / name).touch()
 
     assert _stored_subentry_ids(Mock(config=Mock(path=lambda _: str(tmp_path))), "abc") == {"HOME1", "HOME2"}
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("change", ["added", "removed"])
+async def test_a_home_changed_during_setup_is_not_missed(
+    hass: HomeAssistant, config_entry: MockConfigEntry, tibber_viewer: dict[str, Any], mock_api: AsyncMock, change: str
+) -> None:
+    """Fetching takes a while, and the user can go on adding or removing homes meanwhile."""
+    entry = _with_cabin(config_entry, tibber_viewer)
+    entry.add_to_hass(hass)
+    third = home_subentry(subentry_id="01JTESTHOME3", home_id="home-3", title="Boat")
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-3"})
+    answer = mock_api.side_effect
+    changed = False
+
+    async def change_meanwhile(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        nonlocal changed
+        if not changed:
+            changed = True
+            if change == "added":
+                hass.config_entries.async_add_subentry(
+                    entry, ConfigSubentry(**{**third, "data": MappingProxyType(third["data"])})
+                )
+            else:
+                hass.config_entries.async_remove_subentry(entry, CABIN)
+        return await answer(*args, **kwargs)
+
+    mock_api.side_effect = change_meanwhile
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert set(entry.runtime_data.homes) == set(entry.subentries)
+    assert len(entry.subentries) == (3 if change == "added" else 1)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.integration
+async def test_deleting_the_account_leaves_no_files(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """Also not those of a home that was removed while the entry was not loaded."""
+    config_entry.add_to_hass(hass)
+    with (
+        patch("custom_components.electricity_prices._stored_subentry_ids", return_value={"GONE"}),
+        patch("custom_components.electricity_prices._async_remove_storage") as remove_storage,
+    ):
+        await hass.config_entries.async_remove(config_entry.entry_id)
+
+    assert {call.args[2] for call in remove_storage.await_args_list} == {"GONE", TEST_HOME_SUBENTRY_ID}

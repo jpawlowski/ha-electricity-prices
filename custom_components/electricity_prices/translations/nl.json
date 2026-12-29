@@ -5656,13 +5656,16 @@
       "message": "Een grafiek kan wisselen tussen periodes of tussen resoluties, niet allebei. Zet de dag of de resolutie op een vaste waarde."
     },
     "several_homes_no_device_id": {
-      "message": "Je hebt meerdere huizen: {homes}. Selecteer het apparaat van een ervan."
+      "message": "Je hebt meerdere huizen. Selecteer het apparaat van het huis dat je bedoelt."
     },
     "invalid_device": {
       "message": "Onbekend apparaat. Selecteer het apparaat van een huis of tijdreisweergave van Electricity Prices."
     },
     "device_not_set_up": {
       "message": "Het huis of de tijdreisweergave van dit apparaat is nu niet ingesteld. Mogelijk is het verwijderd, of de integratie is nog aan het laden."
+    },
+    "no_prices_yet": {
+      "message": "Er zijn nog geen prijzen voor dit huis. Probeer het over een paar minuten opnieuw."
     }
   },
   "services": {

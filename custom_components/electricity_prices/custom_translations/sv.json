@@ -80,7 +80,7 @@
     },
     "average_price_today": {
       "description": "Typiskt elpris för idag per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh för nuvarande dag från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
+      "long_description": "Visar priset per kWh för nuvarande dag från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
       "usage_tips": "Använd detta som baslinje för att jämföra nuvarande priser. För beräkningar använd: {{ state_attr('sensor.average_price_today', 'price_mean') }}"
     },
     "lowest_price_tomorrow": {
@@ -95,7 +95,7 @@
     },
     "average_price_tomorrow": {
       "description": "Typiskt elpris för imorgon per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh för morgondagen från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Denna sensor blir otillgänglig tills morgondagens data publiceras av {provider} (vanligtvis runt 13:00-14:00 CET).",
+      "long_description": "Visar priset per kWh för morgondagen från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Denna sensor blir otillgänglig tills morgondagens data publiceras av {provider} (vanligtvis runt 13:00-14:00 CET).",
       "usage_tips": "Använd detta som baslinje för att jämföra morgondagens priser och planera konsumtion. Jämför med dagens median för att se om morgondagen kommer att bli dyrare eller billigare totalt sett."
     },
     "yesterday_price_level": {
@@ -130,12 +130,12 @@
     },
     "trailing_price_average": {
       "description": "Typiskt elpris för de senaste 24 timmarna per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh beräknat från de senaste 24 timmarna. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Uppdateras var 15:e minut.",
+      "long_description": "Visar priset per kWh beräknat från de senaste 24 timmarna. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Uppdateras var 15:e minut.",
       "usage_tips": "Använd statusvärdet för att se den typiska nuvarande prisnåvån. För kostnadsberäkningar använd: {{ state_attr('sensor.trailing_price_average', 'price_mean') }}"
     },
     "leading_price_average": {
       "description": "Typiskt elpris för nästa 24 timmar per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh beräknat från nästa 24 timmar. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar förväntad prisnåvå). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
+      "long_description": "Visar priset per kWh beräknat från nästa 24 timmar. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar förväntad prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
       "usage_tips": "Använd statusvärdet för att se den typiska kommande prisnåvån. För kostnadsberäkningar använd: {{ state_attr('sensor.leading_price_average', 'price_mean') }}"
     },
     "trailing_price_min": {

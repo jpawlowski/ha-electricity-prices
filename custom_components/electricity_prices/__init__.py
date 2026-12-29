@@ -36,7 +36,6 @@ from .coordinator.interval_pool import (
     async_remove_pool_storage,
     async_save_pool_state,
 )
-from .coordinator.repairs import async_delete_issues_of_removed_homes
 from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
@@ -199,6 +198,12 @@ async def async_setup_entry(
     }
     entry.runtime_data = ElectricityPricesData(provider=provider, integration=integration, homes=homes, views=views)
 
+    # Reload when a home or view is added, removed or reconfigured - each one owns a
+    # coordinator and a set of entities that are wired up during setup. Fetching takes a
+    # while, so this listens from here on and looks once for a change that came before.
+    entry.async_on_unload(entry.add_update_listener(_async_handle_subentry_change))
+    await _async_handle_subentry_change(hass, entry)
+
     await _async_first_refresh(list(homes.values()))
 
     # A view must never block setup of the homes: a view of a date the source has no
@@ -206,9 +211,10 @@ async def async_setup_entry(
     for view in views.values():
         await view.coordinator.async_refresh()
 
-    # Reload when subentries are added, removed or reconfigured - each one owns a
-    # coordinator and a set of entities that are wired up during setup.
-    entry.async_on_unload(entry.add_update_listener(_async_handle_subentry_change))
+    # Home Assistant refuses devices and entities for a home or view that was removed meanwhile
+    for running in (homes, views):
+        for subentry_id in running.keys() - entry.subentries.keys():
+            await running.pop(subentry_id).coordinator.async_shutdown()
 
     # View devices link to the home device by its ID, so it must exist before any
     # platform builds their DeviceInfo.
@@ -264,7 +270,6 @@ async def _async_clean_up_removed_homes(hass: HomeAssistant, entry: ElectricityP
             entry_log(entry, LOGGER).info("Removing time-travel view %s, its home is gone", view.subentry_id)
             hass.config_entries.async_remove_subentry(entry, view.subentry_id)
 
-    async_delete_issues_of_removed_homes(hass, entry)
     for subentry_id in await hass.async_add_executor_job(_stored_subentry_ids, hass, entry.entry_id):
         if subentry_id not in entry.subentries:
             await _async_remove_storage(hass, entry.entry_id, subentry_id)
@@ -373,7 +378,7 @@ async def _async_create_home_data(
         coordinator=coordinator,
         interval_pool=pool,
         subentry_id=subentry_id,
-        config=_setup_config(entry.subentries[subentry_id]),
+        config=_setup_config(view) if view else {"title": home_config.title},
     )
 
 
@@ -499,8 +504,9 @@ async def async_remove_entry(
     entry: ElectricityPricesConfigEntry,
 ) -> None:
     """Handle removal of an entry."""
-    # Each home and each time-travel view has its own cache store and interval pool storage
-    for subentry_id in entry.subentries:
+    # Also what a home left behind that was removed while the entry was not loaded
+    stored = await hass.async_add_executor_job(_stored_subentry_ids, hass, entry.entry_id)
+    for subentry_id in stored | entry.subentries.keys():
         await _async_remove_storage(hass, entry.entry_id, subentry_id)
     LOGGER.debug("[electricity_prices] async_remove_entry removed the storage of entry_id=%s", entry.entry_id)
 

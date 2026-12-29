@@ -182,7 +182,7 @@ async def async_build_apexcharts_card(
     if day in ("yesterday", "today", "tomorrow"):
         chart_title = f"{chart_title} - {label('selector', 'day', 'options', day)}"
 
-    price_unit = get_display_unit_string(target.coordinator.home_config, target.coordinator.data.get("currency", "EUR"))
+    price_unit = get_display_unit_string(target.coordinator.home_config, target.data.get("currency", "EUR"))
     metadata = home.entry("chart_metadata")
     metadata_entity = metadata.entity_id if metadata and view.scaled_by_metadata else None
     price_axis: dict[str, Any] = {"id": "price"}

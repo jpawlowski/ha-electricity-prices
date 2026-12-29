@@ -19,6 +19,7 @@ from tests.conftest import home_subentry
 _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
 
 
+HOMES = [home_subentry(subentry_id="home1"), home_subentry(subentry_id="home2", home_id="home-2")]
 ISSUE_ID = "home_not_found_abc_home1"
 
 
@@ -54,7 +55,7 @@ async def test_home_not_found_is_fixed_by_removing_the_home(
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id="abc",
-        subentries_data=[home_subentry(subentry_id="home1"), home_subentry(subentry_id="home2", home_id="home-2")],
+        subentries_data=HOMES,
     )
     entry.add_to_hass(hass)
     _create_home_not_found_issue(hass)
@@ -75,7 +76,7 @@ async def test_home_not_found_is_fixed_by_removing_the_home(
 @pytest.mark.integration
 async def test_every_home_has_its_own_issue(hass: HomeAssistant) -> None:
     """One home whose prices are back must not clear the notice of another one."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     evening = dt_util.now().replace(hour=20)
     homes = [
@@ -109,7 +110,7 @@ async def test_notices_are_confirmed_without_side_effects(
     hass: HomeAssistant, flow_manager: RepairsFlowManager, issue_registry: ir.IssueRegistry
 ) -> None:
     """A notice only needs confirming; HA deletes it then and leaves the entry alone."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     issue_id = "period_day_price_unit_abc"
     ir.async_create_issue(
@@ -142,7 +143,7 @@ async def test_an_issue_of_an_earlier_run_survives_the_restart(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """An outage still going on after a restart keeps its notice, and loses it once the API answers again."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     before = runtime.ElectricityPricesRepairManager(hass, "abc", "home1", "Home", "Tibber", _LOG)
     before._outage_since = dt_util.utcnow() - runtime.OUTAGE_REPAIR_DELAY  # noqa: SLF001 - an outage long enough to report
@@ -164,7 +165,7 @@ async def test_an_issue_that_comes_back_inactive_is_reported_anew(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """A non-persistent issue comes back inactive after a restart and is shown again while its problem goes on."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     issue_id = "tomorrow_data_missing_abc_home1"
     ir.async_create_issue(
@@ -194,7 +195,7 @@ async def test_an_ignored_issue_stays_ignored_across_a_restart(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """A restart does not bring back an issue the user ignored while its problem goes on."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     issue_id = "tomorrow_data_missing_abc_home1"
     evening = dt_util.now().replace(hour=20)
@@ -218,7 +219,7 @@ async def test_a_leftover_issue_is_deleted_once_its_problem_is_gone(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     """An inactive issue from before the restart goes once the problem is found solved, resetting its "ignore"."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     issue_id = "home_not_found_abc_home1"
     before = runtime.ElectricityPricesRepairManager(hass, "abc", "home1", "Home", "Tibber", _LOG)
@@ -235,7 +236,7 @@ async def test_a_leftover_issue_is_deleted_once_its_problem_is_gone(
 @pytest.mark.integration
 async def test_runtime_issues_go_with_their_entry(hass: HomeAssistant) -> None:
     """Issues are linked to the entry, so removing the entry removes them too."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     manager = runtime.ElectricityPricesRepairManager(hass, "abc", "home1", "Home", "Tibber", _LOG)
     await manager.check_tomorrow_data_availability(has_tomorrow_data=False, current_time=dt_util.now().replace(hour=20))
@@ -251,10 +252,27 @@ async def test_runtime_issues_go_with_their_entry(hass: HomeAssistant) -> None:
 @pytest.mark.integration
 async def test_time_travel_views_report_no_issues(hass: HomeAssistant) -> None:
     """The data problems of a view are those of its home, which alone reports and clears issues."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc")
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
     view = runtime.ElectricityPricesRepairManager(hass, "abc", "home1", "Home", "Tibber", _LOG, enabled=False)
 
     await view.check_tomorrow_data_availability(has_tomorrow_data=False, current_time=dt_util.now().replace(hour=20))
 
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "tomorrow_data_missing_abc_home1") is None
+
+
+@pytest.mark.integration
+async def test_an_issue_goes_with_its_home(hass: HomeAssistant) -> None:
+    """Removing the home deletes its issue at once, and an update still running then creates none again."""
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
+    entry.add_to_hass(hass)
+    evening = dt_util.now().replace(hour=20)
+    manager = runtime.ElectricityPricesRepairManager(hass, "abc", "home1", "Home", "Tibber", _LOG)
+    await manager.check_tomorrow_data_availability(has_tomorrow_data=False, current_time=evening)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "tomorrow_data_missing_abc_home1") is not None
+
+    hass.config_entries.async_remove_subentry(entry, "home1")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "tomorrow_data_missing_abc_home1") is None
+
+    await manager.check_tomorrow_data_availability(has_tomorrow_data=False, current_time=evening)
     assert ir.async_get(hass).async_get_issue(DOMAIN, "tomorrow_data_missing_abc_home1") is None

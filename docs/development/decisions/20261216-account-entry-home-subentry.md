@@ -40,6 +40,6 @@ a removed home leaves its settings behind.
 ## Consequences
 
 - A new home has to be added by the user, and a single home cannot be disabled, only removed.
-- Home Assistant does not know that a view depends on a home. Setup removes the views, stored data and repair issues of
-  a home that is gone.
+- Home Assistant does not know that a view depends on a home. Setup removes the views and the stored data of a home that
+  is gone; repair issues are linked to the subentry and go with it.
 - Home Assistant changes a subentry in place, so what a reload depends on has to be compared with a copy.

@@ -99,7 +99,7 @@ async def test_a_home_and_each_view_get_their_own_coordinator_and_pool(stub_setu
 
     assert home_data.interval_pool is not view_data.interval_pool
     assert [call.kwargs["view"] for call in coordinator_cls.call_args_list] == [None, view]
-    assert (home_data.subentry_id, home_data.config) == (home_config.subentry_id, {"title": "My House"})
+    assert (home_data.subentry_id, home_data.config) == (home_config.subentry_id, {"title": home_config.title})
     assert (view_data.subentry_id, view_data.config) == ("01JAAA", {"title": view.title, **view.data})
     assert view_data.config is not view.data
 

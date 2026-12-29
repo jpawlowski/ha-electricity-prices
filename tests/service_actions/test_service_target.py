@@ -12,23 +12,29 @@ internal.
 """
 
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.service_actions.helpers import (
     ServiceTarget,
     resolve_search_range,
     resolve_service_target,
 )
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.exceptions import ServiceValidationError
 
 BERLIN = ZoneInfo("Europe/Berlin")
+HOME: Any = {
+    "subentry_type": SUBENTRY_TYPE_HOME,
+    "title": "My House",
+    "unique_id": None,
+    "data": MappingProxyType({}),
+}
 
 LIVE_NOW = datetime(2026, 7, 27, 14, 47, 0, 167996, tzinfo=BERLIN)
 VIEW_OFFSET = timedelta(days=7)
@@ -53,6 +59,8 @@ def _entry(views: dict[str, Any] | None = None) -> SimpleNamespace:
         domain=DOMAIN,
         state=ConfigEntryState.LOADED,
         title="My House",
+        disabled_by=None,
+        subentries={"home_1": ConfigSubentry(subentry_id="home_1", **HOME)},
         runtime_data=SimpleNamespace(
             homes={"home_1": SimpleNamespace(coordinator=live, subentry_id="home_1")},
             views=views or {},
@@ -74,7 +82,7 @@ def _view(subentry_id: str = "sub_1", *, headless: bool = False) -> SimpleNamesp
 
 def _hass(entry: SimpleNamespace) -> MagicMock:
     hass = MagicMock()
-    hass.config_entries.async_loaded_entries.return_value = [entry]
+    hass.config_entries.async_entries.return_value = [entry]
     hass.config_entries.async_get_entry.side_effect = lambda entry_id: entry if entry_id == entry.entry_id else None
     return hass
 
@@ -125,8 +133,6 @@ class TestTargetingTheHome:
         entry = _entry()
         entry.state = ConfigEntryState.SETUP_RETRY
         hass = _hass(entry)
-        hass.config_entries.async_loaded_entries.return_value = []
-        hass.config_entries.async_entries.return_value = [entry]
 
         with pytest.raises(ServiceValidationError) as err:
             _resolve(hass, device=None)
@@ -137,7 +143,6 @@ class TestTargetingTheHome:
     def test_no_entry_at_all_asks_to_set_up(self) -> None:
         """With nothing configured, the caller is told to set the integration up."""
         hass = _hass(_entry())
-        hass.config_entries.async_loaded_entries.return_value = []
         hass.config_entries.async_entries.return_value = []
 
         with pytest.raises(ServiceValidationError) as err:
@@ -185,19 +190,19 @@ class TestTargetingErrors:
 
         assert raised.value.translation_key == "invalid_device"
 
-    def test_several_homes_need_a_device(self) -> None:
-        """The message names the homes to choose from, whether they share an account or not."""
+    @pytest.mark.parametrize("state", [ConfigEntryState.LOADED, ConfigEntryState.SETUP_RETRY])
+    def test_several_homes_need_a_device(self, state: ConfigEntryState) -> None:
+        """Which home is meant must not depend on whether the other account is loaded."""
         first, second = _entry(), _entry()
-        cabin = SimpleNamespace(coordinator=_coordinator(LIVE_NOW, title="Cabin"), subentry_id="home_2")
-        second.runtime_data.homes = {"home_2": cabin}
+        second.state = state
         hass = _hass(first)
-        hass.config_entries.async_loaded_entries.return_value = [first, second]
+        hass.config_entries.async_entries.return_value = [first, second]
 
         with pytest.raises(ServiceValidationError) as raised:
             _resolve(hass, device=None)
 
         assert raised.value.translation_key == "several_homes_no_device_id"
-        assert raised.value.translation_placeholders == {"homes": "My House, Cabin"}
+        assert raised.value.translation_placeholders is None, "Home Assistant logs the error, and homes are addresses"
 
     def test_view_that_is_not_set_up_is_rejected(self) -> None:
         """A device can outlive its view - the removed view has no data to answer with."""

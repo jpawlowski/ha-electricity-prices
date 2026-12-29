@@ -5,15 +5,15 @@ This module handles persistent storage for the coordinator, storing:
 - account: Account/home metadata (required, refreshed daily)
 - Timestamps for cache validation and lifecycle tracking
 
-**Storage Architecture (as of v0.25.0):**
+**Storage Architecture:**
 
-There are TWO persistent storage files per config entry:
+There are TWO persistent storage files per home and per time-travel view:
 
-1. `electricity_prices.{entry_id}` (this module)
+1. `electricity_prices.{entry_id}_{subentry_id}` (this module)
    - account: Account info, home metadata, timezone, currency
    - Timestamps: last_user_update, last_midnight_check
 
-2. `electricity_prices.interval_pool.{entry_id}` (coordinator/interval_pool/storage.py)
+2. `electricity_prices.interval_pool.{entry_id}_{subentry_id}` (coordinator/interval_pool/storage.py)
    - Intervals: Deduplicated quarter-hourly price data (source of truth)
    - Fetch metadata: When each interval was fetched
    - Protected range: Which intervals to keep during cleanup

@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -77,14 +77,12 @@ async def test_actions_answer_for_the_home_of_the_device(
 
 
 @pytest.mark.integration
-async def test_without_a_device_the_homes_to_choose_from_are_named(
-    hass: HomeAssistant, two_homes: MockConfigEntry
-) -> None:
+async def test_without_a_device_a_home_has_to_be_selected(hass: HomeAssistant, two_homes: MockConfigEntry) -> None:
     """Guessing one of two homes would plan with the wrong prices."""
     with pytest.raises(ServiceValidationError) as raised:
         await _call(hass, "find_cheapest_block", {"duration": "01:00:00"})
 
-    assert raised.value.translation_placeholders == {"homes": "Teststraße 1, Berlin, Cabin"}
+    assert raised.value.translation_key == "several_homes_no_device_id"
 
 
 @pytest.mark.integration
@@ -100,3 +98,27 @@ async def test_refreshing_the_account_reaches_every_home(
     assert result["success"] is True
     accounts = [home.coordinator.account for home in two_homes.runtime_data.homes.values()]
     assert [account.name for account in accounts] == ["new@example.com", "new@example.com"]
+
+
+@pytest.mark.integration
+async def test_refreshing_only_some_homes_is_no_success(hass: HomeAssistant, two_homes: MockConfigEntry) -> None:
+    """The home whose request failed keeps its old copy, and the answer says so."""
+    coordinator = two_homes.runtime_data.homes[CABIN].coordinator
+
+    with patch.object(coordinator, "refresh_user_data", return_value=False):
+        result = await _call(hass, "refresh_user_data", {})
+
+    assert result["success"] is False
+    assert "1 of 2 homes" in result["message"]
+
+
+@pytest.mark.integration
+async def test_a_home_without_prices_gives_an_answer(hass: HomeAssistant, two_homes: MockConfigEntry) -> None:
+    """Its first update may have failed while the other home runs."""
+    two_homes.runtime_data.homes[CABIN].coordinator.data = None
+    device_id = _device_id(hass, two_homes, CABIN)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await _call(hass, "get_chartdata", {"device_id": device_id})
+    assert raised.value.translation_key == "no_prices_yet"
+    assert (await _call(hass, "get_apexcharts_yaml", {"device_id": device_id}))["type"] == "custom:apexcharts-card"

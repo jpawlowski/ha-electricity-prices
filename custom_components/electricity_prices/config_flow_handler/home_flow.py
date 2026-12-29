@@ -492,6 +492,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                     self.hass,
                     DOMAIN,
                     issue_id,
+                    config_entry_id=self._get_entry().entry_id,
+                    config_subentry_id=self._home_config.subentry_id,
                     is_fixable=True,  # A notice to confirm (see migrations.NOTICES)
                     is_persistent=False,
                     severity=ir.IssueSeverity.WARNING,
