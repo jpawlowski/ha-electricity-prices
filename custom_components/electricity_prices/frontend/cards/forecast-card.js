@@ -23,6 +23,7 @@ import {
   levelOfMany,
   lowerFirst,
   periodsTouching,
+  PERIOD_KINDS,
   priceFormatter,
   rankAmong,
   rankText,
@@ -109,6 +110,8 @@ const LEGEND_ORDER = [
   "peak",
   "best_now",
   "peak_now",
+  "feed_in",
+  "feed_in_now",
   "day_pointer",
   "day_now",
 ];
@@ -123,7 +126,7 @@ const LEGEND_SECTION = {
 };
 // Shared marks that start a row in the two-column legend, so pairs share a row: low beside
 // high, best beside peak
-const LEGEND_ROW_START = ["level", "low", "best", "best_now", "znow"];
+const LEGEND_ROW_START = ["level", "low", "best", "best_now", "feed_in", "znow"];
 // A detail card's legend: only what its chart shows, in this order
 const DETAIL_LEGEND_ORDER = [
   "zbar",
@@ -136,6 +139,8 @@ const DETAIL_LEGEND_ORDER = [
   "peak",
   "best_now",
   "peak_now",
+  "feed_in",
+  "feed_in_now",
   "znow",
   "zpast",
   "zmissing",
@@ -742,7 +747,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     };
     this._dayPartHours = stateObj.attributes.outlook_day_part_hours || {};
     // A best or peak price period running right now (best first, should both overlap)
-    const running = ["best", "peak"]
+    const running = PERIOD_KINDS
       .map((kind) => ({ kind, span: periodAt(periods[kind], now) }))
       .find((entry) => entry.span);
     this._renderInfo.activePeriod = running && {
@@ -823,14 +828,16 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const strips = stripItems.map(([, html]) => html).join("");
       // The legend explains only what these strips actually show (a low can lie outside both)
       const marks = [];
-      if (strips) marks.push("level");
+      // (The feed-in price has no levels to explain)
+      const levels = this._priceSource() !== "feed_in";
+      if (strips && levels) marks.push("level");
       if (sections.includes("hours")) marks.push("bar");
       if (sections.includes("day_parts")) marks.push("span");
       if (strips.includes('class="ref"')) marks.push("reference");
       if (strips.includes('class="chip"')) marks.push("cheapest");
-      marks.push(...["best", "peak"].filter((kind) => strips.includes(`data-${kind}`)));
+      marks.push(...PERIOD_KINDS.filter((kind) => strips.includes(`data-${kind}`)));
       marks.push(
-        ...["best", "peak"].filter((kind) => strips.includes(`period-badge ${kind}`)).map((kind) => `${kind}_now`)
+        ...PERIOD_KINDS.filter((kind) => strips.includes(`period-badge ${kind}`)).map((kind) => `${kind}_now`)
       );
       if (strips.includes('class="low"')) marks.push("low");
       if (strips.includes('class="high"')) marks.push("high");
@@ -843,10 +850,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       // pointer, and on today's span the hour running now
       const dayRows = daysHtml.includes('class="day-span"');
       if (dayRows) {
-        if (!marks.includes("level")) marks.push("level");
+        if (levels && !marks.includes("level")) marks.push("level");
         if (daysHtml.includes('class="day-tick"')) marks.push("day_pointer");
         if (daysHtml.includes('class="day-now"') && !marks.includes("day_now")) marks.push("day_now");
-        for (const kind of ["best", "peak"]) {
+        for (const kind of PERIOD_KINDS) {
           if (daysHtml.includes(`period-badge ${kind}`) && !marks.includes(`${kind}_now`)) marks.push(`${kind}_now`);
         }
       }
@@ -1522,7 +1529,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         upcoming.filter((b) => dayOfBlock(dateOf, b) === day),
         "price_mean"
       );
-      if (!cheapest || !current || cheapest === current || !(current.price_mean > 0)) continue;
+      if (!cheapest || !current || cheapest === current || !(current.price_mean > 0) || this._feedIn()) continue;
       const change = shownChange(cheapest.price_mean, current.price_mean, format);
       if (change === undefined || change > -0.01) continue;
       chips.set(cheapest, {
@@ -1773,7 +1780,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       // row right above, as a percentage under its average (the row above says against what);
       // tomorrow alone, in words in its info line
       const ratio =
-        day.date > today && todayDay && todayDay[key] > 0 ? shownChange(day[key], todayDay[key], format) : undefined;
+        !this._feedIn() && day.date > today && todayDay && todayDay[key] > 0 ? shownChange(day[key], todayDay[key], format) : undefined;
       // (Mid-line: "about as expensive as today")
       const comparison =
         ratio === undefined
@@ -1862,7 +1869,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         ${
           info.length
             ? `<div class="day-info" aria-hidden="true">${
-                hide.has("level") ? "" : `<span class="level-dot" style="background:${color}"></span>`
+                hide.has("level") || this._feedIn() ? "" : `<span class="level-dot" style="background:${color}"></span>`
               }${info.join("")}</div>`
             : ""
         }
@@ -2086,6 +2093,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       peak: [SWATCH.line("peak"), t.peak, l.peak],
       best_now: [periodBadge("best"), ...l.best_now],
       peak_now: [periodBadge("peak"), ...l.peak_now],
+      feed_in: [SWATCH.line("feed_in"), t.feed_in, l.feed_in],
+      feed_in_now: [periodBadge("feed_in"), ...l.feed_in_now],
       low: [SWATCH.extreme("low"), t.day_low, l.low],
       high: [SWATCH.extreme("high"), t.day_high, l.high],
       partial: [SWATCH.span(LEVEL_COLORS.normal, true), ...l.partial],
@@ -2380,7 +2389,17 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     let headline = "";
     let short = "";
     const lines = [];
-    if (best) {
+    const feedIn = periodAt(periods.feed_in, now);
+    const nextFeedIn = nextPeriod(periods.feed_in, now);
+    if (feedIn) {
+      kind = "feed_in";
+      headline = n.feed_in;
+      lines.push(`${fill(n.ends, { time: at(feedIn[1]) })} · ${fill(n.left, { duration: duration(feedIn[1]) })}`);
+      short = fill(n.short.feed_in, { duration: duration(feedIn[1]) });
+    } else if (nextFeedIn) {
+      lines.push(soon(n.next_feed_in, nextFeedIn[0]));
+      short = fill(n.short.next_feed_in, { duration: duration(nextFeedIn[0]) });
+    } else if (best) {
       kind = "best";
       headline = n.best;
       lines.push(`${fill(n.ends, { time: at(best[1]) })} · ${fill(n.left, { duration: duration(best[1]) })}`);
@@ -2447,7 +2466,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         high: format(high),
         average: t.day_reference[this._renderInfo.averageKind],
         reference: format(reference),
-      }),
+        // (Without a level, as for the feed-in price, no gap is left for it)
+      }).replace(", .", "."),
     };
   }
 
@@ -2561,7 +2581,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     } else {
       parts.push(`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${TRACK_COLOR}" stroke-width="${W}"/>`);
     }
-    for (const kind of ["best", "peak"]) {
+    for (const kind of PERIOD_KINDS) {
       for (const [a, b] of periods[kind]) {
         const from = Math.max(a, now);
         const to = Math.min(b, now + HALF_DAY);
@@ -2604,7 +2624,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const formatNow = givenFormatNow || this._renderInfo.formatNowFor(section, format);
     const parts = [fill(n.valid_until, { time: clock.format(new Date(live.end)) })];
     // The next quarter hour, with the change in percent (meaningless around a price of zero)
-    if (typeof live.next === "number" && live.price > 0) {
+    if (typeof live.next === "number" && live.price > 0 && !this._feedIn()) {
       parts.push(
         fill(n.then, {
           price: formatNow(live.next),
@@ -2626,21 +2646,23 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         label: t.day_reference[averageKind],
         value: `${format(reference)} ${unit}`,
         level: day && day.level,
-        note: reference ? `${t.now} ${percentFrom(language, live.price, reference, formatNow, format)}` : "",
+        note: reference && !this._feedIn() ? `${t.now} ${percentFrom(language, live.price, reference, formatNow, format)}` : "",
       });
     }
     const status = [];
-    for (const kind of ["best", "peak"]) {
+    for (const kind of PERIOD_KINDS) {
       const running = periodAt(periods[kind], now);
       if (running) status.push({ kind, text: fill(n.in_period[kind], { time: at(running[1]) }) });
     }
-    if (!status.some((line) => line.kind === "best")) {
-      const next = nextPeriod(periods.best, now);
+    // The next time to save, or to feed in, unless one is running
+    const upcoming = this._priceSource() === "feed_in" ? "feed_in" : "best";
+    if (!status.some((line) => line.kind === upcoming)) {
+      const next = nextPeriod(periods[upcoming], now);
       if (next) {
         status.push({
-          kind: "best",
+          kind: upcoming,
           upcoming: true,
-          text: fill(n.next_best, {
+          text: fill(n[`next_${upcoming}`], {
             time: at(next[0]),
             wait: fill(n.wait, { duration: this._duration(next[0] - now) }),
           }),
@@ -2888,7 +2910,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const known = typeof slot.price === "number";
       const isNow = slot.start <= now && now < slot.end;
       const time = timeRange(clock, slot.start, slot.end);
-      const value = known ? `${t.levels[slot.level] || ""} · ${format(slot.price)} ${unit}` : t.detail.unknown;
+      const value = known ? [t.levels[slot.level], `${format(slot.price)} ${unit}`].filter(Boolean).join(" · ") : t.detail.unknown;
       spoken.push(`${time}: ${value}`);
       const here = extremesIn(extremes, slot.start, slot.end);
       const touching = periodsTouching(periods, slot.start, slot.end);
@@ -3027,6 +3049,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
   _difference(format, value, base) {
     const { unit } = this._renderInfo;
     const diff = shownPrice(format, value) - shownPrice(format, base);
+    if (this._feedIn()) return signedPrice(format, unit, diff);
     return `${signedPrice(format, unit, diff)} (${percentFrom(this._hass.language, value, base, format)})`;
   }
 
@@ -3072,7 +3095,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const { key } = average;
     // Against the other day (tomorrow against today, and once tomorrow's prices are in, today
     // against tomorrow)
-    const vsOther = other && other[key] > 0 ? shownChange(day[key], other[key], format) : undefined;
+    const vsOther = !this._feedIn() && other && other[key] > 0 ? shownChange(day[key], other[key], format) : undefined;
     const vsKey = vsOther === undefined ? "" : trendOf(vsOther);
     const vsPercent = vsOther === undefined ? "" : formatPercent(language, Math.abs(vsOther), "never");
     // Under the big number what it is like itself; comparisons go in the tiles
@@ -3161,7 +3184,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         best ? `${name} · ${fill(x.cheapest_in, { time: timeRange(clock, best.start, best.end) })}` : name,
       ]);
     }
-    for (const k of ["best", "peak"]) {
+    for (const k of PERIOD_KINDS) {
       for (const [a, b] of periods[k].filter((period) => calendar.dateOf(period[0]) === day.date)) {
         facts.periods.push([t.details.period[k], timeRange(clock, a, b)]);
       }
@@ -3202,7 +3225,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           value: timeRange(clock, hour.start, hour.end),
           level: hour.level,
           note: `⌀ ${format(hour.price_mean)} ${unit}${
-            live.price > 0 ? ` · ${percentFrom(language, hour.price_mean, live.price, format, formatNow)}` : ""
+            live.price > 0 && !this._feedIn() ? ` · ${percentFrom(language, hour.price_mean, live.price, format, formatNow)}` : ""
           }`,
         });
       }
@@ -3451,7 +3474,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     if (info.chip) prose.push(`${info.chip.text}.`);
     // Whether waiting pays: the cheapest later hour or part of the day, by the mean like the chips
     if (!isPast && block.price_mean > 0) {
-      const later = cheapestOf(
+      // (No "it gets cheaper later" for what you are paid)
+      const later = !this._feedIn() && cheapestOf(
         (ranged ? parts : hours).filter((b) => Date.parse(b.start) >= end && typeof b.price_mean === "number"),
         "price_mean"
       );
@@ -3506,7 +3530,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // Each tile's note says how the big number lies from the tile's value: here the price now
     // from the hour's (or part's) average
     const nowNote =
-      live && typeof block[key] === "number" && block[key] !== 0
+      live && !this._feedIn() && typeof block[key] === "number" && block[key] !== 0
         ? `${t.now} ${percentFrom(language, live.price, block[key], formatNow, format)}`
         : "";
     const nowView = live
@@ -3525,7 +3549,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       // big number its own range
       const n = x.now;
       const self = ranged ? n.this_part : n.this_hour;
-      const share = (base, baseFormat = format) => percentFrom(language, block[key], base, format, baseFormat);
+      const share = (base, baseFormat = format) =>
+        this._feedIn() ? "" : percentFrom(language, block[key], base, format, baseFormat);
       nowView.tiles = [];
       if (hasReference) {
         // The level of the day this line is (none for yesterday's)
@@ -3586,7 +3611,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const language = this._hass.language;
     const pk = t.detail.pick;
     const vs = (template, base, againstFormat = baseFormat) => {
-      const percent = percentFrom(language, slot.price, base, format, againstFormat);
+      const percent = this._feedIn() ? "" : percentFrom(language, slot.price, base, format, againstFormat);
       return percent ? fill(template, { percent }) : "";
     };
     // Its rank among the day's quarter hours, whichever way says more

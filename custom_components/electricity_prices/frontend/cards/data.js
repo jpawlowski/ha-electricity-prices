@@ -48,8 +48,8 @@ export function scalePrices(entries, factor) {
 }
 
 // Every quarter hour of the price sensor's outlook (from last night on), in the unit shown, with
-// the total prices beside them (the same list unless the energy price alone is shown, see
-// priceState); undefined from an integration without them
+// the total prices beside them (the same list unless another price is shown, see priceState) and
+// the feed-in prices where the home has them; undefined from an integration without them
 export function quarterSeries(stateObj, factor) {
   const series = stateObj.attributes.outlook_quarters;
   if (!series || !Array.isArray(series.prices)) return undefined;
@@ -60,6 +60,7 @@ export function quarterSeries(stateObj, factor) {
     step: (series.minutes || 15) * 60000,
     prices,
     totals: series.totals ? scale(series.totals) : prices,
+    feedIn: series.feed_in ? scale(series.feed_in) : undefined,
     levels: series.levels || [],
   };
 }
@@ -72,34 +73,39 @@ export function dayQuarterPrices(quarters, [dayStart, dayEnd]) {
   return quarters.prices.slice(first, stop);
 }
 
-// Which price a card shows: the total, taxes and fees included (default, as Tibber bills it), or
-// the energy price alone
-export const PRICE_SOURCES = ["total", "energy"];
+// Which price a card shows: the total, taxes and fees included (default, as Tibber bills it), the
+// energy price alone, or what a fed-in kilowatt hour brings (only for a home that feeds in)
+export const PRICE_SOURCES = ["total", "energy", "feed_in"];
 
 /**
  * The price sensor as a card showing `source` reads it: as it is for the total price; for the
- * energy price alone, every price of its outlook (hours, parts of the day, days, yesterday, the
- * quarter hours) and its state taken from the energy prices of the quarter hours. Levels,
- * volatility and the periods stay those of the total price, as the integration decides on them,
- * so the colors and marks never disagree with its sensors. As it is from an integration that
- * sends no energy prices. One object per state, so redraws of the same state compare equal
+ * energy price alone or the feed-in price, every price of its outlook (hours, parts of the day,
+ * days, yesterday, the quarter hours) and its state taken from those quarter hours. For the energy
+ * price, levels, volatility and the periods stay those of the total price, as the integration
+ * decides on them, so the colors and marks never disagree with its sensors. Levels, ratings and
+ * the best and peak price periods belong to the price to pay, so the feed-in price has none; its
+ * own best periods are marked instead (see homePeriods). As it is from an integration that sends
+ * no energy prices; nothing for a home without a feed-in price. One object per state, so redraws of
+ * the same state compare equal
  */
-const ENERGY_STATES = new WeakMap();
+const SOURCE_STATES = { energy: new WeakMap(), feed_in: new WeakMap() };
 export function priceState(stateObj, source) {
-  if (!stateObj || source !== "energy") return stateObj;
+  if (!stateObj || !SOURCE_STATES[source]) return stateObj;
+  const feedIn = source === "feed_in";
   const attributes = stateObj.attributes;
   const series = attributes.outlook_quarters;
-  if (!series || !Array.isArray(series.energy)) return stateObj;
+  const values = series && series[source];
+  if (!Array.isArray(values)) return feedIn ? undefined : stateObj;
   const start = Date.parse(series.start);
   const step = (series.minutes || 15) * 60000;
-  // The energy price now: the sensor's, else the running quarter hour's; never the total beside
-  // energy prices (unknown then). Read again when the quarter hour has moved on
+  // The price now: the sensor's (energy price only), else the running quarter hour's; never the
+  // total beside other prices (unknown then). Read again when the quarter hour has moved on
   const quarter = Math.floor((Date.now() - start) / step);
   const nowState = () => {
-    const price = typeof attributes.energy_price === "number" ? attributes.energy_price : series.energy[quarter];
+    const price = !feedIn && typeof attributes.energy_price === "number" ? attributes.energy_price : values[quarter];
     return typeof price === "number" ? String(price) : "unknown";
   };
-  const cached = ENERGY_STATES.get(stateObj);
+  const cached = SOURCE_STATES[source].get(stateObj);
   if (cached) {
     if (cached.quarter !== quarter) {
       cached.quarter = quarter;
@@ -107,23 +113,23 @@ export function priceState(stateObj, source) {
     }
     return cached.state;
   }
-  if (!series.energy.some((p) => typeof p === "number")) return stateObj;
-  // The energy prices from `from` to `to`: their spread, their averages and when the lowest and
+  if (!values.some((p) => typeof p === "number")) return feedIn ? undefined : stateObj;
+  // The prices from `from` to `to`: their spread, their averages and when the lowest and
   // highest come first; nulls where none is known
   const pricesOf = (from, to) => {
-    const values = [];
+    const inRange = [];
     let low;
     let high;
-    for (let i = Math.max(0, Math.ceil((from - start) / step)); i < series.energy.length; i += 1) {
+    for (let i = Math.max(0, Math.ceil((from - start) / step)); i < values.length; i += 1) {
       const at = start + i * step;
       if (at >= to) break;
-      const price = series.energy[i];
+      const price = values[i];
       if (typeof price !== "number") continue;
-      values.push(price);
+      inRange.push(price);
       if (!low || price < low.price) low = { price, at };
       if (!high || price > high.price) high = { price, at };
     }
-    if (!values.length) {
+    if (!inRange.length) {
       return {
         price_mean: null,
         price_median: null,
@@ -134,8 +140,8 @@ export function priceState(stateObj, source) {
       };
     }
     return {
-      price_mean: aggregate(values, "mean"),
-      price_median: aggregate(values, "median"),
+      price_mean: aggregate(inRange, "mean"),
+      price_median: aggregate(inRange, "median"),
       price_min: low.price,
       price_max: high.price,
       price_min_at: new Date(low.at).toISOString(),
@@ -143,9 +149,10 @@ export function priceState(stateObj, source) {
     };
   };
   // A block's own prices; a day's reference and its extremes' times too, the rest as it was
-  const block = ({ price_min_at, price_max_at, ...prices }, entry) => ({ ...entry, ...prices });
+  const strip = (entry) => (feedIn ? { ...entry, level: undefined, volatility: undefined } : entry);
+  const block = ({ price_min_at, price_max_at, ...prices }, entry) => ({ ...strip(entry), ...prices });
   const day = (prices, entry, reference) => ({
-    ...entry,
+    ...strip(entry),
     ...prices,
     price_reference: reference === "median" ? prices.price_median : prices.price_mean,
   });
@@ -157,7 +164,8 @@ export function priceState(stateObj, source) {
     state: nowState(),
     attributes: {
       ...attributes,
-      // What the price is made of means the total: the energy price alone has no parts
+      // What the price is made of means the total: the other prices have no parts
+      price_source: source,
       energy_price: undefined,
       tax: undefined,
       outlook_hours: (attributes.outlook_hours || []).map((entry) => block(span(entry), entry)),
@@ -165,10 +173,10 @@ export function priceState(stateObj, source) {
       outlook_days: days,
       outlook_yesterday: yesterday && day(span(yesterday), yesterday, days[0]?.reference),
       // The total prices kept beside them, for what buying costs (see quarterSeries)
-      outlook_quarters: { ...series, prices: series.energy, totals: series.prices },
+      outlook_quarters: { ...series, prices: values, totals: series.prices, levels: feedIn ? [] : series.levels },
     },
   };
-  ENERGY_STATES.set(stateObj, { quarter, state });
+  SOURCE_STATES[source].set(stateObj, { quarter, state });
   return state;
 }
 
@@ -195,12 +203,15 @@ function periodSpans(hass, entity, past = []) {
   return [...past, ...(stateObj.attributes.periods || [])].map((p) => [Date.parse(p.start), Date.parse(p.end)]);
 }
 
-// The home's best and peak price periods (see periodSpans)
+// The home's best and peak price periods, or for the feed-in price its best times to feed in (see
+// periodSpans)
 export function homePeriods(hass, entities, stateObj) {
   const past = stateObj.attributes.outlook_past_periods || {};
+  const feedIn = stateObj.attributes.price_source === "feed_in";
   return {
-    best: periodSpans(hass, entities.best, past.best_price),
-    peak: periodSpans(hass, entities.peak, past.peak_price),
+    best: feedIn ? [] : periodSpans(hass, entities.best, past.best_price),
+    peak: feedIn ? [] : periodSpans(hass, entities.peak, past.peak_price),
+    feed_in: feedIn ? periodSpans(hass, entities.feedIn, past.best_feed_in) : [],
   };
 }
 

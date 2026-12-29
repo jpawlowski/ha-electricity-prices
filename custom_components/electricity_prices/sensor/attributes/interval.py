@@ -367,11 +367,11 @@ def _quarter_series(
     yesterday's midnight: each hour and part of the day they show can be zoomed into, and the
     chart card can draw yesterday.
 
-    {"start": ISO time, "minutes": 15, "prices": [...], "energy": [...], "levels": [...]}; position i
+    {"start": ISO time, "minutes": 15, "prices": [...], "energy": [...], "feed_in": [...], "levels": [...]}; position i
     is start + i * 15 minutes (counted in real time, so clock changes need no special case).
     `energy` is the energy price alone, without taxes and fees, for cards set to show it (their
     levels and periods stay those of the total price); None where the source sends none, and left out
-    when it sends none at all.
+    when it sends none at all. `feed_in` is what a fed-in kilowatt hour brings, only for a home that feeds in.
     `sorted_known` is known_starts() of the prices: sorted in UTC like the parts of the day (the
     repeated hour when clocks go back would collide in local time).
     """
@@ -384,6 +384,7 @@ def _quarter_series(
     count = int((known[-1][0] - first) / QUARTER) + 1
     prices: list[float | None] = [None] * count
     energy: list[float | None] = [None] * count
+    feed_in: list[float | None] = [None] * count
     levels: list[str | None] = [None] * count
     for start, interval in known:
         position, rest = divmod(start - first, QUARTER)
@@ -392,6 +393,8 @@ def _quarter_series(
         prices[position] = round(float(interval["total"]) * factor, precision)
         if interval.get("energy") is not None:
             energy[position] = round(float(interval["energy"]) * factor, precision)
+        if interval.get("feed_in") is not None:
+            feed_in[position] = round(float(interval["feed_in"]) * factor, precision)
         level = interval.get("level")
         levels[position] = level.lower() if isinstance(level, str) else None
     series: dict[str, Any] = {
@@ -403,6 +406,8 @@ def _quarter_series(
     # Left out where the source sends no energy prices: a list of nulls only costs bytes on every update
     if any(price is not None for price in energy):
         series["energy"] = energy
+    if any(price is not None for price in feed_in):
+        series["feed_in"] = feed_in
     return series
 
 
@@ -410,17 +415,20 @@ def _past_periods(
     coordinator_data: dict | None, time: ElectricityPricesTimeService, *, since: datetime | None
 ) -> dict[str, list[dict[str, str]]]:
     """
-    Return the best and peak price periods that ended before today and after `since`.
+    Return the best and peak price periods and best feed-in periods that ended before today and after `since`.
 
-    {"best_price": [{"start": ISO, "end": ISO}, ...], "peak_price": [...]}: just their times,
+    {"best_price": [{"start": ISO, "end": ISO}, ...], "peak_price": [...], "best_feed_in": [...]}: just their times,
     for marking them in the strips (the period sensors carry the details of today's and
     tomorrow's).
     """
     today_start = time.start_of_local_day(time.now())
     all_periods = (coordinator_data or {}).get("pricePeriods") or {}
     result: dict[str, list[dict[str, str]]] = {}
-    for kind in ("best_price", "peak_price"):
-        periods = all_periods.get(kind) or {}
+    feed_in_periods = (coordinator_data or {}).get("feedInPeriods")
+    for kind in ("best_price", "peak_price", "best_feed_in"):
+        periods = (feed_in_periods if kind == "best_feed_in" else all_periods.get(kind)) or {}
+        if kind == "best_feed_in" and feed_in_periods is None:
+            continue
         result[kind] = [
             {"start": period["start"].isoformat(), "end": period["end"].isoformat()}
             for period in periods.get("periods", [])

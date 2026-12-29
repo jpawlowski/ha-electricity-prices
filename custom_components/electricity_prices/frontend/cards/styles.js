@@ -13,6 +13,8 @@ export const BASE_STYLE = `
   :host([data-keyboard]) { --focus-ring: 2px solid var(--primary-color, #03a9f4); }
   :host(:not([data-keyboard])) :focus-visible { outline: none; }
   [hidden] { display: none !important; }
+  /* The feed-in price has no levels: what they would color takes one color of its own */
+  :host([data-feed-in]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5); }
 `;
 
 // The pulsing dot of what's live (now): a ring slowly pulsing out of it, like a live broadcast's
@@ -414,6 +416,7 @@ export const STYLE = `
   .period-badge svg { width: 12px; height: 12px; fill: currentColor; }
   .period-badge.best { --badge: var(--success-color, #43a047); }
   .period-badge.peak { --badge: var(--error-color, #db4437); }
+  .period-badge.feed_in { --badge: var(--electricity-prices-feed-in-color, #1e88e5); }
   /* Centered on the top right corner of the highlighted column, like a badge on an app icon:
      out of the flow, it takes no room. In a strip, its top on the column's top instead (above it
      is the day row, where the day's name runs across the columns) and 3 px further out, so its
@@ -682,6 +685,7 @@ export const STYLE = `
                  background: rgba(127, 127, 127, 0.1); background: color-mix(in srgb, var(--line) 14%, transparent); }
   .status-line.best { --line: var(--success-color, #43a047); }
   .status-line.peak { --line: var(--error-color, #db4437); }
+  .status-line.feed_in { --line: var(--electricity-prices-feed-in-color, #1e88e5); }
   .status-line.upcoming { background: none; border-left-width: 2px; color: var(--secondary-text-color); }
   .prose { margin: 0; font-size: var(--ha-font-size-m, 14px); line-height: 21px; }
   /* The way to all values: a row like HA's links to a view of their own */
@@ -977,4 +981,5 @@ export const STYLE = `
   ha-card.is-fixed .now-verdict > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .now-verdict.best { background: color-mix(in srgb, var(--success-color, #43a047) 14%, transparent); }
   .now-verdict.peak { background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
+  .now-verdict.feed_in { background: color-mix(in srgb, var(--electricity-prices-feed-in-color, #1e88e5) 14%, transparent); }
 `;

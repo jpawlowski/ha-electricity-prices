@@ -40,7 +40,8 @@ every frontend with `add_extra_js_url`; users add no dashboard resource. How the
   battery's at all times; the right axis fits every curve with data, whatever the legend shows.
 - **Read the price sensor only through `priceState()` in `data.js`.** A card that reads `hass.states[...]` directly
   ignores the `price_source` option. Levels, volatility and periods stay those of the total price, and costs use the
-  totals, so the cards never disagree with the integration's sensors.
+  totals, so the cards never disagree with the integration's sensors. The feed-in price (`feed_in`) has no levels and
+  marks the best feed-in periods instead; `priceState()` gives nothing for a home without it.
 - **A state a script sets on a container is a class `is-…`, `has-…` or `no-…`; an element's kind is a bare word.** A
   bare word on a container also matches an element of that name inside it. Shared style pieces (`BASE_STYLE`,
   `LIVE_DOT_STYLE`, `ACTION_BUTTON_STYLE`) are interpolated, never copied.

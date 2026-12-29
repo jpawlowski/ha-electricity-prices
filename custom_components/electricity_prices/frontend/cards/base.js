@@ -83,6 +83,12 @@ export class ElectricityPricesCardBase extends HTMLElement {
     return this._config.price_source;
   }
 
+  // The feed-in price is near zero much of the time and more is better: percentages between such
+  // prices and hints at what is cheapest mean nothing for it, so they are left out
+  _feedIn() {
+    return this._priceSource() === "feed_in";
+  }
+
   // The clock the card shows its times on (see CLOCK_ZONES)
   _timeZone() {
     return this._config.time_zone;
@@ -139,6 +145,7 @@ export class ElectricityPricesCardBase extends HTMLElement {
 
   // A new config is drawn at once (its entities, their states and the theme looked at anew)
   _configApplied() {
+    this.toggleAttribute("data-feed-in", this._priceSource() === "feed_in");
     this._entities = undefined;
     this._signature = undefined;
     this._themes = undefined;

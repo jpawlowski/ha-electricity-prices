@@ -212,3 +212,21 @@ async def test_the_entities_of_the_best_times(hass: HomeAssistant, entry: Config
     registry = er.async_get(hass)
     keys = {item.translation_key for item in er.async_entries_for_config_entry(registry, entry.entry_id)}
     assert not {key for key in keys if key and key.startswith("best_feed_in")}
+
+
+@pytest.mark.integration
+@AT_NOON
+async def test_the_cards_get_the_feed_in_prices(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The price sensor carries them beside the total, and nothing without the feed-in price."""
+    found = _state(hass, entry, "current_interval_price")
+    assert found is not None
+    assert "feed_in" not in found[1]["outlook_quarters"]
+
+    await _save(hass, entry, enabled=True, components=[])
+
+    found = _state(hass, entry, "current_interval_price")
+    assert found is not None
+    series = found[1]["outlook_quarters"]
+    assert len(series["feed_in"]) == len(series["prices"])
+    assert {price for price in series["feed_in"] if price is not None} == {5.0, 10.0}
+    assert "best_feed_in" in found[1]["outlook_past_periods"]

@@ -14,6 +14,7 @@ import { watchForUpdate } from "./reload.js";
 
 const FEATURE_STYLE = `
   :host { display: block; height: var(--feature-height, 42px); container-type: inline-size; }
+  :host([data-feed-in]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5); }
   .row { display: flex; gap: 4px; height: 100%; }
   .col { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: 1fr 12px; row-gap: 2px; justify-items: center; }
   .graph { position: relative; width: 100%; max-width: 20px; }
@@ -75,7 +76,9 @@ export class ElectricityPricesOutlookFeature extends HTMLElement {
     // Now and six hours ahead: a tile has room for that, with readable labels (`price_source`
     // in YAML, like the cards: the energy price alone)
     const stateObj = priceState(this._stateObj, this._config.price_source);
-    const hours = (stateObj.attributes.outlook_hours || [])
+    this.toggleAttribute("data-feed-in", this._config.price_source === "feed_in");
+    // (Nothing for `feed_in` on a home that doesn't feed in)
+    const hours = ((stateObj && stateObj.attributes.outlook_hours) || [])
       .filter((h) => Date.parse(h.end) > now && typeof h[key] === "number")
       .slice(0, FEATURE_HOURS);
     if (!hours.length) {
@@ -94,7 +97,9 @@ export class ElectricityPricesOutlookFeature extends HTMLElement {
       const label = current ? t.now : hourTag(Date.parse(h.start));
       const height = Math.max(((h[key] - low) / (high - low)) * 100, 6);
       const color = levelColor(h.level);
-      const spoken = `${label}, ${t.levels[h.level] || h.level}, ${format(h[key])} ${unit}`;
+      const spoken = [label, h.level && (t.levels[h.level] || h.level), `${format(h[key])} ${unit}`]
+        .filter(Boolean)
+        .join(", ");
       return `<div class="col${current ? " now" : ""}" role="listitem" aria-label="${spoken}">
         <div class="graph" aria-hidden="true"><div class="bar" style="height:${height}%;background:${color}"></div></div>
         <div class="label" aria-hidden="true">${label}</div>

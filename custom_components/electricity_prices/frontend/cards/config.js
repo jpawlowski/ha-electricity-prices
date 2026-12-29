@@ -155,7 +155,9 @@ export const SECTION_ICONS = {
 // The price shown and the clock its times are on, checked alike by the cards and the tile feature
 export function validateSharedOptions(config) {
   if (config.price_source && !PRICE_SOURCES.includes(config.price_source)) {
-    throw new Error("`price_source` is `total` (taxes and fees included) or `energy` (the energy price alone)");
+    throw new Error(
+      "`price_source` is `total` (taxes and fees included), `energy` (the energy price alone) or `feed_in` (what you get for feeding in)"
+    );
   }
   if (config.time_zone && !CLOCK_ZONES.includes(config.time_zone)) {
     throw new Error("`time_zone` is `home` (the home's, default), `server` (Home Assistant's) or `browser`");
@@ -289,3 +291,16 @@ export const EDITOR_FIELDS = {
 // How wide that window is (on phones it's full screen anyway): about HA's more-info dialog, a
 // medium width (default), wide, or the whole screen
 const WINDOW_WIDTHS = ["narrow", "medium", "wide", "full"];
+
+// The fields of a form without what only a home with a feed-in price can use
+export function withoutFeedIn(schema) {
+  return schema
+    .filter((field) => field.name !== "feed_in_line")
+    .map((field) => {
+      if (field.schema) return { ...field, schema: withoutFeedIn(field.schema) };
+      if (field.name !== "price_source") return field;
+      const { select } = field.selector;
+      const options = select.options.filter((option) => option.value !== "feed_in");
+      return { ...field, selector: { select: { ...select, options } } };
+    });
+}
