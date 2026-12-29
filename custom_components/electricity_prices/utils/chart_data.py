@@ -1032,7 +1032,7 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
                         continue
 
                     # Apply level filter if specified
-                    if level_filter is not None and "level" in interval and interval["level"] not in level_filter:
+                    if level_filter is not None and interval.get("level") not in level_filter:
                         continue
 
                     # Apply rating_level filter if specified

@@ -24,6 +24,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TRANSLATIONS_DIR = REPO_ROOT / "custom_components" / "electricity_prices" / "translations"
 OUTPUT_FILE = REPO_ROOT / "docs" / "user" / "docs" / "sensor-reference.md"
 
+# The price source the user documentation describes, filled into the entity names that carry its name
+PROVIDER_NAME = "Tibber"
+
 LANGUAGES = OrderedDict(
     [
         ("en", "🇬🇧 English"),
@@ -288,7 +291,8 @@ def load_translations() -> dict[str, dict[str, dict[str, dict]]]:
     for lang in LANGUAGES:
         filepath = TRANSLATIONS_DIR / f"{lang}.json"
         with filepath.open(encoding="utf-8") as f:
-            data = json.load(f)
+            # Docusaurus reads the page as MDX, where a placeholder's braces are an undefined variable
+            data = json.loads(f.read().replace("{provider}", PROVIDER_NAME))
         entity_section = data.get("entity", {})
         result[lang] = {}
         for platform in ("sensor", "binary_sensor", "number", "switch"):
