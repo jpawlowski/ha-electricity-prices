@@ -125,15 +125,19 @@ async def test_smart_boost_decides_once_all_sensors_are_there(hass: HomeAssistan
     assert [call.data["temperature"] for call in calls] == [NORMAL]
 
 
-async def test_smart_boost_tells_when_it_starts_and_ends(hass: HomeAssistant, tmp_path: Path) -> None:
-    """Once for each change, whether the period or the level brought it, and also when the device rounds."""
+@pytest.mark.parametrize("shown", [None, NORMAL, 21.0, BOOST])
+async def test_smart_boost_tells_when_it_starts_and_ends(
+    hass: HomeAssistant, tmp_path: Path, shown: float | None
+) -> None:
+    """Once for each change, whether the period or the level brought it, and whatever the device makes of it."""
     messages = async_mock_service(hass, "notify", "phone")
-    calls = await _smart_boost(hass, tmp_path, notify_service="notify.phone")
+    hass.states.async_set(HEAT_PUMP, "heat", {"temperature": shown})
+    await _smart_boost(hass, tmp_path, notify_service="notify.phone")
 
     sent = []
     for period, level, trend_value in (
         ("off", "normal", 0),
-        ("on", "cheap", -1),
+        ("on", "cheap", 1),
         ("off", "cheap", 1),
         ("off", "normal", 1),
         ("off", "cheap", 1),
@@ -141,7 +145,6 @@ async def test_smart_boost_tells_when_it_starts_and_ends(hass: HomeAssistant, tm
     ):
         hass.states.async_set(PERIOD, period)
         await _quarter(hass, level, trend_value)
-        hass.states.async_set(HEAT_PUMP, "heat", {"temperature": round(calls[-1].data["temperature"])})
         sent.append(len(messages))
 
     assert sent == [0, 1, 1, 2, 3, 3]

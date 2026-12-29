@@ -165,12 +165,35 @@ blueprint:
 # Several sensors change at the same moment, and only the last of them starts a run that gets past the delay.
 mode: restart
 
+trigger_variables:
+  period_sensor: !input period_sensor
+  level_sensor: !input level_sensor
+  trend_sensor: !input trend_sensor
+
 triggers:
+  - trigger: template
+    value_template: >
+      {{ is_state(period_sensor, 'on')
+         or (states(level_sensor) in ['very_cheap', 'cheap']
+             and state_attr(trend_sensor, 'trend_value') | int(0) >= 0) }}
+    for:
+      seconds: 5
+    id: boost_start
+  - trigger: template
+    value_template: >
+      {{ not (is_state(period_sensor, 'on')
+              or (states(level_sensor) in ['very_cheap', 'cheap']
+                  and state_attr(trend_sensor, 'trend_value') | int(0) >= 0)) }}
+    for:
+      seconds: 5
+    id: boost_end
+  # Sets the temperature again every quarter hour, also after a restart
   - trigger: state
     entity_id:
       - !input period_sensor
       - !input level_sensor
       - !input trend_sensor
+    id: update
 
 variables:
   _blueprint_variant: "heat_pump_smart_boost"
@@ -208,8 +231,12 @@ actions:
     then:
       - stop: "Electricity Prices integration not found"
 
-  - delay:
-      seconds: 5
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id == 'update' }}"
+    then:
+      - delay:
+          seconds: 5
 
   # ════════════════════════════════════════════════════════
   # EVALUATE BOOST CONDITIONS
@@ -224,15 +251,6 @@ actions:
            | int(0) >= 0 }}
       should_boost: >
         {{ in_period or (is_cheap and not_falling) }}
-      # Nearer to which of the two, as a device may round what it was set to
-      was_boosting: >
-        {% set set_to = state_attr(heat_pump_entity, 'temperature') %}
-        {% if set_to is number %}
-          {{ (set_to - boost_temperature | float) | abs
-             < (set_to - normal_temperature | float) | abs }}
-        {% else %}
-          {{ should_boost }}
-        {% endif %}
 
   - choose:
       # ── BOOST ──
@@ -240,16 +258,12 @@ actions:
           - condition: template
             value_template: "{{ should_boost }}"
         sequence:
-          - action: climate.set_temperature
-            target:
-              entity_id: "{{ heat_pump_entity }}"
-            data:
-              temperature: "{{ boost_temperature | float }}"
+          # Before the temperature, as a change during a slow call to the device restarts the automation
           - if:
               - condition: template
                 value_template: >
                   {{ notify_service | length > 0
-                     and not was_boosting }}
+                     and trigger.id == 'boost_start' }}
             then:
               - repeat:
                   for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
@@ -262,19 +276,19 @@ actions:
                           {% else %}Price is cheap and trend is favorable.
                           {% endif %}
                           Target set to {{ boost_temperature }}°C.
+          - action: climate.set_temperature
+            target:
+              entity_id: "{{ heat_pump_entity }}"
+            data:
+              temperature: "{{ boost_temperature | float }}"
 
     # ── RETURN TO NORMAL ──
     default:
-      - action: climate.set_temperature
-        target:
-          entity_id: "{{ heat_pump_entity }}"
-        data:
-          temperature: "{{ normal_temperature | float }}"
       - if:
           - condition: template
             value_template: >
               {{ notify_service | length > 0
-                 and was_boosting }}
+                 and trigger.id == 'boost_end' }}
         then:
           - repeat:
               for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
@@ -285,3 +299,8 @@ actions:
                     message: >
                       Cheap window ended. Target back to
                       {{ normal_temperature }}°C.
+      - action: climate.set_temperature
+        target:
+          entity_id: "{{ heat_pump_entity }}"
+        data:
+          temperature: "{{ normal_temperature | float }}"
