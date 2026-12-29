@@ -238,7 +238,11 @@ def _attempt_find_block(
     # Check distance constraint
     if min_distance_from_avg is not None:
         range_avg = calculate_search_range_avg(comparison_intervals(price_info, result["intervals"]))
-        window_mean = sum(iv["total"] for iv in result["intervals"]) / len(result["intervals"])
+        # By the mean the block was chosen by: weighted by consumption where there is a power profile
+        weights = power_profile or [1] * len(result["intervals"])
+        window_mean = sum(iv["total"] * weight for iv, weight in zip(result["intervals"], weights, strict=True)) / sum(
+            weights
+        )
         if range_avg is not None and not check_min_distance_from_avg(
             window_mean, range_avg, min_distance_from_avg, reverse=reverse
         ):
