@@ -398,9 +398,9 @@
       "usage_tips": "Flott for visuelle fremgangsindikatorer. Bruk i automatiseringer: 'Hvis progress > 0 OG progress > 75, send varsel om at billigperioden snart slutter'. Verdi 0 indikerer ingen aktiv periode."
     },
     "best_price_next_start_time": {
-      "description": "Total lengde på nåværende eller neste dyr-periode (state i timer, attributt i minutter)",
-      "long_description": "Viser hvor lenge den dyre perioden varer. State bruker timer (desimal) for UI; attributtet `period_duration_minutes` beholder avrundede minutter for automasjoner. Aktiv → varighet for gjeldende periode, ellers neste.",
-      "usage_tips": "UI kan vise 0,75 t mens `period_duration_minutes` = 45 for automasjoner."
+      "description": "Når neste billigperiode starter",
+      "long_description": "Viser når neste kommende billigperiode starter. Under en aktiv periode viser dette starten av NESTE periode etter den gjeldende. Returnerer 'Ukjent' bare når det ikke er noen flere perioder i de kjente prisene.",
+      "usage_tips": "Nyttig for planlegging: 'Neste billigperiode starter om 2 timer'. Automatisering: 'Når starttiden er nådd, start oppvaskmaskinen'."
     },
     "best_price_next_in_minutes": {
       "description": "Tid til neste billigperiode",

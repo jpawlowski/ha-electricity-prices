@@ -82,7 +82,7 @@ def add_period_timing_attributes(
     """
     # Determine if this is a quarter-hour or 30-second update sensor
     # Includes *_start_time to catch next_[type]_phase_start_time keys
-    is_quarter_hour_sensor = key.endswith(("_end_time", "_next_start_time", "_start_time"))
+    is_quarter_hour_sensor = key.endswith(("_end_time", "_next_start_time", "_start_time", "_duration"))
 
     now = time.now()
 

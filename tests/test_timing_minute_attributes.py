@@ -43,6 +43,19 @@ def test_the_attribute_is_the_value_in_minutes(key: str, attribute: str) -> None
     assert attributes[attribute] == 30
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize("key", ["best_price_period_duration", "current_price_phase_duration"])
+def test_a_duration_is_no_countdown(key: str) -> None:
+    """It holds for the whole period, so its time does not change every 30 seconds."""
+    attributes: dict[str, Any] = {}
+
+    add_period_timing_attributes(
+        attributes, key, 90, time=ElectricityPricesTimeService(NOW.replace(minute=20, second=45))
+    )
+
+    assert attributes["timestamp"] == NOW.replace(minute=15)
+
+
 @pytest.mark.integration
 @pytest.mark.freeze_time("2026-12-29T09:05:00+00:00")
 async def test_a_running_period_shows_the_same_time_left_twice(hass: HomeAssistant, entry: ConfigEntry) -> None:

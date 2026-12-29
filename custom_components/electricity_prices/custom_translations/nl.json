@@ -398,14 +398,14 @@
       "usage_tips": "Geweldig voor visuele voortgangsbalken. Gebruik in automatiseringen: 'Als progress > 0 EN progress > 75, stuur melding dat goedkope periode bijna eindigt'. Waarde 0 geeft aan dat geen periode actief is."
     },
     "best_price_next_start_time": {
-      "description": "Totale lengte van huidige of volgende dure periode (state in uren, attribuut in minuten)",
-      "long_description": "Toont hoe lang de dure periode duurt. State gebruikt uren (float) voor de UI; attribuut `period_duration_minutes` behoudt afgeronde minuten voor automatiseringen. Actief → duur van de huidige periode, anders de volgende.",
-      "usage_tips": "UI kan 0,75 u tonen terwijl `period_duration_minutes` = 45 voor automatiseringen blijft."
+      "description": "Wanneer de volgende goedkope periode begint",
+      "long_description": "Toont wanneer de volgende goedkope periode begint. Tijdens een actieve periode toont dit de start van de VOLGENDE periode na de huidige. Geeft alleen 'Onbekend' terug wanneer er geen verdere periodes in de bekende prijzen zijn.",
+      "usage_tips": "Nuttig voor planning: 'Volgende goedkope periode begint over 2 uur'. Automatisering: 'Wanneer de starttijd is bereikt, start de vaatwasser'."
     },
     "best_price_next_in_minutes": {
-      "description": "Resterende tijd in huidige dure periode (state in uren, attribuut in minuten)",
-      "long_description": "Toont hoeveel tijd er nog over is. State gebruikt uren (float); attribuut `remaining_minutes` behoudt afgeronde minuten voor automatiseringen. Geeft 0 terug wanneer er geen periode actief is. Werkt elke minuut bij.",
-      "usage_tips": "Gebruik `remaining_minutes` voor drempels (bijv. > 60) terwijl de state in uren goed leesbaar blijft."
+      "description": "Tijd tot volgende goedkope periode",
+      "long_description": "Toont hoe lang het duurt tot de volgende goedkope periode. De state wordt weergegeven in uren (bijv. 2,25 u) voor dashboards, terwijl het attribuut `next_in_minutes` minuten levert (bijv. 135) voor automatiseringsvoorwaarden. Tijdens een actieve periode toont dit de tijd tot de periode NA de huidige. Geeft 0 terug tijdens korte overgangsmomenten. Werkt elke minuut bij.",
+      "usage_tips": "Voor automatiseringen: Gebruik attribuut `next_in_minutes` zoals 'Als next_in_minutes > 0 EN next_in_minutes < 15, wacht met het starten van de vaatwasser'. Een waarde > 0 geeft altijd aan dat er een toekomstige periode is gepland."
     },
     "peak_price_end_time": {
       "description": "Tijd tot volgende dure periode (state in uren, attribuut in minuten)",

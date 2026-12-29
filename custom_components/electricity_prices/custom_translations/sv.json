@@ -398,14 +398,14 @@
       "usage_tips": "Perfekt för visuella framstegsindikatorer. Använd i automationer: 'Om progress > 0 OCH progress > 75, skicka avisering om att billigperioden snart slutar'. Värde 0 indikerar ingen aktiv period."
     },
     "best_price_next_start_time": {
-      "description": "Total längd för nuvarande eller nästa dyrperiod (state i timmar, attribut i minuter)",
-      "long_description": "Visar hur länge den dyra perioden varar. State använder timmar (decimal) för UI; attributet `period_duration_minutes` behåller avrundade minuter för automationer. Aktiv → varaktighet för aktuell period, annars nästa.",
-      "usage_tips": "UI kan visa 0,75 h medan `period_duration_minutes` = 45 för automationer."
+      "description": "När nästa billigperiod startar",
+      "long_description": "Visar när nästa kommande billigperiod startar. Under en aktiv period visar detta starten av NÄSTA period efter den nuvarande. Returnerar 'Okänt' endast när det inte finns fler perioder i de kända priserna.",
+      "usage_tips": "Användbart för planering: 'Nästa billigperiod startar om 2 timmar'. Automation: 'När starttiden är nådd, starta diskmaskinen'."
     },
     "best_price_next_in_minutes": {
-      "description": "Tid kvar i nuvarande dyrperiod (state i timmar, attribut i minuter)",
-      "long_description": "Visar hur mycket tid som återstår. State använder timmar (decimal); attributet `remaining_minutes` behåller avrundade minuter för automationer. Returnerar 0 när ingen period är aktiv. Uppdateras varje minut.",
-      "usage_tips": "Använd `remaining_minutes` för trösklar (t.ex. > 60) medan state är lätt att läsa i timmar."
+      "description": "Tid till nästa billigperiod",
+      "long_description": "Visar hur länge det dröjer till nästa billigperiod. State visas i timmar (t.ex. 2,25 h) för instrumentpaneler, medan attributet `next_in_minutes` ger minuter (t.ex. 135) för automationsvillkor. Under en aktiv period visar detta tiden till perioden EFTER den nuvarande. Returnerar 0 under korta övergångsögonblick. Uppdateras varje minut.",
+      "usage_tips": "För automationer: Använd attribut `next_in_minutes` som 'Om next_in_minutes > 0 OCH next_in_minutes < 15, vänta med att starta diskmaskinen'. Ett värde > 0 betyder alltid att en framtida period är planerad."
     },
     "peak_price_end_time": {
       "description": "Tid tills nästa dyrperiod startar (state i timmar, attribut i minuter)",
