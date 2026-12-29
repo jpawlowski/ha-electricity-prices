@@ -978,6 +978,43 @@ export const STYLE = `
     .now-clock .dial-level, .now-clock .dial-sub { font-size: 9px; }
   }
   .now-clock svg text { font-family: inherit; }
+  /* The extra value: at the tile's right, in the free corner of the round styles. Left out where
+     there is no room for it */
+  .now-extra { display: flex; align-items: center; gap: 6px; flex: none; max-width: 140px; padding: 0; border: 0;
+               background: none; color: var(--secondary-text-color); font: inherit; text-align: left;
+               cursor: pointer; }
+  .now-extra ha-state-icon { flex: none; --mdc-icon-size: 18px; }
+  .now-extra-text { min-width: 0; display: grid; }
+  .now-extra-value { color: var(--primary-text-color); font-size: 12px; line-height: 16px; }
+  .now-extra-label { font-size: 11px; line-height: 14px; }
+  .now-extra-value, .now-extra-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ha-card.is-now-card:not(.is-tile) .now-extra { position: absolute; top: 10px; left: 10px; max-width: 128px; }
+  ha-card.is-now-card.is-tile.has-extra { display: flex; flex-direction: row; align-items: center; }
+  /* The price never gives way, the extra value does. The line below the price doesn't count towards the
+     width, and the chart button's room is kept once, behind the extra value */
+  ha-card.is-now-card.is-tile.has-extra > .now-tile { flex: 1 1 0; min-width: min-content; }
+  ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile { padding-right: 10px; }
+  ha-card.is-now-card.is-tile.has-extra .now-text { flex: 1 1 0; min-width: min-content; }
+  ha-card.is-now-card.is-tile.has-extra .now-value { overflow: visible; }
+  ha-card.is-now-card.is-tile.has-extra .now-sub { contain: inline-size; }
+  ha-card.is-now-card.is-tile .now-extra { flex: 0 1 auto; min-width: 0; overflow: hidden; margin-right: 10px; }
+  ha-card.is-now-card.is-tile.has-chart-button .now-extra { margin-right: 44px; }
+  /* A tile of half a phone's width, or a dial that fills its card: the price alone */
+  @container card (max-width: 299px) {
+    ha-card.is-now-card.is-tile .now-extra { display: none; }
+  }
+  /* The chart button takes its room from the extra value */
+  @container card (max-width: 359px) {
+    ha-card.is-now-card.is-tile.has-chart-button .now-extra { display: none; }
+    ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile { padding-right: 44px; }
+  }
+  @container card (max-width: 339px) {
+    ha-card.is-now-card:not(.is-tile) .now-extra { display: none; }
+  }
+  ${NO_CONTAINER_QUERIES} {
+    ha-card.is-now-card .now-extra { display: none; }
+    ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile { padding-right: 44px; }
+  }
   .now-verdict { flex: none; width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 10px;
                  font-size: 13px; line-height: 18px; text-align: center; color: var(--secondary-text-color);
                  background: rgba(127, 127, 127, 0.08); }
