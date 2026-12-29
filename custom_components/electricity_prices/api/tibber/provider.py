@@ -117,7 +117,8 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
         and one for any range, meant for the time before. A range across that boundary needs both. The boundary
         follows the real clock, as Tibber's own "today" does.
         """
-        if start >= end:
+        # Within one time zone, Python compares by the clock on the wall, which repeats an hour in autumn
+        if start.timestamp() >= end.timestamp():
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
 

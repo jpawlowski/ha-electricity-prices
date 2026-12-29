@@ -114,7 +114,8 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
         self, home: ElectricityPricesHome, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:
         """Return the price of every quarter hour from start to end that Octopus knows."""
-        if start >= end:
+        # Within one time zone, Python compares by the clock on the wall, which repeats an hour in autumn
+        if start.timestamp() >= end.timestamp():
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
         account_number = home.raw.get("accountNumber")

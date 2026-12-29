@@ -31,6 +31,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientTransientError,
 )
 from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.coordinator.interval_pool.conversion import RESOLUTION_CHANGE_DATETIME
 from custom_components.electricity_prices.coordinator.price_forecast import published_until
 from custom_components.electricity_prices.entity_utils.device import device_identifier
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
@@ -436,8 +437,29 @@ def _forecast_intervals(
     return [
         {**interval, "startsAt": interval["startsAt"].isoformat()}
         for interval in coordinator.price_forecast
-        if start_time <= interval["startsAt"] < end_time
+        if dt_util.as_utc(start_time) <= dt_util.as_utc(interval["startsAt"]) < dt_util.as_utc(end_time)
     ]
+
+
+def _as_quarter_hours(intervals: list[dict[str, Any]], start: datetime, end: datetime) -> list[dict[str, Any]]:
+    """Return the quarter hours from start to end, with hourly prices from before the change split into four."""
+    moments = [datetime.fromisoformat(interval["startsAt"]) for interval in intervals]
+    known = {dt_util.as_utc(moment) for moment in moments}
+    first, last = dt_util.as_utc(start), dt_util.as_utc(end)
+    result: list[dict[str, Any]] = []
+    for interval, moment in zip(intervals, moments, strict=True):
+        quarters = [shift_real_time(moment, timedelta(minutes=15 * index)) for index in range(4)]
+        is_hourly = (
+            quarters[0].minute == 0
+            and dt_util.as_utc(moment) < RESOLUTION_CHANGE_DATETIME
+            and not any(dt_util.as_utc(quarter) in known for quarter in quarters[1:])
+        )
+        result.extend(
+            {**interval, "startsAt": quarter.isoformat()}
+            for quarter in (quarters if is_hourly else quarters[:1])
+            if first <= dt_util.as_utc(quarter) < last
+        )
+    return result
 
 
 def comparison_intervals(
@@ -461,6 +483,7 @@ async def async_fetch_service_intervals(
     service_label: str,
     price_type: str = PRICE_TYPE_CONSUMPTION,
     include_forecast: bool = False,
+    quarter_hours: bool = True,
 ) -> tuple[list[dict[str, Any]], bool]:
     """
     Fetch price intervals for a service request resiliently.
@@ -485,6 +508,8 @@ async def async_fetch_service_intervals(
         price_type: Which price `total` is to hold, see `validate_price_type()`.
         include_forecast: Add the forecast after the published prices, and say of each interval whether it is one.
             The caller checks with `validate_include_forecast()` that the home has one.
+        quarter_hours: Return hourly prices, as they were before October 2025, as quarter hours, which every search
+            counts in.
 
     Returns:
         Tuple of (intervals, fetch_ok):
@@ -496,7 +521,7 @@ async def async_fetch_service_intervals(
         HomeAssistantError: If the price source rejected the credentials; a reauth flow is started.
 
     """
-    if start_time >= end_time:
+    if dt_util.as_utc(start_time) >= dt_util.as_utc(end_time):
         # Degenerate (empty) range - e.g. "remaining_today" with
         # include_current_interval=False during the final interval of the day, where
         # the search start is advanced onto tomorrow's midnight boundary. The pool
@@ -513,12 +538,17 @@ async def async_fetch_service_intervals(
     fetch_end = end_time
     if include_forecast and (published := published_until((coordinator.data or {}).get("priceInfo") or [])):
         # The forecast covers the rest; asking the source for prices it has not published could only fail the call
-        fetch_end = min(end_time, published.astimezone(start_time.tzinfo))
+        fetch_end = min(end_time, published.astimezone(start_time.tzinfo), key=dt_util.as_utc)
 
     try:
         intervals: list[dict[str, Any]] = []
-        if start_time < fetch_end:
-            intervals, _api_called = await coordinator.async_get_intervals(start_time, fetch_end)
+        if dt_util.as_utc(start_time) < dt_util.as_utc(fetch_end):
+            # The hour a range starts in belongs to it, also when it has one price
+            hourly = quarter_hours and dt_util.as_utc(start_time) < RESOLUTION_CHANGE_DATETIME
+            fetch_start = start_time.replace(minute=0, second=0, microsecond=0) if hourly else start_time
+            intervals, _api_called = await coordinator.async_get_intervals(fetch_start, fetch_end)
+            if hourly:
+                intervals = _as_quarter_hours(intervals, start_time, fetch_end)
     except ElectricityPricesApiClientAuthenticationError as err:
         raise_token_rejected(coordinator.hass, coordinator.config_entry, err)
     except ElectricityPricesApiClientTransientError as err:
