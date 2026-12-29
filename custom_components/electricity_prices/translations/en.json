@@ -741,7 +741,7 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour"

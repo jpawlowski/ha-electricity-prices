@@ -50,6 +50,21 @@ Monthly fees do not belong here: they do not change with the time of day.
 
 A change applies at once, also to the prices of the past days.
 
+## Where to find your amounts
+
+Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year.
+
+**Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. Look at whether an amount is net or already contains VAT, and set **Add VAT** to match.
+
+**Germany:**
+
+- Your **bill** has to state the grid fee, the concession fee (Konzessionsabgabe), the levies (Umlagen) and the electricity tax separately ([§ 40 EnWG](https://www.gesetze-im-internet.de/enwg_2005/__40.html)). Your supplier's margin is in the price sheet of your contract.
+- For the coming year, and for grid fees that change with the time of day (module 3 of § 14a EnWG), take the **price sheet** (Preisblatt) of your grid operator. Operators publish preliminary ones in October and final ones in January. The site [VNBdigital](https://www.vnbdigital.de) finds the operator for your address.
+
+**Austria:** the regulator [E-Control](https://www.e-control.at) sets the grid fees for each grid area. Your grid operator and your bill state them. From 2027 on, a part depends on your highest power. The integration cannot take that part into account, because it is no amount per kWh.
+
+**Other countries:** the price list of your grid company has the grid fee, often with cheaper hours, and the tax office or the regulator has the electricity tax.
+
 ## Amounts that depend on the time
 
 Add the component a second time with the same type and limit it. While the limited entry applies, it replaces the general one of its type.
