@@ -2,7 +2,7 @@
 
 Every price source, called provider in the code, is one folder in `custom_components/electricity_prices/api/`. Nothing
 outside that folder knows which source it talks to. There are Tibber (`api/tibber/`), with an account and finished prices,
-Octopus Energy Germany (`api/octopus_germany/`), which works out prices from the rules of a tariff, and Energy-Charts (`api/energy_charts/`), without a login and with exchange prices. `tests/test_example_provider.py` holds
+Octopus Energy Germany (`api/octopus_germany/`), which works out prices from the rules of a tariff, and Energy-Charts (`api/energy_charts/`), without a login and with exchange prices, and ENTSO-E (`api/entsoe/`), with a token and exchange prices. `tests/test_example_provider.py` holds
 the smallest complete one.
 
 ## What a folder contains
@@ -18,6 +18,7 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `setup_placeholders`  | Values for the texts of the setup steps, such as a link                            |
 | `home_details`        | Which entries of `HOME_DETAILS` it can fill; the other entities are not created    |
 | `price_basis()`       | What the prices contain in a country, and whether `energy` is the exchange price   |
+| `offers_zones`        | True if its homes are price zones to choose from, not the homes of an account      |
 | `states_levels`       | False if its prices have no level; the integration then works it out               |
 | `data_credit`         | Who the attribution has to name, where a licence asks for more than `name`         |
 | `redact_keys`         | Keys in its own answers that diagnostics and logs must hide                        |
@@ -38,6 +39,10 @@ code.
 
 A source that needs more than the two requests, or a home detail no other has, changes the shared interface: add the
 detail to `HOME_DETAILS` with its entity, rather than a special case for one source outside its folder.
+
+A source of exchange prices takes its zones from `api/zones.py`, and `api/exchange_price.py` turns its prices per MWh into
+intervals in the currency of the zone. `api/http.py` has the request. Give it a secret in the address as `token`, never in
+`params`, so that no error shows it.
 
 ## Rules for the two requests
 

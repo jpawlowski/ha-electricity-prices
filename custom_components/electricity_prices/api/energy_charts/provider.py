@@ -3,33 +3,34 @@
 from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, override
-from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesHome
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientError,
     ElectricityPricesApiClientRateLimitError,
 )
+from custom_components.electricity_prices.api.exchange_price import async_to_intervals
+from custom_components.electricity_prices.api.exchange_rate import ElectricityPricesExchangeRates
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
 from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
+from custom_components.electricity_prices.api.zones import ZONES
 
-from .client import SpotPrice, async_get_energy_charts_prices
-from .exchange_rate import ElectricityPricesExchangeRates
+from .client import async_get_energy_charts_prices
 from .smard import async_get_smard_prices
-from .zones import ZONES, ElectricityPricesZone
+from .zones import SMARD_IDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     import aiohttp
 
+    from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone, SpotPrice
+
 _LOGGER = logging.getLogger(__name__)
 
 # How long to leave Energy-Charts alone after it failed. It allows two requests a minute for everybody behind an address.
 PAUSE_AFTER_FAILURE = timedelta(hours=1)
-
-KWH_PER_MWH = 1000
 
 
 class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
@@ -38,6 +39,7 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
     key = "energy_charts"
     name = "Energy-Charts"
     url = "https://www.energy-charts.info"
+    offers_zones = True
     states_levels = False
     data_credit = "Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0)"
     home_details = frozenset({"price_area_code"})
@@ -66,7 +68,7 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
     @override
     async def async_get_account(self) -> ElectricityPricesAccount:
         """Return the zones, which are known without asking anybody."""
-        return ElectricityPricesAccount(id="public", name="", homes=tuple(map(_home, ZONES.values())))
+        return ElectricityPricesAccount(id="public", name="", homes=tuple(ZONES[code].as_home() for code in SMARD_IDS))
 
     @override
     async def async_get_prices(
@@ -76,22 +78,11 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
         if start >= end:
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
-        zone = ZONES.get(home.id)
-        if zone is None:
+        if home.id not in SMARD_IDS:
             msg = f"Unknown bidding zone: {home.id}"
             raise ElectricityPricesApiClientError(msg)
-
-        spot = await self._async_get_spot_prices(zone, start, end)
-        if not spot:
-            return []
-        local = ZoneInfo(zone.timezone)
-        rates = await self._rates.async_get_rates(
-            zone.currency, spot[0][0].astimezone(local).date(), spot[-1][0].astimezone(local).date()
-        )
-        return [
-            _interval(starts_at, ends_at, price * rates[starts_at.astimezone(local).date()] / KWH_PER_MWH)
-            for starts_at, ends_at, price in spot
-        ]
+        zone = ZONES[home.id]
+        return await async_to_intervals(await self._async_get_spot_prices(zone, start, end), zone, self._rates)
 
     async def _async_get_spot_prices(
         self, zone: ElectricityPricesZone, start: datetime, end: datetime
@@ -109,23 +100,5 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
             else:
                 self._paused_until = None
                 if prices:
-                    return sorted(prices)
-        return sorted(await async_get_smard_prices(self._session, self._user_agent, zone, start, end))
-
-
-def _home(zone: ElectricityPricesZone) -> ElectricityPricesHome:
-    """Return a zone as the home whose prices it holds."""
-    return ElectricityPricesHome(
-        id=zone.code,
-        name=zone.name,
-        timezone=zone.timezone,
-        country=zone.country,
-        currency=zone.currency,
-        details={"price_area_code": zone.code},
-    )
-
-
-def _interval(starts_at: datetime, ends_at: datetime, price: float) -> ElectricityPricesInterval:
-    """Return an exchange price: all of it is energy, and nothing else is known yet."""
-    price = round(price, 6)
-    return ElectricityPricesInterval(start=starts_at, end=ends_at, total=price, energy=price, tax=0.0)
+                    return prices
+        return await async_get_smard_prices(self._session, self._user_agent, zone, start, end)

@@ -7,7 +7,8 @@
         "menu_options": {
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
-          "energy_charts": "Energy-Charts"
+          "energy_charts": "Energy-Charts",
+          "entsoe": "ENTSO-E"
         }
       },
       "tibber": {
@@ -98,6 +99,17 @@
         "description": "För avtal som följer elbörsen. Priserna för nästa dag kommer från Energy-Charts, eller från SMARD när Energy-Charts inte svarar. Du behöver inget konto.\n\nDet här är **börspriser utan avgifter och skatter**. Öppna inställningarna för ditt hem efter installationen och ange under **Priskomponenter** vad ditt avtal och ditt elnät lägger på. Fram till dess är alla priser för låga.",
         "submit": "Fortsätt"
       },
+      "entsoe": {
+        "title": "Börspriser från ENTSO-E",
+        "description": "För avtal som följer elbörsen, i nästan hela Europa. Priserna för nästa dag kommer från de europeiska nätoperatörernas transparensplattform, med en egen kostnadsfri token.\n\n1. Registrera dig på [{entsoe_url}]({entsoe_url}).\n2. Skicka ett e-postmeddelande till {entsoe_mail} med ämnet \"Restful API access\" och din registrerade e-postadress i texten. Svaret kan ta tre arbetsdagar.\n3. Skapa din token på webbplatsen under **My Account**.\n\nDet här är **börspriser utan avgifter och skatter**. Öppna inställningarna för ditt hem efter installationen och ange under **Priskomponenter** vad ditt avtal och ditt elnät lägger på. Fram till dess är alla priser för låga.",
+        "data": {
+          "security_token": "Säkerhetstoken"
+        },
+        "data_description": {
+          "security_token": "Säkerhetstoken från ditt konto hos ENTSO-E."
+        },
+        "submit": "Fortsätt"
+      },
       "zones": {
         "title": "Välj ditt elområde",
         "description": "Alla i ett elområde har samma börspris. För områden utanför euron räknas priserna om med Europeiska centralbankens kurs.",
@@ -108,6 +120,28 @@
           "homes": "Området där ditt hem ligger. Det får en egen enhet, egna entiteter och egna inställningar."
         },
         "submit": "Lägg till"
+      },
+      "reauth_entsoe": {
+        "title": "ENTSO-E godtar inte din token",
+        "description": "Din säkerhetstoken är inte längre giltig. Du hittar den aktuella, eller skapar en ny, under **My Account** på [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Säkerhetstoken"
+        },
+        "data_description": {
+          "security_token": "Den nya säkerhetstoken från ditt konto hos ENTSO-E. Dina hem, entiteter och inställningar förblir som de är."
+        },
+        "submit": "Uppdatera token"
+      },
+      "reconfigure_entsoe": {
+        "title": "Byt säkerhetstoken",
+        "description": "Ange en ny säkerhetstoken. Du skapar den under **My Account** på [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Säkerhetstoken"
+        },
+        "data_description": {
+          "security_token": "Den nya säkerhetstoken från ditt konto hos ENTSO-E. Dina hem, entiteter och inställningar förblir som de är."
+        },
+        "submit": "Uppdatera token"
       }
     },
     "error": {

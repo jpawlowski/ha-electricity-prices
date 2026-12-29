@@ -11,14 +11,14 @@ from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
+from custom_components.electricity_prices.api.http import async_get
 
-from .http import async_get
+from .zones import SMARD_IDS
 
 if TYPE_CHECKING:
     import aiohttp
 
-    from .client import SpotPrice
-    from .zones import ElectricityPricesZone
+    from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone, SpotPrice
 
 URL = "https://www.smard.de/app/chart_data"
 REQUEST_TIMEOUT = 15
@@ -52,10 +52,11 @@ async def _async_get_series(
     length: timedelta,
 ) -> list[SpotPrice]:
     """Return the prices of one series, from the index of its weekly files and each file the range touches."""
+    series_id = SMARD_IDS[zone.code]
 
     async def async_get_file(name: str) -> str:
         return await async_get(
-            session, f"{URL}/{zone.smard_id}/DE/{name}.json", user_agent=user_agent, timeout=REQUEST_TIMEOUT
+            session, f"{URL}/{series_id}/DE/{name}.json", user_agent=user_agent, timeout=REQUEST_TIMEOUT
         )
 
     result: list[SpotPrice] = []
@@ -64,7 +65,7 @@ async def _async_get_series(
         for week, following in zip(weeks, [*weeks[1:], None], strict=True):
             if _moment(week) >= end or (following is not None and _moment(following) <= start):
                 continue
-            body = await async_get_file(f"{zone.smard_id}_DE_{resolution}_{week}")
+            body = await async_get_file(f"{series_id}_DE_{resolution}_{week}")
             for milliseconds, price in json.loads(body)["series"]:
                 starts_at = _moment(milliseconds)
                 # Hours still to come are listed without a price

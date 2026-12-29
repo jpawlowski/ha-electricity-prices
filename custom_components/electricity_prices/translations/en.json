@@ -7,7 +7,8 @@
         "menu_options": {
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
-          "energy_charts": "Energy-Charts"
+          "energy_charts": "Energy-Charts",
+          "entsoe": "ENTSO-E"
         }
       },
       "tibber": {
@@ -98,6 +99,17 @@
         "description": "For contracts that follow the electricity exchange. The day-ahead prices come from Energy-Charts, or from SMARD when Energy-Charts does not answer. You need no account.\n\nThese are **exchange prices, without fees and taxes**. After the setup, open the settings of your home and enter under **Price Components** what your contract and your grid add. Until then, all prices are too low.",
         "submit": "Continue"
       },
+      "entsoe": {
+        "title": "Exchange prices from ENTSO-E",
+        "description": "For contracts that follow the electricity exchange, in nearly all of Europe. The day-ahead prices come from the Transparency Platform of the European grid operators, with a free token of your own.\n\n1. Register at [{entsoe_url}]({entsoe_url}).\n2. Write an email to {entsoe_mail} with the subject \"Restful API access\" and your registered email address in the text. The answer can take three working days.\n3. Create the token on the website under **My Account**.\n\nThese are **exchange prices, without fees and taxes**. After the setup, open the settings of your home and enter under **Price Components** what your contract and your grid add. Until then, all prices are too low.",
+        "data": {
+          "security_token": "Security token"
+        },
+        "data_description": {
+          "security_token": "The security token from your account at ENTSO-E."
+        },
+        "submit": "Continue"
+      },
       "zones": {
         "title": "Select your price zone",
         "description": "Everybody in a price zone has the same exchange price. For zones outside the euro, prices are converted with the rate of the European Central Bank.",
@@ -108,6 +120,28 @@
           "homes": "The zone your home is in. It gets its own device, entities and settings."
         },
         "submit": "Add"
+      },
+      "reauth_entsoe": {
+        "title": "ENTSO-E does not accept the token",
+        "description": "The security token is no longer valid. You find the current one, or create a new one, under **My Account** at [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Security token"
+        },
+        "data_description": {
+          "security_token": "The new security token from your account at ENTSO-E. Your homes, entities and settings stay as they are."
+        },
+        "submit": "Update Token"
+      },
+      "reconfigure_entsoe": {
+        "title": "Replace the security token",
+        "description": "Enter a new security token. You create it under **My Account** at [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Security token"
+        },
+        "data_description": {
+          "security_token": "The new security token from your account at ENTSO-E. Your homes, entities and settings stay as they are."
+        },
+        "submit": "Update Token"
       }
     },
     "error": {

@@ -6,8 +6,7 @@ from itertools import takewhile
 import math
 from typing import TYPE_CHECKING
 
-from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
-
+from .exceptions import ElectricityPricesApiClientTransientError
 from .http import async_get
 
 if TYPE_CHECKING:

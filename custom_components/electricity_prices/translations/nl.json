@@ -7,7 +7,8 @@
         "menu_options": {
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
-          "energy_charts": "Energy-Charts"
+          "energy_charts": "Energy-Charts",
+          "entsoe": "ENTSO-E"
         }
       },
       "tibber": {
@@ -98,6 +99,17 @@
         "description": "Voor contracten die de stroombeurs volgen. De prijzen voor de volgende dag komen van Energy-Charts, of van SMARD als Energy-Charts niet antwoordt. Je hebt geen account nodig.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
         "submit": "Doorgaan"
       },
+      "entsoe": {
+        "title": "Beursprijzen van ENTSO-E",
+        "description": "Voor contracten die de stroombeurs volgen, in bijna heel Europa. De prijzen voor de volgende dag komen van het transparantieplatform van de Europese netbeheerders, met een eigen gratis token.\n\n1. Registreer je op [{entsoe_url}]({entsoe_url}).\n2. Stuur een e-mail naar {entsoe_mail} met als onderwerp \"Restful API access\" en je geregistreerde e-mailadres in de tekst. Het antwoord kan drie werkdagen duren.\n3. Maak het token aan op de website onder **My Account**.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
+        "data": {
+          "security_token": "Beveiligingstoken"
+        },
+        "data_description": {
+          "security_token": "Het beveiligingstoken uit je account bij ENTSO-E."
+        },
+        "submit": "Doorgaan"
+      },
       "zones": {
         "title": "Selecteer je prijszone",
         "description": "In een prijszone geldt voor iedereen dezelfde beursprijs. Voor zones buiten de euro worden de prijzen omgerekend met de koers van de Europese Centrale Bank.",
@@ -108,6 +120,28 @@
           "homes": "De zone waarin je huis ligt. Die krijgt een eigen apparaat, eigen entiteiten en eigen instellingen."
         },
         "submit": "Toevoegen"
+      },
+      "reauth_entsoe": {
+        "title": "ENTSO-E accepteert het token niet",
+        "description": "Het beveiligingstoken is niet langer geldig. Je vindt het huidige, of maakt een nieuw aan, onder **My Account** op [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Beveiligingstoken"
+        },
+        "data_description": {
+          "security_token": "Het nieuwe beveiligingstoken uit je account bij ENTSO-E. Je huizen, entiteiten en instellingen blijven zoals ze zijn."
+        },
+        "submit": "Token bijwerken"
+      },
+      "reconfigure_entsoe": {
+        "title": "Beveiligingstoken vervangen",
+        "description": "Voer een nieuw beveiligingstoken in. Je maakt het aan onder **My Account** op [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Beveiligingstoken"
+        },
+        "data_description": {
+          "security_token": "Het nieuwe beveiligingstoken uit je account bij ENTSO-E. Je huizen, entiteiten en instellingen blijven zoals ze zijn."
+        },
+        "submit": "Token bijwerken"
       }
     },
     "error": {

@@ -27,7 +27,8 @@ custom_components/electricity_prices/
 ├── api/                     # Price sources: provider.py (the interface), account.py, interval.py, exceptions.py
 │   ├── tibber/              # One folder per source (see PROVIDERS.md)
 │   ├── octopus_germany/     # Tariffs of Octopus Energy Germany
-│   └── energy_charts/       # Exchange prices from Energy-Charts, SMARD and the rates of the ECB
+│   ├── energy_charts/       # Exchange prices from Energy-Charts and SMARD
+│   └── entsoe/              # Exchange prices from ENTSO-E
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
