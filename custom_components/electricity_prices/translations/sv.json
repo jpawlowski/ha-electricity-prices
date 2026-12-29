@@ -10,14 +10,14 @@
           "exchange": "Börspriser"
         },
         "menu_option_descriptions": {
-          "tibber": "Om Tibber är din elleverantör: Tibber anger priset i ditt avtal. I vissa länder tillkommer nätavgiften.",
+          "tibber": "Om Tibber är din elleverantör: Tibber anger priset i ditt avtal. Utanför Tyskland och Nederländerna kan nätavgift och skatter saknas.",
           "octopus_germany": "Om Octopus är din elleverantör i Tyskland: Octopus anger det färdiga priset i ditt avtal.",
-          "exchange": "För alla andra avtal som följer elbörsen: avgifter och skatter anger du själv. I många länder behöver du inget konto."
+          "exchange": "För alla andra elleverantörer, även med fast eller tidsberoende pris: avgifter och skatter anger du själv. I många länder behöver du inget konto."
         }
       },
       "tibber": {
         "title": "Ange API-token",
-        "description": "Konfigurera Electricity Prices & Planning.\n\nFör att generera en API-åtkomsttoken, besök [{tibber_url}]({tibber_url}).",
+        "description": "Konfigurera Electricity Prices & Planning.\n\nFör att generera en API-åtkomsttoken, besök [{tibber_url}]({tibber_url}).\n\nUtanför Tyskland och Nederländerna kan Tibbers pris sakna nätavgiften och vissa skatter; ange dem under **Priskomponenter** efter installationen.",
         "data": {
           "access_token": "API-åtkomsttoken"
         },
@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Börspriser",
-        "description": "Priset är detsamma vilken tjänst som än levererar det: alla publicerar resultatet av samma auktion för nästa dag. {note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Öppna inställningarna för ditt hem efter installationen och ange under **Priskomponenter** vad ditt avtal och ditt elnät lägger på. Fram till dess är alla priser för låga. Med samma pris hela dygnet finns det inget att planera.",
+        "description": "{note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Öppna inställningarna för ditt hem efter installationen och ange under **Priskomponenter** vad ditt avtal och ditt elnät lägger på. Fram till dess är alla priser för låga. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
         "data": {
           "service_1": "Första tjänsten",
           "service_2": "Andra tjänsten (valfritt)",
@@ -7622,20 +7622,21 @@
     "exchange_zone": {
       "options": {
         "lacking": "inte hos {services}",
-        "missing": "{service} har inte: {zones}."
+        "missing": "Hos {service} saknas: {zones}."
       }
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** inget konto, med SMARD som en andra väg",
-        "entsoe": "**ENTSO-E:** nästan hela Europa, med en kostnadsfri token",
+        "energy_charts": "**Energy-Charts:** inget konto, med SMARD (data från den tyska nätmyndigheten) som en andra väg",
+        "entsoe": "**ENTSO-E:** nästan hela Europa, med en kostnadsfri token; ännu inte provad med en riktig token",
         "nord_pool": "**Nord Pool:** inget konto, men webbplatsens villkor tillåter inte automatisk hämtning"
       }
     },
     "exchange_note": {
       "options": {
-        "several": "Därför kan en rycka in för en annan: den första tillfrågas, nästa först när den första inte svarar eller saknar priser.",
-        "only_one": "Bara en tjänst har ditt elområde."
+        "several": "Priset är detsamma vilken tjänst som än levererar det: alla publicerar resultatet av samma auktion för nästa dag. Därför kan en rycka in för en annan: den första tillfrågas, nästa först när den första inte svarar eller saknar priser.",
+        "only_one": "Bara en tjänst har ditt elområde.",
+        "only_one_zones": "Bara en tjänst har dina elområden."
       }
     },
     "move_source": {

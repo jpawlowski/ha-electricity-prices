@@ -10,14 +10,14 @@
           "exchange": "Børspriser"
         },
         "menu_option_descriptions": {
-          "tibber": "Hvis Tibber er strømleverandøren din: Tibber oppgir prisen i avtalen din. I noen land kommer nettleien i tillegg.",
+          "tibber": "Hvis Tibber er strømleverandøren din: Tibber oppgir prisen i avtalen din. Utenfor Tyskland og Nederland kan nettleie og avgifter mangle.",
           "octopus_germany": "Hvis Octopus er strømleverandøren din i Tyskland: Octopus oppgir den ferdige prisen i avtalen din.",
-          "exchange": "For alle andre avtaler som følger strømbørsen: avgifter og nettleie legger du inn selv. I mange land trenger du ingen konto."
+          "exchange": "For alle andre strømleverandører, også med fast eller tidsavhengig pris: avgifter og nettleie legger du inn selv. I mange land trenger du ingen konto."
         }
       },
       "tibber": {
         "title": "Skriv inn API-token",
-        "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
+        "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).\n\nUtenfor Tyskland og Nederland kan Tibbers pris mangle nettleien og noen avgifter; legg dem inn under **Priskomponenter** etter oppsettet.",
         "data": {
           "access_token": "API-tilgangstoken"
         },
@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Børspriser",
-        "description": "Prisen er den samme uansett hvilken tjeneste som leverer den: alle publiserer resultatet av den samme auksjonen for neste dag. {note}\n\n{services}{lacking}\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave. Med samme pris hele døgnet er det ingenting å planlegge.",
+        "description": "{note}\n\n{services}{lacking}\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave. Med fast pris og uten innmatingsbetaling til børspris sparer du ingen penger på å planlegge, men du ser når det er mye strøm.",
         "data": {
           "service_1": "Første tjeneste",
           "service_2": "Andre tjeneste (valgfritt)",
@@ -7622,20 +7622,21 @@
     "exchange_zone": {
       "options": {
         "lacking": "ikke hos {services}",
-        "missing": "{service} har ikke: {zones}."
+        "missing": "Hos {service} mangler: {zones}."
       }
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** ingen konto, med SMARD som en ekstra vei",
-        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token",
+        "energy_charts": "**Energy-Charts:** ingen konto, med SMARD (data fra det tyske nettilsynet) som en ekstra vei",
+        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; ikke prøvd med et ekte token ennå",
         "nord_pool": "**Nord Pool:** ingen konto, men vilkårene for nettstedet tillater ikke automatisk henting av data"
       }
     },
     "exchange_note": {
       "options": {
-        "several": "Derfor kan én steppe inn for en annen: den første spørres, den neste bare når den første svikter eller mangler priser.",
-        "only_one": "Bare én tjeneste har prisområdet ditt."
+        "several": "Prisen er den samme uansett hvilken tjeneste som leverer den: alle publiserer resultatet av den samme auksjonen for neste dag. Derfor kan én steppe inn for en annen: den første spørres, den neste bare når den første svikter eller mangler priser.",
+        "only_one": "Bare én tjeneste har prisområdet ditt.",
+        "only_one_zones": "Bare én tjeneste har prisområdene dine."
       }
     },
     "move_source": {

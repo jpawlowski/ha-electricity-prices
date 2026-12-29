@@ -68,8 +68,19 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             return await self.async_step_zones()
 
         offered = ElectricityPricesExchangeProvider.services_for(self._zones)
-        preselected = ElectricityPricesExchangeProvider.preselect(self._zones)
+        preselected = ElectricityPricesExchangeProvider.preselect(self._zones or self._likely_zones())
         return await self._async_step_services("exchange", offered, preselected, user_input)
+
+    def _likely_zones(self) -> list[str]:
+        """
+        Return the zones a home may be in while none is chosen, as when one is about to move here.
+
+        Those of the country set in Home Assistant, and of the countries of the homes at other sources.
+        """
+        countries = {self.hass.config.country} | {
+            home.country for entry in self._async_current_entries() for home in iter_home_configs(entry)
+        }
+        return [code for code, zone in ZONES.items() if countries & set(zone.all_countries)]
 
     async def async_step_zones(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose the zones; the handler has the step."""
@@ -126,21 +137,23 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         return [ZONES[zone].name for zone in self._zones or () if zone not in zones]
 
     async def _async_describe_services(self, offered: list[str]) -> dict[str, str]:
-        """Return what the step says about the services on offer: each in a line, and which chosen zone one lacks."""
+        """Return what the step says about the services on offer: each in a line, and which zone one lacks."""
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
 
         def text(key: str) -> str:
             return texts[f"component.{DOMAIN}.selector.{key}"]
 
+        zones = self._zones or self._likely_zones()
         lines = [f"- {text(f'exchange_service_info.options.{key}')}" for key in offered]
         lacking = [
             text("exchange_zone.options.missing").format(
                 service=EXCHANGE_SERVICES[key].name, zones=", ".join(ZONES[zone].name for zone in missing)
             )
             for key in offered
-            if (missing := [zone for zone in self._zones or () if zone not in EXCHANGE_SERVICES[key].zones])
+            if (missing := [zone for zone in zones if zone not in EXCHANGE_SERVICES[key].zones])
         ]
-        note = text(f"exchange_note.options.{'several' if len(offered) > 1 else 'only_one'}")
+        only_one = "only_one_zones" if len(zones) > 1 else "only_one"
+        note = text(f"exchange_note.options.{'several' if len(offered) > 1 else only_one}")
         return {"note": note, "services": "\n".join(lines), "lacking": "".join(f"\n\n{line}" for line in lacking)}
 
     def _needs_step(self, key: str) -> bool:
@@ -183,6 +196,9 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             entered = {field.key: value for field in service.credentials if (value := user_input.get(field.key))}
             if confirm and not user_input.get(CONF_CONFIRM):
                 error = "not_confirmed"
+            elif not kept and len(entered) < len(service.credentials):
+                # An empty field is no token
+                error = "auth"
             elif entered:
                 error = await async_check_service(self.hass, service, entered)
             if error is None:
@@ -212,7 +228,10 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         """Replace the token of a service that rejected it."""
         error = None
         if user_input is not None:
-            error = await async_check_service(self.hass, service, user_input)
+            if all(user_input.get(field.key) for field in service.credentials):
+                error = await async_check_service(self.hass, service, user_input)
+            else:
+                error = "auth"
             if error is None:
                 entry = self._get_reauth_entry()
                 data = ElectricityPricesExchangeProvider.config_from(entry.data) | user_input

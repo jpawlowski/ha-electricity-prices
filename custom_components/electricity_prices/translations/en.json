@@ -10,14 +10,14 @@
           "exchange": "Exchange prices"
         },
         "menu_option_descriptions": {
-          "tibber": "If Tibber is your supplier: Tibber states the price of your contract. In some countries, the grid fee is extra.",
+          "tibber": "If Tibber is your supplier: Tibber states the price of your contract. Outside Germany and the Netherlands, grid fee and taxes may be missing.",
           "octopus_germany": "If Octopus is your supplier in Germany: Octopus states the finished price of your tariff.",
-          "exchange": "For any other contract that follows the electricity exchange: you enter your fees and taxes yourself. No account needed in many countries."
+          "exchange": "For every other supplier, also with a fixed or time-of-day price: you enter your fees and taxes yourself. No account needed in many countries."
         }
       },
       "tibber": {
         "title": "Enter API Token",
-        "description": "Set up Electricity Prices & Planning.\n\nTo generate an API access token, visit [{tibber_url}]({tibber_url}).",
+        "description": "Set up Electricity Prices & Planning.\n\nTo generate an API access token, visit [{tibber_url}]({tibber_url}).\n\nOutside Germany and the Netherlands, Tibber's price may lack the grid fee and some taxes; enter them under **Price Components** after the setup.",
         "data": {
           "access_token": "API access token"
         },
@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Exchange prices",
-        "description": "The price is the same whichever service delivers it: all of them publish the result of the same day-ahead auction. {note}\n\n{services}{lacking}\n\nThese are **exchange prices, without fees and taxes**. After the setup, open the settings of your home and enter under **Price Components** what your contract and your grid add. Until then, all prices are too low. With the same price all day, there is nothing to plan.",
+        "description": "{note}\n\n{services}{lacking}\n\nThese are **exchange prices, without fees and taxes**. After the setup, open the settings of your home and enter under **Price Components** what your contract and your grid add. Until then, all prices are too low. With a fixed price and no feed-in paid at the exchange price, planning saves you no money, but shows when there is much electricity.",
         "data": {
           "service_1": "First service",
           "service_2": "Second service (optional)",
@@ -7622,20 +7622,21 @@
     "exchange_zone": {
       "options": {
         "lacking": "not at {services}",
-        "missing": "{service} does not have: {zones}."
+        "missing": "Not available from {service}: {zones}."
       }
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** no account, with SMARD as a second way",
-        "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token",
+        "energy_charts": "**Energy-Charts:** no account, with SMARD (data of the German Federal Network Agency) as a second way",
+        "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token; not tried with a real token yet",
         "nord_pool": "**Nord Pool:** no account, but the terms of its website do not permit automatic extraction"
       }
     },
     "exchange_note": {
       "options": {
-        "several": "So one can stand in for another: the first is asked, the next only when that one fails or lacks prices.",
-        "only_one": "Only one service has your price zone."
+        "several": "The price is the same whichever service delivers it: all of them publish the result of the same day-ahead auction. So one can stand in for another: the first is asked, the next only when that one fails or lacks prices.",
+        "only_one": "Only one service has your price zone.",
+        "only_one_zones": "Only one service has your price zones."
       }
     },
     "move_source": {

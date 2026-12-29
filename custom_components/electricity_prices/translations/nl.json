@@ -10,14 +10,14 @@
           "exchange": "Beursprijzen"
         },
         "menu_option_descriptions": {
-          "tibber": "Als Tibber je stroomleverancier is: Tibber geeft de prijs van je contract. In sommige landen komen de netkosten er nog bij.",
+          "tibber": "Als Tibber je stroomleverancier is: Tibber geeft de prijs van je contract. Buiten Duitsland en Nederland kunnen netkosten en belastingen ontbreken.",
           "octopus_germany": "Als Octopus je stroomleverancier in Duitsland is: Octopus geeft de complete prijs van je tarief.",
-          "exchange": "Voor elk ander contract dat de stroombeurs volgt: je heffingen en belastingen vul je zelf in. In veel landen heb je geen account nodig."
+          "exchange": "Voor elke andere stroomleverancier, ook met een vaste of tijdsafhankelijke prijs: je heffingen en belastingen vul je zelf in. In veel landen heb je geen account nodig."
         }
       },
       "tibber": {
         "title": "Voer API-Token In",
-        "description": "Stel Electricity Prices & Planning in.\n\nOm een API-toegangstoken te genereren, bezoek [{tibber_url}]({tibber_url}).",
+        "description": "Stel Electricity Prices & Planning in.\n\nOm een API-toegangstoken te genereren, bezoek [{tibber_url}]({tibber_url}).\n\nBuiten Duitsland en Nederland kunnen in de prijs van Tibber de netkosten en een deel van de belastingen ontbreken; vul die na het instellen in onder **Prijsonderdelen**.",
         "data": {
           "access_token": "API-toegangstoken"
         },
@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Beursprijzen",
-        "description": "De prijs is bij elke dienst dezelfde: ze publiceren allemaal de uitkomst van dezelfde veiling voor de volgende dag. {note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag. Is de prijs de hele dag gelijk, dan valt er niets te plannen.",
+        "description": "{note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
         "data": {
           "service_1": "Eerste dienst",
           "service_2": "Tweede dienst (optioneel)",
@@ -7622,20 +7622,21 @@
     "exchange_zone": {
       "options": {
         "lacking": "niet bij {services}",
-        "missing": "{service} heeft niet: {zones}."
+        "missing": "Bij {service} ontbreekt: {zones}."
       }
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** geen account, met SMARD als tweede weg",
-        "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token",
+        "energy_charts": "**Energy-Charts:** geen account, met SMARD (gegevens van de Duitse netwerktoezichthouder) als tweede weg",
+        "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token; nog niet met een echt token geprobeerd",
         "nord_pool": "**Nord Pool:** geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe"
       }
     },
     "exchange_note": {
       "options": {
-        "several": "Daarom kan de een voor de ander inspringen: de eerste wordt gevraagd, de volgende pas als die uitvalt of prijzen mist.",
-        "only_one": "Maar één dienst heeft jouw prijszone."
+        "several": "De prijs is bij elke dienst dezelfde: ze publiceren allemaal de uitkomst van dezelfde veiling voor de volgende dag. Daarom kan de een voor de ander inspringen: de eerste wordt gevraagd, de volgende pas als die uitvalt of prijzen mist.",
+        "only_one": "Maar één dienst heeft jouw prijszone.",
+        "only_one_zones": "Maar één dienst heeft jouw prijszones."
       }
     },
     "move_source": {
