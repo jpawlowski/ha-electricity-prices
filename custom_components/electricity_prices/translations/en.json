@@ -423,10 +423,6 @@
       }
     },
     "error": {
-      "unknown": "An unexpected error occurred. Please check the logs for details.",
-      "cannot_connect": "Failed to connect",
-      "invalid_access_token": "Invalid access token",
-      "different_home": "The access token is not valid for the home ID this integration is configured for.",
       "invalid_period_length": "Period length must be at least 15 minutes (multiples of 15).",
       "invalid_flex": "Flexibility percentage must be between -50% and +50%",
       "invalid_best_price_distance": "Distance percentage must be between -50% and 0% (negative = below average)",
@@ -5389,11 +5385,11 @@
     },
     "rate_limit_exceeded": {
       "title": "API rate limit exceeded for {home_name}",
-      "description": "The {provider} API has rate-limited this integration after {error_count} consecutive errors. This means requests are being made too frequently.\n\nThe integration will automatically retry with increasing delays. This issue will resolve once the rate limit expires.\n\nIf this persists for several hours, consider:\n- Checking if multiple Home Assistant instances are using the same API token\n- Verifying no other applications are heavily using your {provider} API token\n- Reducing the update frequency if you've customized it"
+      "description": "The {provider} API has rate-limited this integration after {error_count} consecutive errors. This means requests are being made too frequently.\n\nThe integration will automatically retry with increasing delays. This issue will resolve once the rate limit expires.\n\nIf this persists for several hours, consider:\n- Checking if multiple Home Assistant instances use the same {provider} access data\n- Verifying no other applications send many requests to {provider}\n- Reducing the update frequency if you've customized it"
     },
     "api_outage": {
       "title": "{provider} API unavailable for {home_name}",
-      "description": "No fresh price data has been received from {provider} since {since}. The integration keeps using locally cached prices where available, so your sensors may continue to work, but they can become unavailable if the outage continues (for example, tomorrow's prices may be missing).\n\nThis is usually caused by a temporary {provider} outage or a network problem. The integration retries automatically on every update cycle and clears this issue as soon as fresh data arrives.\n\nIf this persists, check the {provider} service status, your internet connection, and that your API token is still valid (re-authenticate if prompted)."
+      "description": "No fresh price data has been received from {provider} since {since}. The integration keeps using locally cached prices where available, so your sensors may continue to work, but they can become unavailable if the outage continues (for example, tomorrow's prices may be missing).\n\nThis is usually caused by a temporary {provider} outage or a network problem. The integration retries automatically on every update cycle and clears this issue as soon as fresh data arrives.\n\nIf this persists, check the {provider} service status, your internet connection, and whether Home Assistant asks you to enter your access data again."
     },
     "home_not_found": {
       "title": "Home {home_name} not found in {provider} account",

@@ -18,6 +18,7 @@ from custom_components.electricity_prices.utils.log_adapter import ElectricityPr
 from homeassistant.util import dt as dt_util
 
 from .cache import ElectricityPricesIntervalPoolFetchGroupCache
+from .conversion import RESOLUTION_CHANGE_DATETIME
 from .fetcher import ElectricityPricesIntervalPoolFetcher
 from .garbage_collector import MAX_CACHE_SIZE, ElectricityPricesIntervalPoolGarbageCollector
 from .index import ElectricityPricesIntervalPoolTimestampIndex
@@ -635,7 +636,6 @@ class ElectricityPricesIntervalPool:
         if not cached_intervals:
             return True
 
-        resolution_change_utc = datetime(2025, 10, 1, tzinfo=UTC)
         # 1-minute tolerance for scheduling jitter / minor timestamp variations
         tolerance_s = 60
 
@@ -662,7 +662,7 @@ class ElectricityPricesIntervalPool:
             current_dt = datetime.fromisoformat(sorted_intervals[i]["startsAt"])
             next_dt = datetime.fromisoformat(sorted_intervals[i + 1]["startsAt"])
             diff_s = (next_dt - current_dt).total_seconds()
-            expected_s = 900 if current_dt.astimezone(UTC) >= resolution_change_utc else 3600
+            expected_s = 900 if current_dt.astimezone(UTC) >= RESOLUTION_CHANGE_DATETIME else 3600
             if diff_s > expected_s + tolerance_s:
                 return True  # Real gap between consecutive intervals
 
@@ -673,7 +673,7 @@ class ElectricityPricesIntervalPool:
         last_naive_dt = datetime.fromisoformat(last_naive_str)
         end_naive_dt = datetime.fromisoformat(end_naive_str)
         last_dt_utc = datetime.fromisoformat(sorted_intervals[-1]["startsAt"])
-        expected_last_s = 900 if last_dt_utc.astimezone(UTC) >= resolution_change_utc else 3600
+        expected_last_s = 900 if last_dt_utc.astimezone(UTC) >= RESOLUTION_CHANGE_DATETIME else 3600
         last_end_naive_dt = last_naive_dt + timedelta(seconds=expected_last_s)
         return (end_naive_dt - last_end_naive_dt).total_seconds() >= expected_last_s
 

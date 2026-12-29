@@ -2,7 +2,6 @@
 
 import asyncio
 import base64
-from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
 import socket
@@ -17,7 +16,13 @@ from custom_components.electricity_prices.api.exceptions import (
 )
 from custom_components.electricity_prices.api.redaction import REDACT_KEYS, partial_redact, redact_data
 
-from .helpers import flatten_price_info, prepare_headers, verify_graphql_response, verify_response_or_raise
+from .helpers import (
+    flatten_price_info,
+    is_quarter_hourly,
+    prepare_headers,
+    verify_graphql_response,
+    verify_response_or_raise,
+)
 from .queries import ElectricityPricesQueryType
 
 _LOGGER = logging.getLogger(__name__)
@@ -87,27 +92,17 @@ class ElectricityPricesTibberClient:
         access_token: str,
         session: aiohttp.ClientSession,
         user_agent: str,
-        now: Callable[[], datetime],
     ) -> None:
-        """
-        Tibber API Client.
-
-        `now` returns the current real time, aware, in the HA system timezone.
-        """
+        """Tibber API Client."""
         self._access_token = access_token
         self._session = session
         self._user_agent = user_agent
-        self._now = now
         self._request_semaphore = asyncio.Semaphore(2)  # Max 2 concurrent requests
 
         # Timeout configuration - more granular control
         self._connect_timeout = 10  # Connection timeout in seconds
         self._request_timeout = 25  # Total request timeout in seconds
         self._socket_connect_timeout = 5  # Socket connection timeout
-
-    def day_before_yesterday_midnight(self, home_timezone: str | None) -> datetime:
-        """Return where the recent-price window starts for a home, by the client's clock."""
-        return calculate_day_before_yesterday_midnight(home_timezone, self._now())
 
     async def async_get_viewer_details(self) -> Any:
         """Get comprehensive viewer and home details from Tibber API."""
@@ -185,19 +180,19 @@ class ElectricityPricesTibberClient:
             query_type=ElectricityPricesQueryType.USER,
         )
 
-    async def async_get_price_info(self, home_id: str, home_timezone: str | None) -> list[dict[str, Any]]:
+    async def async_get_price_info(self, home_id: str, start_time: datetime) -> list[dict[str, Any]]:
         """
         Return the prices from the day before yesterday to tomorrow, whatever Tibber has of them.
 
         Args:
             home_id: Home ID to fetch price data for.
-            home_timezone: The home's time zone, whose midnights bound the days; None for Home Assistant's.
+            start_time: Midnight of the day before yesterday in the home's time zone.
 
         Raises:
             ElectricityPricesApiClientError: If the request fails.
 
         """
-        cursor = self._encode_cursor(self.day_before_yesterday_midnight(home_timezone))
+        cursor = self._encode_cursor(start_time)
 
         # Simple single-home query (no alias needed)
         query = f"""
@@ -271,9 +266,8 @@ class ElectricityPricesTibberClient:
     def _calculate_interval_count(self, start_time: datetime, end_time: datetime) -> int:
         """Calculate number of intervals needed based on date range."""
         time_diff = end_time - start_time
-        resolution_change_date = datetime(2025, 10, 1, tzinfo=start_time.tzinfo)
 
-        if start_time < resolution_change_date:
+        if not is_quarter_hourly(start_time):
             # Pre-resolution-change: hourly intervals only
             interval_count = int(time_diff.total_seconds() / 3600)  # 3600s = 1h
             _LOGGER_API_DETAILS.debug(

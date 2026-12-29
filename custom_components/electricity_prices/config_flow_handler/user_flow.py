@@ -23,7 +23,12 @@ from custom_components.electricity_prices.const import (
     get_default_currency_for_country,
     get_default_options,
 )
-from custom_components.electricity_prices.logic.subscription import PHASE_ENDED, PHASE_PENDING, get_subscription_phase
+from custom_components.electricity_prices.logic.subscription import (
+    PHASE_ACTIVE,
+    PHASE_ENDED,
+    PHASE_PENDING,
+    get_subscription_phase,
+)
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
 from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import get_translation
@@ -218,9 +223,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
             if home is None:
                 return self.async_abort(reason="unknown")
 
-            error = {"none": "no_active_subscription", "expired": "subscription_expired"}.get(
-                self._get_subscription_status(home)
-            )
+            error = {None: "no_active_subscription", PHASE_ENDED: "subscription_expired"}.get(self._get_phase(home))
             if error is None:
                 return await self._async_create_home_entry(home)
 
@@ -256,27 +259,17 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         )
 
     @staticmethod
-    def _get_subscription_status(home: ElectricityPricesHome) -> str:
-        """
-        Check subscription status of home.
-
-        Returns:
-            - "active": There are prices for the home, with a running contract or from a source without contracts
-            - "future": The contract starts in the future and has no prices yet (pending)
-            - "expired": The contract has ended
-            - "none": Neither a contract nor prices exist
-
-        """
+    def _get_phase(home: ElectricityPricesHome) -> str | None:
+        """Return the contract's phase, active for prices without a contract, or None when there is neither."""
         if home.contract is None:
-            return "active" if home.currency else "none"
-        phase = get_subscription_phase(home.contract, dt_util.now())
-        return {PHASE_ENDED: "expired", PHASE_PENDING: "future"}.get(phase, "active")
+            return PHASE_ACTIVE if home.currency else None
+        return get_subscription_phase(home.contract, dt_util.now())
 
     def _get_home_title_with_status(self, home: ElectricityPricesHome) -> str:
         """Generate a user-friendly title for a home with subscription status."""
         notes = {
-            "none": " ⚠️ (No active contract)",
-            "expired": " ⚠️ (Contract expired)",
-            "future": " ⚠️ (Contract starts soon)",
+            None: " ⚠️ (No active contract)",
+            PHASE_ENDED: " ⚠️ (Contract expired)",
+            PHASE_PENDING: " ⚠️ (Contract starts soon)",
         }
-        return f"{home.name or home.id}{notes.get(self._get_subscription_status(home), '')}"
+        return f"{home.name or home.id}{notes.get(self._get_phase(home), '')}"

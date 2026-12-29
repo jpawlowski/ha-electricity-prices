@@ -19,7 +19,8 @@ from custom_components.electricity_prices.api.provider import (
 )
 from custom_components.electricity_prices.api.redaction import partial_redact
 
-from .client import TIBBER_REDACT_KEYS, ElectricityPricesTibberClient
+from .client import TIBBER_REDACT_KEYS, ElectricityPricesTibberClient, calculate_day_before_yesterday_midnight
+from .helpers import is_quarter_hourly
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -73,8 +74,9 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
         now: Callable[[], datetime],
     ) -> None:
         self._client = ElectricityPricesTibberClient(
-            access_token=credentials[CREDENTIAL_TOKEN], session=session, user_agent=user_agent, now=now
+            access_token=credentials[CREDENTIAL_TOKEN], session=session, user_agent=user_agent
         )
+        self._now = now
 
     @override
     async def async_get_account(self) -> ElectricityPricesAccount:
@@ -96,7 +98,7 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
 
-        boundary = self._client.day_before_yesterday_midnight(home.timezone)
+        boundary = calculate_day_before_yesterday_midnight(home.timezone, self._now())
         _LOGGER_DETAILS.debug(
             "Prices of home %s from %s to %s, boundary of the recent days %s",
             partial_redact(home.id),
@@ -108,7 +110,7 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
         if start < boundary:
             nodes += await self._client.async_get_price_info_range(home.id, start, min(end, boundary))
         if end > boundary:
-            nodes += await self._client.async_get_price_info(home.id, home.timezone)
+            nodes += await self._client.async_get_price_info(home.id, boundary)
         return [interval for node in nodes if (interval := _parse_price(node)) is not None]
 
 
@@ -176,11 +178,9 @@ def _parse_price(node: dict[str, Any]) -> ElectricityPricesInterval | None:
     start = parse_moment(node.get("startsAt"))
     if start is None or node.get("total") is None:
         return None
-    # Tibber has quarter hours since this day and only hours before it
-    quarter_hourly = start >= datetime(2025, 10, 1, tzinfo=start.tzinfo)
     return ElectricityPricesInterval(
         start=start,
-        end=start + (timedelta(minutes=15) if quarter_hourly else timedelta(hours=1)),
+        end=start + (timedelta(minutes=15) if is_quarter_hourly(start) else timedelta(hours=1)),
         total=node["total"],
         energy=node.get("energy"),
         tax=node.get("tax"),

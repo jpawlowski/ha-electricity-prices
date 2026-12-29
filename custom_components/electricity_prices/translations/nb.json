@@ -423,10 +423,6 @@
       }
     },
     "error": {
-      "unknown": "En uventet feil oppstod. Vennligst sjekk loggene for detaljer.",
-      "cannot_connect": "Kunne ikke koble til",
-      "invalid_access_token": "Ugyldig tilgangstoken",
-      "different_home": "Tilgangstokenet er ikke gyldig for hjem-ID-en denne integrasjonen er konfigurert for.",
       "invalid_period_length": "Periodelengden må være minst 15 minutter (multipler av 15).",
       "invalid_flex": "Fleksibilitetsprosent må være mellom -50% og +50%",
       "invalid_best_price_distance": "Avstandsprosent må være mellom -50% og 0% (negativ = under gjennomsnitt)",
@@ -5389,11 +5385,11 @@
     },
     "rate_limit_exceeded": {
       "title": "API-hastighetsbegrensning overskredet for {home_name}",
-      "description": "{provider}-APIet har hastighetsbegrenset denne integrasjonen etter {error_count} påfølgende feil. Dette betyr at forespørsler blir gjort for hyppig.\n\nIntegrasjonen vil automatisk prøve på nytt med økende forsinkelser. Dette problemet vil løse seg når hastighetsbegrensningen utløper.\n\nHvis dette vedvarer i flere timer, vurder:\n- Å sjekke om flere Home Assistant-instanser bruker samme API-token\n- Å verifisere at ingen andre applikasjoner bruker {provider}-API-tokenet ditt mye\n- Å redusere oppdateringsfrekvensen hvis du har tilpasset den"
+      "description": "{provider}-APIet har hastighetsbegrenset denne integrasjonen etter {error_count} påfølgende feil. Dette betyr at forespørsler blir gjort for hyppig.\n\nIntegrasjonen vil automatisk prøve på nytt med økende forsinkelser. Dette problemet vil løse seg når hastighetsbegrensningen utløper.\n\nHvis dette vedvarer i flere timer, vurder:\n- Å sjekke om flere Home Assistant-instanser bruker de samme {provider}-tilgangsdataene\n- Å verifisere at ingen andre applikasjoner sender mange forespørsler til {provider}\n- Å redusere oppdateringsfrekvensen hvis du har tilpasset den"
     },
     "api_outage": {
       "title": "{provider}-API utilgjengelig for {home_name}",
-      "description": "Ingen ferske prisdata har blitt mottatt fra {provider} siden {since}. Integrasjonen fortsetter å bruke lokalt mellomlagrede priser der det er mulig, så sensorene dine kan fortsette å fungere - men de kan bli utilgjengelige hvis avbruddet vedvarer (for eksempel kan morgendagens priser mangle).\n\nDette skyldes vanligvis et midlertidig {provider}-avbrudd eller et nettverksproblem. Integrasjonen prøver automatisk på nytt ved hver oppdateringssyklus og fjerner dette problemet så snart ferske data ankommer.\n\nHvis dette vedvarer, sjekk {provider}-tjenestestatusen, internettforbindelsen din og at API-tokenet ditt fortsatt er gyldig (autentiser på nytt hvis du blir bedt om det)."
+      "description": "Ingen ferske prisdata har blitt mottatt fra {provider} siden {since}. Integrasjonen fortsetter å bruke lokalt mellomlagrede priser der det er mulig, så sensorene dine kan fortsette å fungere - men de kan bli utilgjengelige hvis avbruddet vedvarer (for eksempel kan morgendagens priser mangle).\n\nDette skyldes vanligvis et midlertidig {provider}-avbrudd eller et nettverksproblem. Integrasjonen prøver automatisk på nytt ved hver oppdateringssyklus og fjerner dette problemet så snart ferske data ankommer.\n\nHvis dette vedvarer, sjekk {provider}-tjenestestatusen, internettforbindelsen din og om Home Assistant ber deg om å oppgi tilgangsdataene på nytt."
     },
     "home_not_found": {
       "title": "Hjemmet {home_name} ble ikke funnet i {provider}-kontoen",

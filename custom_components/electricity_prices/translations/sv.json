@@ -423,10 +423,6 @@
       }
     },
     "error": {
-      "unknown": "Ett oväntat fel inträffade. Kontrollera loggarna för detaljer.",
-      "cannot_connect": "Anslutning misslyckades",
-      "invalid_access_token": "Ogiltig åtkomsttoken",
-      "different_home": "Åtkomsttoken är inte giltig för det hem-ID som denna integration är konfigurerad för.",
       "invalid_period_length": "Periodlängd måste vara minst 15 minuter (multiplar av 15).",
       "invalid_flex": "Flexibilitetsprocent måste vara mellan -50% och +50%",
       "invalid_best_price_distance": "Avstånds procent måste vara mellan -50% och 0% (negativ = under genomsnitt)",
@@ -5389,11 +5385,11 @@
     },
     "rate_limit_exceeded": {
       "title": "API-hastighetsgräns överskriden för {home_name}",
-      "description": "{provider} API har hastighetsbegränsat denna integration efter {error_count} konsekutiva fel. Detta betyder att förfrågningar görs för ofta.\n\nIntegrationen kommer automatiskt att försöka igen med ökande fördröjningar. Detta problem löser sig när hastighetsgränsen löper ut.\n\nOm detta kvarstår i flera timmar, överväg:\n- Kontrollera om flera Home Assistant-instanser använder samma API-token\n- Verifiera att inga andra applikationer använder din {provider} API-token kraftigt\n- Minska uppdateringsfrekvensen om du har anpassat den"
+      "description": "{provider} API har hastighetsbegränsat denna integration efter {error_count} konsekutiva fel. Detta betyder att förfrågningar görs för ofta.\n\nIntegrationen kommer automatiskt att försöka igen med ökande fördröjningar. Detta problem löser sig när hastighetsgränsen löper ut.\n\nOm detta kvarstår i flera timmar, överväg:\n- Kontrollera om flera Home Assistant-instanser använder samma {provider}-åtkomstuppgifter\n- Verifiera att inga andra applikationer skickar många förfrågningar till {provider}\n- Minska uppdateringsfrekvensen om du har anpassat den"
     },
     "api_outage": {
       "title": "{provider} API otillgänglig för {home_name}",
-      "description": "Inga färska prisdata har tagits emot från {provider} sedan {since}. Integrationen fortsätter att använda lokalt cachade priser där det är möjligt, så dina sensorer kan fortsätta fungera - men de kan bli otillgängliga om avbrottet fortsätter (till exempel kan morgondagens priser saknas).\n\nDetta orsakas vanligtvis av ett tillfälligt {provider}-avbrott eller ett nätverksproblem. Integrationen försöker automatiskt igen vid varje uppdateringscykel och rensar detta problem så snart färska data anländer.\n\nOm detta kvarstår, kontrollera {provider}s tjänststatus, din internetanslutning och att din API-token fortfarande är giltig (autentisera igen om du uppmanas)."
+      "description": "Inga färska prisdata har tagits emot från {provider} sedan {since}. Integrationen fortsätter att använda lokalt cachade priser där det är möjligt, så dina sensorer kan fortsätta fungera - men de kan bli otillgängliga om avbrottet fortsätter (till exempel kan morgondagens priser saknas).\n\nDetta orsakas vanligtvis av ett tillfälligt {provider}-avbrott eller ett nätverksproblem. Integrationen försöker automatiskt igen vid varje uppdateringscykel och rensar detta problem så snart färska data anländer.\n\nOm detta kvarstår, kontrollera {provider}s tjänststatus, din internetanslutning och om Home Assistant ber dig att ange dina åtkomstuppgifter igen."
     },
     "home_not_found": {
       "title": "Hem {home_name} hittades inte i {provider}-konto",

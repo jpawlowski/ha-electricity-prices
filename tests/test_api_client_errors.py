@@ -22,7 +22,6 @@ from custom_components.electricity_prices.coordinator.price_data_manager import 
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from homeassistant.util import dt as dt_util
 
 _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
 
@@ -45,9 +44,7 @@ def _server_error() -> Mock:
 def _client(*responses: Any) -> tuple[ElectricityPricesTibberClient, AsyncMock]:
     session = Mock()
     session.request = AsyncMock(side_effect=list(responses))
-    return ElectricityPricesTibberClient(
-        access_token="token", session=session, user_agent="test", now=dt_util.now
-    ), session.request
+    return ElectricityPricesTibberClient(access_token="token", session=session, user_agent="test"), session.request
 
 
 def _manager() -> ElectricityPricesPriceDataManager:

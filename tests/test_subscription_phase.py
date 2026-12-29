@@ -454,9 +454,9 @@ def test_config_flow_accepts_future_subscription_without_status() -> None:
     from custom_components.electricity_prices.config_flow_handler.user_flow import ElectricityPricesConfigFlowHandler  # noqa: PLC0415
 
     home = _user_data({"status": None, "validFrom": "2099-01-01T00:00:00+01:00"}).homes[0]
-    assert ElectricityPricesConfigFlowHandler._get_subscription_status(home) == "future"  # noqa: SLF001
+    assert ElectricityPricesConfigFlowHandler._get_phase(home) == "pending"  # noqa: SLF001
     without_status = _user_data({"status": None}).homes[0]
-    assert ElectricityPricesConfigFlowHandler._get_subscription_status(without_status) == "none"  # noqa: SLF001
+    assert ElectricityPricesConfigFlowHandler._get_phase(without_status) is None  # noqa: SLF001
 
 
 @pytest.mark.unit

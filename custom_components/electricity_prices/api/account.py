@@ -26,7 +26,12 @@ HOME_DETAILS = frozenset(
         "vat_type",
     }
 )
-"""The keys a home's details can have; each names the entity that shows the detail."""
+"""
+The keys a home's details can have; each names the entity that shows the detail.
+
+A detail with fixed options carries one of its sensor's options, in any case: `home_type`, `primary_heating_source`,
+`subscription_status`. Numbers come in the unit of their sensor.
+"""
 
 
 class ElectricityPricesContractState(StrEnum):

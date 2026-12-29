@@ -4,12 +4,6 @@
 class ElectricityPricesApiClientError(Exception):
     """Exception to indicate a general API error, such as an invalid argument."""
 
-    UNKNOWN_ERROR = "Unknown GraphQL error"
-    MALFORMED_ERROR = "Malformed GraphQL error: {error}"
-    GRAPHQL_ERROR = "GraphQL error: {message}"
-    EMPTY_DATA_ERROR = "Empty data received for {query_type}"
-    INVALID_QUERY_ERROR = "Invalid GraphQL query: {message}"
-
 
 class ElectricityPricesApiClientTransientError(ElectricityPricesApiClientError):
     """
@@ -47,8 +41,6 @@ class ElectricityPricesApiClientRateLimitError(ElectricityPricesApiClientCommuni
 
 class ElectricityPricesApiClientAuthenticationError(ElectricityPricesApiClientError):
     """Exception to indicate an authentication error."""
-
-    INVALID_CREDENTIALS = "Invalid access token or expired credentials"
 
 
 class ElectricityPricesApiClientPermissionError(ElectricityPricesApiClientTransientError):

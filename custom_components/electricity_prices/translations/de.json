@@ -423,10 +423,6 @@
       }
     },
     "error": {
-      "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
-      "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_access_token": "Ungültiges Zugriffstoken",
-      "different_home": "Der Zugriffstoken ist nicht gültig für die Home ID, für die diese Integration konfiguriert ist.",
       "invalid_period_length": "Die Periodenlänge muss mindestens 15 Minuten betragen (Vielfache von 15).",
       "invalid_flex": "Flexibilitätsprozentsatz muss zwischen -50% und +50% liegen",
       "invalid_best_price_distance": "Distanzprozentsatz muss zwischen -50% und 0% liegen (negativ = unter Durchschnitt)",
@@ -5389,11 +5385,11 @@
     },
     "rate_limit_exceeded": {
       "title": "API-Ratenlimit erreicht für {home_name}",
-      "description": "Die {provider}-API hat diese Integration nach {error_count} aufeinanderfolgenden Fehlern ratenlimitiert. Das bedeutet, dass Anfragen zu häufig gestellt werden.\n\nDie Integration wird automatisch mit zunehmenden Verzögerungen erneut versuchen. Dieses Problem löst sich, sobald das Ratenlimit abläuft.\n\nFalls dies mehrere Stunden anhält, überprüfe:\n- Ob mehrere Home Assistant Instanzen denselben API-Token verwenden\n- Ob andere Anwendungen deinen {provider}-API-Token stark nutzen\n- Die Update-Frequenz reduzieren, falls du sie angepasst hast"
+      "description": "Die {provider}-API hat diese Integration nach {error_count} aufeinanderfolgenden Fehlern ratenlimitiert. Das bedeutet, dass Anfragen zu häufig gestellt werden.\n\nDie Integration wird automatisch mit zunehmenden Verzögerungen erneut versuchen. Dieses Problem löst sich, sobald das Ratenlimit abläuft.\n\nFalls dies mehrere Stunden anhält, überprüfe:\n- Ob mehrere Home Assistant Instanzen dieselben {provider}-Zugangsdaten verwenden\n- Ob andere Anwendungen viele Anfragen an {provider} stellen\n- Die Update-Frequenz reduzieren, falls du sie angepasst hast"
     },
     "api_outage": {
       "title": "{provider}-API nicht erreichbar für {home_name}",
-      "description": "Seit {since} wurden keine aktuellen Preisdaten mehr von {provider} empfangen. Die Integration verwendet weiterhin lokal zwischengespeicherte Preise, sofern verfügbar, sodass deine Sensoren möglicherweise weiterarbeiten - sie können aber unverfügbar werden, wenn der Ausfall andauert (z. B. könnten die Preise für morgen fehlen).\n\nUrsache ist meist ein vorübergehender {provider}-Ausfall oder ein Netzwerkproblem. Die Integration versucht es bei jedem Update-Zyklus automatisch erneut und löst dieses Problem, sobald wieder frische Daten eintreffen.\n\nFalls dies anhält, überprüfe den {provider}-Dienststatus, deine Internetverbindung und ob dein API-Token noch gültig ist (ggf. neu anmelden)."
+      "description": "Seit {since} wurden keine aktuellen Preisdaten mehr von {provider} empfangen. Die Integration verwendet weiterhin lokal zwischengespeicherte Preise, sofern verfügbar, sodass deine Sensoren möglicherweise weiterarbeiten - sie können aber unverfügbar werden, wenn der Ausfall andauert (z. B. könnten die Preise für morgen fehlen).\n\nUrsache ist meist ein vorübergehender {provider}-Ausfall oder ein Netzwerkproblem. Die Integration versucht es bei jedem Update-Zyklus automatisch erneut und löst dieses Problem, sobald wieder frische Daten eintreffen.\n\nFalls dies anhält, überprüfe den {provider}-Dienststatus, deine Internetverbindung und ob Home Assistant dich auffordert, deine Zugangsdaten neu einzugeben."
     },
     "home_not_found": {
       "title": "Zuhause {home_name} nicht im {provider}-Konto gefunden",
