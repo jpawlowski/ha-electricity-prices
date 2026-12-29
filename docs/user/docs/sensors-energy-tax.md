@@ -83,9 +83,9 @@ chips:
 
 </details>
 
-## Country-Specific Calculations
+## Country-specific prices
 
-The composition of the `tax` field varies by country (Norway, Sweden, Germany, Netherlands each have different fee structures). For detailed examples of how to build country-specific calculations using `input_number` helpers and template sensors — including **Dutch solar feed-in compensation (saldering)** — see the **[Community Examples](community-examples.md#country-specific-price-calculations)** page.
+What `tax` contains varies by country and source. Enter what your source leaves out under [Price Components](price-components.md), and what you get for solar power under [Feed-In Price](feed-in-price.md); you need no template sensors for it.
 
 ## In Chart Data Actions
 

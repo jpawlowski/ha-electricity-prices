@@ -63,6 +63,8 @@ Grid fees and local charges depend on where you live. There is no public list fo
 
 **Austria:** the regulator [E-Control](https://www.e-control.at) sets the grid fees for each grid area. Your grid operator and your bill state them. From 2027 on, a part depends on your highest power. The integration cannot take that part into account, because it is no amount per kWh.
 
+**Netherlands:** the [Belastingdienst](https://www.belastingdienst.nl) publishes the energy tax (energiebelasting) for each year, and your contract has the supplier's margin (inkoopvergoeding). The grid is paid by connection, so there is no grid fee per kWh. When the tax changes, give the old entry a **last day** and add the new amount with a **first day**: past prices stay right.
+
 **Other countries:** the price list of your grid company has the grid fee, often with cheaper hours, and the tax office or the regulator has the electricity tax.
 
 ## Amounts that depend on the time

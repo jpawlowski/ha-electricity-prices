@@ -35,7 +35,8 @@ The feed-in price starts from the exchange price. A **fixed payment** takes its 
 
 ### Examples
 
-- **Netherlands, dynamic contract from 2027:** no entries if your supplier pays the bare exchange price. Some add VAT or a bonus.
+- **Netherlands, dynamic contract from 2027:** no entries if your supplier pays the bare exchange price, without energy tax and VAT. If yours adds VAT, a bonus or a fee, add an entry for it.
+- **Netherlands, net metering (salderen) until the end of 2026:** a fed-in kilowatt hour is worth what you pay for one. Add a **Bonus** with your energy tax and supplier margin per kWh, net, and **VAT paid to you** with 21 %, both with the **last day** December 31, 2026. From January 1 on, the bare exchange price counts by itself.
 - **Germany, fixed payment under the EEG:** **Fixed payment** with your rate and **Add VAT** off. Newer systems get nothing while the exchange price is negative (§ 51 EEG). Whether that applies to yours depends on when it was built, on its size and on its smart meter; ask your grid operator. If it does, turn on **No payment while the exchange price is negative**.
 
 ## Entities
