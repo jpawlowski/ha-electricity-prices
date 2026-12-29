@@ -13,11 +13,9 @@ blueprint:
     it is still getting cheaper and then stores heat until prices
     are no longer cheap.
 
-    **Log:** "Already running" warnings of this automation are expected, as
-    several sensors change at once and one run takes them all in. Should a
-    heat pump or phone never answer, the automation waits for it and does
-    nothing else until you reload it; those warnings then go on every
-    quarter hour and its trace shows where it waits.
+    **If the heat pump no longer follows:** a device or phone that never
+    answers blocks this automation until you reload it. The log then says
+    "Already running" at every quarter hour, at the level Info.
 
     **Logic:**
 
@@ -171,6 +169,7 @@ blueprint:
 # One run takes in all changes of the same moment, and looks again before it ends. Further triggers are
 # refused meanwhile and logged, which is the only sign of a call to a device that never returns
 mode: single
+max_exceeded: info
 
 triggers:
   - trigger: state
