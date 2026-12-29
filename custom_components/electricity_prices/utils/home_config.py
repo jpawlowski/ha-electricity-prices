@@ -7,6 +7,7 @@ from custom_components.electricity_prices.const import (
     CONF_FEED_IN,
     CONF_HOME,
     CONF_HOME_ID,
+    CONF_HOURLY_BILLING,
     CONF_OPTIONS,
     CONF_PRICE_COMPONENTS,
     COUNTRY_CURRENCY,
@@ -100,6 +101,16 @@ class ElectricityPricesHomeConfig:
         )
 
     @property
+    def bills_hourly(self) -> bool:
+        """Return whether the household pays the mean of each clock hour instead of the price of each quarter hour."""
+        return bool(self.options.get(CONF_HOURLY_BILLING))
+
+    @property
+    def averages_hours(self) -> bool:
+        """Return whether any price of the home needs whole clock hours."""
+        return self.bills_hourly or ((feed_in := self.feed_in_model) is not None and feed_in.hourly)
+
+    @property
     def feed_in_model(self) -> ElectricityPricesFeedInModel | None:
         """Return what the household gets for feeding into the grid, or None if it does not."""
         options = self.options.get(CONF_FEED_IN) or {}
@@ -109,6 +120,7 @@ class ElectricityPricesHomeConfig:
             components=tuple(map(ElectricityPricesComponent.from_dict, options.get("components") or ())),
             stops_when_negative=bool(options.get("stops_when_negative")),
             never_negative=bool(options.get("never_negative")),
+            hourly=bool(options.get("hourly")),
         )
 
     @property

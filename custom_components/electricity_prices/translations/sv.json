@@ -473,10 +473,12 @@
           "title": "🧾 Priskomponenter",
           "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
           "data": {
-            "components": "Komponenter"
+            "components": "Komponenter",
+            "hourly_billing": "Mitt avtal debiterar per timme"
           },
           "data_description": {
-            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det."
+            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
+            "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
           },
           "submit": "↩ Spara och gå tillbaka"
         },
@@ -486,12 +488,14 @@
           "data": {
             "enabled": "Jag matar in el på nätet",
             "components": "Komponenter",
+            "hourly": "Mitt avtal betalar per timme",
             "stops_when_negative": "Ingen ersättning när börspriset är negativt",
             "never_negative": "Jag betalar aldrig för att mata in"
           },
           "data_description": {
             "enabled": "Slå på för att få sensorerna för inmatningspriset.",
             "components": "En post utan värde gör ingenting. Ange avdrag som positiva belopp. Begränsa en post till tider eller datum när beloppet ändras.",
+            "hourly": "För avtal som använder det genomsnittliga börspriset för varje klocktimme i stället för priset för varje kvart.",
             "stops_when_negative": "För avtal och lagar som inte ger något då, till exempel § 51 EEG för nyare anläggningar i Tyskland.",
             "never_negative": "Priset faller då inte under noll."
           },

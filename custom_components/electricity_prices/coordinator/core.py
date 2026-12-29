@@ -1,5 +1,6 @@
 """Enhanced coordinator for fetching price data with comprehensive caching."""
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -43,6 +44,7 @@ from custom_components.electricity_prices.time_travel import (
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
+from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.price_lookup import find_price_data_for_interval
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -497,8 +499,19 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             ElectricityPricesApiClientError: If the API call fails or the range is invalid.
 
         """
-        intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
-        completed = self._complete_prices(intervals)
+        around: list[dict[str, Any]] = []
+        if self.home_config.averages_hours:
+            # The pool compares times of the home by the clock on the wall
+            zone = self.home_config.time_zone
+            around, api_called = await self.interval_pool.get_intervals(
+                clock_hour_key(start_time).astimezone(zone),
+                clock_hour_key(end_time + timedelta(minutes=59, seconds=59)).astimezone(zone),
+                track_degraded=False,
+            )
+            intervals = self.interval_pool.get_cached_intervals(start_time, end_time)
+        else:
+            intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
+        completed = self._complete_prices(intervals, around)
         return [{key: value for key, value in each.items() if key != "source"} for each in completed], api_called
 
     @property
@@ -542,11 +555,14 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         if not self.data or "priceInfo" not in self.data:
             self._log.debug("No data to re-transform")
             return
+        # From the pool, because billing by the hour leaves out hours that lack a quarter
+        cached = {"price_info": self.interval_pool.get_cached_sensor_data()}
+        helpers.parse_all_timestamps(cached, time=self.time)
         # CRITICAL: Preserve currency and home_id so non-EUR users don't see
         # wrong units (e.g. EUR instead of NOK/SEK) until the next API poll.
         self.data = self._transform_data(
             {
-                "price_info": self.data["priceInfo"],
+                "price_info": cached["price_info"] or self.data["priceInfo"],
                 "currency": self.data.get("currency", "EUR"),
                 "home_id": self._home_id,
             }
@@ -1149,15 +1165,25 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             )
         )
 
-    def _complete_prices(self, intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Add price components and levels, unless the source delivers all there is to know."""
+    def _complete_prices(
+        self, intervals: list[dict[str, Any]], around: Sequence[dict[str, Any]] = ()
+    ) -> list[dict[str, Any]]:
+        """
+        Add price components and levels, unless the source delivers all there is to know.
+
+        Args:
+            intervals: The intervals wanted.
+            around: Those that fill up their first and last clock hour, for a contract that bills by the hour.
+
+        """
         if not intervals:
             return intervals
         model = self.home_config.price_model
         states_levels = self.home_config.provider.states_levels
         feed_in = self.home_config.feed_in_model
         untouched = "source" not in intervals[0] and not any("feed_in" in interval for interval in intervals)
-        if states_levels and not model.changes_price and feed_in is None and untouched:
+        hourly = self.home_config.bills_hourly
+        if states_levels and not model.changes_price and not hourly and feed_in is None and untouched:
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
@@ -1165,12 +1191,13 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         zone = self.home_config.time_zone
         return complete_prices(
             intervals,
-            self.interval_pool.get_cached_history(first.astimezone(zone)),
+            [*self.interval_pool.get_cached_history(first.astimezone(zone)), *around],
             model,
             zone,
             feed_in=feed_in,
             has_exchange_price=self.home_config.price_basis.has_exchange_price,
             states_levels=states_levels,
+            hourly=hourly,
         )
 
     def _apply_subscription_window(self, raw_data: dict[str, Any]) -> dict[str, Any]:

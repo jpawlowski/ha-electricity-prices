@@ -102,6 +102,14 @@ A percentage can refer to another one: put the second below the first and leave 
 
 If your source already includes several items, **Energy** is its whole price.
 
+## Contracts that bill by the hour
+
+The exchange has a price for every quarter hour, but some contracts charge the average of each clock hour. Turn on **My contract bills by the hour** at the end of the form, and every price becomes that of its hour, in all sensors, periods, actions and cards.
+
+The fees come on top of the average. If your grid fee changes at 17:30, so does your price.
+
+If you feed in, the [feed-in price](feed-in-price.md) has a switch of its own.
+
 ## Amounts that change with the year
 
 Add the component once per period, with its first and last day. You can enter the new amounts as soon as you know them, and prices of the past keep the amounts of their time. Give **both** entries dates: amounts of one type add up while they are valid at the same time.
@@ -122,7 +130,7 @@ Both end at a monthly amount of energy. The integration does not know what you u
 
 ## Price levels
 
-Once you add components, the integration works out the [price levels](energy-charts.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
+Once you add components or turn on billing by the hour, the integration works out the [price levels](energy-charts.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
 
 ## Limitations
 

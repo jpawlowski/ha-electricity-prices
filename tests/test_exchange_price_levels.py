@@ -99,7 +99,7 @@ def test_completing_again_starts_from_the_source() -> None:
 
     once = complete(intervals, 0.1)
 
-    source = {"total": 0.13, "tax": 0.03, "level": "EXPENSIVE"}
+    source = {"total": 0.13, "energy": 0.1, "tax": 0.03, "level": "EXPENSIVE"}
     assert once == [{"startsAt": START, "energy": 0.1, "total": 0.276, "tax": 0.176, "source": source}]
     assert complete(once, 0.1) == once
     assert (

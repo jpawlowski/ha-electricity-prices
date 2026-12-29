@@ -23,6 +23,7 @@ The feed-in price starts from the exchange price. A **fixed payment** takes its 
 
 | Switch | Effect |
 |--------|--------|
+| **My contract pays by the hour** | The average exchange price of each clock hour counts instead of the price of each quarter hour |
 | **No payment while the exchange price is negative** | The price is zero then, also with a fixed payment |
 | **I never pay for feeding in** | The price does not fall below zero |
 

@@ -473,10 +473,12 @@
           "title": "🧾 Priskomponenter",
           "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
           "data": {
-            "components": "Komponenter"
+            "components": "Komponenter",
+            "hourly_billing": "Avtalen min avregnes per time"
           },
           "data_description": {
-            "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det."
+            "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
+            "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
           },
           "submit": "↩ Lagre og gå tilbake"
         },
@@ -486,12 +488,14 @@
           "data": {
             "enabled": "Jeg mater strøm inn på nettet",
             "components": "Komponenter",
+            "hourly": "Avtalen min betaler per time",
             "stops_when_negative": "Ingen betaling når børsprisen er negativ",
             "never_negative": "Jeg betaler aldri for å mate inn"
           },
           "data_description": {
             "enabled": "Slå på for å få sensorene for innmatingsprisen.",
             "components": "En oppføring uten verdi gjør ingenting. Skriv inn fradrag som positive beløp. Begrens en oppføring til tider eller datoer når beløpet endres.",
+            "hourly": "For avtaler som bruker den gjennomsnittlige børsprisen for hver klokketime i stedet for prisen for hvert kvarter.",
             "stops_when_negative": "For avtaler og lover som ikke gir betaling da, for eksempel § 51 EEG for nyere anlegg i Tyskland.",
             "never_negative": "Da faller ikke prisen under null."
           },

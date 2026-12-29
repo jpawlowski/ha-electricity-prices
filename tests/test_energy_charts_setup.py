@@ -2,8 +2,9 @@
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+import re
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -12,7 +13,9 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api import ElectricityPricesApiClientAuthenticationError
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.coordinator.interval_pool.storage import async_remove_pool_storage
 from custom_components.electricity_prices.logic.price.level import LEVEL_WINDOW
+from custom_components.electricity_prices.time_travel import subentry_storage_id
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -56,8 +59,8 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
 
     result = await _connect(hass)
     assert result["step_id"] == "zones"
-    [key] = result["data_schema"].schema
-    assert key.description == {"suggested_value": ["DE-LU"]}
+    [zones] = result["data_schema"].schema
+    assert zones.description == {"suggested_value": ["DE-LU"]}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Energy-Charts"
@@ -141,7 +144,7 @@ async def test_price_components_apply_at_once_and_only_once(
 
 def _shown(result: dict[str, Any]) -> list[dict[str, Any]]:
     """Return the list the form shows."""
-    [key] = result["data_schema"].schema
+    key, _ = result["data_schema"].schema
     return key.description["suggested_value"]
 
 
@@ -157,7 +160,7 @@ async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssi
         ("VAT", 19),
     ]
     assert result["description_placeholders"]["included"] == "nothing beyond the exchange price"
-    [selector] = result["data_schema"].schema.values()
+    selector, _ = result["data_schema"].schema.values()
     assert selector.config["fields"]["vat"]["default"] is True, "a new entry shows the switch the way it counts"
 
 
@@ -203,6 +206,89 @@ async def test_a_percentage_goes_through_the_form(hass: HomeAssistant, entry: Co
         "vat": True,
     }
     assert _price(hass) == pytest.approx(5 + 8 * 1.07)
+
+
+async def test_a_contract_that_bills_by_the_hour(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Every quarter hour costs the mean of its hour, also where an action asks for a part of it only."""
+    today = 6 * 96
+    prices = [100.0] * (7 * 96)
+    prices[today + 48 : today + 52] = [40.0, 80.0, 120.0, 160.0]
+    await hass.config_entries.async_unload(entry.entry_id)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, list(prices)))
+    [subentry] = entry.subentries
+    await async_remove_pool_storage(hass, subentry_storage_id(entry.entry_id, subentry))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _price(hass) == pytest.approx(4.0)
+
+    components = [
+        {"kind": "grid_fee", "value": 1, "vat": False},
+        {"kind": "grid_fee", "value": 3, "vat": False, "windows": ["12:30-13:00"]},
+    ]
+    result = await _open_components(hass, entry)
+    await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"components": components, "hourly_billing": True}
+    )
+    await hass.async_block_till_done()
+    assert _price(hass) == pytest.approx(10.0 + 1)
+    assert "10 ct" in (await _open_components(hass, entry))["description_placeholders"]["example"]
+
+    answer = await hass.services.async_call(
+        DOMAIN,
+        "get_price",
+        {
+            "start_time": datetime(2026, 12, 29, 12, 15, tzinfo=BERLIN),
+            "end_time": datetime(2026, 12, 29, 12, 45, tzinfo=BERLIN),
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert answer is not None
+    assert [round(each["total"], 6) for each in answer["price_info"]] == [0.11, 0.13]
+
+    aioclient_mock.get(re.compile("https://www.smard.de/.*"), json={"timestamps": []})
+    requests = aioclient_mock.call_count
+    unpublished = {
+        "start_time": datetime(2026, 12, 29, 23, 30, tzinfo=BERLIN),
+        "end_time": datetime(2026, 12, 31, tzinfo=BERLIN),
+    }
+    await hass.services.async_call(DOMAIN, "get_price", unpublished, blocking=True, return_response=True)
+    hourly = aioclient_mock.call_count - requests
+
+    result = await _open_components(hass, entry)
+    await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"components": components, "hourly_billing": False}
+    )
+    await hass.async_block_till_done()
+    assert _price(hass) == pytest.approx(4.0 + 1), "the quarter hours are still known"
+    requests = aioclient_mock.call_count
+    await hass.services.async_call(DOMAIN, "get_price", unpublished, blocking=True, return_response=True)
+    assert aioclient_mock.call_count - requests == hourly, "billing by the hour needs no further request"
+
+
+async def test_billing_by_the_hour_with_a_quarter_missing(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The hour has no price then, and its quarters are back as soon as the switch is off."""
+    pool = entry.runtime_data.homes[next(iter(entry.subentries))].coordinator.interval_pool
+    cached = pool.get_cached_sensor_data
+
+    def without_a_quarter() -> list[dict[str, Any]]:
+        return [each for each in cached() if not each["startsAt"].startswith("2026-12-29T12:45")]
+
+    with patch.object(pool, "get_cached_sensor_data", without_a_quarter):
+        for hourly, expected in ((True, "unknown"), (False, "5.0")):
+            result = await _open_components(hass, entry)
+            await hass.config_entries.subentries.async_configure(
+                result["flow_id"], {"components": [], "hourly_billing": hourly}
+            )
+            await hass.async_block_till_done()
+            state = hass.states.get(PRICE)
+            assert state is not None
+            assert state.state == expected
 
 
 async def test_a_mistake_keeps_the_form_open(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -473,10 +473,12 @@
           "title": "🧾 Price Components",
           "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
-            "components": "Components"
+            "components": "Components",
+            "hourly_billing": "My contract bills by the hour"
           },
           "data_description": {
-            "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it."
+            "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
+            "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
           },
           "submit": "↩ Save & Back"
         },
@@ -486,12 +488,14 @@
           "data": {
             "enabled": "I feed electricity into the grid",
             "components": "Components",
+            "hourly": "My contract pays by the hour",
             "stops_when_negative": "No payment while the exchange price is negative",
             "never_negative": "I never pay for feeding in"
           },
           "data_description": {
             "enabled": "Turn it on to get the sensors for the feed-in price.",
             "components": "An entry without a value does nothing. Enter deductions as positive amounts. Limit an entry to times or dates where the amount changes.",
+            "hourly": "For contracts that use the average exchange price of each clock hour instead of the price of each quarter hour.",
             "stops_when_negative": "For contracts and laws that pay nothing then, for example § 51 EEG for newer systems in Germany.",
             "never_negative": "Keeps the price from falling below zero."
           },

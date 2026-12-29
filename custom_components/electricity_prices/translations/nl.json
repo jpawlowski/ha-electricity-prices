@@ -473,10 +473,12 @@
           "title": "🧾 Prijsonderdelen",
           "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
-            "components": "Onderdelen"
+            "components": "Onderdelen",
+            "hourly_billing": "Mijn contract rekent per uur af"
           },
           "data_description": {
-            "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd."
+            "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
+            "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
           },
           "submit": "↩ Opslaan en terug"
         },
@@ -486,12 +488,14 @@
           "data": {
             "enabled": "Ik lever stroom terug aan het net",
             "components": "Onderdelen",
+            "hourly": "Mijn contract vergoedt per uur",
             "stops_when_negative": "Geen vergoeding bij een negatieve beursprijs",
             "never_negative": "Ik betaal nooit voor terugleveren"
           },
           "data_description": {
             "enabled": "Zet dit aan om de sensoren voor de terugleverprijs te krijgen.",
             "components": "Een regel zonder waarde doet niets. Voer aftrekposten in als positieve bedragen. Beperk een regel tot tijden of datums als het bedrag verandert.",
+            "hourly": "Voor contracten die de gemiddelde beursprijs van elk klokuur gebruiken in plaats van de prijs van elk kwartier.",
             "stops_when_negative": "Voor contracten en wetten die dan niets betalen, bijvoorbeeld § 51 EEG voor nieuwere installaties in Duitsland.",
             "never_negative": "De prijs zakt dan niet onder nul."
           },
