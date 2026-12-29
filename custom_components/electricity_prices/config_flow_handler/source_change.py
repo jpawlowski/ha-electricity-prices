@@ -170,7 +170,7 @@ async def async_check_prices(target: ElectricityPricesSourceTarget) -> str | Non
     now = dt_util.now(zone)
     start = datetime(now.year, now.month, now.day, tzinfo=zone)
     try:
-        prices = await target.entry.runtime_data.provider.async_get_prices(
+        prices = await target.entry.runtime_data.price_source.async_get_prices(
             target.home, start, start + timedelta(days=1)
         )
     except ElectricityPricesApiClientError as err:

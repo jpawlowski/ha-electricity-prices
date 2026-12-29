@@ -15,7 +15,7 @@ if TYPE_CHECKING:
         ElectricityPricesAccount,
         ElectricityPricesContract,
         ElectricityPricesHome,
-        ElectricityPricesProvider,
+        ElectricityPricesPriceSource,
     )
     from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
@@ -184,7 +184,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         hass: HomeAssistant,
         config_entry: ElectricityPricesConfigEntry,
         home_config: ElectricityPricesHomeConfig,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
         interval_pool: ElectricityPricesIntervalPool,
         view: ConfigSubentry | None = None,
     ) -> None:
@@ -240,6 +240,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._midnight_handler = ElectricityPricesMidnightHandler()
         self._price_data_manager = ElectricityPricesPriceDataManager(
             provider=provider,
+            provider_name=home_config.provider.name,
             store=self._store,
             log=self._log,
             user_update_interval=timedelta(days=1),
@@ -265,7 +266,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             entry_id=config_entry.entry_id,
             subentry_id=self.home_config.subentry_id,
             home_name=self.home_config.title,
-            provider_name=provider.name,
+            provider_name=home_config.provider.name,
             log=self._log,
             enabled=not self.is_time_travel,
         )

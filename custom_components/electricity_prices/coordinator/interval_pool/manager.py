@@ -26,7 +26,7 @@ from .index import ElectricityPricesIntervalPoolTimestampIndex
 from .storage import async_save_pool_state
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
+    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesPriceSource
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
     from homeassistant.config_entries import ConfigEntry
 
@@ -133,7 +133,7 @@ class ElectricityPricesIntervalPool:
         self,
         *,
         home_id: str,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
         hass: Any | None = None,
         entry_id: str | None = None,
         config_entry: ConfigEntry | None = None,
@@ -1200,7 +1200,7 @@ class ElectricityPricesIntervalPool:
         cls,
         data: dict[str, Any],
         *,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
         hass: Any | None = None,
         entry_id: str | None = None,
         config_entry: ConfigEntry | None = None,

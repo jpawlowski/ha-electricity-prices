@@ -80,6 +80,7 @@ def _contract(subscription: dict | None) -> ElectricityPricesContract | None:
 
 def _manager(account: ElectricityPricesAccount | None = None) -> ElectricityPricesPriceDataManager:
     manager = ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=Mock(),
         store=Mock(),
         log=_LOG,

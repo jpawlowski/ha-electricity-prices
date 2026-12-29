@@ -36,7 +36,7 @@ from .interval import ElectricityPricesInterval
 from .nord_pool import ElectricityPricesNordPoolProvider
 from .octopus_germany import ElectricityPricesOctopusGermanyProvider
 from .price_basis import ElectricityPricesPriceBasis, ElectricityPricesPricePart
-from .provider import ElectricityPricesCredentialField, ElectricityPricesProvider
+from .provider import ElectricityPricesCredentialField, ElectricityPricesPriceSource, ElectricityPricesProvider
 from .source_profile import ElectricityPricesReservation, ElectricityPricesSourceProfile
 from .tibber import ElectricityPricesTibberProvider
 
@@ -83,6 +83,7 @@ __all__ = [
     "ElectricityPricesOctopusGermanyProvider",
     "ElectricityPricesPriceBasis",
     "ElectricityPricesPricePart",
+    "ElectricityPricesPriceSource",
     "ElectricityPricesPricing",
     "ElectricityPricesProvider",
     "ElectricityPricesReservation",

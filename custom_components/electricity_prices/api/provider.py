@@ -6,7 +6,7 @@ How to add a source: docs/development/PROVIDERS.md.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -33,6 +33,20 @@ class ElectricityPricesCredentialField:
 
     key: str
     secret: bool = False
+
+
+class ElectricityPricesPriceSource(Protocol):
+    """What fetching prices needs of a source: a provider itself, or what stands in front of one."""
+
+    async def async_get_account(self) -> ElectricityPricesAccount:
+        """Check the credentials and return what they give access to."""
+        ...
+
+    async def async_get_prices(
+        self, home: ElectricityPricesHome, start: datetime, end: datetime
+    ) -> list[ElectricityPricesInterval]:
+        """Return the prices of the home for a range, as `ElectricityPricesProvider.async_get_prices()` does."""
+        ...
 
 
 class ElectricityPricesProvider(ABC):

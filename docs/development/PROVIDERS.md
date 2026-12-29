@@ -28,7 +28,8 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `async_get_prices()`    | Returns the prices of one home for a range                                         |
 
 The setup form, replacing the credentials, the interval pool, caching, quarter hours and the home's clock come from the shared
-code.
+code. So does asking only once for a zone that several homes are in (`coordinator/shared_prices.py`): a source with
+`offers_zones` is asked for whole days of the zone, and its answer must depend on nothing but the zone and the range.
 
 ## Adding a source
 

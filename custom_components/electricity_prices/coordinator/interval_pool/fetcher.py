@@ -11,7 +11,7 @@ from .conversion import RESOLUTION_CHANGE_DATETIME, to_pool_intervals
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
+    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesPriceSource
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 
     from .cache import ElectricityPricesIntervalPoolFetchGroupCache
@@ -42,7 +42,7 @@ class ElectricityPricesIntervalPoolFetcher:
 
     def __init__(
         self,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
         cache: ElectricityPricesIntervalPoolFetchGroupCache,
         index: ElectricityPricesIntervalPoolTimestampIndex,
         *,

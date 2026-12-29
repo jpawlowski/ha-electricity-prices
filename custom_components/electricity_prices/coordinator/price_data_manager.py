@@ -59,7 +59,7 @@ if TYPE_CHECKING:
         ElectricityPricesAccount,
         ElectricityPricesContract,
         ElectricityPricesHome,
-        ElectricityPricesProvider,
+        ElectricityPricesPriceSource,
     )
     from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
@@ -108,7 +108,8 @@ class ElectricityPricesPriceDataManager:
     def __init__(
         self,
         *,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
+        provider_name: str,
         store: Any,
         log: ElectricityPricesLogAdapter,
         user_update_interval: timedelta,
@@ -122,6 +123,7 @@ class ElectricityPricesPriceDataManager:
 
         Args:
             provider: The price source, asked directly for the account only.
+            provider_name: The name users know the price source by, for messages.
             store: Home Assistant storage for persistence.
             log: Logger of the coordinator, carrying the prefix of its home and view.
             user_update_interval: How often to refresh user data (default: 1 day).
@@ -134,6 +136,7 @@ class ElectricityPricesPriceDataManager:
 
         """
         self._provider = provider
+        self._provider_name = provider_name
         self._store = store
         self._log = log.for_logger(_LOGGER)
         self._user_update_interval = user_update_interval
@@ -640,7 +643,7 @@ class ElectricityPricesPriceDataManager:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
                 translation_key="invalid_access_token",
-                translation_placeholders={"provider": self._provider.name},
+                translation_placeholders={"provider": self._provider_name},
             ) from error
 
         failure = (
@@ -649,7 +652,7 @@ class ElectricityPricesPriceDataManager:
         raise failure(
             translation_domain=DOMAIN,
             translation_key="api_request_failed",
-            translation_placeholders={"error": str(error), "provider": self._provider.name},
+            translation_placeholders={"error": str(error), "provider": self._provider_name},
             retry_after=bounded_retry_after(error),
         ) from error
 
