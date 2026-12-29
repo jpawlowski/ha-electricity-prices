@@ -379,6 +379,26 @@ async def test_nord_pool_reached_from_the_help_still_asks_for_the_confirmation(h
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(("country", "zone"), [("AT", "AT"), ("LU", "DE-LU")])
+async def test_the_zone_of_the_country_that_was_answered_is_suggested(
+    hass: HomeAssistant, mock_setup_entry: AsyncMock, country: str, zone: str
+) -> None:
+    """The home need not be where Home Assistant is set to."""
+    hass.config.country = "DE"
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "advisor"})
+    answers = {"country": country, "supplier": "other", "pricing": "exchange", "new_account": False}
+    result = await flow.async_configure(result["flow_id"], answers)
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
+    result = await flow.async_configure(result["flow_id"], {})
+
+    [zones] = result["data_schema"].schema
+    assert zones.description == {"suggested_value": [zone]}
+    mock_setup_entry.assert_not_called()
+
+
+@pytest.mark.integration
 async def test_a_country_without_data_says_so(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     """There is nothing to set up, but the list of all sources is a step away."""
     hass.config.country = "US"

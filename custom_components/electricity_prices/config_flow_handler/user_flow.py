@@ -294,7 +294,8 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         """Return every home of an account that has a contract, and of the zones of an exchange the one around here."""
         if not self._provider.offers_zones:
             return [home.id for home in self._account.homes if get_home_error(home) is None]
-        nearby = [home.id for home in self._account.homes if home.country == self.hass.config.country]
+        country = (self._answers or {}).get(CONF_COUNTRY) or self.hass.config.country
+        nearby = list(self._provider.profile.zones_in(country)) if country else []
         return nearby if len(nearby) == 1 else []
 
 
