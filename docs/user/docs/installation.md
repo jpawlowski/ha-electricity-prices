@@ -65,7 +65,7 @@ Once installed and restarted, add the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. Select **Help me choose** if you are not sure which price source suits you (see [Choose a price source](choose-a-source.md)). Or select **Tibber**, [Octopus Energy Germany](octopus-germany.md#setup) or [Exchange prices](exchange-prices.md#setup) directly
+4. Select **Tibber**, [Octopus Energy Germany](octopus-germany.md#setup) or [Exchange prices](exchange-prices.md#setup) (see [Choose a price source](choose-a-source.md))
 5. Enter what the source asks for, such as your [Tibber API token](https://developer.tibber.com/settings/access-token)
 6. Select your homes or your price zone
 7. The integration will start fetching price data

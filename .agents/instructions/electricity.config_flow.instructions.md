@@ -26,6 +26,8 @@ paths:
   and trend thresholds); `validators/credentials.py` only talks to the price source.
 - **The setup, reauth and reconfigure steps of a price source come from its class** (`credentials`,
   `setup_placeholders`), never from a step method of its own: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
+- **The setup of exchange prices asks for the zone before the services** and offers only those that have it; there is no
+  questionnaire in front of the sources. Source: docs/development/decisions/20261229-setup-without-advisor.md
 - **A setting of a home is a page of the menu in `home_flow.py`** and is stored in the home's subentry; `options_flow.py`
   holds only what applies to the whole integration. New credentials must belong to the account the entry is connected to.
   Source: docs/development/decisions/20261216-account-entry-home-subentry.md

@@ -25,7 +25,6 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `data_credit`                | Who the attribution has to name, where a licence asks for more than `name`                                                                             |
 | `redact_keys`                | Keys in its own answers that diagnostics and logs must hide                                                                                            |
 | `config_from()` and two more | What it takes of the entry's data, whether a credential is missing, and the attribution; only for a source whose entry holds more than its credentials |
-| `profile`                    | Whom the source suits, for **Help me choose** in the setup (see below)                                                                                 |
 | `async_get_account()`        | Checks the credentials and returns the account with its homes                                                                                          |
 | `async_get_prices()`         | Returns the prices of one home for a range                                                                                                             |
 
@@ -36,13 +35,13 @@ code. So does asking only once for a zone that several homes are in (`coordinato
 ## Adding a source
 
 1. Copy `api/tibber/` to `api/<key>/` and adapt it, or start from the example in the tests.
-2. Add the class to `PROVIDERS` in `api/__init__.py`. With more than one source, the setup asks which one to use.
-3. Add the texts to all five files in `translations/`: `config.step.user.menu_options.<key>`, `config.step.<key>`
+2. Add the class to `PROVIDERS` in `api/__init__.py`. The first menu of the setup lists every source.
+3. Add the texts to all five files in `translations/`: `config.step.user.menu_options.<key>` and
+   `menu_option_descriptions.<key>`, `config.step.<key>`
    (without credentials, it explains the source) and, if it has credentials, `config.step.reauth_<key>` and `config.step.reconfigure_<key>`. Home Assistant reads
    them only from there.
-4. State its `profile` and add the texts of the advice, see [Help me choose](#help-me-choose).
-5. Add it to [Choose a price source](../user/docs/choose-a-source.md).
-6. Test the translation of its answers as `tests/test_tibber_provider.py` does.
+4. Add it to [Choose a price source](../user/docs/choose-a-source.md).
+5. Test the translation of its answers as `tests/test_tibber_provider.py` does.
 
 A source that needs more than the two requests, or a home detail no other has, changes the shared interface: add the
 detail to `HOME_DETAILS` with its entity, rather than a special case for one source outside its folder.
@@ -53,10 +52,10 @@ A new place to get exchange prices from is not a source of its own but a service
 result of the same auction as the others, so it can stand in for them.
 
 1. A folder `api/<key>/` with one class derived from `ElectricityPricesExchangeService` (`api/exchange_service.py`):
-   `key`, `name`, `data_credit`, `credentials`, `setup_placeholders`, `requires_confirmation`, a `profile` with its
-   zones, and `async_get_prices()` for one zone and range.
+   `key`, `name`, `data_credit`, `credentials`, `setup_placeholders`, `requires_confirmation`, `zones`,
+   `terms_forbid_use`, and `async_get_prices()` for one zone and range.
 2. Add it to `SERVICES` in `api/exchange/provider.py`. The setup then offers it as a further choice and slot.
-3. Add to all five translations `selector.exchange_service.options.<key>`, the labels of a further slot
+3. Add to all five translations `selector.exchange_service.options.<key>` and `exchange_service_info.options.<key>`, the labels of a further slot
    (`config.step.exchange` and `reconfigure_exchange`), and, if it asks for something, the steps `service_<key>`,
    `reconfigure_<key>` and `reauth_<key>`.
 4. Add it to [Exchange prices](../user/docs/exchange-prices.md) and give it a page of its own.
@@ -66,26 +65,6 @@ currency of the zone. `api/http.py` has the request. Give it a secret in the add
 that no error shows it. It handles its own limits (a pause after a refusal, as Nord Pool does) and leaves standing in,
 pauses after failures and the check for a day of zeros to the exchange source, which counts days as the auction does, in
 Central European Time: [the decision record](decisions/20261229-exchange-prices-one-source.md).
-
-## Help me choose
-
-The setup can recommend a source, and for exchange prices which services to choose (`api/advice.py`). Every source and
-service states an `ElectricityPricesSourceProfile` (`api/source_profile.py`); whether it needs an account follows from
-`credentials`, and whether a source delivers the whole price from `price_basis()`.
-
-| Field           | What it says                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `supplier`      | The brand whose customers alone can use it. The setup offers it as an answer                |
-| `countries`     | Where that supplier's customers are; None if not limited. Sources with zones leave it out   |
-| `zones`         | The bidding zones of a source of exchange prices, from which its countries follow           |
-| `has_past_days` | False if it only has days it collected itself                                               |
-| `reservations`  | `UNTESTED`, or `TERMS` if the terms of the service forbid this use; that one is never first |
-
-A service is ranked by these, then by its order in `SERVICES`. The first is recommended, with the further ones that need
-no account and whose terms allow it behind it. The texts are menu steps of the flow, named after why something is
-recommended: `finished_<key>` and `partial_<key>` for a supplier's source; `exchange_<key>`, `fixed_<key>`,
-`time_of_day_<key>` and `feed_in_<key>` for exchange prices, where `<key>` is the service to ask first.
-`tests/test_source_advisor.py` lists every text that is missing.
 
 ## Price forecasts
 

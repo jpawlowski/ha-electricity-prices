@@ -6,9 +6,7 @@ sidebar_label: 🐙 Octopus Energy Germany
 
 If you have an electricity contract with Octopus Energy in Germany, the integration reads the price of your tariff from your account. All taxes and fees are included, so there is nothing to enter by hand.
 
-:::warning New, and only partly tested with a real account
-This source was built from the public description of the Octopus API. For a **fixed tariff**, the sign-in, the setup and the price were confirmed with a real contract. **Time-of-use and dynamic tariffs** were not. Compare the prices with your contract, and [report](https://github.com/jpawlowski/ha-electricity-prices/issues) what does not match.
-:::
+Time-of-use and dynamic tariffs have not been tried with a real account yet; [report](https://github.com/jpawlowski/ha-electricity-prices/issues) what does not match. Octopus has announced that this kind of login will end at some point.
 
 :::info Not affiliated with Octopus Energy
 This integration is not an official product of Octopus Energy and is not endorsed by it.
