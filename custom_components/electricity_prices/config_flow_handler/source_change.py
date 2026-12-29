@@ -37,7 +37,7 @@ from custom_components.electricity_prices.utils.home_config import (
     iter_home_configs,
     new_home_key,
 )
-from custom_components.electricity_prices.utils.providers import get_provider
+from custom_components.electricity_prices.utils.providers import find_provider, get_provider, source_name
 from custom_components.electricity_prices.utils.registry_move import ElectricityPricesUndoSteps, move_registry_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.exceptions import HomeAssistantError
@@ -117,13 +117,16 @@ async def async_list_targets(
     for other in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
         if other.entry_id == entry.entry_id:
             continue
-        provider = get_provider(other)
+        # An entry of a source this version does not have cannot take a home
+        if (provider := find_provider(other)) is None:
+            continue
+        name = source_name(provider, hass.config.language)
         if other.state is not ConfigEntryState.LOADED:
-            failure = (provider.name, "source_unavailable")
+            failure = (name, "source_unavailable")
             continue
         account, error = await async_check_credentials(hass, provider, other.data)
         if account is None:
-            failure = (provider.name, error or "unknown")
+            failure = (name, error or "unknown")
             continue
         # Another home in a zone that is in use is a further home; a home of an account is there once
         used = set() if provider.offers_zones else {home.home_id for home in iter_home_configs(other)}
@@ -221,6 +224,7 @@ def format_change(
     texts: Mapping[str, str],
     entry: ConfigEntry,
     target: ElectricityPricesSourceTarget,
+    language: str,
 ) -> str:
     """
     Return what changes, one paragraph for each thing the user should know.
@@ -230,12 +234,13 @@ def format_change(
         texts: The selector translations.
         entry: The entry the home leaves.
         target: Where it moves.
+        language: The language of the texts, whose translations are loaded.
 
     """
     key = f"component.{DOMAIN}.selector"
     values = {
-        "provider": get_provider(entry).name,
-        "new_provider": get_provider(target.entry).name,
+        "provider": source_name(get_provider(entry), language),
+        "new_provider": source_name(get_provider(target.entry), language),
         "old_parts": _parts_names(texts, change.old_basis),
         "new_parts": _parts_names(texts, change.new_basis),
         "entities": ", ".join(change.missing_entities),

@@ -113,10 +113,9 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         self._trend_calculator = ElectricityPricesTrendCalculator(coordinator)
         self._time_travel_calculator = ElectricityPricesTimeTravelCalculator(coordinator)
         if entity_description.key == "price_forecast":
-            provider = coordinator.home_config.provider
             self._attr_attribution = get_attribution(
                 coordinator.hass.config.language or "en",
-                f"{provider.data_credit or provider.name}; {FORECAST_SOURCE.data_credit}",
+                f"{coordinator.home_config.data_credit}; {FORECAST_SOURCE.data_credit}",
             )
         self._value_getter: Callable | None = self._get_value_getter()
         self._time_sensitive_remove_listener: Callable | None = None

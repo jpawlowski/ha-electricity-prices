@@ -15,8 +15,9 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 import custom_components.electricity_prices as integration
-from custom_components.electricity_prices.api.energy_charts.provider import (
-    ElectricityPricesEnergyChartsProvider as EnergyChartsProvider,
+from custom_components.electricity_prices.api import CONF_SERVICES
+from custom_components.electricity_prices.api.exchange.provider import (
+    ElectricityPricesExchangeProvider as ExchangeProvider,
 )
 from custom_components.electricity_prices.api.price_basis import ALL_PARTS
 from custom_components.electricity_prices.api.tibber.provider import ElectricityPricesTibberProvider as TibberProvider
@@ -85,8 +86,8 @@ async def exchange(hass: HomeAssistant, init_integration: MockConfigEntry) -> As
     hass.config.country = "DE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
-    result = await flow.async_configure(result["flow_id"], {})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     assert result["step_id"] == "zones"
     [key] = result["data_schema"].schema
     assert key.description == {"suggested_value": []}
@@ -276,7 +277,7 @@ def _fail_setup_of_the_new_source() -> Any:
     original = integration._async_first_refresh  # noqa: SLF001 - The seam where a setup fails for the moved home
 
     async def refresh(homes: list[Any]) -> None:
-        if any(home.coordinator.home_config.provider.key == "energy_charts" for home in homes):
+        if any(home.coordinator.home_config.provider.key == "exchange" for home in homes):
             raise ConfigEntryNotReady
         await original(homes)
 
@@ -485,8 +486,13 @@ def _zone_entry(hass: HomeAssistant, key: str | None = None) -> MockConfigEntry:
     """Return an Energy-Charts entry that has the home of ``config_entry`` as a price zone."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="energy_charts_x",
-        data={CONF_PROVIDER: "energy_charts", CONF_ACCOUNT_ID: "x", CONF_ACCOUNT_NAME: ""},
+        unique_id="exchange_x",
+        data={
+            CONF_PROVIDER: "exchange",
+            CONF_SERVICES: ["energy_charts"],
+            CONF_ACCOUNT_ID: "x",
+            CONF_ACCOUNT_NAME: "",
+        },
         subentries_data=[home_subentry(home_id="DE-LU", key=key, home={"timezone": "Europe/Berlin", "country": "DE"})],
     )
     entry.add_to_hass(hass)
@@ -620,7 +626,7 @@ async def test_prices_of_earlier_days_alone_are_no_prices(
 ) -> None:
     """A source may send more than asked for, so what counts is a price for now."""
     result = await _confirm_page(hass, init_integration, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
-    original = EnergyChartsProvider.async_get_prices
+    original = ExchangeProvider.async_get_prices
 
     async def earlier(provider: Any, home: Any, start: datetime, end: datetime) -> Any:
         return [
@@ -628,7 +634,7 @@ async def test_prices_of_earlier_days_alone_are_no_prices(
             for price in await original(provider, home, start, end)
         ]
 
-    with patch.object(EnergyChartsProvider, "async_get_prices", earlier):
+    with patch.object(ExchangeProvider, "async_get_prices", earlier):
         result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
 
     assert result["errors"] == {"base": "no_prices"}
@@ -656,7 +662,7 @@ async def test_a_source_that_is_not_loaded_is_named(
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
 
     assert result["reason"] == "source_unavailable"
-    assert result["description_placeholders"]["provider"] == "Energy-Charts"
+    assert result["description_placeholders"]["provider"] == "Exchange prices"
 
 
 async def test_the_page_says_when_the_exchange_price_is_gone(
@@ -664,7 +670,7 @@ async def test_the_page_says_when_the_exchange_price_is_gone(
 ) -> None:
     """Parts that are the same on both sides are not listed for it."""
     with patch.object(
-        EnergyChartsProvider, "price_basis", return_value=TibberProvider.price_basis("DE").__class__(includes=ALL_PARTS)
+        ExchangeProvider, "price_basis", return_value=TibberProvider.price_basis("DE").__class__(includes=ALL_PARTS)
     ):
         result = await _confirm_page(hass, init_integration, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
 
@@ -697,7 +703,7 @@ async def test_a_source_that_does_not_answer_is_named(
         )
 
     assert result["reason"] == "connection"
-    assert result["description_placeholders"]["provider"] == "Energy-Charts"
+    assert result["description_placeholders"]["provider"] == "Exchange prices"
 
 
 def test_the_translation_key_of_every_entity_is_its_key() -> None:

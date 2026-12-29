@@ -5,13 +5,14 @@ For more details about this integration, please refer to
 https://github.com/jpawlowski/ha-electricity-prices
 """
 
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import STORAGE_DIR, Store
@@ -33,6 +34,7 @@ from .coordinator.interval_pool import (
     async_remove_pool_storage,
     async_save_pool_state,
 )
+from .coordinator.repairs import async_set_rejected_issue, rejected_issue_id
 from .coordinator.shared_prices import ElectricityPricesSharedPrices
 from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
@@ -49,7 +51,7 @@ from .time_travel import (
 from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
 from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
-from .utils.providers import create_provider, get_provider
+from .utils.providers import create_provider, find_provider
 from .utils.registry_move import finish_interrupted_moves
 from .utils.translations import async_load_translations
 
@@ -93,11 +95,18 @@ def _create_entry_provider(hass: HomeAssistant, entry: ConfigEntry) -> Electrici
     Those of another entry belong to another account and never stand in.
 
     Raises:
+        ConfigEntryError: If the entry is of a price source that does not exist
         ConfigEntryAuthFailed: If the entry lacks credentials
 
     """
-    provider = get_provider(entry)
-    if not all(entry.data.get(field.key) for field in provider.credentials):
+    provider = find_provider(entry)
+    if provider is None:
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="source_gone",
+            translation_placeholders={"title": entry.title},
+        )
+    if provider.lacks_credentials(entry.data):
         raise ConfigEntryAuthFailed(
             translation_domain=DOMAIN,
             translation_key="missing_access_token",
@@ -138,6 +147,7 @@ async def async_setup_entry(
     integration = async_get_loaded_integration(hass, entry.domain)
 
     provider = _create_entry_provider(hass, entry)
+    provider.rejected_listener = partial(async_set_rejected_issue, hass, entry.entry_id)
     await _async_clean_up_removed_homes(hass, entry)
     price_source = _create_price_source(hass, entry, provider)
 
@@ -492,6 +502,7 @@ async def async_remove_entry(
     stored = await hass.async_add_executor_job(_stored_subentry_ids, hass, entry.entry_id)
     for subentry_id in stored | entry.subentries.keys():
         await _async_remove_storage(hass, entry.entry_id, subentry_id)
+    ir.async_delete_issue(hass, DOMAIN, rejected_issue_id(entry.entry_id))
     LOGGER.debug("[electricity_prices] async_remove_entry removed the storage of entry_id=%s", entry.entry_id)
 
     if not any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):

@@ -16,6 +16,7 @@ class ElectricityPricesInterval:
         energy: The part of the total that pays for the energy itself, or None when the source does not split it.
         tax: The rest of the total: taxes, fees and surcharges, or None when the source does not split it.
         level: The price level the source itself states (VERY_CHEAP … VERY_EXPENSIVE), or None where it has none.
+        delivered_by: The key of the service that delivered it, for a source that asks several. Otherwise None.
 
     """
 
@@ -25,6 +26,7 @@ class ElectricityPricesInterval:
     energy: float | None = None
     tax: float | None = None
     level: str | None = None
+    delivered_by: str | None = None
 
     def __post_init__(self) -> None:
         """Reject what could not be placed on the time axis."""

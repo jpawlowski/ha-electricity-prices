@@ -1,0 +1,400 @@
+"""How the services of exchange prices stand in for one another, with invented services."""
+
+import asyncio
+from collections.abc import Callable, Mapping
+from datetime import date, datetime, time, timedelta
+import logging
+from typing import Any, override
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from custom_components.electricity_prices.api import (
+    ElectricityPricesApiClientAuthenticationError,
+    ElectricityPricesApiClientCommunicationError,
+    ElectricityPricesApiClientError,
+    ElectricityPricesApiClientRateLimitError,
+    ElectricityPricesApiClientTransientError,
+    ElectricityPricesApiClientUnreachableError,
+    ElectricityPricesCredentialField,
+    ElectricityPricesExchangeProvider,
+    ElectricityPricesExchangeService,
+    ElectricityPricesInterval,
+    ElectricityPricesSourceProfile,
+)
+from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone
+from custom_components.electricity_prices.api.zones import ZONES
+from custom_components.electricity_prices.coordinator.shared_prices import ElectricityPricesSharedPrices
+
+CET = ZoneInfo("Europe/Brussels")
+TODAY = date(2026, 12, 29)
+YESTERDAY = TODAY - timedelta(days=1)
+TOMORROW = TODAY + timedelta(days=1)
+QUARTER = timedelta(minutes=15)
+HOME = ZONES["DE-LU"].as_home()
+QUARTERS = 96
+
+pytestmark = pytest.mark.unit
+
+
+class _Clock:
+    """The real time, as far as the source knows."""
+
+    def __init__(self) -> None:
+        self.now = datetime(2026, 12, 29, 15, tzinfo=CET)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+class _Service(ElectricityPricesExchangeService):
+    """A service that answers what a test puts into it: prices per day, or an error."""
+
+    name = "Invented"
+    profile = ElectricityPricesSourceProfile(zones=frozenset({"DE-LU", "AT"}))
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self.days: dict[date, list[float] | None] = {}
+        """What to say about a day: None or no entry for nothing."""
+        self.error: ElectricityPricesApiClientError | None = None
+        self.requests: list[tuple[date, date]] = []
+
+    def publish(self, *days: date, price: float = 0.1, quarters: int = QUARTERS) -> None:
+        for day in days:
+            self.days[day] = [price] * quarters
+
+    @override
+    async def async_get_prices(
+        self, zone: ElectricityPricesZone, start: datetime, end: datetime
+    ) -> list[ElectricityPricesInterval]:
+        last = end.astimezone(CET).date()
+        self.requests.append((start.astimezone(CET).date(), last))
+        await asyncio.sleep(0)
+        if self.error:
+            raise self.error
+        result = []
+        day = start.astimezone(CET).date()
+        while day < last:
+            midnight = datetime.combine(day, time(), CET)
+            result += [
+                ElectricityPricesInterval(
+                    start=midnight + QUARTER * index, end=midnight + QUARTER * (index + 1), total=price, energy=price
+                )
+                for index, price in enumerate(self.days.get(day) or ())
+            ]
+            day += timedelta(days=1)
+        return result
+
+
+class _First(_Service):
+    key = "first"
+    name = "First"
+
+
+class _Second(_Service):
+    key = "second"
+    name = "Second"
+
+
+class _Token(_Service):
+    key = "token"
+    name = "With token"
+    credentials = (ElectricityPricesCredentialField(key="secret"),)
+
+
+class _Elsewhere(_Service):
+    key = "elsewhere"
+    name = "Elsewhere"
+    profile = ElectricityPricesSourceProfile(zones=frozenset({"FR"}))
+
+
+class _Source:
+    """The provider with invented services, and the listener of rejected tokens."""
+
+    def __init__(self, clock: _Clock, *services: type[_Service]) -> None:
+        class Provider(ElectricityPricesExchangeProvider):
+            pass
+
+        Provider.services = {service.key: service for service in services}
+        self.clock = clock
+        self.provider = Provider(
+            {"services": [service.key for service in services]},
+            session=None,  # type: ignore[arg-type] - The invented services make no request.
+            user_agent="Test/1.0",
+            now=clock,
+        )
+        self.services: Mapping[str, _Service] = self.provider._services  # type: ignore[assignment] # noqa: SLF001
+        self.tokens: list[tuple[str, bool]] = []
+        self.provider.rejected_listener = lambda name, rejected: self.tokens.append((name, rejected))
+
+    async def get(
+        self, first: date = TODAY, last: date | None = None, home: Any = HOME
+    ) -> list[ElectricityPricesInterval]:
+        start = datetime.combine(first, time(), CET)
+        end = datetime.combine((last or first) + timedelta(days=1), time(), CET)
+        return await self.provider.async_get_prices(home, start, end)
+
+
+def _from(prices: list[ElectricityPricesInterval]) -> dict[date, set[str | None]]:
+    """Return which services the prices of each day came from."""
+    days: dict[date, set[str | None]] = {}
+    for price in prices:
+        days.setdefault(price.start.astimezone(CET).date(), set()).add(price.delivered_by)
+    return days
+
+
+@pytest.fixture
+def clock() -> _Clock:
+    """Afternoon of 2026-12-29, after the auction of the day."""
+    return _Clock()
+
+
+@pytest.fixture
+def source(clock: _Clock) -> _Source:
+    """Two services, the first of them asked first."""
+    return _Source(clock, _First, _Second)
+
+
+async def test_the_second_is_not_asked_while_the_first_has_everything(source: _Source) -> None:
+    source.services["first"].publish(TODAY, TOMORROW)
+
+    prices = await source.get(TODAY, TOMORROW)
+
+    assert _from(prices) == {TODAY: {"first"}, TOMORROW: {"first"}}
+    assert source.services["second"].requests == []
+
+
+async def test_the_next_stands_in_for_one_that_is_down(source: _Source, clock: _Clock) -> None:
+    """And the one that failed is left alone for a while."""
+    first, second = source.services["first"], source.services["second"]
+    first.error = ElectricityPricesApiClientUnreachableError("down")
+    second.publish(TODAY)
+
+    assert _from(await source.get()) == {TODAY: {"second"}}
+    clock.now += timedelta(minutes=5)
+    await source.get()
+
+    assert len(first.requests) == 1
+    assert len(second.requests) == 2
+    clock.now += timedelta(minutes=10)
+    first.error = None
+    first.publish(TODAY)
+    assert _from(await source.get()) == {TODAY: {"first"}}
+
+
+async def test_a_refusal_is_waited_out(source: _Source, clock: _Clock) -> None:
+    first, second = source.services["first"], source.services["second"]
+    first.error = ElectricityPricesApiClientRateLimitError(7200)
+    second.publish(TODAY)
+
+    await source.get()
+    clock.now += timedelta(seconds=7199)
+    await source.get()
+    assert len(first.requests) == 1
+
+    clock.now += timedelta(seconds=1)
+    await source.get()
+    assert len(first.requests) == 2
+
+
+@pytest.mark.parametrize(("hour", "asked"), [(12, 0), (13, 0), (14, 1), (18, 1)])
+async def test_a_missing_tomorrow_counts_after_publication(
+    source: _Source, clock: _Clock, hour: int, asked: int
+) -> None:
+    clock.now = clock.now.replace(hour=hour)
+    first, second = source.services["first"], source.services["second"]
+    first.publish(TODAY)
+    second.publish(TOMORROW, price=0.2)
+
+    prices = await source.get(TODAY, TOMORROW)
+
+    assert len(second.requests) == asked
+    assert _from(prices).get(TOMORROW) == ({"second"} if asked else None)
+    assert _from(prices)[TODAY] == {"first"}
+
+
+async def test_a_day_with_a_gap_comes_whole_from_the_next(source: _Source) -> None:
+    """Two services convert differently, so their prices are never mixed within a day."""
+    source.services["first"].publish(TODAY, quarters=QUARTERS - 4)
+    source.services["second"].publish(TODAY, price=0.2)
+
+    prices = await source.get()
+
+    assert len(prices) == QUARTERS
+    assert _from(prices) == {TODAY: {"second"}}
+
+
+async def test_the_most_complete_day_counts_and_is_said_once(
+    source: _Source, clock: _Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    source.services["first"].publish(TODAY, quarters=40)
+    source.services["second"].publish(TODAY, quarters=60)
+    caplog.set_level(logging.INFO)
+
+    for _ in range(2):
+        prices = await source.get()
+        clock.now += timedelta(minutes=30)
+
+    assert len(prices) == 40, "the second is not asked again for an hour"
+    assert caplog.text.count("No service has all prices of DE-LU") == 1
+
+
+async def test_a_gap_that_stays_costs_the_stand_in_one_request_an_hour(source: _Source, clock: _Clock) -> None:
+    first, second = source.services["first"], source.services["second"]
+    first.publish(YESTERDAY, quarters=90)
+
+    for _ in range(4):
+        await source.get(YESTERDAY)
+        clock.now += timedelta(minutes=15)
+    assert (len(first.requests), len(second.requests)) == (4, 1)
+
+    await source.get(YESTERDAY)
+    assert len(second.requests) == 2
+
+
+async def test_a_day_of_zeros_is_taken_for_a_fault(source: _Source) -> None:
+    source.services["first"].publish(TODAY, price=0.0)
+    source.services["second"].publish(TODAY, price=0.2)
+
+    assert _from(await source.get()) == {TODAY: {"second"}}
+
+
+@pytest.mark.parametrize("others", [{TODAY: 0.0}, {}], ids=["the same", "nothing to say"])
+async def test_zeros_are_believed_when_nobody_says_otherwise(source: _Source, others: dict[date, float]) -> None:
+    source.services["first"].publish(TODAY, price=0.0)
+    for day, price in others.items():
+        source.services["second"].publish(day, price=price)
+
+    prices = await source.get()
+
+    assert [price.total for price in prices] == [0.0] * QUARTERS
+    assert len(source.services["second"].requests) == 1
+
+
+async def test_zeros_wait_while_another_service_is_silent(source: _Source) -> None:
+    source.services["first"].publish(TODAY, price=0.0)
+    source.services["second"].error = ElectricityPricesApiClientCommunicationError("down")
+
+    with pytest.raises(ElectricityPricesApiClientCommunicationError):
+        await source.get()
+
+
+async def test_zeros_of_the_only_service_are_believed(clock: _Clock) -> None:
+    source = _Source(clock, _First)
+    source.services["first"].publish(TODAY, price=0.0)
+
+    assert len(await source.get()) == QUARTERS
+
+
+async def test_only_services_that_have_the_zone_are_asked(clock: _Clock) -> None:
+    source = _Source(clock, _First, _Elsewhere)
+    source.services["elsewhere"].publish(TODAY)
+
+    assert _from(await source.get(home=ZONES["FR"].as_home())) == {TODAY: {"elsewhere"}}
+    assert source.services["first"].requests == []
+
+    with pytest.raises(ElectricityPricesApiClientError, match="No chosen service"):
+        await source.get(home=ZONES["ES"].as_home())
+    account = await source.provider.async_get_account()
+    assert [home.id for home in account.homes] == ["DE-LU", "AT", "FR"]
+
+
+async def test_a_rejected_token_is_reported_while_another_delivers(clock: _Clock) -> None:
+    source = _Source(clock, _Token, _Second)
+    token, second = source.services["token"], source.services["second"]
+    token.error = ElectricityPricesApiClientAuthenticationError("rejected")
+    second.publish(TODAY)
+
+    assert _from(await source.get()) == {TODAY: {"second"}}
+    assert source.tokens == [("With token", True)]
+    await source.get()
+    assert len(token.requests) == 1, "a rejected token is not tried at every update"
+
+    clock.now += timedelta(hours=1)
+    token.error = None
+    token.publish(TODAY)
+    assert _from(await source.get()) == {TODAY: {"token"}}
+    assert source.tokens[-1] == ("With token", False)
+
+
+async def test_a_rejected_token_alone_asks_for_a_new_one(clock: _Clock) -> None:
+    source = _Source(clock, _Token, _Elsewhere)
+    source.services["token"].error = ElectricityPricesApiClientAuthenticationError("rejected")
+
+    for _ in range(2):
+        with pytest.raises(ElectricityPricesApiClientAuthenticationError):
+            await source.get()
+    assert source.tokens == []
+
+
+async def test_a_rejected_token_waits_while_another_may_come_back(clock: _Clock) -> None:
+    """Asking for a new token would stop the updates, also those of the service that only failed."""
+    source = _Source(clock, _Token, _Second)
+    source.services["token"].error = ElectricityPricesApiClientAuthenticationError("rejected")
+    source.services["second"].error = ElectricityPricesApiClientUnreachableError("down")
+
+    with pytest.raises(ElectricityPricesApiClientUnreachableError):
+        await source.get()
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "raised"),
+    [
+        (ElectricityPricesApiClientRateLimitError(600), ElectricityPricesApiClientRateLimitError(60), 60),
+        (
+            ElectricityPricesApiClientRateLimitError(600),
+            ElectricityPricesApiClientUnreachableError("down"),
+            ElectricityPricesApiClientRateLimitError,
+        ),
+        (
+            ElectricityPricesApiClientUnreachableError("down"),
+            ElectricityPricesApiClientTransientError("unknown form"),
+            ElectricityPricesApiClientTransientError,
+        ),
+    ],
+)
+async def test_the_most_helpful_error_is_raised(
+    source: _Source, first: ElectricityPricesApiClientError, second: ElectricityPricesApiClientError, raised: Any
+) -> None:
+    source.services["first"].error = first
+    source.services["second"].error = second
+
+    with pytest.raises(ElectricityPricesApiClientError) as caught:
+        await source.get()
+
+    if isinstance(raised, int):
+        assert isinstance(caught.value, ElectricityPricesApiClientRateLimitError)
+        assert caught.value.retry_after == raised
+    else:
+        assert type(caught.value) is raised
+
+
+async def test_no_prices_of_a_future_day_are_no_error(source: _Source, clock: _Clock) -> None:
+    clock.now = clock.now.replace(hour=12)
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+
+    assert await source.get(TOMORROW) == []
+
+
+@pytest.mark.freeze_time("2026-12-29T14:00:00+00:00")
+@pytest.mark.parametrize(
+    ("break_first", "expected"),
+    [(None, (1, 0)), (lambda service: setattr(service, "days", {}), (1, 1))],
+    ids=["one service", "two services"],
+)
+async def test_homes_and_a_view_cost_one_request_per_service(
+    source: _Source, break_first: Callable[[_Service], None] | None, expected: tuple[int, int]
+) -> None:
+    """Two homes and a view of the zone ask for the same day at once and one after another."""
+    first, second = source.services["first"], source.services["second"]
+    first.publish(TODAY)
+    second.publish(TODAY)
+    if break_first:
+        break_first(first)
+    shared = ElectricityPricesSharedPrices(source.provider, asyncio.ensure_future)
+    start = datetime(2026, 12, 29, tzinfo=CET)
+
+    await asyncio.gather(*(shared.async_get_prices(HOME, start, start + timedelta(days=1)) for _ in range(2)))
+    await shared.async_get_prices(HOME, start, start + timedelta(days=1))
+
+    assert (len(first.requests), len(second.requests)) == expected

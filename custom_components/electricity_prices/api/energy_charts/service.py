@@ -1,22 +1,19 @@
-"""Exchange prices of a bidding zone in the form every price source delivers."""
+"""Energy-Charts as a service of exchange prices."""
 
 from datetime import UTC, datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, override
 from zoneinfo import ZoneInfo
 
-from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesHome
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientError,
     ElectricityPricesApiClientRateLimitError,
 )
 from custom_components.electricity_prices.api.exchange_price import async_to_intervals
 from custom_components.electricity_prices.api.exchange_rate import ElectricityPricesExchangeRates
+from custom_components.electricity_prices.api.exchange_service import ElectricityPricesExchangeService
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
-from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
-from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
 from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
-from custom_components.electricity_prices.api.zones import ZONES
 
 from .client import QUARTER_HOUR, async_get_energy_charts_prices
 from .smard import async_get_smard_prices
@@ -35,23 +32,13 @@ _LOGGER = logging.getLogger(__name__)
 PAUSE_AFTER_FAILURE = timedelta(hours=1)
 
 
-class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
-    """Day-ahead prices of the electricity exchange, net and without any fee, for the zones anybody may use."""
+class ElectricityPricesEnergyChartsService(ElectricityPricesExchangeService):
+    """Day-ahead prices for the zones anybody may use, from Energy-Charts and SMARD."""
 
     key = "energy_charts"
     name = "Energy-Charts"
-    url = "https://www.energy-charts.info"
-    offers_zones = True
-    states_levels = False
     data_credit = "Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0)"
-    home_details = frozenset({"price_area_code"})
     profile = ElectricityPricesSourceProfile(zones=frozenset(SMARD_IDS))
-
-    @override
-    @classmethod
-    def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
-        """Return that the price is the bare one of the exchange."""
-        return ElectricityPricesPriceBasis(has_exchange_price=True)
 
     @override
     def __init__(
@@ -69,22 +56,13 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
         self._paused_until: datetime | None = None
 
     @override
-    async def async_get_account(self) -> ElectricityPricesAccount:
-        """Return the zones, which are known without asking anybody."""
-        return ElectricityPricesAccount(id="public", name="", homes=tuple(ZONES[code].as_home() for code in SMARD_IDS))
-
-    @override
     async def async_get_prices(
-        self, home: ElectricityPricesHome, start: datetime, end: datetime
+        self, zone: ElectricityPricesZone, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:
         """Return the prices between start and end, converted to the currency of the zone."""
         if start >= end:
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
-        if home.id not in SMARD_IDS:
-            msg = f"Unknown bidding zone: {home.id}"
-            raise ElectricityPricesApiClientError(msg)
-        zone = ZONES[home.id]
         return await async_to_intervals(await self._async_get_spot_prices(zone, start, end), zone, self._rates)
 
     async def _async_get_spot_prices(

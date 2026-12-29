@@ -37,7 +37,7 @@ from custom_components.electricity_prices.entity_utils.device import device_iden
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
 from custom_components.electricity_prices.logic.time import shift_real_time
 from custom_components.electricity_prices.utils.home_config import iter_home_configs
-from custom_components.electricity_prices.utils.providers import get_provider
+from custom_components.electricity_prices.utils.providers import get_provider, source_name
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, service
 from homeassistant.util import dt as dt_util
@@ -366,7 +366,7 @@ def raise_token_rejected(hass: HomeAssistant, entry: ConfigEntry, err: Exception
     raise HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key="invalid_access_token",
-        translation_placeholders={"provider": get_provider(entry).name},
+        translation_placeholders={"provider": source_name(get_provider(entry), hass.config.language or "en")},
     ) from err
 
 
@@ -549,6 +549,8 @@ async def async_fetch_service_intervals(
             intervals, _api_called = await coordinator.async_get_intervals(fetch_start, fetch_end)
             if hourly:
                 intervals = _as_quarter_hours(intervals, start_time, fetch_end)
+            # Which service sent a price is for diagnostics, not part of a response
+            intervals = [{key: value for key, value in each.items() if key != "delivered_by"} for each in intervals]
     except ElectricityPricesApiClientAuthenticationError as err:
         raise_token_rejected(coordinator.hass, coordinator.config_entry, err)
     except ElectricityPricesApiClientTransientError as err:
@@ -583,7 +585,11 @@ def resolve_home_timezone(coordinator: ElectricityPricesDataUpdateCoordinator) -
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="timezone_not_found",
-            translation_placeholders={"provider": get_provider(coordinator.config_entry).name},
+            translation_placeholders={
+                "provider": source_name(
+                    get_provider(coordinator.config_entry), coordinator.hass.config.language or "en"
+                )
+            },
         )
     return home.timezone
 

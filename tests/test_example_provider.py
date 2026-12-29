@@ -94,9 +94,7 @@ async def _set_up_example(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) 
         "advisor",
         "tibber",
         "octopus_germany",
-        "energy_charts",
-        "entsoe",
-        "nord_pool",
+        "exchange",
         "example",
     ]
 

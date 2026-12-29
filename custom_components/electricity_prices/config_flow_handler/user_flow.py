@@ -4,8 +4,10 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.api import (
+    EXCHANGE_SERVICES,
     PROVIDERS,
     ElectricityPricesAdviceCase,
+    ElectricityPricesExchangeProvider,
     ElectricityPricesFeedIn,
     ElectricityPricesPricing,
     advise,
@@ -19,17 +21,18 @@ from custom_components.electricity_prices.const import (
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
-from custom_components.electricity_prices.utils.providers import get_provider
+from custom_components.electricity_prices.utils.providers import find_provider, source_name
+from custom_components.electricity_prices.utils.translations import async_load_translations
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers.selector import SelectOptionDict
 from homeassistant.helpers.translation import async_get_translations
 
+from .exchange_flow import ElectricityPricesExchangeSteps
 from .home_flow import ElectricityPricesHomeFlowHandler
-from .homes import get_home_error, home_option, home_subentry_data
+from .homes import async_home_options, get_home_error, home_subentry_data
 from .options_flow import ElectricityPricesOptionsFlowHandler
 from .schemas import (
-    CONF_CONFIRM,
     CONF_COUNTRY,
     CONF_FEED_IN,
     CONF_HOMES,
@@ -56,7 +59,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigSubentryFlow
 
 
-class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
+class ElectricityPricesConfigFlowHandler(ElectricityPricesExchangeSteps, ConfigFlow, domain=DOMAIN):
     """
     Config flow for electricity_prices.
 
@@ -84,6 +87,8 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
             reason, _, key = step.partition("_")
             if reason in ("reauth", "reconfigure") and (provider := PROVIDERS.get(key)):
                 return partial(self._async_step_replace_credentials, reason, provider)
+            if service_step := self.exchange_service_step(step):
+                return service_step
         msg = f"{type(self).__name__!r} object has no attribute {name!r}"
         raise AttributeError(msg)
 
@@ -111,11 +116,18 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Handle reauth flow when the price source no longer accepts the credentials."""
-        return await self._async_step_replace_credentials("reauth", PROVIDERS[entry_data[CONF_PROVIDER]])
+        provider = PROVIDERS[entry_data[CONF_PROVIDER]]
+        if provider is ElectricityPricesExchangeProvider:
+            return await self.async_step_reauth_exchange(dict(entry_data))
+        return await self._async_step_replace_credentials("reauth", provider)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Let the user replace the credentials before the price source rejects them."""
-        return await self._async_step_replace_credentials("reconfigure", get_provider(self._get_reconfigure_entry()))
+        """Let the user replace the credentials, or change the services of exchange prices."""
+        if (provider := find_provider(self._get_reconfigure_entry())) is None:
+            return self.async_abort(reason="source_gone")
+        if provider is ElectricityPricesExchangeProvider:
+            return await self.async_step_reconfigure_exchange()
+        return await self._async_step_replace_credentials("reconfigure", provider)
 
     async def _async_step_replace_credentials(
         self, reason: str, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
@@ -181,6 +193,8 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         """Return the advice for what was answered so far."""
         return advise(
             PROVIDERS,
+            EXCHANGE_SERVICES,
+            exchange=ElectricityPricesExchangeProvider.key,
             country=answers[CONF_COUNTRY],
             supplier=answers[CONF_SUPPLIER],
             pricing=ElectricityPricesPricing(answers[CONF_PRICING]),
@@ -197,32 +211,28 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         The step is named after the case and the recommended source, so that each has texts of its own.
         """
         sources = [advice.recommended, *advice.alternatives] if advice.recommended else list(advice.alternatives)
+        # Chosen from here, the setup of exchange prices starts with these
+        self._advised_services = advice.services
         return self.async_show_menu(
             step_id=_advice_step_id(advice),
             menu_options=[*sources, "advisor"] if sources else ["user", "advisor"],
-            description_placeholders={"zones": ", ".join(advice.zones)},
+            description_placeholders={
+                "zones": ", ".join(advice.zones),
+                "services": ", ".join(EXCHANGE_SERVICES[key].name for key in advice.services),
+            },
         )
 
     async def _async_step_credentials(
         self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """
-        Take the credentials for a price source and look up the account they belong to.
-
-        A source without credentials shows the step as well, with nothing but its explanation.
-        """
+        """Take the credentials for a price source and look up the account they belong to."""
         error = None
         if user_input is not None:
-            credentials = {key: value for key, value in user_input.items() if key != CONF_CONFIRM}
-            account, error = None, "not_confirmed"
-            if not provider.requires_confirmation or user_input.get(CONF_CONFIRM):
-                account, error = await async_check_credentials(self.hass, provider, credentials)
+            credentials = dict(user_input)
+            account, error = await async_check_credentials(self.hass, provider, credentials)
             if account is not None:
                 await self.async_set_unique_id(f"{provider.key}_{account.id}")
-                self._abort_if_unique_id_configured(
-                    error="source_already_configured" if provider.offers_zones else "already_configured",
-                    description_placeholders={"provider": provider.name},
-                )
+                self._abort_if_unique_id_configured(description_placeholders={"provider": provider.name})
                 if not account.homes:
                     LOGGER.error("The %s account has no homes", provider.name)
                     return self.async_abort(reason="no_homes", description_placeholders={"provider": provider.name})
@@ -242,15 +252,23 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         suggested: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Show the form with the credentials of a price source."""
-        # Only the setup asks for the tick, not the replacement of credentials
-        confirm = provider.requires_confirmation and step_id == provider.key
-        schema = get_credentials_schema(provider, confirm=confirm)
+        schema = get_credentials_schema(provider)
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors={"base": error} if error else None,
             description_placeholders={"provider": provider.name, **provider.setup_placeholders},
         )
+
+    async def _async_finish_exchange(self) -> ConfigFlowResult:
+        """Go on with the zones of the chosen services, which are known without asking anybody."""
+        provider = ElectricityPricesExchangeProvider
+        account, error = await async_check_credentials(self.hass, provider, self._credentials)
+        if account is None:
+            return self.async_abort(reason=error or "unknown", description_placeholders={"provider": provider.name})
+        self._provider = provider
+        self._account = account
+        return await self.async_step_homes()
 
     async def async_step_homes(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Let the user select the homes to set up, and create the entry with a subentry for each."""
@@ -267,10 +285,9 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                 error = "no_home_selected"
             rejected = [home for home in selected if get_home_error(home) == error]
             if error is None:
+                name = await self._async_source_name()
                 return self.async_create_entry(
-                    title=f"{self._provider.name} ({self._account.name})"
-                    if self._account.name
-                    else self._provider.name,
+                    title=f"{name} ({self._account.name})" if self._account.name else name,
                     data={
                         CONF_PROVIDER: self._provider.key,
                         **self._credentials,
@@ -283,21 +300,27 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
         move_hint = texts[f"component.{DOMAIN}.selector.source_change.options.move_hint"]
 
+        options = await async_home_options(self.hass, self._provider, self._credentials, homes)
         return self.async_show_form(
             step_id="zones" if self._provider.offers_zones else "homes",
             data_schema=self.add_suggested_values_to_schema(
-                get_homes_schema([home_option(home) for home in homes]),
+                get_homes_schema(options),
                 user_input or {CONF_HOMES: self._suggested_homes()},
             ),
             errors={CONF_HOMES: error} if error else None,
             description_placeholders={
-                "provider": self._provider.name,
+                "provider": await self._async_source_name(),
                 "homes": ", ".join(home.name or home.id for home in rejected),
                 "move_hint": f"\n\n{move_hint}" if may_be_empty else "",
             },
         )
 
     async_step_zones = async_step_homes
+
+    async def _async_source_name(self) -> str:
+        """Return what users call the price source that is being set up."""
+        await async_load_translations(self.hass, self.hass.config.language)
+        return source_name(self._provider, self.hass.config.language)
 
     def _has_homes(self) -> bool:
         """Return whether any price source has a home set up."""
@@ -315,10 +338,15 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         if not self._provider.offers_zones:
             return [home.id for home in self._account.homes if get_home_error(home) is None]
         country = (self._answers or {}).get(CONF_COUNTRY) or self.hass.config.country
-        nearby = list(self._provider.profile.zones_in(country)) if country else []
+        offered = {home.id for home in self._account.homes}
+        nearby = [zone for zone in self._provider.profile.zones_in(country) if zone in offered] if country else []
         return nearby if len(nearby) == 1 else []
 
 
 def _advice_step_id(advice: ElectricityPricesAdvice) -> str:
-    """Return the step that shows an advice."""
-    return f"{advice.case}_{advice.recommended}" if advice.recommended else str(advice.case)
+    """Return the step that shows an advice; for exchange prices it is named after the service to ask first."""
+    if not advice.recommended:
+        return str(advice.case)
+    if advice.recommended == ElectricityPricesExchangeProvider.key:
+        return f"{advice.case}_{advice.services[0]}"
+    return f"{advice.case}_{advice.recommended}"

@@ -19,7 +19,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
-    ElectricityPricesEntsoeProvider,
+    ElectricityPricesEntsoeService,
     ElectricityPricesInterval,
 )
 from custom_components.electricity_prices.api.entsoe.client import AREAS, parse_prices
@@ -91,9 +91,9 @@ def _utc(moment: datetime) -> str:
 
 
 @pytest.fixture
-async def provider(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> ElectricityPricesEntsoeProvider:
+async def provider(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> ElectricityPricesEntsoeService:
     """The source with an invented token, on a session that reaches nobody."""
-    return ElectricityPricesEntsoeProvider(
+    return ElectricityPricesEntsoeService(
         {"security_token": f" {TOKEN}\n"},
         session=async_get_clientsession(hass),
         user_agent="Test/1.0",
@@ -102,9 +102,9 @@ async def provider(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> 
 
 
 async def _prices(
-    provider: ElectricityPricesEntsoeProvider, zone: str = "DE-LU", start: datetime = TODAY, end: datetime = TOMORROW
+    provider: ElectricityPricesEntsoeService, zone: str = "DE-LU", start: datetime = TODAY, end: datetime = TOMORROW
 ) -> list[ElectricityPricesInterval]:
-    return await provider.async_get_prices(ZONES[zone].as_home(), start, end)
+    return await provider.async_get_prices(ZONES[zone], start, end)
 
 
 @pytest.mark.unit
@@ -117,7 +117,7 @@ def test_every_zone_has_a_name_and_a_code_of_its_own() -> None:
 
 @pytest.mark.unit
 async def test_left_out_points_repeat_the_one_before(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Up to the end of the day, and the request covers whole days of the zone."""
     aioclient_mock.get(API, text=document(series({1: 100.0, 3: -20.0, 5: 40.0})))
@@ -186,7 +186,7 @@ def test_a_gap_stays_a_gap_where_points_do_not_repeat() -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize(("day", "quarters"), [(datetime(2026, 3, 29), 92), (datetime(2026, 10, 25), 100)])
 async def test_days_when_the_clock_changes(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker, day: datetime, quarters: int
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker, day: datetime, quarters: int
 ) -> None:
     """They have 23 and 25 hours."""
     start, end = day.replace(tzinfo=BERLIN), (day + timedelta(days=1)).replace(tzinfo=BERLIN)
@@ -199,7 +199,7 @@ async def test_days_when_the_clock_changes(
 
 @pytest.mark.unit
 async def test_a_long_range_is_asked_for_in_parts(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """An answer holds a limited number of days; none is lost or there twice."""
     start = TODAY - timedelta(days=99)
@@ -218,7 +218,7 @@ async def test_a_long_range_is_asked_for_in_parts(
     ("currency", "expected"), [pytest.param("EUR", 0.42, id="euro"), pytest.param("PLN", 0.1, id="own-currency")]
 )
 async def test_only_euro_is_converted(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker, currency: str, expected: float
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker, currency: str, expected: float
 ) -> None:
     """Some zones publish in the currency households pay in."""
     aioclient_mock.get(API, text=document(series({1: 100.0}, currency=currency)))
@@ -229,7 +229,7 @@ async def test_only_euro_is_converted(
 
 @pytest.mark.unit
 async def test_a_foreign_currency_is_an_error(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Taking pounds for euros would show a wrong price."""
     aioclient_mock.get(API, text=document(series({1: 100.0}, currency="GBP")))
@@ -239,7 +239,7 @@ async def test_a_foreign_currency_is_an_error(
 
 
 @pytest.mark.unit
-async def test_no_prices_yet(provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_no_prices_yet(provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker) -> None:
     """Before the auction there is nothing, which is no error."""
     aioclient_mock.get(API, text=NO_DATA)
 
@@ -282,7 +282,7 @@ async def test_no_prices_yet(provider: ElectricityPricesEntsoeProvider, aioclien
     ],
 )
 async def test_failures(
-    provider: ElectricityPricesEntsoeProvider,
+    provider: ElectricityPricesEntsoeService,
     aioclient_mock: AiohttpClientMocker,
     answer: dict[str, Any],
     error: type[ElectricityPricesApiClientError],
@@ -297,7 +297,7 @@ async def test_failures(
 
 @pytest.mark.unit
 async def test_an_error_never_shows_the_token(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The token is part of the address, which some errors of the HTTP library quote."""
     address = URL(API).with_query(securityToken=TOKEN)
@@ -314,7 +314,7 @@ async def test_an_error_never_shows_the_token(
 @pytest.mark.unit
 @pytest.mark.parametrize("error", [TimeoutError, aiohttp.ConnectionTimeoutError, aiohttp.ClientConnectionError])
 async def test_the_original_error_does_not_go_on(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker, error: type[Exception]
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker, error: type[Exception]
 ) -> None:
     """Its text would be in the traceback."""
     aioclient_mock.get(API, exc=error(f"{API}?securityToken={TOKEN}"))
@@ -327,7 +327,7 @@ async def test_the_original_error_does_not_go_on(
 
 @pytest.mark.unit
 async def test_a_refusal_that_repeats_the_token(
-    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """The reason goes into the log, the token in it does not."""
     aioclient_mock.get(API, status=400, text=REFUSED.replace("Delivered", f"securityToken={TOKEN}"))
@@ -367,7 +367,9 @@ async def test_setup_asks_for_a_token_and_a_zone(hass: HomeAssistant, aioclient_
     flow = hass.config_entries.flow
     hass.config.country = "ES"
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "entsoe"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "entsoe"})
+    assert result["step_id"] == "service_entsoe"
     assert result["description_placeholders"]["entsoe_mail"] == "transparency@entsoe.eu"
 
     aioclient_mock.get(API, status=401)
@@ -399,8 +401,14 @@ async def test_a_new_token_replaces_the_old_one(hass: HomeAssistant, aioclient_m
     """After ENTSO-E refused the stored one."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="entsoe_public",
-        data={"provider": "entsoe", "security_token": "old", "account_id": "public", "account_name": ""},
+        unique_id="exchange_public",
+        data={
+            "provider": "exchange",
+            "services": ["entsoe"],
+            "security_token": "old",
+            "account_id": "public",
+            "account_name": "",
+        },
     )
     entry.add_to_hass(hass)
     aioclient_mock.get(API, text=NO_DATA)

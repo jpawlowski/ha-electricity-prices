@@ -9,12 +9,12 @@ import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.electricity_prices.api import (
-    PROVIDERS,
+    EXCHANGE_SERVICES,
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesInterval,
-    ElectricityPricesNordPoolProvider,
+    ElectricityPricesNordPoolService,
 )
 from custom_components.electricity_prices.api.nord_pool.client import AREAS
 from custom_components.electricity_prices.api.zones import ZONES
@@ -83,7 +83,7 @@ class Clock:
 @pytest.fixture(autouse=True)
 def no_pause(monkeypatch: pytest.MonkeyPatch) -> None:
     """A refusal counts for the whole process, so it must not reach the next test."""
-    monkeypatch.setattr(ElectricityPricesNordPoolProvider, "_paused_until", None)
+    monkeypatch.setattr(ElectricityPricesNordPoolService, "_paused_until", None)
 
 
 @pytest.fixture
@@ -95,23 +95,21 @@ def clock() -> Clock:
 @pytest.fixture
 async def provider(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, clock: Clock
-) -> ElectricityPricesNordPoolProvider:
+) -> ElectricityPricesNordPoolService:
     """The source, on a session that reaches nobody."""
-    return ElectricityPricesNordPoolProvider(
-        {}, session=async_get_clientsession(hass), user_agent="Test/1.0", now=clock
-    )
+    return ElectricityPricesNordPoolService({}, session=async_get_clientsession(hass), user_agent="Test/1.0", now=clock)
 
 
 async def _prices(
-    provider: ElectricityPricesNordPoolProvider, zone: str = "SE3", start: datetime = TODAY, end: datetime = TOMORROW
+    provider: ElectricityPricesNordPoolService, zone: str = "SE3", start: datetime = TODAY, end: datetime = TOMORROW
 ) -> list[ElectricityPricesInterval]:
-    return await provider.async_get_prices(ZONES[zone].as_home(), start, end)
+    return await provider.async_get_prices(ZONES[zone], start, end)
 
 
 @pytest.mark.unit
-def test_the_source_is_offered_last() -> None:
+def test_the_service_is_offered_last() -> None:
     """With every zone in a currency of its own."""
-    assert list(PROVIDERS)[-1] == "nord_pool"
+    assert list(EXCHANGE_SERVICES)[-1] == "nord_pool"
     assert AREAS.keys() <= ZONES.keys()
     assert len(set(AREAS.values())) == len(AREAS)
     assert {ZONES[code].currency for code in AREAS} == {"DKK", "EUR", "NOK", "PLN", "RON", "SEK"}
@@ -119,7 +117,7 @@ def test_the_source_is_offered_last() -> None:
 
 @pytest.mark.unit
 async def test_the_request_and_the_conversion(
-    provider: ElectricityPricesNordPoolProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesNordPoolService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Prices per MWh become prices per kWh, in the currency asked for and without any exchange rate."""
     serve(aioclient_mock, price=250.0)
@@ -138,7 +136,7 @@ async def test_the_request_and_the_conversion(
 @pytest.mark.unit
 @pytest.mark.parametrize(("zone", "area", "currency"), [("DE-LU", "GER", "EUR"), ("RO", "TEL", "RON")])
 async def test_areas_with_other_names(
-    provider: ElectricityPricesNordPoolProvider,
+    provider: ElectricityPricesNordPoolService,
     aioclient_mock: AiohttpClientMocker,
     zone: str,
     area: str,
@@ -153,7 +151,7 @@ async def test_areas_with_other_names(
 
 @pytest.mark.unit
 async def test_a_day_east_of_central_europe_touches_two_delivery_days(
-    provider: ElectricityPricesNordPoolProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesNordPoolService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Its first hour belongs to the delivery day before."""
     serve(aioclient_mock, "EE", "EUR")
@@ -170,7 +168,7 @@ async def test_a_day_east_of_central_europe_touches_two_delivery_days(
 @pytest.mark.unit
 @pytest.mark.parametrize(("day", "quarters"), [(datetime(2026, 3, 29), 92), (datetime(2026, 10, 25), 100)])
 async def test_days_when_the_clock_changes(
-    provider: ElectricityPricesNordPoolProvider,
+    provider: ElectricityPricesNordPoolService,
     aioclient_mock: AiohttpClientMocker,
     day: datetime,
     quarters: int,
@@ -196,7 +194,7 @@ async def test_days_when_the_clock_changes(
     ],
 )
 async def test_no_prices_yet(
-    provider: ElectricityPricesNordPoolProvider, aioclient_mock: AiohttpClientMocker, reply: dict[str, Any]
+    provider: ElectricityPricesNordPoolService, aioclient_mock: AiohttpClientMocker, reply: dict[str, Any]
 ) -> None:
     """Nothing is no error, and prices that can still change are not taken."""
     aioclient_mock.get(API, **reply)
@@ -206,7 +204,7 @@ async def test_no_prices_yet(
 
 @pytest.mark.unit
 async def test_a_missing_price_stays_a_gap(
-    provider: ElectricityPricesNordPoolProvider, aioclient_mock: AiohttpClientMocker
+    provider: ElectricityPricesNordPoolService, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """It is never taken for zero."""
     aioclient_mock.get(API, json=answer(TODAY, price=None))
@@ -230,7 +228,7 @@ async def test_a_missing_price_stays_a_gap(
     ],
 )
 async def test_failures(
-    provider: ElectricityPricesNordPoolProvider,
+    provider: ElectricityPricesNordPoolService,
     aioclient_mock: AiohttpClientMocker,
     reply: dict[str, Any],
     message: str,
@@ -257,7 +255,7 @@ async def test_failures(
 )
 async def test_a_refusal_pauses_the_source(
     hass: HomeAssistant,
-    provider: ElectricityPricesNordPoolProvider,
+    provider: ElectricityPricesNordPoolService,
     aioclient_mock: AiohttpClientMocker,
     clock: Clock,
     reply: dict[str, Any],
@@ -270,7 +268,7 @@ async def test_a_refusal_pauses_the_source(
         await _prices(provider)
     assert not isinstance(caught.value, ElectricityPricesApiClientAuthenticationError)
 
-    another = ElectricityPricesNordPoolProvider(
+    another = ElectricityPricesNordPoolService(
         {}, session=async_get_clientsession(hass), user_agent="Test/1.0", now=clock
     )
     with pytest.raises(ElectricityPricesApiClientTransientError, match="leaving it alone"):
@@ -296,13 +294,14 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
     hass.config.country = "SE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "nord_pool"})
-    assert result["step_id"] == "nord_pool"
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "nord_pool"})
+    assert result["step_id"] == "service_nord_pool"
     [key] = result["data_schema"].schema
     assert key == "confirm"
 
     result = await flow.async_configure(result["flow_id"], {"confirm": False})
-    assert result["step_id"] == "nord_pool"
+    assert result["step_id"] == "service_nord_pool"
     assert result["errors"] == {"base": "not_confirmed"}
     assert aioclient_mock.call_count == 0
 
@@ -314,7 +313,12 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
 
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED
-    assert dict(entry.data) == {"provider": "nord_pool", "account_id": "public", "account_name": ""}
+    assert dict(entry.data) == {
+        "provider": "exchange",
+        "services": ["nord_pool"],
+        "account_id": "public",
+        "account_name": "",
+    }
     state = hass.states.get("sensor.sweden_south_central_stockholm_current_electricity_price")
     assert state is not None
     assert float(state.state) == 0.1
@@ -327,7 +331,7 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
 
 @pytest.mark.unit
 async def test_a_refusal_stops_the_days_that_are_left(
-    provider: ElectricityPricesNordPoolProvider,
+    provider: ElectricityPricesNordPoolService,
     aioclient_mock: AiohttpClientMocker,
     clock: Clock,
     monkeypatch: pytest.MonkeyPatch,
@@ -335,7 +339,7 @@ async def test_a_refusal_stops_the_days_that_are_left(
     """Another zone can be refused while this one is fetching day after day."""
 
     async def refused_meanwhile(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
-        monkeypatch.setattr(ElectricityPricesNordPoolProvider, "_paused_until", clock.now + timedelta(hours=1))
+        monkeypatch.setattr(ElectricityPricesNordPoolService, "_paused_until", clock.now + timedelta(hours=1))
         return AiohttpClientMockResponse(method, url, json=answer(TODAY))
 
     aioclient_mock.get(API, side_effect=refused_meanwhile)

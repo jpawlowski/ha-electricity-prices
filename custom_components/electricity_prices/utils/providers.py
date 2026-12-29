@@ -6,6 +6,7 @@ from custom_components.electricity_prices.api import HOME_DETAILS, PROVIDERS
 from custom_components.electricity_prices.const import CONF_PROVIDER
 from homeassistant.util import dt as dt_util
 
+from .translations import get_translation
 from .user_agent import build_user_agent
 
 if TYPE_CHECKING:
@@ -23,6 +24,20 @@ def get_provider(entry: ConfigEntry) -> type[ElectricityPricesProvider]:
     return PROVIDERS[entry.data[CONF_PROVIDER]]
 
 
+def find_provider(entry: ConfigEntry) -> type[ElectricityPricesProvider] | None:
+    """Return the price source of the entry, or None for a source this version does not have."""
+    return PROVIDERS.get(entry.data.get(CONF_PROVIDER, ""))
+
+
+def source_name(provider: type[ElectricityPricesProvider], language: str) -> str:
+    """
+    Return what users call a price source: a brand stays as it is, a description is translated.
+
+    The translations of the language must be loaded.
+    """
+    return get_translation(["sources", provider.key], language) or provider.name
+
+
 def unavailable_home_details(entry: ConfigEntry) -> frozenset[str]:
     """Return the keys of the entities whose home detail the entry's price source never knows."""
     return HOME_DETAILS - get_provider(entry).home_details
@@ -36,12 +51,12 @@ def create_provider(
     integration: Integration,
 ) -> ElectricityPricesProvider:
     """
-    Set up a price source with the credentials in the data, such as that of a config entry.
+    Set up a price source with what it takes of the data, such as that of a config entry.
 
     It runs on the real clock, also for a time-travel view: "today" at the source is always the real one.
     """
     return provider(
-        {field.key: data[field.key] for field in provider.credentials},
+        provider.config_from(data),
         session=session,
         user_agent=build_user_agent(integration),
         now=dt_util.now,

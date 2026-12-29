@@ -8,9 +8,7 @@
           "advisor": "Help me kiezen",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
-          "energy_charts": "Energy-Charts",
-          "entsoe": "ENTSO-E",
-          "nord_pool": "Nord Pool"
+          "exchange": "Beursprijzen"
         }
       },
       "advisor": {
@@ -46,15 +44,11 @@
         "description": "**Waarom:** Tibber is je leverancier en noemt in jouw land de hele prijs per kWh.\n\n**Voordelen**\n- De prijs die je betaalt, met alle belastingen en heffingen: niets in te vullen\n- De prijsniveaus van Tibber zelf\n- Eerdere dagen zijn beschikbaar\n\n**Nadelen**\n- Alleen voor klanten van Tibber\n- Je hebt een toegangstoken van Tibbers ontwikkelaarspagina nodig",
         "menu_options": {
           "tibber": "Tibber instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen",
           "advisor": "Vragen opnieuw beantwoorden"
         },
         "menu_option_descriptions": {
-          "energy_charts": "Alleen beursprijzen, je toeslagen vul je zelf in. Geen account",
-          "entsoe": "Alleen beursprijzen, en je hebt een token nodig, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
+          "exchange": "Alleen beursprijzen, je heffingen vul je zelf in"
         }
       },
       "partial_tibber": {
@@ -62,15 +56,11 @@
         "description": "**Waarom:** Tibber is je leverancier.\n\n**Voordelen**\n- De beursprijs met het deel van Tibber en btw, uit je eigen contract\n- De prijsniveaus van Tibber zelf\n- Eerdere dagen zijn beschikbaar\n\n**Nadelen**\n- In jouw land kunnen netkosten en energiebelasting ontbreken, die de netbeheerder vaak zelf in rekening brengt. Vul ze in onder **Prijsonderdelen** en vergelijk met je rekening\n- Alleen voor klanten van Tibber\n- Je hebt een toegangstoken van Tibbers ontwikkelaarspagina nodig",
         "menu_options": {
           "tibber": "Tibber instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen",
           "advisor": "Vragen opnieuw beantwoorden"
         },
         "menu_option_descriptions": {
-          "energy_charts": "Alleen beursprijzen, je toeslagen vul je zelf in. Geen account",
-          "entsoe": "Alleen beursprijzen, en je hebt een token nodig, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
+          "exchange": "Alleen beursprijzen, je heffingen vul je zelf in"
         }
       },
       "finished_octopus_germany": {
@@ -78,186 +68,118 @@
         "description": "**Waarom:** Octopus Energy is je leverancier, en zijn bron noemt de hele prijs per kWh.\n\n**Voordelen**\n- De prijs van je tarief met alle belastingen en heffingen: niets in te vullen\n- Vaste, tijdafhankelijke en dynamische tarieven\n\n**Nadelen**\n- ⚠️ Nieuw: met een echt account is alleen een vast tarief getest, nog geen tijdsafhankelijk of dynamisch. Vergelijk de prijzen met je contract\n- Home Assistant bewaart je wachtwoord, en Octopus heeft aangekondigd deze manier van inloggen te beëindigen\n- Bij een dynamisch tarief zijn er geen prijzen van eerdere dagen\n- Alleen voor klanten van Octopus",
         "menu_options": {
           "octopus_germany": "Octopus Energy Germany instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen",
           "advisor": "Vragen opnieuw beantwoorden"
         },
         "menu_option_descriptions": {
-          "energy_charts": "Alleen beursprijzen, je toeslagen vul je zelf in. Geen account",
-          "entsoe": "Alleen beursprijzen, en je hebt een token nodig, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
+          "exchange": "Alleen beursprijzen, je heffingen vul je zelf in"
         }
       },
       "exchange_energy_charts": {
         "title": "Aanbeveling: Energy-Charts",
-        "description": "**Waarom:** Je contract volgt de stroombeurs, of je weet het nog niet. Prijszones hier: **{zones}**. Staat de jouwe er niet bij, neem dan een andere bron.\n\n**Voordelen**\n- Geen account\n- Eerdere dagen zijn beschikbaar\n\n**Nadelen**\n- Alleen beursprijzen: vul onder **Prijsonderdelen** in wat leverancier en net toevoegen, anders zijn de prijzen te laag\n\nBlijkt je prijs vast te zijn, vul hem daar dan in als **Vaste prijs in plaats van de beursprijs**.",
+        "description": "**Waarom:** Je contract volgt de stroombeurs, of je weet het nog niet. Prijszones hier: **{zones}**. Staat de jouwe er niet bij, kies dan in de volgende stap een andere dienst.\n\n**Voordelen**\n- Geen account\n- Eerdere dagen zijn beschikbaar\n\n**Nadelen**\n- Alleen beursprijzen: vul onder **Prijsonderdelen** in wat leverancier en net toevoegen, anders zijn de prijzen te laag\n\nBlijkt je prijs vast te zijn, vul hem daar dan in als **Vaste prijs in plaats van de beursprijs**.\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "energy_charts": "Energy-Charts instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Heeft meer prijszones, maar vraagt een token, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "fixed_energy_charts": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van een vast contract bij jouw leverancier. Met één prijs de hele dag en zonder vergoeding die de beurs volgt **valt er niets te plannen**: de integratie levert je weinig op.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Energy-Charts (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- De sensoren tonen de prijs die je betaalt\n- Geen account\n\n**Nadelen**\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van een vast contract bij jouw leverancier. Met één prijs de hele dag en zonder vergoeding die de beurs volgt **valt er niets te plannen**: de integratie levert je weinig op.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Energy-Charts (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- De sensoren tonen de prijs die je betaalt\n- Geen account\n\n**Nadelen**\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "energy_charts": "Energy-Charts instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Heeft meer prijszones, maar vraagt een token, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "time_of_day_energy_charts": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Op de tijdvensters ervan kun je wel plannen.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Energy-Charts (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- Goedkope en dure periodes volgen je tijdvensters\n- Geen account\n\n**Nadelen**\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Op de tijdvensters ervan kun je wel plannen.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Energy-Charts (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- Goedkope en dure periodes volgen je tijdvensters\n- Geen account\n\n**Nadelen**\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "energy_charts": "Energy-Charts instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Heeft meer prijszones, maar vraagt een token, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "feed_in_energy_charts": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Omdat je terugleververgoeding de beurs volgt, valt er wel iets te plannen: wanneer je verbruikt, opslaat of teruglevert.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Energy-Charts (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nZet onder **Terugleverprijs** **Ik lever stroom terug aan het net** aan. Uitgangspunt is de beursprijs; vul in wat je contract erbij doet of aftrekt.\n\n**Voordelen**\n- Terugleverprijs en prijsverschil voor je automatiseringen\n- Geen account\n\n**Nadelen**\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Omdat je terugleververgoeding de beurs volgt, valt er wel iets te plannen: wanneer je verbruikt, opslaat of teruglevert.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Energy-Charts (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nZet onder **Terugleverprijs** **Ik lever stroom terug aan het net** aan. Uitgangspunt is de beursprijs; vul in wat je contract erbij doet of aftrekt.\n\n**Voordelen**\n- Terugleverprijs en prijsverschil voor je automatiseringen\n- Geen account\n\n**Nadelen**\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "energy_charts": "Energy-Charts instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Heeft meer prijszones, maar vraagt een token, dat drie werkdagen kan duren",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "exchange_entsoe": {
         "title": "Aanbeveling: ENTSO-E",
-        "description": "**Waarom:** Je contract volgt de stroombeurs, of je weet het nog niet. Prijszones hier: **{zones}**.\n\n**Voordelen**\n- Bijna heel Europa, uit de officiële publicatie van de netbeheerders\n- Eerdere dagen zijn beschikbaar\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- Alleen beursprijzen: vul onder **Prijsonderdelen** in wat leverancier en net toevoegen, anders zijn de prijzen te laag\n- ⚠️ Nieuw, en nog niet met een echt token getest\n\nBlijkt je prijs vast te zijn, vul hem daar dan in als **Vaste prijs in plaats van de beursprijs**.",
+        "description": "**Waarom:** Je contract volgt de stroombeurs, of je weet het nog niet. Prijszones hier: **{zones}**.\n\n**Voordelen**\n- Bijna heel Europa, uit de officiële publicatie van de netbeheerders\n- Eerdere dagen zijn beschikbaar\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- Alleen beursprijzen: vul onder **Prijsonderdelen** in wat leverancier en net toevoegen, anders zijn de prijzen te laag\n- ⚠️ Nieuw, en nog niet met een echt token getest\n\nBlijkt je prijs vast te zijn, vul hem daar dan in als **Vaste prijs in plaats van de beursprijs**.\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "entsoe": "ENTSO-E instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "energy_charts": "Geen account, maar heeft maar enkele prijszones van je land",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "fixed_entsoe": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van een vast contract bij jouw leverancier. Met één prijs de hele dag en zonder vergoeding die de beurs volgt **valt er niets te plannen**: de integratie levert je weinig op.\n\n**Wat kan:** neem de beursprijzen van jouw zone van ENTSO-E (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- De sensoren tonen de prijs die je betaalt\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- ⚠️ Nieuw, en nog niet met een echt token getest\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van een vast contract bij jouw leverancier. Met één prijs de hele dag en zonder vergoeding die de beurs volgt **valt er niets te plannen**: de integratie levert je weinig op.\n\n**Wat kan:** neem de beursprijzen van jouw zone van ENTSO-E (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- De sensoren tonen de prijs die je betaalt\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- ⚠️ Nieuw, en nog niet met een echt token getest\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "entsoe": "ENTSO-E instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "energy_charts": "Geen account, maar heeft maar enkele prijszones van je land",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "time_of_day_entsoe": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Op de tijdvensters ervan kun je wel plannen.\n\n**Wat kan:** neem de beursprijzen van jouw zone van ENTSO-E (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- Goedkope en dure periodes volgen je tijdvensters\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- ⚠️ Nieuw, en nog niet met een echt token getest\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Op de tijdvensters ervan kun je wel plannen.\n\n**Wat kan:** neem de beursprijzen van jouw zone van ENTSO-E (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- Goedkope en dure periodes volgen je tijdvensters\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- ⚠️ Nieuw, en nog niet met een echt token getest\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "entsoe": "ENTSO-E instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "energy_charts": "Geen account, maar heeft maar enkele prijszones van je land",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "feed_in_entsoe": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Omdat je terugleververgoeding de beurs volgt, valt er wel iets te plannen: wanneer je verbruikt, opslaat of teruglevert.\n\n**Wat kan:** neem de beursprijzen van jouw zone van ENTSO-E (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nZet onder **Terugleverprijs** **Ik lever stroom terug aan het net** aan. Uitgangspunt is de beursprijs; vul in wat je contract erbij doet of aftrekt.\n\n**Voordelen**\n- Terugleverprijs en prijsverschil voor je automatiseringen\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- ⚠️ Nieuw, en nog niet met een echt token getest\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Omdat je terugleververgoeding de beurs volgt, valt er wel iets te plannen: wanneer je verbruikt, opslaat of teruglevert.\n\n**Wat kan:** neem de beursprijzen van jouw zone van ENTSO-E (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nZet onder **Terugleverprijs** **Ik lever stroom terug aan het net** aan. Uitgangspunt is de beursprijs; vul in wat je contract erbij doet of aftrekt.\n\n**Voordelen**\n- Terugleverprijs en prijsverschil voor je automatiseringen\n\n**Nadelen**\n- Je hebt een gratis account en token nodig, dat kan tot drie werkdagen duren\n- ⚠️ Nieuw, en nog niet met een echt token getest\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "entsoe": "ENTSO-E instellen (aanbevolen)",
-          "energy_charts": "Energy-Charts instellen",
-          "nord_pool": "Nord Pool instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "energy_charts": "Geen account, maar heeft maar enkele prijszones van je land",
-          "nord_pool": "Geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe, en de toegang kan worden geblokkeerd"
         }
       },
       "exchange_nord_pool": {
         "title": "Aanbeveling: Nord Pool",
-        "description": "**Waarom:** Je contract volgt de stroombeurs, of je weet het nog niet, je wilt je nergens aanmelden, en zonder dat past geen andere bron. Prijszones hier: **{zones}**.\n\n**Voordelen**\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze bron op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Alleen beursprijzen: vul onder **Prijsonderdelen** in wat leverancier en net toevoegen, anders zijn de prijzen te laag\n\nBlijkt je prijs vast te zijn, vul hem daar dan in als **Vaste prijs in plaats van de beursprijs**.",
+        "description": "**Waarom:** Je contract volgt de stroombeurs, of je weet het nog niet, je wilt je nergens aanmelden, en zonder dat past geen andere bron. Prijszones hier: **{zones}**.\n\n**Voordelen**\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Alleen beursprijzen: vul onder **Prijsonderdelen** in wat leverancier en net toevoegen, anders zijn de prijzen te laag\n\nBlijkt je prijs vast te zijn, vul hem daar dan in als **Vaste prijs in plaats van de beursprijs**.\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "nord_pool": "Nord Pool instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Toegestaan en officieel, maar vraagt een token, dat drie werkdagen kan duren"
         }
       },
       "fixed_nord_pool": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van een vast contract bij jouw leverancier. Met één prijs de hele dag en zonder vergoeding die de beurs volgt **valt er niets te plannen**: de integratie levert je weinig op.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Nord Pool (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- De sensoren tonen de prijs die je betaalt\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze bron op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van een vast contract bij jouw leverancier. Met één prijs de hele dag en zonder vergoeding die de beurs volgt **valt er niets te plannen**: de integratie levert je weinig op.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Nord Pool (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- De sensoren tonen de prijs die je betaalt\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "nord_pool": "Nord Pool instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Toegestaan en officieel, maar vraagt een token, dat drie werkdagen kan duren"
         }
       },
       "time_of_day_nord_pool": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Op de tijdvensters ervan kun je wel plannen.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Nord Pool (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- Goedkope en dure periodes volgen je tijdvensters\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze bron op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Op de tijdvensters ervan kun je wel plannen.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Nord Pool (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nKrijg je voor terugleveren een vast bedrag, vul het dan onder **Terugleverprijs** in als **Vaste vergoeding**. Zonder vergoeding kan de terugleverprijs uit blijven: wat je zelf verbruikt of opslaat, bespaart de volle prijs.\n\n**Voordelen**\n- Goedkope en dure periodes volgen je tijdvensters\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "nord_pool": "Nord Pool instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Toegestaan en officieel, maar vraagt een token, dat drie werkdagen kan duren"
         }
       },
       "feed_in_nord_pool": {
         "title": "Geen bron kent jouw prijs",
-        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Omdat je terugleververgoeding de beurs volgt, valt er wel iets te plannen: wanneer je verbruikt, opslaat of teruglevert.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Nord Pool (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nZet onder **Terugleverprijs** **Ik lever stroom terug aan het net** aan. Uitgangspunt is de beursprijs; vul in wat je contract erbij doet of aftrekt.\n\n**Voordelen**\n- Terugleverprijs en prijsverschil voor je automatiseringen\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze bron op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Je houdt je eigen prijs zelf bij",
+        "description": "Geen bron kent de prijs van je contract bij jouw leverancier. Omdat je terugleververgoeding de beurs volgt, valt er wel iets te plannen: wanneer je verbruikt, opslaat of teruglevert.\n\n**Wat kan:** neem de beursprijzen van jouw zone van Nord Pool (hier: **{zones}**) en vul je eigen prijs onder **Prijsonderdelen** in als **Vaste prijs in plaats van de beursprijs**. Zet **Btw toevoegen** uit als de btw er al in zit.\n\nVerandert je prijs in de loop van de dag, maak dan per tijdvenster een regel, bijvoorbeeld een voor het hoog- en een voor het laagtarief.\n\nZet onder **Terugleverprijs** **Ik lever stroom terug aan het net** aan. Uitgangspunt is de beursprijs; vul in wat je contract erbij doet of aftrekt.\n\n**Voordelen**\n- Terugleverprijs en prijsverschil voor je automatiseringen\n- Geen account\n\n**Nadelen**\n- ⚠️ **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Bij het instellen moet je dat bevestigen\n- Nieuw, en nog niet met de dienst getest\n- Oudere dagen kunnen ontbreken\n- Je houdt je eigen prijs zelf bij\n\nVoorgeselecteerd: {services}, in deze volgorde. In de volgende stap kun je dat wijzigen.",
         "menu_options": {
-          "nord_pool": "Nord Pool instellen (aanbevolen)",
-          "entsoe": "ENTSO-E instellen",
+          "exchange": "Beursprijzen instellen (aanbevolen)",
           "advisor": "Vragen opnieuw beantwoorden"
-        },
-        "menu_option_descriptions": {
-          "entsoe": "Toegestaan en officieel, maar vraagt een token, dat drie werkdagen kan duren"
         }
       },
       "needs_account": {
         "title": "Niet zonder aanmelden",
         "description": "Zonder aanmelden op nog een website past er geen bron voor jouw land. Wat wel zou werken, vraagt een gratis account.",
         "menu_options": {
-          "entsoe": "ENTSO-E toch instellen",
+          "exchange": "Beursprijzen toch instellen",
           "advisor": "Vragen opnieuw beantwoorden"
         },
         "menu_option_descriptions": {
-          "entsoe": "Alleen beursprijzen, en je hebt een token nodig, dat drie werkdagen kan duren"
+          "exchange": "Alleen beursprijzen, en je hebt een token nodig, dat drie werkdagen kan duren"
         }
       },
       "no_data": {
@@ -351,33 +273,6 @@
         },
         "submit": "Aanmelden"
       },
-      "energy_charts": {
-        "title": "Beursprijzen van Energy-Charts",
-        "description": "Voor contracten die de stroombeurs volgen. De prijzen voor de volgende dag komen van Energy-Charts, of van SMARD als Energy-Charts niet antwoordt. Je hebt geen account nodig.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
-        "submit": "Doorgaan"
-      },
-      "entsoe": {
-        "title": "Beursprijzen van ENTSO-E",
-        "description": "Voor contracten die de stroombeurs volgen, in bijna heel Europa. De prijzen voor de volgende dag komen van het transparantieplatform van de Europese netbeheerders, met een eigen gratis token.\n\n1. Registreer je op [{entsoe_url}]({entsoe_url}).\n2. Stuur een e-mail naar {entsoe_mail} met als onderwerp \"Restful API access\" en je geregistreerde e-mailadres in de tekst. Het antwoord kan drie werkdagen duren.\n3. Maak het token aan op de website onder **My Account**.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
-        "data": {
-          "security_token": "Beveiligingstoken"
-        },
-        "data_description": {
-          "security_token": "Het beveiligingstoken uit je account bij ENTSO-E."
-        },
-        "submit": "Doorgaan"
-      },
-      "nord_pool": {
-        "title": "Beursprijzen van Nord Pool",
-        "description": "Voor contracten die de stroombeurs volgen. De prijzen voor de volgende dag komen van het dataportaal van Nord Pool. Je hebt geen account nodig.\n\n**De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze bron op eigen risico. Voor de meeste prijszones zijn Energy-Charts of ENTSO-E het alternatief.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
-        "data": {
-          "confirm": "Ik neem dit risico"
-        },
-        "data_description": {
-          "confirm": "Zonder deze bevestiging gaat het instellen niet verder."
-        },
-        "submit": "Doorgaan"
-      },
       "zones": {
         "title": "Selecteer je prijszone",
         "description": "In een prijszone geldt voor iedereen dezelfde beursprijs. Voor zones buiten de euro worden de prijzen omgerekend met de koers van de Europese Centrale Bank.{move_hint}",
@@ -407,9 +302,72 @@
           "security_token": "Beveiligingstoken"
         },
         "data_description": {
-          "security_token": "Het nieuwe beveiligingstoken uit je account bij ENTSO-E. Je huizen, entiteiten en instellingen blijven zoals ze zijn."
+          "security_token": "Het nieuwe beveiligingstoken uit je account bij ENTSO-E. Je huizen, entiteiten en instellingen blijven zoals ze zijn. Laat leeg om het huidige token te houden."
         },
         "submit": "Token bijwerken"
+      },
+      "exchange": {
+        "title": "Beursprijzen",
+        "description": "Voor contracten die de stroombeurs volgen. Al deze diensten publiceren de uitkomst van dezelfde veiling voor de volgende dag, dus de een kan voor de ander inspringen: de eerste wordt gevraagd, de volgende pas als die uitvalt of prijzen mist.\n\n- **Energy-Charts:** geen account, met SMARD als tweede weg\n- **ENTSO-E:** bijna heel Europa, met een gratis token\n- **Nord Pool:** geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
+        "data": {
+          "service_1": "Eerste dienst",
+          "service_2": "Tweede dienst (optioneel)",
+          "service_3": "Derde dienst (optioneel)"
+        },
+        "data_description": {
+          "service_1": "Wordt om elke prijs gevraagd.",
+          "service_2": "Wordt gevraagd als de eerste uitvalt of prijzen mist.",
+          "service_3": "Wordt gevraagd als ook de tweede niet levert."
+        },
+        "submit": "Doorgaan"
+      },
+      "reconfigure_exchange": {
+        "title": "Diensten wijzigen",
+        "description": "Kies de diensten en hun volgorde. Je huizen, entiteiten en instellingen blijven zoals ze zijn.",
+        "data": {
+          "service_1": "Eerste dienst",
+          "service_2": "Tweede dienst (optioneel)",
+          "service_3": "Derde dienst (optioneel)"
+        },
+        "data_description": {
+          "service_1": "Wordt om elke prijs gevraagd.",
+          "service_2": "Wordt gevraagd als de eerste uitvalt of prijzen mist.",
+          "service_3": "Wordt gevraagd als ook de tweede niet levert."
+        },
+        "submit": "Doorgaan"
+      },
+      "service_entsoe": {
+        "title": "Beursprijzen van ENTSO-E",
+        "description": "Voor contracten die de stroombeurs volgen, in bijna heel Europa. De prijzen voor de volgende dag komen van het transparantieplatform van de Europese netbeheerders, met een eigen gratis token.\n\n1. Registreer je op [{entsoe_url}]({entsoe_url}).\n2. Stuur een e-mail naar {entsoe_mail} met als onderwerp \"Restful API access\" en je geregistreerde e-mailadres in de tekst. Het antwoord kan drie werkdagen duren.\n3. Maak het token aan op de website onder **My Account**.",
+        "data": {
+          "security_token": "Beveiligingstoken"
+        },
+        "data_description": {
+          "security_token": "Het beveiligingstoken uit je account bij ENTSO-E."
+        },
+        "submit": "Doorgaan"
+      },
+      "service_nord_pool": {
+        "title": "Beursprijzen van Nord Pool",
+        "description": "**De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn Energy-Charts of ENTSO-E het alternatief.",
+        "data": {
+          "confirm": "Ik neem dit risico"
+        },
+        "data_description": {
+          "confirm": "Zonder deze bevestiging gaat het instellen niet verder."
+        },
+        "submit": "Doorgaan"
+      },
+      "reconfigure_nord_pool": {
+        "title": "Beursprijzen van Nord Pool",
+        "description": "Je voegt Nord Pool toe. **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn Energy-Charts of ENTSO-E het alternatief.",
+        "data": {
+          "confirm": "Ik neem dit risico"
+        },
+        "data_description": {
+          "confirm": "Zonder deze bevestiging gaat het instellen niet verder."
+        },
+        "submit": "Doorgaan"
       }
     },
     "error": {
@@ -422,15 +380,18 @@
       "subscription_expired": "Het {provider}-contract is verlopen: {homes}. Je kunt alleen huizen met een actief of toekomstig elektriciteitscontract toevoegen.",
       "wrong_account": "Deze toegangsgegevens horen bij een ander {provider}-account. Gebruik die van het verbonden account, of voeg de integratie opnieuw toe om een ander account te verbinden.",
       "no_home_selected": "Selecteer minstens één huis.",
-      "not_confirmed": "Zet het vinkje om verder te gaan, of kies een andere prijsbron."
+      "not_confirmed": "Vink het vakje aan om door te gaan, of sluit dit venster en begin zonder Nord Pool.",
+      "duplicate_service": "Kies elke dienst maar één keer.",
+      "zone_not_covered": "Geen van de gekozen diensten heeft de prijszone van: {homes}."
     },
     "abort": {
       "already_configured": "Dit {provider}-account is al verbonden. Om er nog een huis van toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
       "reauth_successful": "Herauthenticatie geslaagd. De integratie gebruikt de nieuwe toegangsgegevens.",
       "no_homes": "Dit {provider}-account heeft geen huizen.",
-      "reconfigure_successful": "De integratie gebruikt de nieuwe toegangsgegevens.",
+      "reconfigure_successful": "De integratie gebruikt de nieuwe instellingen.",
       "no_credentials": "{provider} heeft geen toegangsgegevens nodig, dus hier valt niets te wijzigen. De instellingen van een huis open je met het tandwiel ernaast.",
-      "source_already_configured": "{provider} is al ingesteld. Om nog een huis of prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**."
+      "source_already_configured": "{provider} is al ingesteld. Om nog een huis of prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
+      "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**."
     }
   },
   "common": {
@@ -866,7 +827,8 @@
         "source_unavailable": "{provider} is ingesteld, maar nu niet beschikbaar. Controleer het onder Apparaten en diensten en probeer het daarna opnieuw.",
         "source_change_not_now": "De wijziging kan nu niet beginnen: een van de twee prijsbronnen is niet geladen. Controleer beide onder Apparaten en diensten en probeer het daarna opnieuw. Er is niets gewijzigd.",
         "source_home_taken": "Deze woning is ondertussen aan {new_provider} toegevoegd. Er is niets gewijzigd.",
-        "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw."
+        "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw.",
+        "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**."
       }
     },
     "time_travel": {
@@ -3482,6 +3444,9 @@
           },
           "last_error": {
             "name": "Laatste fout"
+          },
+          "price_service": {
+            "name": "Bron van de prijzen van vandaag"
           }
         }
       },
@@ -6236,6 +6201,10 @@
           }
         }
       }
+    },
+    "service_token_rejected": {
+      "title": "{service} accepteert het token niet",
+      "description": "De prijzen blijven van de andere diensten komen, maar {service} kan niet meer inspringen. Open de integratie, kies in het menu met de drie puntjes van het item **Opnieuw configureren** en voer een nieuw token in. De melding verdwijnt zodra het token werkt."
     }
   },
   "exceptions": {
@@ -6415,6 +6384,9 @@
     },
     "forecast_without_levels": {
       "message": "Voorspelde prijzen hebben geen prijsniveaus en beoordelingen. Laat de filters weg als je de voorspelling meeneemt."
+    },
+    "source_gone": {
+      "message": "{title} gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het item en voeg de integratie opnieuw toe met Beursprijzen."
     }
   },
   "services": {
@@ -7829,6 +7801,18 @@
         "currency": "**De valuta wijzigt van {old_currency} naar {new_currency}.** Ingevoerde bedragen houden hun getal en gelden nu in {new_currency}, de weergave-eenheid wordt teruggezet naar de gebruikelijke, en Home Assistant kan vragen wat er met de eerdere statistieken moet gebeuren.",
         "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt.",
         "move_hint": "Om een bestaande woning hierheen te verhuizen, selecteer je niets en kies je daarna in de instellingen van die woning **Prijsbron wijzigen**."
+      }
+    },
+    "exchange_service": {
+      "options": {
+        "energy_charts": "Energy-Charts (geen account)",
+        "entsoe": "ENTSO-E (gratis token)",
+        "nord_pool": "Nord Pool (niet toegestaan volgens de voorwaarden)"
+      }
+    },
+    "exchange_zone": {
+      "options": {
+        "lacking": "niet bij {services}"
       }
     }
   }

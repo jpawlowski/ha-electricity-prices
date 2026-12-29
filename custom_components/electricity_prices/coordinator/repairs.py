@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.const import DOMAIN
+from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 
 if TYPE_CHECKING:
@@ -37,6 +38,42 @@ RATE_LIMIT_WARNING_THRESHOLD = 3  # Warn after 3 consecutive rate limit errors
 # user about a prolonged outage, independent of the update interval or how often
 # the API was retried.
 OUTAGE_REPAIR_DELAY = timedelta(hours=2)
+
+
+def rejected_issue_id(entry_id: str) -> str:
+    """Return the ID of the issue of an entry whose service rejects its credentials."""
+    return f"token_rejected_{entry_id}"
+
+
+@callback
+def async_set_rejected_issue(hass: HomeAssistant, entry_id: str, service: str, rejected: bool) -> None:
+    """
+    Ask for new credentials of a service while the others stand in for it, or take the question back.
+
+    Args:
+        hass: Home Assistant instance
+        entry_id: Config entry ID of the price source
+        service: Name of the service
+        rejected: Whether it rejects its credentials
+
+    """
+    issue_id = rejected_issue_id(entry_id)
+    registry = ir.async_get(hass)
+    if not rejected:
+        if registry.async_get_issue(DOMAIN, issue_id):
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    if (issue := registry.async_get_issue(DOMAIN, issue_id)) is None or not issue.active:
+        _LOGGER.warning("%s rejects its credentials, another service stands in - creating repair issue", service)
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="service_token_rejected",
+            translation_placeholders={"service": service},
+        )
 
 
 class ElectricityPricesRepairManager:

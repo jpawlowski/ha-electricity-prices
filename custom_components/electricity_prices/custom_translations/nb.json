@@ -872,5 +872,8 @@
     "year": "{count} år",
     "years": "{count} år"
   },
-  "attribution": "Data levert av {provider}"
+  "attribution": "Data levert av {provider}",
+  "sources": {
+    "exchange": "Børspriser"
+  }
 }

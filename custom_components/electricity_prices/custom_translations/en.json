@@ -872,5 +872,8 @@
     "year": "{count} year",
     "years": "{count} years"
   },
-  "attribution": "Data provided by {provider}"
+  "attribution": "Data provided by {provider}",
+  "sources": {
+    "exchange": "Exchange prices"
+  }
 }

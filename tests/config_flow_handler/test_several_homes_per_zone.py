@@ -59,8 +59,8 @@ async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
     hass.config.country = "DE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
-    result = await flow.async_configure(result["flow_id"], {})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     result = await flow.async_configure(result["flow_id"], {"homes": zones})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -206,7 +206,7 @@ async def test_homes_and_views_of_a_zone_are_fetched_once(
 
     both = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="energy_charts_public",
+        unique_id="exchange_public",
         data=dict(single.data),
         subentries_data=[
             home_subentry(subentry_id="01JTESTHOME1", home_id="DE-LU", home=GERMAN_HOME),
