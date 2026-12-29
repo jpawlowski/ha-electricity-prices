@@ -58,9 +58,15 @@ async def _smart_boost(
 
 
 async def _until_delayed() -> None:
-    """Let an automation run up to its delay, which async_block_till_done() would wait for."""
-    for _ in range(20):
+    """Let an automation run up to where it waits, which async_block_till_done() would sit through."""
+    for _ in range(50):
         await asyncio.sleep(0)
+
+
+async def _pass(hass: HomeAssistant, *, seconds: int) -> None:
+    await _until_delayed()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+    await _until_delayed()
 
 
 async def _quarter(hass: HomeAssistant, level: str, trend_value: int | None) -> None:
@@ -68,9 +74,7 @@ async def _quarter(hass: HomeAssistant, level: str, trend_value: int | None) -> 
     hass.states.async_set(LEVEL, level)
     await _until_delayed()
     hass.states.async_set(OUTLOOK, "any", {} if trend_value is None else {"trend_value": trend_value})
-    await _until_delayed()
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=7))
-    await hass.async_block_till_done()
+    await _pass(hass, seconds=7)
 
 
 async def test_smart_boost_waits_for_the_bottom_and_rides_the_rise(hass: HomeAssistant, tmp_path: Path) -> None:
@@ -101,7 +105,6 @@ async def test_smart_boost_waits_for_the_bottom_and_rides_the_rise(hass: HomeAss
         pytest.param("cheap", -1, "on", BOOST, id="period while prices fall"),
         pytest.param("expensive", 2, "on", BOOST, id="period at any level"),
         pytest.param("expensive", 2, "off", NORMAL, id="rising but not cheap"),
-        pytest.param("unavailable", 0, "off", NORMAL, id="level unavailable"),
     ],
 )
 async def test_smart_boost_condition(
@@ -172,6 +175,54 @@ async def test_smart_boost_keeps_quiet_when_nothing_changes(
 ) -> None:
     """The sensors change one after the other, and the state in between is none."""
     assert await _messages(hass, tmp_path, shown, steps) == expected
+
+
+async def test_smart_boost_goes_on_while_the_integration_reloads(hass: HomeAssistant, tmp_path: Path) -> None:
+    """Sensors that are gone for a moment neither end the boost nor start it again."""
+    messages = async_mock_service(hass, "notify", "phone")
+    calls = await _smart_boost(hass, tmp_path, notify_service="notify.phone")
+    await _quarter(hass, "cheap", 1)
+    calls.clear()
+    messages.clear()
+
+    for sensor in (PERIOD, LEVEL, OUTLOOK):
+        hass.states.async_set(sensor, "unavailable")
+    await _pass(hass, seconds=60)
+    assert calls == []
+
+    hass.states.async_set(PERIOD, "off")
+    await _quarter(hass, "cheap", 1)
+
+    assert calls
+    assert {call.data["temperature"] for call in calls} == {BOOST}
+    assert messages == []
+
+
+async def test_smart_boost_ends_when_the_sensors_stay_away(hass: HomeAssistant, tmp_path: Path) -> None:
+    """After five minutes, nothing says that the price is still low."""
+    calls = await _smart_boost(hass, tmp_path)
+    await _quarter(hass, "cheap", 1)
+    calls.clear()
+
+    for sensor in (PERIOD, LEVEL, OUTLOOK):
+        hass.states.async_set(sensor, "unavailable")
+    await _pass(hass, seconds=301)
+    await _pass(hass, seconds=7)
+
+    assert [call.data["temperature"] for call in calls] == [NORMAL]
+
+
+async def test_smart_boost_sets_the_temperature_after_a_reload(hass: HomeAssistant, tmp_path: Path) -> None:
+    """The next change of a sensor may be a quarter hour away."""
+    hass.states.async_set(LEVEL, "cheap")
+    hass.states.async_set(OUTLOOK, "any", {"trend_value": 1})
+    calls = await _smart_boost(hass, tmp_path)
+    calls.clear()
+
+    hass.bus.async_fire("automation_reloaded")
+    await _pass(hass, seconds=7)
+
+    assert [call.data["temperature"] for call in calls] == [BOOST]
 
 
 async def test_smart_boost_heats_without_the_message(hass: HomeAssistant, tmp_path: Path) -> None:

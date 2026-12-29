@@ -181,9 +181,10 @@ triggers:
     id: boost_start
   - trigger: template
     value_template: >
-      {{ not (is_state(period_sensor, 'on')
-              or (states(level_sensor) in ['very_cheap', 'cheap']
-                  and state_attr(trend_sensor, 'trend_value') | int(0) >= 0)) }}
+      {{ is_state(period_sensor, 'off')
+         and states(level_sensor) not in ['unknown', 'unavailable']
+         and not (states(level_sensor) in ['very_cheap', 'cheap']
+                  and state_attr(trend_sensor, 'trend_value') | int(0) >= 0) }}
     for:
       seconds: 5
     id: boost_end
@@ -193,6 +194,12 @@ triggers:
       - !input period_sensor
       - !input level_sensor
       - !input trend_sensor
+    id: update
+  - trigger: homeassistant
+    event: start
+    id: update
+  - trigger: event
+    event_type: automation_reloaded
     id: update
 
 variables:
@@ -235,6 +242,12 @@ actions:
       - condition: template
         value_template: "{{ trigger.id == 'update' }}"
     then:
+      # Sensors that are gone while the integration loads say nothing about the price
+      - wait_template: >
+          {{ states(period_sensor) not in ['unknown', 'unavailable']
+             and states(level_sensor) not in ['unknown', 'unavailable'] }}
+        timeout:
+          minutes: 5
       # Longer than the triggers above wait, whose message depends on the temperature set before
       - delay:
           seconds: 6
@@ -257,6 +270,11 @@ actions:
         {% set set_to = state_attr(heat_pump_entity, 'temperature') %}
         {{ set_to is number and boost_temperature | float != normal_temperature | float
            and set_to == (boost_temperature if should_boost else normal_temperature) | float }}
+      # A sensor that was not there before shows how things stand, not that they changed
+      has_changed: >
+        {{ trigger.id in ['boost_start', 'boost_end'] and not is_set_already
+           and trigger.from_state is not none
+           and trigger.from_state.state not in ['unknown', 'unavailable'] }}
 
   - choose:
       # ── BOOST ──
@@ -269,7 +287,7 @@ actions:
               - condition: template
                 value_template: >
                   {{ notify_service | length > 0
-                     and trigger.id == 'boost_start' and not is_set_already }}
+                     and has_changed }}
             then:
               - repeat:
                   for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
@@ -295,7 +313,7 @@ actions:
           - condition: template
             value_template: >
               {{ notify_service | length > 0
-                 and trigger.id == 'boost_end' and not is_set_already }}
+                 and has_changed }}
         then:
           - repeat:
               for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
