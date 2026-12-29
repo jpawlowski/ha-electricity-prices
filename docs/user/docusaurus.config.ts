@@ -82,13 +82,6 @@ const config: Config = {
             return `https://github.com/jpawlowski/ha-electricity-prices/tree/main/docs/user/docs/${docPath}`;
           },
           showLastUpdateTime: true,
-          versions: {
-            current: {
-              label: 'Next 🚧',
-              banner: 'unreleased',
-              badge: true,
-            },
-          },
         },
         blog: false,
         theme: {
@@ -155,11 +148,6 @@ const config: Config = {
           href: 'https://github.com/jpawlowski/ha-electricity-prices/tree/main/docs/development',
           label: 'Developer Docs',
           position: 'left',
-        },
-        {
-          type: 'docsVersionDropdown',
-          position: 'right',
-          dropdownActiveClassDisabled: true,
         },
         {
           type: 'html',
