@@ -179,7 +179,7 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 
 - `api/` — the price sources, one folder each, and the interface they share
   ([`PROVIDERS.md`](docs/development/PROVIDERS.md))
-- `coordinator/` — data update coordinator; with several sources, one adapter each in `coordinator/sources/`
+- `coordinator/` — data update coordinator; price sources live in `api/`, so there is no `coordinator/sources/`
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)

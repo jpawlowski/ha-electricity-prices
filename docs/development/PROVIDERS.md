@@ -40,7 +40,9 @@ detail to `HOME_DETAILS` with its entity, rather than a special case for one sou
 - They do not retry; the coordinator's next update is the retry.
 - Prices are in the main unit of the currency per kWh (EUR, not cent), and every time is aware.
 - An interval has the length the source has it in. The pool splits hours into quarter hours.
-- `level` stays `None` where the source has none. Nothing calculates one yet, so the price level entities of such a
-  source have no value.
+- `level` stays `None` where the source has none. Nothing calculates one yet: the price level entities of such a source
+  have no value, and the period calculation reads a missing level as `NORMAL`. The default level filters (`cheap`,
+  `expensive`) then match nothing, so best and peak price periods appear only through relaxation. Solve this before the
+  first source without levels ships.
 - `now` is always the real clock, also under a time-travel view.
 - The folder imports neither Home Assistant nor anything outside `api/`; `script/architecture-check` enforces it.
