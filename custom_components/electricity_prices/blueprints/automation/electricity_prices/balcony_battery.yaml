@@ -1,0 +1,589 @@
+blueprint:
+  name: "Electricity Prices: Balcony Battery"
+  description: >
+    **Companion blueprint for
+    [Electricity Prices](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=ha-electricity-prices&category=integration)** · Blueprint v1.0.0 · experimental
+
+    For a balcony power plant with a small battery that must not feed into the
+    grid. It keeps the battery's energy for the dearest hours and, if you want,
+    charges it from the grid once a day when that pays.
+
+    **Three modes**, each with the actions you choose for your device:
+
+    - **Cover consumption**: the device regulates its output to what the house
+    uses. Also used whenever prices are missing.
+
+    - **Hold**: no discharging. The sun may still charge.
+
+    - **Charge from the grid**: off unless you turn it on.
+
+    **Plan and decision are separate.** The action `plan_battery` plans (how dear
+    each quarter hour is, and the one charging block) when prices arrive, at
+    midnight, after a restart and when the block is over. Every minute the
+    automation then decides from the state of charge and that plan.
+
+    **The order, first match wins:** no plan: cover. Pause: hold. Charging block:
+    charge. At the reserve: hold. Nearly full with the sun up: cover. Dear
+    quarter hour: cover. Otherwise: hold.
+
+    **Money** is entered in hundredths of your currency (ct, øre).
+  domain: automation
+  author: jpawlowski
+  homeassistant:
+    min_version: "2026.12.0"
+  source_url: https://github.com/jpawlowski/ha-electricity-prices/blob/main/custom_components/electricity_prices/blueprints/automation/electricity_prices/balcony_battery.yaml
+  input:
+    battery:
+      name: Battery
+      icon: mdi:home-battery
+      input:
+        home:
+          name: Home
+          description: The home whose prices count.
+          selector:
+            device:
+              filter:
+                integration: electricity_prices
+        soc_sensor:
+          name: State of charge
+          description: Sensor with the state of charge in percent.
+          selector:
+            entity:
+              filter:
+                domain: sensor
+                device_class: battery
+        plan_helper:
+          name: Plan
+          description: >
+            A **text** helper with **maximum length 255**, used only by this
+            automation (**Settings > Devices & services > Helpers**). Set the
+            length when you create it: the default of 100 is too short, and you
+            are told so while the battery only covers the consumption.
+          selector:
+            entity:
+              filter:
+                domain: input_text
+        memory_helper:
+          name: Memory
+          description: A second **text** helper; the default length of 100 is enough.
+          selector:
+            entity:
+              filter:
+                domain: input_text
+        capacity:
+          name: Capacity
+          default: 2
+          selector:
+            number:
+              min: 0.1
+              max: 100
+              step: 0.01
+              unit_of_measurement: kWh
+              mode: box
+        reserve:
+          name: Reserve
+          description: State of charge that is never used.
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 50
+              step: 1
+              unit_of_measurement: "%"
+        consumption:
+          name: Average consumption
+          description: What your house draws while the battery covers it.
+          default: 200
+          selector:
+            number:
+              min: 10
+              max: 10000
+              step: 10
+              unit_of_measurement: W
+              mode: box
+        efficiency:
+          name: Round-trip efficiency
+          description: >
+            Energy you get out divided by the energy you put in, charging and
+            discharging together. To measure it, note both meters of the battery,
+            let it go from empty to full to empty, and divide. Small batteries
+            often reach only 70 to 80 percent, so do not guess high.
+          default: 75
+          selector:
+            number:
+              min: 40
+              max: 100
+              step: 1
+              unit_of_measurement: "%"
+        min_advantage:
+          name: Minimum advantage per kWh
+          description: >
+            Price difference below which nothing is worth switching for, in
+            hundredths of your currency (ct, øre).
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 1000
+              step: 0.5
+              mode: box
+        release_above:
+          name: Make room above
+          description: >
+            With the sun up, a battery fuller than this covers the consumption
+            whatever the price.
+          default: 90
+          selector:
+            number:
+              min: 30
+              max: 100
+              step: 1
+              unit_of_measurement: "%"
+        min_mode_time:
+          name: Minimum time in a mode
+          description: >
+            How long a mode stays before prices or the sun may change it, also
+            after the reserve was reached.
+          default: 60
+          selector:
+            number:
+              min: 0
+              max: 240
+              step: 5
+              unit_of_measurement: min
+
+    actions:
+      name: What your battery does in each mode
+      icon: mdi:cog-play
+      description: >
+        Each runs only when the mode changes, and once after Home Assistant
+        starts. A command counts when all its actions succeeded; otherwise it is
+        sent again a minute later.
+      input:
+        cover_actions:
+          name: Cover consumption
+          selector:
+            action:
+        hold_actions:
+          name: Hold
+          selector:
+            action:
+        charge_actions:
+          name: Charge from the grid
+          description: Charge at full power. Only needed with grid charging.
+          default: []
+          selector:
+            action:
+
+    grid_charging:
+      name: Charging from the grid
+      icon: mdi:transmission-tower-import
+      collapsed: true
+      input:
+        charge_from_grid:
+          name: Charge from the grid
+          default: false
+          selector:
+            boolean:
+        charge_power:
+          name: Charging power
+          description: What the battery takes from the grid.
+          default: 800
+          selector:
+            number:
+              min: 50
+              max: 10000
+              step: 10
+              unit_of_measurement: W
+              mode: box
+        charge_up_to:
+          name: Charge up to
+          description: >
+            Leaves room for the sun. Never higher than 5 percent below **Make room
+            above**.
+          default: 80
+          selector:
+            number:
+              min: 20
+              max: 100
+              step: 1
+              unit_of_measurement: "%"
+
+    pause:
+      name: Pause
+      icon: mdi:pause-circle-outline
+      collapsed: true
+      description: >
+        While something large runs, such as cooking, the battery holds and does
+        not charge from the grid. Use either way or both.
+      input:
+        power_sensor:
+          name: Power of the house (optional)
+          description: >
+            What the house draws, from its grid meter or a total of its
+            consumers, in W or kW. While the battery charges from the grid, the
+            charging power is added to the threshold.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: sensor
+                device_class: power
+        power_threshold:
+          name: Pause above
+          default: 1500
+          selector:
+            number:
+              min: 100
+              max: 50000
+              step: 50
+              unit_of_measurement: W
+              mode: box
+        pause_after:
+          name: Above for
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 60
+              step: 1
+              unit_of_measurement: min
+        resume_after:
+          name: Go on after below for
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 120
+              step: 1
+              unit_of_measurement: min
+        pause_entity:
+          name: Pause switch (optional)
+          description: Holds while this entity is on.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: input_boolean
+                - domain: binary_sensor
+                - domain: switch
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+    seconds: 5
+  - trigger: state
+    entity_id: !input soc_sensor
+  - trigger: state
+    entity_id: !input pause_entity
+  - trigger: event
+    event_type: electricity_prices_data_updated
+    id: prices
+  - trigger: time
+    at: "00:00:30"
+    id: midnight
+  # Only to catch up where a plan is missing or tomorrow did not arrive with an event.
+  - trigger: time_pattern
+    minutes: 7
+    id: hourly
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  _blueprint_variant: "balcony_battery"
+  home: !input home
+  soc_sensor: !input soc_sensor
+  plan_helper: !input plan_helper
+  memory_helper: !input memory_helper
+  capacity: !input capacity
+  reserve: !input reserve
+  consumption: !input consumption
+  efficiency: !input efficiency
+  min_advantage: !input min_advantage
+  release_above: !input release_above
+  min_mode_time: !input min_mode_time
+  charge_from_grid: !input charge_from_grid
+  charge_power: !input charge_power
+  charge_up_to: !input charge_up_to
+  power_sensor: !input power_sensor
+  power_threshold: !input power_threshold
+  pause_after: !input pause_after
+  resume_after: !input resume_after
+  pause_entity: !input pause_entity
+
+actions:
+  # ── The present state ──
+  - variables:
+      now_ts: "{{ as_timestamp(now()) | int }}"
+      slot_ts: "{{ (as_timestamp(now()) // 900 * 900) | int }}"
+      midnight_ts: "{{ as_timestamp(today_at('00:00') + timedelta(days=1)) | int }}"
+      # Memory: mode|since|reason|charged day|power above since|last above|above now|at reserve|making room|failed plan
+      memory: "{{ (states(memory_helper) ~ '||||||||||').split('|') }}"
+      # Plan: start of its first quarter hour|L and a price band per quarter hour|block start|block end|block search
+      # (o: grid charging was off, w: waits for the state of charge, s: searched)
+      stored: "{{ (states(plan_helper) ~ '|||||').split('|') }}"
+      # Too short, or not there at all.
+      short_helpers: >-
+        {{ ([plan_helper] if state_attr(plan_helper, 'max') | int(0) < 255 else [])
+           + ([memory_helper] if state_attr(memory_helper, 'max') | int(0) < 100 else []) }}
+  - variables:
+      old_mode: "{{ memory[0] if memory[0] in ['cover', 'hold', 'charge'] else '' }}"
+      old_since: "{{ memory[1] | int(0) }}"
+      old_reason: "{{ memory[2] | string }}"
+      done_day: "{{ memory[3] | string }}"
+      failed_at: "{{ memory[9] | int(0) }}"
+      block_start: "{{ stored[2] | int(0) }}"
+      block_end: "{{ stored[3] | int(0) }}"
+      levels: "{{ stored[1] if stored[1] else 'L' }}"
+      # -1 where there is none; some batteries report a little more than 100.
+      soc: >-
+        {{ [0, [100, states(soc_sensor) | float]|min]|max if is_number(states(soc_sensor)) else -1 }}
+      # Charging and discharging lose the same share of the round trip.
+      one_way: "{{ (efficiency / 100) ** 0.5 }}"
+      margin: "{{ min_advantage / 100 }}"
+      charge_target: "{{ [charge_up_to, release_above - 5] | min }}"
+      settings_ok: "{{ not charge_from_grid or reserve < [charge_up_to, release_above - 5] | min }}"
+      # What the house takes in a quarter hour, in kWh.
+      per_quarter: "{{ consumption / 4000 }}"
+
+  # ── The pause, from when the power was last above the threshold and since when ──
+  - variables:
+      # In watts, whatever the sensor counts in. A meter of the house also sees the battery charging.
+      above: >-
+        {{ power_sensor not in [[], '']
+           and states(power_sensor) | float(0)
+               * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_sensor, 'unit_of_measurement'), 1)
+               > power_threshold + (charge_power if old_mode == 'charge' else 0) }}
+      above_since: "{{ memory[4] | int(0) }}"
+      above_last: "{{ memory[5] | int(0) }}"
+  - variables:
+      held: >-
+        {{ power_sensor not in [[], ''] and above_since > 0 and above_last - above_since >= pause_after * 60
+           and now_ts - above_last < resume_after * 60 }}
+  - variables:
+      above_since: >-
+        {{ (above_since if above_since and (held or (memory[6] == '1' and now_ts - above_last < 600)) else now_ts)
+           if above else above_since }}
+      above_last: "{{ now_ts if above else above_last }}"
+  - variables:
+      paused: >-
+        {{ held or (above and now_ts - above_since >= pause_after * 60)
+           or (pause_entity not in [[], ''] and is_state(pause_entity, 'on')) }}
+
+  # ── The charging block: once it has started and does not charge, it is over for good ──
+  - variables:
+      running: "{{ block_start > 0 and block_start <= now_ts < block_end }}"
+  - variables:
+      # A charge that has begun goes on without a state of charge until its planned end: the battery protects itself.
+      charging: >-
+        {{ running and charge_from_grid and not paused
+           and (0 <= soc < charge_target or (soc < 0 and old_mode == 'charge')) }}
+  - variables:
+      dropped: >-
+        {{ block_start > 0 and (not charge_from_grid
+           or (block_start <= now_ts and not charging and not (running and soc < 0 and not paused))) }}
+  - variables:
+      done_day: >-
+        {{ (block_start | as_datetime | as_local).date() | string if dropped and block_start <= now_ts else done_day }}
+      block_start: "{{ 0 if dropped else block_start }}"
+      block_end: "{{ 0 if dropped else block_end }}"
+      plan_start: "{{ stored[0] | int(0) }}"
+      plan_count: "{{ [stored[1] | string | length - 1, 0] | max }}"
+  - variables:
+      plan_end: "{{ plan_start + plan_count * 900 }}"
+  - variables:
+      # The event of another home says nothing about these prices.
+      own_prices: >-
+        {{ trigger.id == 'prices' and trigger.event.data.get('entry_id') == device_attr(home, 'config_entry_id')
+           and trigger.event.data.get('subentry_id') == device_attr(home, 'config_subentry_id') }}
+      # Something is still to be planned: there is no plan, the block could not be searched for, or planning failed.
+      # A failure is tried again after ten minutes.
+      pending: >-
+        {{ '|' not in states(plan_helper) or (charge_from_grid and soc >= 0 and stored[4] in ['o', 'w'])
+           or failed_at > 0 }}
+  - variables:
+      replan: >-
+        {{ short_helpers | count == 0 and settings_ok and (dropped or own_prices or trigger.id in ['start', 'midnight']
+           or (pending and now_ts - failed_at >= 600)
+           or (trigger.id == 'hourly' and (not plan_start <= now_ts < plan_end
+               or (now().hour >= 13 and plan_end <= midnight_ts)))) }}
+
+  # A block that ended leaves the plan before anything else can fail.
+  - if:
+      - condition: template
+        value_template: "{{ dropped and short_helpers | count == 0 }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ plan_helper }}"
+        data:
+          value: "{{ plan_start }}|{{ levels }}|0|0|{{ 'w' if charge_from_grid else 'o' }}"
+        continue_on_error: true
+  - variables:
+      send_anyway: "{{ trigger.id == 'start' }}"
+      # Counts as failed until it succeeded, so that an action that is not there is not asked every minute.
+      failed_at: "{{ now_ts if replan else failed_at }}"
+
+  # First the command, from the stored plan; then, where one is due, a new plan and the command it changes.
+  - repeat:
+      count: "{{ 2 if replan else 1 }}"
+      sequence:
+        # ── The plan: the action reads the prices and works out the money ──
+        - if:
+            - condition: template
+              value_template: "{{ repeat.index == 2 }}"
+          then:
+            - variables:
+                keep_block: "{{ block_start > 0 and block_start <= now_ts }}"
+            - variables:
+                search: "{{ charge_from_grid and not keep_block and soc >= 0 }}"
+            - variables:
+                request: >-
+                  {{ dict({'device_id': home, 'battery_capacity_kwh': capacity, 'average_consumption_w': consumption,
+                           'reserve_soc_percent': reserve, 'round_trip_efficiency': efficiency / 100,
+                           'min_advantage_per_kwh': margin, 'use_base_unit': true, 'allow_grid_charging': search},
+                          **({'current_soc_percent': soc, 'target_soc_percent': charge_target,
+                              'max_charge_power_w': charge_power} if search else {})) }}
+                # No second block on a day that had one.
+                not_before: >-
+                  {{ {'charge_not_before': (today_at('00:00') + timedelta(days=1)).isoformat()}
+                     if done_day == now().date() | string else {} }}
+            - action: electricity_prices.plan_battery
+              data: "{{ dict(request, **not_before) }}"
+              response_variable: answer
+              continue_on_error: true
+            - variables:
+                # An answer that knows less than the stored plan, or none, keeps that plan.
+                fresh: >-
+                  {{ answer is defined and answer is mapping and answer.get('success', false) and answer.bands | length > 0
+                     and answer.bands | length >= (plan_end - slot_ts) // 900 }}
+            - variables:
+                block_start: >-
+                  {{ (as_timestamp(answer.charging.start) | int if answer.charging else 0) if fresh and search
+                     else block_start }}
+                block_end: >-
+                  {{ (as_timestamp(answer.charging.end) | int if answer.charging else 0) if fresh and search else block_end }}
+                levels: "{{ 'L' ~ answer.bands if fresh else levels }}"
+                plan_start: "{{ as_timestamp(answer.plan_start) | int if fresh else plan_start }}"
+                failed_at: "{{ 0 if fresh else failed_at }}"
+                # o: grid charging was off, w: waits for the state of charge, s: searched. Only a plan made changes it.
+                searched: >-
+                  {{ stored[4] if not fresh else 'o' if not charge_from_grid else 'w' if soc < 0 and not keep_block else 's' }}
+            - if:
+                - condition: template
+                  value_template: "{{ fresh }}"
+              then:
+                - action: input_text.set_value
+                  target:
+                    entity_id: "{{ plan_helper }}"
+                  data:
+                    value: "{{ plan_start }}|{{ levels }}|{{ block_start }}|{{ block_end }}|{{ searched }}"
+                  continue_on_error: true
+
+        # ── The decision ──
+        - variables:
+            # Asked again, as the block may just have been planned.
+            charging: >-
+              {{ block_start > 0 and block_start <= now_ts < block_end and charge_from_grid and not paused
+                 and (0 <= soc < charge_target or (soc < 0 and old_mode == 'charge')) }}
+            at_reserve: "{{ 0 <= soc and (soc <= reserve or (memory[7] == '1' and soc < reserve + 3)) }}"
+            making_room: "{{ soc >= release_above or (memory[8] == '1' and soc >= release_above - 3) }}"
+        - variables:
+            decision: >-
+              {% set ranks_by_quarter = (levels | string)[1:] %}
+              {% set index = (slot_ts - plan_start) // 900 %}
+              {% if short_helpers | count > 0 %}cover|helper
+              {% elif not settings_ok %}cover|settings
+              {% elif charging %}charge|charging
+              {% elif soc < 0 or not 0 <= index < ranks_by_quarter | length %}cover|no_data
+              {% elif paused %}hold|paused
+              {% elif at_reserve %}hold|reserve
+              {% elif making_room and is_state('sun.sun', 'above_horizon') %}cover|room
+              {% else %}
+                {# As many of the dearest quarter hours as the energy lasts, until the block or the end of the plan. #}
+                {% set end = (block_start - plan_start) // 900 if block_start > now_ts else ranks_by_quarter | length %}
+                {% set ranks = ranks_by_quarter[index:end] | reject('eq', '-') | sort(reverse=true) | list %}
+                {% set quarters = (max(0, soc - reserve) / 100 * capacity * one_way / per_quarter)
+                                  | round(0, 'ceil') | int %}
+                {# Covering goes on one band further down than it starts, so that noise does not end it. #}
+                {% set bands = '0123456789abcdefghijklmnopqrstuvwxyz' %}
+                {% if ranks_by_quarter[index] != '-' and ranks and quarters > 0
+                      and bands.index(ranks_by_quarter[index]) >= bands.index(ranks[min(quarters, ranks | count) - 1])
+                                                        - (1 if old_reason == 'dear' else 0) %}cover|dear
+                {% else %}hold|keep
+                {% endif %}
+              {% endif %}
+        - variables:
+            wanted: "{{ decision.split('|')[0] }}"
+            wanted_reason: "{{ decision.split('|')[1] }}"
+        - variables:
+            # Only prices, the sun and leaving the reserve wait for the minimum time.
+            waits: >-
+              {{ old_mode != '' and wanted != old_mode and wanted_reason in ['dear', 'keep', 'room']
+                 and old_reason in ['dear', 'keep', 'room', 'reserve'] and not send_anyway
+                 and now_ts != old_since and now_ts - old_since < min_mode_time * 60 }}
+        - variables:
+            new_mode: "{{ old_mode if waits else wanted }}"
+            new_reason: "{{ old_reason if waits else wanted_reason }}"
+            new_since: "{{ old_since if new_mode == old_mode else now_ts }}"
+            state_tail: >-
+              {{ done_day }}|{{ above_since }}|{{ above_last }}|{{ '1' if above else '0' }}|{{
+              '1' if at_reserve else '0' }}|{{ '1' if making_room else '0' }}|{{ failed_at }}
+
+        # Said once; without a memory helper, which cannot keep that, when the hourly run comes by.
+        - if:
+            - condition: template
+              value_template: >-
+                {{ new_reason in ['helper', 'settings']
+                   and (old_reason != new_reason or (memory_helper in short_helpers and trigger.id in ['start', 'hourly'])) }}
+          then:
+            - action: persistent_notification.create
+              # A notification that fails must not keep the command back.
+              continue_on_error: true
+              data:
+                notification_id: "balcony_battery_{{ plan_helper }}"
+                title: "Balcony battery: check its settings"
+                message: >-
+                  {% if new_reason == 'helper' %}The text helper {{ short_helpers | join(', ') }} is missing or too short: the
+                  plan needs a maximum length of 255, the memory 100.
+                  {%- else %}With charging from the grid, the reserve ({{ reserve }} %) has to be below the level to charge to
+                  ({{ charge_target }} %).{% endif %} Until then the battery only covers the consumption.
+
+        # A command counts once all its actions succeeded. Until then the mode is unknown, and the next run sends one.
+        - variables:
+            # Without a memory there is no telling what was sent last, so not every minute.
+            send: >-
+              {{ trigger.id in ['start', 'hourly'] if memory_helper in short_helpers
+                 else new_mode != old_mode or send_anyway }}
+        - action: input_text.set_value
+          target:
+            entity_id: "{{ memory_helper }}"
+          data:
+            value: "{{ 'unknown' if send else new_mode }}|{{ new_since }}|{{ new_reason }}|{{ state_tail }}"
+        - if:
+            - condition: template
+              value_template: "{{ send }}"
+          then:
+            - choose:
+                - conditions: "{{ new_mode == 'charge' }}"
+                  sequence: !input charge_actions
+                - conditions: "{{ new_mode == 'hold' }}"
+                  sequence: !input hold_actions
+              default: !input cover_actions
+            - action: input_text.set_value
+              target:
+                entity_id: "{{ memory_helper }}"
+              data:
+                value: "{{ new_mode }}|{{ new_since }}|{{ new_reason }}|{{ state_tail }}"
+
+        # What has been sent is what the next round starts from.
+        - variables:
+            old_mode: "{{ new_mode }}"
+            old_reason: "{{ new_reason }}"
+            old_since: "{{ new_since }}"
+            send_anyway: false

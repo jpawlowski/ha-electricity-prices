@@ -747,6 +747,81 @@ automation:
 A common misconception: **"rising" does NOT mean "too late"**. The Price Outlook sensors compare your current price to the future average. `rising` means your current price is **lower** than the future average — so now is actually a good time to consume. See [Trend Sensors](sensors-trends.md#how-to-use-trend-sensors-for-decisions) for details.
 :::
 
+### Balcony Battery: Zero Export
+
+For a balcony power plant with a small battery that must not feed into the grid. The device regulates its output to what the house uses; the blueprint only says when it may, when it keeps its energy and, if you want, when it charges from the grid. It knows no manufacturer: you choose the actions for your device.
+
+:::warning Experimental blueprint
+This blueprint is **experimental and has not been validated** on real devices. Check the automation and watch its first runs before you rely on it.
+
+It is not installed with the integration; import it here: [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjpawlowski%2Fha-electricity-prices%2Fblob%2Fmain%2Fcustom_components%2Felectricity_prices%2Fblueprints%2Fautomation%2Felectricity_prices%2Fbalcony_battery.yaml)
+:::
+
+**What you need:** a sensor with the state of charge, **two text helpers with a maximum length of 255** (one for the plan, one for the memory) and actions for your device. Set the length when you create the helpers: the default of 100 does not hold the plan. The blueprint then only covers the consumption and tells you so in a notification.
+
+| Mode | Your actions make the battery |
+|------|------------------------------|
+| **Cover consumption** | regulate its output to what the house uses |
+| **Hold** | not discharge; the sun may still charge |
+| **Charge from the grid** | charge at full power; only needed if you turn grid charging on |
+
+**Plan and decision are separate.** The blueprint asks the action [`plan_battery`](plan-battery-action.md) for a plan when prices of your home arrive, at midnight, after a restart of Home Assistant, when the charging block is over, when you turn grid charging on, and once the state of charge is back if it was missing: which quarter hours are dear, and the one block, if any. Every minute, and when the state of charge changes, the automation decides from the present state and that plan. Deciding asks for no prices.
+
+Every run decides and switches first, from the stored plan without a block that has ended, and plans afterwards. So a charge ends even where planning fails, and a new plan that changes the decision sends a second command right after.
+
+**The decision, first match wins:**
+
+| If | Mode |
+|----|------|
+| The charging block is running, you have not paused and the battery is not yet full enough | Charge from the grid |
+| There is no plan for now, or no state of charge | Cover consumption |
+| Paused | Hold |
+| The battery is at its reserve (until 3 % above it) | Hold |
+| Nearly full, with the sun up | Cover consumption, to make room |
+| The quarter hour is one of the dear ones | Cover consumption |
+| Otherwise | Hold |
+
+**The rules:**
+
+- **Dear quarter hours:** the usable energy (above the reserve, less the losses of discharging) divided by your average consumption gives a number of quarter hours. It covers in that many of the dearest ones until the charging block, or until the last known price.
+- **Alike prices:** prices are grouped into bands as wide as **Minimum advantage per kWh**, counted from the cheapest one, and one band counts as equally dear. Two prices closer than that can still fall into neighbouring bands. On a day with hardly any difference it covers all the time.
+- **One charging block a day:** the one that saves most, as [`plan_battery`](plan-battery-action.md#the-charging-block) works it out. It never charges for less than 30 minutes.
+- **Without a state of charge** during a charge that has begun, it goes on until the planned end. The battery protects itself from overcharging.
+- **Before a block,** stored energy has to be bought back, so it is used only where the price is higher than that costs.
+- **A block that stops is over:** once the battery is full enough, or a pause or a restart without charging interrupts it, or you turn grid charging off.
+- **Pause:** while the power of the house is above the threshold for long enough, or your pause switch is on, it neither discharges nor charges from the grid. The pause by power needs a power sensor of what the house draws, from its grid meter or a total of its consumers, in W or kW. It is read once a minute. While the battery charges from the grid, the charging power is added to the threshold, as such a meter sees it too.
+- **Calm:** a command is sent only when the mode changes and after a restart. Prices and the sun change the mode after **Minimum time in a mode** at the earliest, and so does leaving the reserve. Reaching the reserve, a pause and the charging block act at once. A command counts when all its actions succeeded; otherwise it is sent again a minute later, so your actions have to be harmless when repeated.
+
+The integration fires the event `electricity_prices_data_updated` when it has fetched prices; that is when tomorrow's prices join the plan. Should they arrive unnoticed, the plan is made again once an hour from 13:00. When the action fails, the stored plan stays and it is asked again after ten minutes. With charging from the grid, the reserve has to be below **Charge up to** and 5 % below **Make room above**; otherwise you are told so and the battery only covers the consumption.
+
+**If Home Assistant stops or you turn the automation off during a charging block, nobody ends the charge.** Set a charge limit or a timeout in your device where it has one.
+
+Nobody has tried this blueprint on a real device yet.
+
+**Measure the round-trip efficiency:** it is the energy that comes out divided by the energy that goes in, charging and discharging together. Note both meters of the battery, let it go from empty to full and back to empty, and divide the difference of the output meter by that of the input meter. Small batteries often reach only 70 to 80 %. The default is 75 %. Half of the loss, more exactly its square root, counts for each direction: energy from the sun has its share for charging behind it already.
+
+#### Worked example: a 2 kWh battery
+
+Reserve 10 %, average consumption 200 W, charging power 800 W, charge up to 80 %, efficiency 75 %, minimum advantage 5 ct, grid charging on. It is 14:00, the battery is at its reserve, and tomorrow's prices are known.
+
+**A day on which charging pays:** 18 ct at night, 42 ct from 17:00 to 21:00, 30 ct otherwise.
+
+- From 10 to 80 % the battery takes 1.62 kWh from the grid: 2 h 15 min, for 29 ct. It gives back 1.21 kWh, enough for a bit over 6 hours.
+- A kWh from the grid costs 18 ct ÷ 75 % = 24 ct, plus the advantage of 5 ct: 29 ct. The 6 hours it can cover afterwards, at 42 and 30 ct, are all dearer, so it charges for all of them.
+
+| Time | Mode | State of charge |
+|------|------|-----------------|
+| 14:00–00:00 | Hold (empty) | 10 % |
+| 00:00–02:15 | Charge from the grid | 10 → 80 % |
+| 02:15–06:00 | Hold | 80 % |
+| 06:00–08:15 | Cover consumption (30 ct) | 80 → 54 % |
+| 08:15–17:00 | Hold | 54 % |
+| 17:00–21:00 | Cover consumption (42 ct) | 54 → 10 % |
+
+The energy covers 45 ct of consumption and cost 29 ct: **16 ct** saved that day. It uses some of it at 30 ct in the morning because more is stored than the evening needs.
+
+**A day on which the losses eat the difference:** 25 ct at night, 36 ct in the evening, 30 ct otherwise. The night looks 11 ct cheaper than the evening, but a kWh from the grid costs 25 ct ÷ 75 % = 33.3 ct, with the advantage 38.3 ct. No hour is dearer than that, so **it does not charge**. A full cycle would have earned about 1 ct.
+
 ### Home Battery: Charge Cheap, Discharge Expensive
 
 Use the best price period for charging and the peak price period for discharging:
@@ -1274,6 +1349,7 @@ automation:
 | EV charging by morning | `find_cheapest_hours` | Flexible, can split into segments |
 | Heat pump all day | Sensors (current price level) | Continuous, adjusts every 15 min |
 | Home battery | Sensors (best/peak period) | Reacts to detected cheap/expensive windows |
+| Balcony battery, zero export | [Balcony battery blueprint](#balcony-battery-zero-export) | Keeps the energy for the dearest hours |
 | Water heater boost | Sensors (best_price_period) | Simple on/off during cheap period |
 | "Should I start the dryer now?" | `find_cheapest_block` with `remaining_today` | Ad-hoc: "Is there a cheaper time left today?" |
 | Pool pump 4h daily | `find_cheapest_hours` | Flexible, doesn't need continuity |
