@@ -32,6 +32,26 @@ For a home that belongs to a different Tibber account, select **Add service** on
 
 Open the **⋮** menu of the account and select **Reconfigure**. The new token has to belong to the same Tibber account. If Tibber no longer accepts the old token, Home Assistant asks you for a new one by itself. Your homes, entities and settings stay as they are.
 
+## Changing the Price Source of a Home
+
+A home can move to another price source, for example when you change your supplier or want to be independent of it. Its settings, price components, entity IDs, names, areas and history stay, and so do its [time-travel views](time-travel.md). Automations and dashboards keep working with it, with two exceptions: an action that names the account with `entry_id` needs the new one, and entities the new source has no data for are unavailable. As long as the old account stays set up, `electricity_prices.refresh_user_data` needs `entry_id`, which it can do without while there is only one account.
+
+1. Add the new source: **Settings → Devices & Services → + Add Integration → Electricity Prices & Planning**. When you are asked for homes or price zones, select **none**. Skip this step if the source is already added.
+2. Open the settings of the home that shall move and choose **🔁 Change Price Source**
+3. Select the home or price zone of the new source
+4. Read what changes, then select **Change price source**
+
+If Home Assistant restarts in the middle of a change, it finishes it at the next start.
+
+The last page tells you what to check:
+
+- **Entities without data.** Not every source knows everything about a home. These entities stay with their history, but are unavailable. They work again if you move back.
+- **[Price components](price-components.md).** One source delivers the finished price, another only the exchange price. Compare the components with your bill.
+- **Exchange price.** Not every source tells it. Without it, percentages of it and markups no longer count, and a [feed-in price](feed-in-price.md) without a fixed payment has no value.
+- **Currency.** Amounts you entered keep their numbers, so enter them again in the new currency.
+
+The old account stays set up without a home; delete it if you no longer need it.
+
 ## Settings of a Home
 
 Every home has its own settings. Open them at:

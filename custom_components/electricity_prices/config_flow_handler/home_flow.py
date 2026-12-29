@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
+import probatio
+
 from custom_components.electricity_prices.config_flow_handler.entity_check import (
     check_chart_data_export_enabled,
     check_relevant_entities_enabled,
@@ -12,6 +14,7 @@ from custom_components.electricity_prices.config_flow_handler.entity_check impor
 )
 from custom_components.electricity_prices.config_flow_handler.schemas import (
     CONF_COMPONENTS,
+    CONF_SOURCE_HOME,
     FEED_IN_KINDS_LABELS,
     ConfigOverrides,
     from_form,
@@ -27,6 +30,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_price_rating_schema,
     get_price_trend_schema,
     get_reset_to_defaults_schema,
+    get_source_home_schema,
     get_volatility_schema,
     kind_label,
     to_form,
@@ -106,10 +110,20 @@ from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers.selector import SelectOptionDict
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .homes import get_home_error, home_option, home_subentry_data
+from .source_change import (
+    ElectricityPricesSourceTarget,
+    async_change_source,
+    async_check_prices,
+    async_list_targets,
+    check_can_change,
+    describe_change,
+    format_change,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -127,6 +141,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         super().__init__()
         self._options: dict[str, Any] = {}
         self._account: ElectricityPricesAccount | None = None
+        self._targets: dict[str, ElectricityPricesSourceTarget] = {}
+        self._target: ElectricityPricesSourceTarget | None = None
 
     def _merge_section_data(self, user_input: dict[str, Any]) -> None:
         """
@@ -438,9 +454,76 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 "peak_price",
                 "price_trend",
                 "chart_data_export",
+                "change_source",
                 "reset_to_defaults",
                 "finish",
             ],
+        )
+
+    async def async_step_change_source(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Let the user choose the home of another source to move to."""
+        placeholders = {"provider": self._home_config.provider.name, "homes": ""}
+        errors: dict[str, str] = {}
+
+        if user_input is None or not self._targets:
+            targets, failure = await async_list_targets(self.hass, self._get_entry())
+            if not targets:
+                if failure is None:
+                    return self.async_abort(reason="no_other_source", description_placeholders=placeholders)
+                name, reason = failure
+                return self.async_abort(reason=reason, description_placeholders=placeholders | {"provider": name})
+            self._targets = {target.key: target for target in targets}
+
+        if user_input is not None:
+            if (target := self._targets.get(user_input[CONF_SOURCE_HOME])) is None:
+                return self.async_abort(reason="source_change_failed", description_placeholders=placeholders)
+            if error := get_home_error(target.home):
+                errors = {CONF_SOURCE_HOME: error}
+                placeholders |= {"provider": get_provider(target.entry).name, "homes": target.home.name or ""}
+            else:
+                self._target = target
+                return await self.async_step_change_source_confirm()
+
+        options = [
+            SelectOptionDict(value=key, label=f"{target.entry.title}: {home_option(target.home)['label']}")
+            for key, target in self._targets.items()
+        ]
+        return self.async_show_form(
+            step_id="change_source",
+            data_schema=get_source_home_schema(options),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_change_source_confirm(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Say what changes with the new source, then move the home."""
+        entry = self._get_entry()
+        target = self._target
+        assert target is not None
+        placeholders = {
+            "provider": self._home_config.provider.name,
+            "new_provider": get_provider(target.entry).name,
+        }
+        errors: dict[str, str] = {}
+        subentry_id = self._get_reconfigure_subentry().subentry_id
+
+        if user_input is not None:
+            if reason := check_can_change(self.hass, entry, subentry_id, target):
+                return self.async_abort(reason=reason, description_placeholders=placeholders)
+            if error := await async_check_prices(target):
+                errors = {"base": error}
+            else:
+                reason = await async_change_source(self.hass, entry, subentry_id, target)
+                return self.async_abort(reason=reason or "source_changed", description_placeholders=placeholders)
+
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        change = describe_change(self.hass, entry, subentry_id, target)
+        return self.async_show_form(
+            step_id="change_source_confirm",
+            data_schema=probatio.Schema({}),
+            errors=errors,
+            description_placeholders=placeholders
+            | {"home": self._home_config.title, "changes": format_change(change, texts, entry, target)},
         )
 
     async def async_step_reset_to_defaults(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

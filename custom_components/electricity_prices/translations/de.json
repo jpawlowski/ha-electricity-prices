@@ -292,7 +292,7 @@
       },
       "homes": {
         "title": "Zuhause auswählen",
-        "description": "{provider} kennt diese Zuhause in deinem Konto. Jedes bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.",
+        "description": "{provider} kennt diese Zuhause in deinem Konto. Jedes bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.{move_hint}",
         "data": {
           "homes": "Zuhause"
         },
@@ -380,7 +380,7 @@
       },
       "zones": {
         "title": "Preiszone auswählen",
-        "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.",
+        "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.{move_hint}",
         "data": {
           "homes": "Preiszonen"
         },
@@ -487,6 +487,7 @@
             "peak_price": "🔴 Spitzenpreis",
             "price_trend": "📈 Preistrend",
             "chart_data_export": "📊 Diagrammdaten-Export",
+            "change_source": "🔁 Preisquelle wechseln",
             "reset_to_defaults": "🔄 Auf Werkseinstellungen zurücksetzen",
             "finish": "⬅️ Zurück"
           }
@@ -769,6 +770,22 @@
             "never_negative": "Der Preis fällt dann nicht unter null."
           },
           "submit": "↩ Speichern & Zurück"
+        },
+        "change_source": {
+          "title": "🔁 Preisquelle wechseln",
+          "description": "Wähle, zu welchem Zuhause einer anderen Preisquelle dieses Zuhause wechselt. Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.",
+          "data": {
+            "source_home": "Neue Preisquelle"
+          },
+          "data_description": {
+            "source_home": "Zuhause und Gebotszonen deiner eingerichteten Preisquellen, die noch kein Zuhause nutzt."
+          },
+          "submit": "Weiter"
+        },
+        "change_source_confirm": {
+          "title": "🔁 Preisquelle wechseln",
+          "description": "**{home}** wechselt von {provider} zu {new_provider}.\n\nEinstellungen, Preisbestandteile, Entitäts-IDs, Namen, Bereiche und Verlauf bleiben erhalten, ebenso die Zeitreise-Ansichten.\n\nEine Aktion, die den Account mit `entry_id` benennt, braucht danach die ID von {new_provider}. Solange beide Accounts eingerichtet sind, braucht auch `electricity_prices.refresh_user_data` die `entry_id`, wo sie bisher entfallen konnte.\n\n{changes}",
+          "submit": "Preisquelle wechseln"
         }
       },
       "error": {
@@ -799,7 +816,9 @@
         "missing_threshold": "Die staatliche Stützung braucht den Börsenpreis, ab dem sie beginnt.",
         "overlapping_components": "Zwei Einträge gleicher Art gelten zur selben Zeit, es kann aber nur einer von ihnen gelten. Gib ihnen Zeiten oder Tage, die sich nicht überschneiden.",
         "missing_fixed_price": "{provider} nennt keinen Börsenpreis. Füge eine feste Vergütung mit einem Wert hinzu oder schalte den Einspeisepreis aus.",
-        "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst."
+        "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst.",
+        "no_prices": "{new_provider} hat keinen Preis für den aktuellen Zeitpunkt. Versuche es später noch einmal.",
+        "connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -810,7 +829,13 @@
         "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
         "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
         "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
-        "finished": "Konfiguration abgeschlossen."
+        "finished": "Konfiguration abgeschlossen.",
+        "no_other_source": "Es gibt kein Zuhause und keine Gebotszone, zu der du wechseln kannst. Füge zuerst über **Integration hinzufügen** die andere Preisquelle hinzu, wähle dort kein Zuhause aus und öffne diese Seite dann erneut.",
+        "source_changed": "✅ Das Zuhause bezieht seine Preise jetzt von {new_provider}.",
+        "source_change_failed": "Die Preisquelle konnte nicht gewechselt werden. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll.",
+        "source_unavailable": "{provider} ist eingerichtet, aber gerade nicht verfügbar. Prüfe das unter Geräte & Dienste und versuche es dann erneut.",
+        "source_change_not_now": "Der Wechsel kann gerade nicht beginnen: Eine der beiden Preisquellen ist nicht geladen. Prüfe beide unter Geräte & Dienste und versuche es dann erneut. Es wurde nichts geändert.",
+        "source_change_interrupted": "{new_provider} enthält von einem unterbrochenen Wechsel schon eine Kopie dieses Zuhauses. Starte Home Assistant neu, was ihn abschließt, und versuche es dann erneut."
       }
     },
     "time_travel": {
@@ -7584,6 +7609,16 @@
         "unpaid": "Ich speise ein, bekomme aber nichts dafür",
         "exchange": "Die Vergütung richtet sich nach der Strombörse",
         "fixed": "Eine feste Vergütung"
+      }
+    },
+    "source_change": {
+      "options": {
+        "missing_entities": "**Entitäten ohne Daten:** {new_provider} liefert keine Daten für diese Entitäten. Sie bleiben mit ihrem Verlauf erhalten, sind aber nicht verfügbar: {entities}.",
+        "price_parts": "**Prüfe deine Preisbestandteile.** Der Preis von {new_provider} enthält: {new_parts}. Der von {provider} enthält: {old_parts}.",
+        "no_exchange_price": "**Kein Börsenpreis mehr.** {new_provider} nennt den Börsenpreis nicht. Prozentsätze davon, Aufschläge, die staatliche Förderung und ein fester Energiepreis zählen nicht mehr, und eine Einspeisevergütung ohne festen Betrag hat keinen Wert.",
+        "currency": "**Die Währung wechselt von {old_currency} zu {new_currency}.** Eingegebene Beträge behalten ihre Zahl und gelten nun in {new_currency}, die Anzeigeeinheit wird auf die übliche zurückgesetzt, und Home Assistant fragt eventuell, was mit den bisherigen Statistiken geschehen soll.",
+        "empty_entry": "{entry} bleibt ohne Zuhause eingerichtet. Lösche den Eintrag unter Geräte & Dienste, wenn du ihn nicht mehr brauchst.",
+        "move_hint": "Um ein vorhandenes Zuhause hierher zu übernehmen, wähle nichts aus und dann in den Einstellungen dieses Zuhauses **Preisquelle wechseln**."
       }
     }
   }

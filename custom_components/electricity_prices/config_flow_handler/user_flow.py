@@ -23,6 +23,7 @@ from custom_components.electricity_prices.utils.providers import get_provider
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers.selector import SelectOptionDict
+from homeassistant.helpers.translation import async_get_translations
 
 from .home_flow import ElectricityPricesHomeFlowHandler
 from .homes import get_home_error, home_option, home_subentry_data
@@ -254,12 +255,16 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     async def async_step_homes(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Let the user select the homes to set up, and create the entry with a subentry for each."""
         homes = self._account.homes
+        # With a home set up already, the source may be added only to move that home to it (see source_change.py)
+        may_be_empty = self._has_homes()
         error = None
         rejected: list[ElectricityPricesHome] = []
 
         if user_input is not None:
             selected = [home for home in homes if home.id in user_input[CONF_HOMES]]
-            error = next(filter(None, map(get_home_error, selected)), None) if selected else "no_home_selected"
+            error = next(filter(None, map(get_home_error, selected)), None)
+            if not selected and not may_be_empty:
+                error = "no_home_selected"
             rejected = [home for home in selected if get_home_error(home) == error]
             if error is None:
                 return self.async_create_entry(
@@ -275,6 +280,9 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                     subentries=[home_subentry_data(home) for home in selected],
                 )
 
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        move_hint = texts[f"component.{DOMAIN}.selector.source_change.options.move_hint"]
+
         return self.async_show_form(
             step_id="zones" if self._provider.offers_zones else "homes",
             data_schema=self.add_suggested_values_to_schema(
@@ -285,13 +293,25 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "provider": self._provider.name,
                 "homes": ", ".join(home.name or home.id for home in rejected),
+                "move_hint": f"\n\n{move_hint}" if may_be_empty else "",
             },
         )
 
     async_step_zones = async_step_homes
 
+    def _has_homes(self) -> bool:
+        """Return whether any price source has a home set up."""
+        return any(
+            subentry.subentry_type == SUBENTRY_TYPE_HOME
+            for entry in self._async_current_entries()
+            for subentry in entry.subentries.values()
+        )
+
     def _suggested_homes(self) -> list[str]:
         """Return every home of an account that has a contract, and of the zones of an exchange the one around here."""
+        # Nothing is suggested to who may be about to move a home: a second one of the same place is easy to add
+        if self._has_homes():
+            return []
         if not self._provider.offers_zones:
             return [home.id for home in self._account.homes if get_home_error(home) is None]
         country = (self._answers or {}).get(CONF_COUNTRY) or self.hass.config.country
