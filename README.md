@@ -134,7 +134,7 @@ If you prefer not to use the Marketplace:
 
 Follow the setup wizard:
 
-1. Select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) or [**ENTSO-E**](https://jpawlowski.github.io/ha-electricity-prices/user/entsoe) or [**Nord Pool**](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) (at your own risk) for another contract that follows the exchange
+1. Select **Help me choose** if you are not sure where your prices should come from ([how to choose](https://jpawlowski.github.io/ha-electricity-prices/user/choose-a-source)). Or select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) or [**ENTSO-E**](https://jpawlowski.github.io/ha-electricity-prices/user/entsoe) or [**Nord Pool**](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) (at your own risk) for another contract that follows the exchange
 2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
 3. Select your Tibber homes and confirm
 

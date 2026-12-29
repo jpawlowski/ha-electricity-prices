@@ -14,6 +14,7 @@ from custom_components.electricity_prices.api.exchange_rate import ElectricityPr
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
 from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
+from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
 from custom_components.electricity_prices.api.zones import ZONES
 
 from .client import async_get_energy_charts_prices
@@ -43,6 +44,7 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
     states_levels = False
     data_credit = "Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0)"
     home_details = frozenset({"price_area_code"})
+    profile = ElectricityPricesSourceProfile(zones=frozenset(SMARD_IDS))
 
     @override
     @classmethod

@@ -23,6 +23,7 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `requires_confirmation` | True if users have to tick a box under the text of the setup step                  |
 | `data_credit`           | Who the attribution has to name, where a licence asks for more than `name`         |
 | `redact_keys`           | Keys in its own answers that diagnostics and logs must hide                        |
+| `profile`               | Whom the source suits, for **Help me choose** in the setup (see below)             |
 | `async_get_account()`   | Checks the credentials and returns the account with its homes                      |
 | `async_get_prices()`    | Returns the prices of one home for a range                                         |
 
@@ -36,7 +37,9 @@ code.
 3. Add the texts to all five files in `translations/`: `config.step.user.menu_options.<key>`, `config.step.<key>`
    (without credentials, it explains the source) and, if it has credentials, `config.step.reauth_<key>` and `config.step.reconfigure_<key>`. Home Assistant reads
    them only from there.
-4. Test the translation of its answers as `tests/test_tibber_provider.py` does.
+4. State its `profile` and add the texts of the advice, see [Help me choose](#help-me-choose).
+5. Add it to [Choose a price source](../user/docs/choose-a-source.md).
+6. Test the translation of its answers as `tests/test_tibber_provider.py` does.
 
 A source that needs more than the two requests, or a home detail no other has, changes the shared interface: add the
 detail to `HOME_DETAILS` with its entity, rather than a special case for one source outside its folder.
@@ -44,6 +47,26 @@ detail to `HOME_DETAILS` with its entity, rather than a special case for one sou
 A source of exchange prices takes its zones from `api/zones.py`, and `api/exchange_price.py` turns its prices per MWh into
 intervals in the currency of the zone. `api/http.py` has the request. Give it a secret in the address as `token`, never in
 `params`, so that no error shows it.
+
+## Help me choose
+
+The setup can recommend a source (`api/advice.py`). Every class states an `ElectricityPricesSourceProfile`
+(`api/source_profile.py`); whether it needs an account follows from `credentials`, and whether it delivers the whole
+price from `price_basis()`.
+
+| Field           | What it says                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `supplier`      | The brand whose customers alone can use it. The setup offers it as an answer                |
+| `countries`     | Where that supplier's customers are; None if not limited. Sources with zones leave it out   |
+| `zones`         | The bidding zones of a source of exchange prices, from which its countries follow           |
+| `has_past_days` | False if it only has days it collected itself                                               |
+| `reservations`  | `UNTESTED`, or `TERMS` if the terms of the service forbid this use; that one is never first |
+
+A source is ranked by these, then by the order in `PROVIDERS`. Its texts are menu steps of the flow, named after why it
+is recommended: `finished_<key>` and `partial_<key>` for a supplier's source; `exchange_<key>`, `fixed_<key>`,
+`time_of_day_<key>` and `feed_in_<key>` for one of exchange prices. Their `menu_option_descriptions` say why the other
+sources come second, and `needs_account` needs a line for a source that has `credentials`.
+`tests/test_source_advisor.py` lists every text that is missing.
 
 ## Rules for the two requests
 

@@ -22,6 +22,10 @@ Tomorrow's prices are published by Tibber around **13:00 CET** (12:00 UTC in win
 
 Yes. Select all of them during setup, or add one later with **Add home** on the page of the integration. Each home gets its own device, sensors and settings. See [Adding another home](configuration.md#adding-another-home).
 
+### Which price source should I take?
+
+Select **Help me choose** when you add the integration, or compare them on [Choose a price source](choose-a-source.md).
+
 ### Does this work without a Tibber subscription?
 
 Yes. Customers of [Octopus Energy Germany](octopus-germany.md) can use the login of the Octopus app. If you have another contract that follows the electricity exchange, use [Energy-Charts](energy-charts.md) as the price source and enter the fees of your supplier and your grid. You need no account for it. It covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands. For nearly all other zones in Europe, use [ENTSO-E](entsoe.md) with a free token. [Nord Pool](nord-pool.md) works without an account too, but its website terms do not permit automatic extraction, so you use it at your own risk.

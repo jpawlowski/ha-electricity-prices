@@ -5,11 +5,267 @@
         "title": "Choose price source",
         "description": "Where should the prices come from?",
         "menu_options": {
+          "advisor": "Help me choose",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts",
           "entsoe": "ENTSO-E",
           "nord_pool": "Nord Pool"
+        }
+      },
+      "advisor": {
+        "title": "Which price source suits you?",
+        "description": "Four short questions, then you get a recommendation.",
+        "data": {
+          "country": "Country",
+          "supplier": "Electricity supplier",
+          "pricing": "How is your price set?",
+          "new_account": "I would sign up at one more website"
+        },
+        "data_description": {
+          "country": "Where the home with the electricity contract is.",
+          "supplier": "The company that sends you the electricity bill.",
+          "pricing": "Your contract or your bill says so.",
+          "new_account": "Some sources want their own free account or access key. Signing in to your supplier is not meant."
+        },
+        "submit": "Show recommendation"
+      },
+      "solar": {
+        "title": "Do you feed into the grid?",
+        "description": "For example from solar panels.",
+        "data": {
+          "feed_in": "What are you paid for it?"
+        },
+        "data_description": {
+          "feed_in": "Your contract for feeding in says so."
+        },
+        "submit": "Show recommendation"
+      },
+      "finished_tibber": {
+        "title": "Recommendation: Tibber",
+        "description": "**Why:** Tibber is your supplier, and in your country it states the whole price per kWh.\n\n**Advantages**\n- The price you pay, with all taxes and fees: nothing to enter\n- Tibber's own price levels\n- Past days are available\n\n**Disadvantages**\n- For Tibber customers only\n- You need an access token from Tibber's developer page",
+        "menu_options": {
+          "tibber": "Set up Tibber (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Exchange prices only, you enter your fees yourself. No account",
+          "entsoe": "Exchange prices only, and you need a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "partial_tibber": {
+        "title": "Recommendation: Tibber",
+        "description": "**Why:** Tibber is your supplier.\n\n**Advantages**\n- The exchange price with Tibber's share and VAT, from your own contract\n- Tibber's own price levels\n- Past days are available\n\n**Disadvantages**\n- In your country, the price may lack the grid fee and electricity tax, which the grid company often bills itself. Enter them under **Price Components** and compare with your bill\n- For Tibber customers only\n- You need an access token from Tibber's developer page",
+        "menu_options": {
+          "tibber": "Set up Tibber (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Exchange prices only, you enter your fees yourself. No account",
+          "entsoe": "Exchange prices only, and you need a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "finished_octopus_germany": {
+        "title": "Recommendation: Octopus Energy Germany",
+        "description": "**Why:** Octopus Energy is your supplier, and its source states the whole price per kWh.\n\n**Advantages**\n- The price of your tariff with all taxes and fees: nothing to enter\n- Fixed, time-of-use and dynamic tariffs\n\n**Disadvantages**\n- ⚠️ New, and not tested with a real account yet. Compare the prices with your contract\n- Home Assistant stores your password, and Octopus has announced that this kind of login will end\n- With a dynamic tariff there are no prices of past days\n- For Octopus customers only",
+        "menu_options": {
+          "octopus_germany": "Set up Octopus Energy Germany (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "Exchange prices only, you enter your fees yourself. No account",
+          "entsoe": "Exchange prices only, and you need a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "exchange_energy_charts": {
+        "title": "Recommendation: Energy-Charts",
+        "description": "**Why:** Your contract follows the electricity exchange, or you don't know yet. Price zones here: **{zones}**. If yours is not among them, take another source.\n\n**Advantages**\n- No account\n- Past days are available\n\n**Disadvantages**\n- Exchange prices only: enter the fees of your supplier and grid under **Price Components**, or the prices are too low\n\nIf your price turns out to be fixed, enter it there as **Fixed price instead of the exchange price**.",
+        "menu_options": {
+          "energy_charts": "Set up Energy-Charts (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Has more price zones, but needs a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "fixed_energy_charts": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of a fixed contract at your supplier. With the same price all day and no payment that follows the exchange, **there is nothing to plan**: the integration brings you little.\n\n**What works:** take the exchange prices from Energy-Charts for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf you are paid a fixed amount for feeding in, enter it under **Feed-In Price** as **Fixed payment**. Without any payment, the feed-in price can stay turned off: using or storing the energy yourself saves the full price.\n\n**Advantages**\n- The sensors show the price you pay\n- No account\n\n**Disadvantages**\n- You keep your own price up to date",
+        "menu_options": {
+          "energy_charts": "Set up Energy-Charts (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Has more price zones, but needs a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "time_of_day_energy_charts": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of your contract at your supplier. Its time windows are still worth planning around.\n\n**What works:** take the exchange prices from Energy-Charts for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf your price changes during the day, add one entry per time window, such as one for the high and one for the low tariff.\n\nIf you are paid a fixed amount for feeding in, enter it under **Feed-In Price** as **Fixed payment**. Without any payment, the feed-in price can stay turned off: using or storing the energy yourself saves the full price.\n\n**Advantages**\n- Best and peak price periods follow your time windows\n- No account\n\n**Disadvantages**\n- You keep your own price up to date",
+        "menu_options": {
+          "energy_charts": "Set up Energy-Charts (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Has more price zones, but needs a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "feed_in_energy_charts": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of your contract at your supplier. As your payment for feeding in follows the exchange, there is something to plan: when to use, store or feed in.\n\n**What works:** take the exchange prices from Energy-Charts for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf your price changes during the day, add one entry per time window, such as one for the high and one for the low tariff.\n\nTurn on **I feed electricity into the grid** under **Feed-In Price**. It starts from the exchange price; add what your contract adds or takes off.\n\n**Advantages**\n- Feed-in price and price difference for your automations\n- No account\n\n**Disadvantages**\n- You keep your own price up to date",
+        "menu_options": {
+          "energy_charts": "Set up Energy-Charts (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Has more price zones, but needs a token, which can take three working days",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "exchange_entsoe": {
+        "title": "Recommendation: ENTSO-E",
+        "description": "**Why:** Your contract follows the electricity exchange, or you don't know yet. Price zones here: **{zones}**.\n\n**Advantages**\n- Nearly all of Europe, from the official publication of the grid operators\n- Past days are available\n\n**Disadvantages**\n- You need a free account and token, which can take up to three working days\n- Exchange prices only: enter the fees of your supplier and grid under **Price Components**, or the prices are too low\n- ⚠️ New, and not tested with a real token yet\n\nIf your price turns out to be fixed, enter it there as **Fixed price instead of the exchange price**.",
+        "menu_options": {
+          "entsoe": "Set up ENTSO-E (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "No account, but it has only some price zones of your country",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "fixed_entsoe": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of a fixed contract at your supplier. With the same price all day and no payment that follows the exchange, **there is nothing to plan**: the integration brings you little.\n\n**What works:** take the exchange prices from ENTSO-E for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf you are paid a fixed amount for feeding in, enter it under **Feed-In Price** as **Fixed payment**. Without any payment, the feed-in price can stay turned off: using or storing the energy yourself saves the full price.\n\n**Advantages**\n- The sensors show the price you pay\n\n**Disadvantages**\n- You need a free account and token, which can take up to three working days\n- ⚠️ New, and not tested with a real token yet\n- You keep your own price up to date",
+        "menu_options": {
+          "entsoe": "Set up ENTSO-E (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "No account, but it has only some price zones of your country",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "time_of_day_entsoe": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of your contract at your supplier. Its time windows are still worth planning around.\n\n**What works:** take the exchange prices from ENTSO-E for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf your price changes during the day, add one entry per time window, such as one for the high and one for the low tariff.\n\nIf you are paid a fixed amount for feeding in, enter it under **Feed-In Price** as **Fixed payment**. Without any payment, the feed-in price can stay turned off: using or storing the energy yourself saves the full price.\n\n**Advantages**\n- Best and peak price periods follow your time windows\n\n**Disadvantages**\n- You need a free account and token, which can take up to three working days\n- ⚠️ New, and not tested with a real token yet\n- You keep your own price up to date",
+        "menu_options": {
+          "entsoe": "Set up ENTSO-E (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "No account, but it has only some price zones of your country",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "feed_in_entsoe": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of your contract at your supplier. As your payment for feeding in follows the exchange, there is something to plan: when to use, store or feed in.\n\n**What works:** take the exchange prices from ENTSO-E for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf your price changes during the day, add one entry per time window, such as one for the high and one for the low tariff.\n\nTurn on **I feed electricity into the grid** under **Feed-In Price**. It starts from the exchange price; add what your contract adds or takes off.\n\n**Advantages**\n- Feed-in price and price difference for your automations\n\n**Disadvantages**\n- You need a free account and token, which can take up to three working days\n- ⚠️ New, and not tested with a real token yet\n- You keep your own price up to date",
+        "menu_options": {
+          "entsoe": "Set up ENTSO-E (recommended)",
+          "energy_charts": "Set up Energy-Charts",
+          "nord_pool": "Set up Nord Pool",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "energy_charts": "No account, but it has only some price zones of your country",
+          "nord_pool": "No account, but the terms of its website do not permit automatic extraction, and access may be blocked"
+        }
+      },
+      "exchange_nord_pool": {
+        "title": "Recommendation: Nord Pool",
+        "description": "**Why:** Your contract follows the electricity exchange, or you don't know yet, you would not sign up anywhere, and no other source fits without that. Price zones here: **{zones}**.\n\n**Advantages**\n- No account\n\n**Disadvantages**\n- ⚠️ **The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this source at your own risk. The setup asks you to confirm this\n- New, and not tested against the service yet\n- Older days may be missing\n- Exchange prices only: enter the fees of your supplier and grid under **Price Components**, or the prices are too low\n\nIf your price turns out to be fixed, enter it there as **Fixed price instead of the exchange price**.",
+        "menu_options": {
+          "nord_pool": "Set up Nord Pool (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Permitted and official, but needs a token, which can take three working days"
+        }
+      },
+      "fixed_nord_pool": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of a fixed contract at your supplier. With the same price all day and no payment that follows the exchange, **there is nothing to plan**: the integration brings you little.\n\n**What works:** take the exchange prices from Nord Pool for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf you are paid a fixed amount for feeding in, enter it under **Feed-In Price** as **Fixed payment**. Without any payment, the feed-in price can stay turned off: using or storing the energy yourself saves the full price.\n\n**Advantages**\n- The sensors show the price you pay\n- No account\n\n**Disadvantages**\n- ⚠️ **The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this source at your own risk. The setup asks you to confirm this\n- New, and not tested against the service yet\n- Older days may be missing\n- You keep your own price up to date",
+        "menu_options": {
+          "nord_pool": "Set up Nord Pool (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Permitted and official, but needs a token, which can take three working days"
+        }
+      },
+      "time_of_day_nord_pool": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of your contract at your supplier. Its time windows are still worth planning around.\n\n**What works:** take the exchange prices from Nord Pool for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf your price changes during the day, add one entry per time window, such as one for the high and one for the low tariff.\n\nIf you are paid a fixed amount for feeding in, enter it under **Feed-In Price** as **Fixed payment**. Without any payment, the feed-in price can stay turned off: using or storing the energy yourself saves the full price.\n\n**Advantages**\n- Best and peak price periods follow your time windows\n- No account\n\n**Disadvantages**\n- ⚠️ **The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this source at your own risk. The setup asks you to confirm this\n- New, and not tested against the service yet\n- Older days may be missing\n- You keep your own price up to date",
+        "menu_options": {
+          "nord_pool": "Set up Nord Pool (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Permitted and official, but needs a token, which can take three working days"
+        }
+      },
+      "feed_in_nord_pool": {
+        "title": "No source knows your price",
+        "description": "No source knows the price of your contract at your supplier. As your payment for feeding in follows the exchange, there is something to plan: when to use, store or feed in.\n\n**What works:** take the exchange prices from Nord Pool for your zone (here: **{zones}**) and enter your own price under **Price Components** as **Fixed price instead of the exchange price**. Turn off **Add VAT** if it already contains VAT.\n\nIf your price changes during the day, add one entry per time window, such as one for the high and one for the low tariff.\n\nTurn on **I feed electricity into the grid** under **Feed-In Price**. It starts from the exchange price; add what your contract adds or takes off.\n\n**Advantages**\n- Feed-in price and price difference for your automations\n- No account\n\n**Disadvantages**\n- ⚠️ **The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this source at your own risk. The setup asks you to confirm this\n- New, and not tested against the service yet\n- Older days may be missing\n- You keep your own price up to date",
+        "menu_options": {
+          "nord_pool": "Set up Nord Pool (recommended)",
+          "entsoe": "Set up ENTSO-E",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Permitted and official, but needs a token, which can take three working days"
+        }
+      },
+      "needs_account": {
+        "title": "Not without signing up",
+        "description": "Without signing up at another website, no source fits your country. What would work needs a free account.",
+        "menu_options": {
+          "entsoe": "Set up ENTSO-E after all",
+          "advisor": "Answer the questions again"
+        },
+        "menu_option_descriptions": {
+          "entsoe": "Exchange prices only, and you need a token, which can take three working days"
+        }
+      },
+      "no_data": {
+        "title": "No source for this country",
+        "description": "No price source of this integration has prices for your country, so there is nothing to set up. If your supplier is one with a source of its own, pick it from the list of all sources.",
+        "menu_options": {
+          "user": "Show all price sources",
+          "advisor": "Answer the questions again"
         }
       },
       "tibber": {
@@ -7307,6 +7563,27 @@
     "price_component_base": {
       "options": {
         "energy": "Energy (the price of the source, or the fixed one in its place)"
+      }
+    },
+    "advisor_supplier": {
+      "options": {
+        "other": "Another one"
+      }
+    },
+    "contract_pricing": {
+      "options": {
+        "exchange": "It follows the electricity exchange: it changes every hour or quarter hour",
+        "fixed": "It is the same all day",
+        "time_of_day": "It is fixed, but depends on the time of day, such as a high and a low tariff",
+        "unknown": "I don't know"
+      }
+    },
+    "feed_in_payment": {
+      "options": {
+        "none": "I don't feed in",
+        "unpaid": "I feed in, but get no payment",
+        "exchange": "The payment follows the electricity exchange",
+        "fixed": "A fixed payment"
       }
     }
   }

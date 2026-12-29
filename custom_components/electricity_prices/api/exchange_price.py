@@ -32,6 +32,7 @@ class ElectricityPricesZone:
         country: ISO 3166-1 alpha-2 code.
         timezone: IANA name of the time zone its days run in.
         currency: ISO 4217 code of what households pay in.
+        further_countries: Other countries the zone covers.
 
     """
 
@@ -40,6 +41,12 @@ class ElectricityPricesZone:
     country: str
     timezone: str
     currency: str = EURO
+    further_countries: tuple[str, ...] = ()
+
+    @property
+    def all_countries(self) -> tuple[str, ...]:
+        """Return every country the zone covers."""
+        return (self.country, *self.further_countries)
 
     def as_home(self) -> ElectricityPricesHome:
         """Return the zone as the home whose prices it holds."""

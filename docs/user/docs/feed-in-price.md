@@ -8,6 +8,10 @@ If you feed electricity into the grid, for example from solar panels, a kilowatt
 
 Open the settings at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **☀️ Feed-In Price**, and turn on **I feed electricity into the grid**. The entities appear right after, and disappear when you turn it off.
 
+## Feeding in without payment
+
+If you get nothing for what you feed in, as is common with a balcony power plant, there is no feed-in price to enter and you can leave it turned off. The integration does not put an amount on energy given away. Every kilowatt hour you use at home instead saves the price you would pay for it.
+
 ## What you get
 
 The feed-in price starts from the exchange price. A **fixed payment** takes its place. Add entries for everything else, in the same way as for the [price components](price-components.md), also limited to times, days or dates.

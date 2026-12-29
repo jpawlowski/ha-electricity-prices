@@ -24,6 +24,10 @@ from custom_components.electricity_prices.api.provider import (
     ElectricityPricesCredentialField,
     ElectricityPricesProvider,
 )
+from custom_components.electricity_prices.api.source_profile import (
+    ElectricityPricesReservation,
+    ElectricityPricesSourceProfile,
+)
 
 from .client import ElectricityPricesOctopusGermanyClient
 from .grid_fees import ElectricityPricesOctopusGridFees
@@ -54,6 +58,13 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
     home_details = frozenset({"estimated_annual_consumption", "grid_company"})
     states_levels = False
     redact_keys: ClassVar[frozenset[str]] = frozenset({"accountNumber", "dno", "maloNumber"})
+    profile = ElectricityPricesSourceProfile(
+        supplier="Octopus Energy",
+        countries=frozenset({"DE"}),
+        # The dynamic tariff has no prices of past days
+        has_past_days=False,
+        reservations=frozenset({ElectricityPricesReservation.UNTESTED}),
+    )
 
     @override
     @classmethod
