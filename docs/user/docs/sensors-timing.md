@@ -91,7 +91,7 @@ automation:
       trigger:
           - platform: numeric_state
             entity_id: sensor.<home_name>_best_price_remaining_minutes
-            below: 15
+            below: 0.25 # 15 minutes: the state is in hours
       condition:
           - condition: numeric_state
             entity_id: sensor.<home_name>_best_price_remaining_minutes
@@ -100,7 +100,7 @@ automation:
           - service: notify.mobile_app
             data:
                 title: "Best Price Ending Soon"
-                message: "Only {{ states('sensor.<home_name>_best_price_remaining_minutes') }} minutes left!"
+                message: "Only {{ state_attr('sensor.<home_name>_best_price_remaining_minutes', 'remaining_minutes') }} minutes left!"
 ```
 
 </details>
