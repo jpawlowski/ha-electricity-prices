@@ -456,6 +456,73 @@ async def test_smart_boost_tells_a_change_it_finds_after_a_reload_of_the_integra
     assert pump.messages == ["normal"]
 
 
+@pytest.mark.parametrize(
+    "before",
+    [
+        pytest.param(2, id="reload after a quarter hour began"),
+        pytest.param(0, id="two reloads in a row"),
+    ],
+)
+async def test_smart_boost_waits_again_when_the_sensors_vanish_while_it_settles(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, before: int
+) -> None:
+    """A run that has seen the sensors must not take their absence a moment later for the end of the boost."""
+    pump = HeatPump(hass)
+    await _smart_boost(hass, tmp_path, notify_service="notify.phone")
+    await _quarter(hass, freezer, "cheap", 1)
+    pump.messages.clear()
+    pump.targets.clear()
+
+    hass.states.async_set(LEVEL, "cheap", {"quarter": "next"})
+    await _pass(hass, freezer, before)
+    _sensors(hass, "unavailable", None, "unavailable")
+    await _pass(hass, freezer, 7)
+    _sensors(hass, "cheap", 1, "off")
+    await _pass(hass, freezer, 60)
+
+    assert pump.messages == []
+    assert set(pump.targets) == {BOOST}
+
+
+async def test_smart_boost_tells_the_start_after_the_end_it_told(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Sensors that stay away end the boost, and their return starts it again, both with a message."""
+    pump = HeatPump(hass)
+    await _smart_boost(hass, tmp_path, notify_service="notify.phone")
+    await _quarter(hass, freezer, "cheap", 1)
+    pump.messages.clear()
+    pump.targets.clear()
+
+    _sensors(hass, "unavailable", None, "unavailable")
+    await _pass(hass, freezer, 700)
+    assert pump.messages == ["normal"]
+    assert pump.targets == [NORMAL], "set once, not again and again while they stay away"
+
+    _sensors(hass, "cheap", 1, "off")
+    await _pass(hass, freezer, 60)
+
+    assert pump.messages == ["normal", "boost"]
+    assert pump.targets[-1] == BOOST
+
+
+async def test_smart_boost_keeps_quiet_after_sensors_that_were_never_there(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Without an end that was told, a start after a long wait is no news."""
+    pump = HeatPump(hass)
+    _sensors(hass, "unavailable", None, "unavailable")
+    await _setup(hass, tmp_path, "heat_pump_smart_boost", _smart_boost_inputs(notify_service="notify.phone"))
+
+    hass.bus.async_fire("automation_reloaded")
+    await _pass(hass, freezer, 400)
+    _sensors(hass, "cheap", 1, "off")
+    await _pass(hass, freezer, 60)
+
+    assert pump.messages == []
+    assert pump.targets[-1] == BOOST
+
+
 async def test_smart_boost_returns_to_normal_when_the_sensors_stay_away(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:

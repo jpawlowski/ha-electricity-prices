@@ -13,6 +13,12 @@ blueprint:
     it is still getting cheaper and then stores heat until prices
     are no longer cheap.
 
+    **Log:** "Already running" warnings of this automation are expected, as
+    several sensors change at once and one run takes them all in. Should a
+    heat pump or phone never answer, the automation waits for it and does
+    nothing else until you reload it; those warnings then go on every
+    quarter hour and its trace shows where it waits.
+
     **Logic:**
 
     - **Boost** when EITHER: (a) inside a Best Price Period, OR
@@ -162,9 +168,9 @@ blueprint:
           selector:
             text:
 
-# One run takes in all changes of the same moment, and looks again before it ends
+# One run takes in all changes of the same moment, and looks again before it ends. Further triggers are
+# refused meanwhile and logged, which is the only sign of a call to a device that never returns
 mode: single
-max_exceeded: silent
 
 triggers:
   - trigger: state
@@ -222,15 +228,25 @@ actions:
   - repeat:
       sequence:
         # Sensors that are gone while Home Assistant or the integration starts say nothing about the price
-        - wait_template: >
-            {{ states(period_sensor) not in ['unknown', 'unavailable']
-               and states(level_sensor) not in ['unknown', 'unavailable'] }}
-          timeout:
-            minutes: 5
-
-        # Until every sensor has its new value; the variables below have to be evaluated after it
-        - delay:
-            seconds: 5
+        - repeat:
+            sequence:
+              - wait_template: &sensors_there >
+                  {{ states(period_sensor) not in ['unknown', 'unavailable']
+                     and states(level_sensor) not in ['unknown', 'unavailable'] }}
+                timeout:
+                  minutes: 5
+              - variables:
+                  waited_in_vain: "{{ not wait.completed }}"
+              # Until every sensor has its new value; the variables below have to be evaluated after it
+              - delay:
+                  seconds: 5
+            # Sensors that vanished again during the delay are waited for again, unless they never came
+            until:
+              - condition: template
+                value_template: >
+                  {{ waited_in_vain
+                     or (states(period_sensor) not in ['unknown', 'unavailable']
+                         and states(level_sensor) not in ['unknown', 'unavailable']) }}
 
         - variables:
             in_period: >
@@ -275,6 +291,18 @@ actions:
                         Target temperature: {{ target }}°C.
 
         - variables:
-            was_boosting: "{{ should_boost }}"
+            gone: >
+              {{ states(period_sensor) in ['unknown', 'unavailable']
+                 or states(level_sensor) in ['unknown', 'unavailable'] }}
+            # Sensors that never were there leave nothing to compare with, so their return is no news
+            was_boosting: >
+              {{ was_boosting if gone and was_boosting is not boolean else should_boost }}
             boosts_now: *should_boost
-      until: "{{ boosts_now == was_boosting }}"
+
+        # After the end was told, the run stays until the sensors are back, to tell of a start as well
+        - if:
+            - condition: template
+              value_template: "{{ gone }}"
+          then:
+            - wait_template: *sensors_there
+      until: "{{ not gone and boosts_now == was_boosting }}"
