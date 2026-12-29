@@ -5,7 +5,8 @@
         "title": "Prijsbron kiezen",
         "description": "Waar moeten de prijzen vandaan komen?",
         "menu_options": {
-          "tibber": "Tibber"
+          "tibber": "Tibber",
+          "energy_charts": "Energy-Charts"
         }
       },
       "tibber": {
@@ -51,6 +52,22 @@
           "access_token": "Een nieuwe persoonlijke toegangstoken van de hierboven gelinkte Tibber-ontwikkelaarspagina. Je huizen, entiteiten en instellingen blijven zoals ze zijn."
         },
         "submit": "Token bijwerken"
+      },
+      "energy_charts": {
+        "title": "Beursprijzen van Energy-Charts",
+        "description": "Voor contracten die de stroombeurs volgen. De prijzen voor de volgende dag komen van Energy-Charts, of van SMARD als Energy-Charts niet antwoordt. Je hebt geen account nodig.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
+        "submit": "Doorgaan"
+      },
+      "zones": {
+        "title": "Selecteer je prijszone",
+        "description": "In een prijszone geldt voor iedereen dezelfde beursprijs. Voor zones buiten de euro worden de prijzen omgerekend met de koers van de Europese Centrale Bank.",
+        "data": {
+          "homes": "Prijszones"
+        },
+        "data_description": {
+          "homes": "De zone waarin je huis ligt. Die krijgt een eigen apparaat, eigen entiteiten en eigen instellingen."
+        },
+        "submit": "Toevoegen"
       }
     },
     "error": {
@@ -68,7 +85,9 @@
       "already_configured": "Dit {provider}-account is al verbonden. Om er nog een huis van toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
       "reauth_successful": "Herauthenticatie geslaagd. De integratie gebruikt de nieuwe toegangsgegevens.",
       "no_homes": "Dit {provider}-account heeft geen huizen.",
-      "reconfigure_successful": "De integratie gebruikt de nieuwe toegangsgegevens."
+      "reconfigure_successful": "De integratie gebruikt de nieuwe toegangsgegevens.",
+      "no_credentials": "{provider} heeft geen toegangsgegevens nodig, dus hier valt niets te wijzigen. De instellingen van een huis open je met het tandwiel ernaast.",
+      "source_already_configured": "{provider} is al ingesteld. Om nog een prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**."
     }
   },
   "common": {
@@ -114,6 +133,7 @@
         "reconfigure": {
           "title": "Instellingen",
           "menu_options": {
+            "price_formula": "🧾 Prijsonderdelen",
             "general_settings": "⚙️ Algemene Instellingen",
             "display_settings": "💱 Valuta Weergave",
             "current_interval_price_rating": "📊 Prijsbeoordeling",
@@ -170,7 +190,7 @@
         },
         "price_level": {
           "title": "🏷️ Prijsniveau-instellingen",
-          "description": "**Configureer stabilisatie voor de prijsniveau-classificatie (zeer goedkoop/goedkoop/normaal/duur/zeer duur).**\n\nDe prijsbron levert een prijsniveau voor elk interval. Deze instelling egaliseer korte fluctuaties om instabiliteit in automatiseringen te voorkomen.{entity_warning}",
+          "description": "**Configureer stabilisatie voor de prijsniveau-classificatie (zeer goedkoop/goedkoop/normaal/duur/zeer duur).**\n\nElk interval heeft een prijsniveau: van de prijsbron, of door de prijs te vergelijken met het gemiddelde van de drie dagen ervoor. Deze instelling egaliseer korte fluctuaties om instabiliteit in automatiseringen te voorkomen.{entity_warning}",
           "data": {
             "price_level_gap_tolerance": "Gap-tolerantie"
           },
@@ -354,7 +374,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Standaardwaarden Herstellen",
-          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
+          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n• Prijsonderdelen\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
           "data": {
             "confirm_reset": "Ja, reset alles naar standaardwaarden"
           },
@@ -362,6 +382,58 @@
             "confirm_reset": "Laat dit leeg om te annuleren zonder iets te wijzigen."
           },
           "submit": "Nu Resetten"
+        },
+        "zone": {
+          "title": "Een prijszone toevoegen",
+          "description": "Selecteer nog een prijszone. Die krijgt een eigen apparaat, eigen entiteiten en eigen instellingen.",
+          "data": {
+            "home_id": "Prijszone"
+          },
+          "data_description": {
+            "home_id": "De zone waarin het huis ligt."
+          },
+          "submit": "Toevoegen"
+        },
+        "price_formula": {
+          "title": "🧾 Prijsonderdelen",
+          "description": "**Wat je bovenop de beursprijs betaalt.** Vul nettobedragen in uit je contract en van het tarievenblad van je netbeheerder.\n\n(Beursprijs + opslag + vaste opslagen + nettarief) + btw\n\nMet de opgeslagen waarden wordt een beursprijs van {spot} {unit} op dit moment {total} {unit}.",
+          "sections": {
+            "components": {
+              "name": "Prijsonderdelen",
+              "description": "Deze gelden voor elke kilowattuur.",
+              "data": {
+                "markup_percent": "Opslag",
+                "surcharge": "Vaste opslagen",
+                "grid_fee": "Nettarief",
+                "vat_percent": "Btw"
+              },
+              "data_description": {
+                "markup_percent": "Wat je leverancier toevoegt in procenten van de beursprijs. Vul 0 in als de opslag een vast bedrag is.",
+                "surcharge": "De som van alle vaste bedragen per kilowattuur behalve het nettarief: de marge van je leverancier, energiebelasting en heffingen.",
+                "grid_fee": "Wat je netbeheerder per kilowattuur rekent. Laat dit op 0 staan als je het bij de vaste opslagen hebt opgeteld.",
+                "vat_percent": "Belasting over de toegevoegde waarde, over alles samen."
+              }
+            },
+            "grid_fee_windows": {
+              "name": "Nettarieven per tijdstip",
+              "description": "Alleen als je nettarief van het tijdstip afhangt. Buiten de tijdvakken geldt het nettarief hierboven.",
+              "data": {
+                "low_grid_fee": "Laag nettarief",
+                "low_windows": "Lage tijdvakken",
+                "high_grid_fee": "Hoog nettarief",
+                "high_windows": "Hoge tijdvakken",
+                "quarters": "Kwartalen"
+              },
+              "data_description": {
+                "low_grid_fee": "Het nettarief in de lage tijdvakken.",
+                "low_windows": "Eén regel per tijdvak, bijvoorbeeld 00:00-06:00. Tijden in de tijdzone van het huis, op hele kwartieren.",
+                "high_grid_fee": "Het nettarief in de hoge tijdvakken.",
+                "high_windows": "Eén regel per tijdvak, bijvoorbeeld 17:00-20:00.",
+                "quarters": "De kwartalen waarin de tijdvakken gelden. In de andere geldt de hele dag het normale nettarief."
+              }
+            }
+          },
+          "submit": "↩ Opslaan & terug"
         }
       },
       "error": {
@@ -386,7 +458,10 @@
         "invalid_price_trend_strongly_rising": "Sterk stijgende trend drempel moet tussen 2% en 100% zijn",
         "invalid_price_trend_strongly_falling": "Sterk dalende trend drempel moet tussen -100% en -2% zijn",
         "invalid_trend_strongly_rising_less_than_rising": "Sterk stijgende drempel moet hoger zijn dan stijgende drempel",
-        "invalid_trend_strongly_falling_greater_than_falling": "Sterk dalende drempel moet lager (meer negatief) zijn dan dalende drempel"
+        "invalid_trend_strongly_falling_greater_than_falling": "Sterk dalende drempel moet lager (meer negatief) zijn dan dalende drempel",
+        "invalid_window": "Vul elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
+        "overlapping_windows": "Een laag en een hoog tijdvak overlappen. Elk tijdstip kan maar één nettarief hebben.",
+        "no_quarter": "Selecteer minstens één kwartaal, of verwijder de tijdvakken."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -6837,6 +6912,14 @@
         "appliance_home_connect_alt": "Home Connect Alt",
         "appliance_home_connect_local": "Home Connect Local / Direct",
         "appliance_smart_plug": "Slimme stekker"
+      }
+    },
+    "grid_fee_quarters": {
+      "options": {
+        "1": "Januari tot en met maart",
+        "2": "April tot en met juni",
+        "3": "Juli tot en met september",
+        "4": "Oktober tot en met december"
       }
     }
   }

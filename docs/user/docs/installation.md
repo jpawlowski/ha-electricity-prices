@@ -11,7 +11,7 @@ The Marketplace warns you that the Home Assistant project doesn't make or suppor
 ### Prerequisites
 
 - Home Assistant 2026.12.0 or newer
-- A [Tibber API token](https://developer.tibber.com/settings/access-token)
+- For Tibber: a [Tibber API token](https://developer.tibber.com/settings/access-token). For another contract that follows the electricity exchange, you need [nothing but your fees](energy-charts.md).
 
 ### Steps
 
@@ -65,7 +65,7 @@ Once installed and restarted, add the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. Select **Tibber** as the source of the prices
+4. Select **Tibber** as the source of the prices, or [Energy-Charts](energy-charts.md#setup)
 5. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
 6. Select your Tibber homes
 7. The integration will start fetching price data

@@ -48,8 +48,6 @@ if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
     from homeassistant.config_entries import ConfigSubentry
 
-UNKNOWN_MODEL = "Unknown"
-
 # Which timeline a device shows, and for a view whether it carries entities. `model`
 # carries the home type and is the same for a home and its views, so this is what tells
 # them apart - both on the device page and to the device selector in the automation
@@ -130,7 +128,7 @@ def build_device_info(
     provider = home_config.provider
     home_type = home_config.home["details"].get("home_type")
     language = coordinator.hass.config.language or "en"
-    model = get_home_type_translation(home_type, language) if home_type else UNKNOWN_MODEL
+    model = get_home_type_translation(home_type, language) if home_type else None
 
     via_device_id: str | None = None
     if view is not None:

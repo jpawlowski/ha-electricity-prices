@@ -25,7 +25,8 @@ custom_components/electricity_prices/
 ├── time_travel.py           # Helpers for time-travel subentries
 ├── services.yaml            # Service action definitions (legacy filename)
 ├── api/                     # Price sources: provider.py (the interface), account.py, interval.py, exceptions.py
-│   └── tibber/              # One folder per source (see PROVIDERS.md)
+│   ├── tibber/              # One folder per source (see PROVIDERS.md)
+│   └── energy_charts/       # Exchange prices from Energy-Charts, SMARD and the rates of the ECB
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
@@ -47,7 +48,7 @@ custom_components/electricity_prices/
 ├── logic/                   # Computation without Home Assistant, called by coordinator/ and service_actions/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
 │   ├── charging/            # The plan_charging solver
-│   ├── price/               # Volatility, ratings, gap tolerance, aggregation, price trend
+│   ├── price/               # Price components, levels, volatility, ratings, gap tolerance, aggregation, price trend
 │   ├── stats.py, trend.py, price_window.py, subscription.py
 │   ├── const.py             # The constants it needs; const.py re-exports them
 │   └── time.py              # TimeSource, the clock methods it may call
@@ -93,7 +94,9 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
 2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. The account (homes, contract, currency) is
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
    for intervals it does not hold yet.
-3. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through
+3. **Complete.** For a source with exchange prices, `coordinator/exchange_prices.py` adds the home's price components
+   (`logic/price/formula.py`) and the price level (`logic/price/level.py`). Other sources deliver both.
+4. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through
    `enrich_price_info_with_differences()` (`logic/price/rating.py`). It compares each price with the trailing 24-hour
    average and adds the `difference` in percent and the `rating_level`, with hysteresis and gap tolerance against
    flicker; it also smooths isolated changes of the source's own `level`:
@@ -106,9 +109,9 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
 
    An interval without 24 hours of earlier prices gets no rating.
 
-4. **Periods.** Day patterns are detected first, then `ElectricityPricesPeriodCalculator` finds the best and peak price
+5. **Periods.** Day patterns are detected first, then `ElectricityPricesPeriodCalculator` finds the best and peak price
    periods, cached by a hash of prices and settings ([`PERIODS.md`](PERIODS.md)).
-5. **Publish.** `coordinator.data` holds `priceInfo` (one flat list of enriched intervals, from the day before yesterday to tomorrow),
+6. **Publish.** `coordinator.data` holds `priceInfo` (one flat list of enriched intervals, from the day before yesterday to tomorrow),
    `pricePeriods`, `dayPatterns`, `currency` and `home_id`. Entities read only from there.
 
 Prices are never used raw: entities, periods and actions all rely on the enriched fields.

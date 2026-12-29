@@ -12,6 +12,7 @@ from .account import (
     ElectricityPricesContractState,
     ElectricityPricesHome,
 )
+from .energy_charts import ElectricityPricesEnergyChartsProvider
 from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
@@ -26,7 +27,7 @@ from .provider import ElectricityPricesCredentialField, ElectricityPricesProvide
 from .tibber import ElectricityPricesTibberProvider
 
 PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
-    provider.key: provider for provider in (ElectricityPricesTibberProvider,)
+    provider.key: provider for provider in (ElectricityPricesTibberProvider, ElectricityPricesEnergyChartsProvider)
 }
 """Every price source by its key, in the order the setup offers them. A new source is added here."""
 
@@ -44,6 +45,7 @@ __all__ = [
     "ElectricityPricesContract",
     "ElectricityPricesContractState",
     "ElectricityPricesCredentialField",
+    "ElectricityPricesEnergyChartsProvider",
     "ElectricityPricesHome",
     "ElectricityPricesInterval",
     "ElectricityPricesProvider",

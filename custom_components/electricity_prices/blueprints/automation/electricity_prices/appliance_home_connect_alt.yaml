@@ -1010,7 +1010,7 @@ variables:
   # A run shorter than this drains or spins, it does not wash a load.
   min_load_seconds: 840
   # Price units that count in hundredths of the currency.
-  minor_units: ['ct', 'øre', 'öre', '¢', 'p']
+  minor_units: ['ct', 'øre', 'öre', '¢', 'p', 'Rp.', 'gr', 'h', 'f']
   icons:
     dishwasher: "🍽️"
     washing_machine: "🧺"
@@ -1617,7 +1617,8 @@ actions:
                   {% set unit = state_attr(price_sensor, 'unit_of_measurement') %}
                   {% set prefix = unit.split('/')[0] %}
                   {% set money = {'ct': ('€', 100), 'øre': ('kr', 100), 'öre': ('kr', 100),
-                                  '¢': ('$', 100), 'p': ('£', 100)}.get(prefix, (prefix, 1)) %}
+                                  '¢': ('$', 100), 'p': ('£', 100), 'Rp.': ('CHF', 100),
+                                  'gr': ('zł', 100), 'h': ('Kč', 100), 'f': ('Ft', 100)}.get(prefix, (prefix, 1)) %}
                   {% set digits = '%.1f' if money[1] == 100 else '%.3f' %}
                   {% set average = m_cost / m_kwh %}
                   {% set text = t.usage.format(

@@ -23,9 +23,14 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_clas
     get_price_rating_schema,
     get_volatility_schema,
 )
+from custom_components.electricity_prices.config_flow_handler.schemas.price_formula import (
+    AMOUNTS,
+    get_price_formula_schema,
+)
 from custom_components.electricity_prices.config_flow_handler.schemas.price_trend import get_price_trend_schema
 
 __all__ = [
+    "AMOUNTS",
     "CONF_HOMES",
     "ConfigOverrides",
     "get_best_price_schema",
@@ -37,6 +42,7 @@ __all__ = [
     "get_homes_schema",
     "get_options_init_schema",
     "get_peak_price_schema",
+    "get_price_formula_schema",
     "get_price_level_schema",
     "get_price_rating_schema",
     "get_price_trend_schema",

@@ -16,6 +16,8 @@ paths:
   chart data export and reset steps.
 - **The best price and peak price steps share one builder** in `schemas/periods.py`: a new period option is a field of
   `_ElectricityPricesPeriodStep`, set in both `_BEST_PRICE` and `_PEAK_PRICE`.
+- **A price component goes into `ElectricityPricesFormula` (`logic/price/formula.py`) and `schemas/price_formula.py`.** Amounts
+  are entered in the display unit and stored in the base unit of the currency; list them in `AMOUNTS`.
 - **A slider comes from `slider()`** in `schemas/selectors.py`.
 - **Range checks** go into `validators/periods.py` (period options) or `validators/thresholds.py` (rating, volatility
   and trend thresholds); `validators/credentials.py` only talks to the price source.

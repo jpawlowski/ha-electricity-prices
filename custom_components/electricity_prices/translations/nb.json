@@ -5,7 +5,8 @@
         "title": "Velg priskilde",
         "description": "Hvor skal prisene komme fra?",
         "menu_options": {
-          "tibber": "Tibber"
+          "tibber": "Tibber",
+          "energy_charts": "Energy-Charts"
         }
       },
       "tibber": {
@@ -51,6 +52,22 @@
           "access_token": "Et nytt personlig tilgangstoken fra Tibbers utviklerside som er lenket ovenfor. Hjemmene, entitetene og innstillingene dine forblir som de er."
         },
         "submit": "Oppdater token"
+      },
+      "energy_charts": {
+        "title": "Børspriser fra Energy-Charts",
+        "description": "For avtaler som følger strømbørsen. Prisene for neste dag kommer fra Energy-Charts, eller fra SMARD når Energy-Charts ikke svarer. Du trenger ingen konto.\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave.",
+        "submit": "Fortsett"
+      },
+      "zones": {
+        "title": "Velg prisområdet ditt",
+        "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.",
+        "data": {
+          "homes": "Prisområder"
+        },
+        "data_description": {
+          "homes": "Området hjemmet ditt ligger i. Det får sin egen enhet, egne entiteter og egne innstillinger."
+        },
+        "submit": "Legg til"
       }
     },
     "error": {
@@ -68,7 +85,9 @@
       "already_configured": "Denne {provider}-kontoen er allerede tilkoblet. For å legge til et annet hjem fra den åpner du integrasjonen og velger **Legg til hjem**.",
       "reauth_successful": "Ny autentisering vellykket. Integrasjonen bruker de nye tilgangsdataene.",
       "no_homes": "Denne {provider}-kontoen har ingen hjem.",
-      "reconfigure_successful": "Integrasjonen bruker de nye tilgangsdataene."
+      "reconfigure_successful": "Integrasjonen bruker de nye tilgangsdataene.",
+      "no_credentials": "{provider} trenger ingen tilgangsdata, så det er ingenting å endre her. Innstillingene til et hjem åpner du med tannhjulet ved siden av.",
+      "source_already_configured": "{provider} er allerede satt opp. For å legge til et annet prisområde åpner du integrasjonen og velger **Legg til hjem**."
     }
   },
   "common": {
@@ -114,6 +133,7 @@
         "reconfigure": {
           "title": "Innstillinger",
           "menu_options": {
+            "price_formula": "🧾 Priskomponenter",
             "general_settings": "⚙️ Generelle innstillinger",
             "display_settings": "💱 Valutavisning",
             "current_interval_price_rating": "📊 Prisvurdering",
@@ -170,7 +190,7 @@
         },
         "price_level": {
           "title": "🏷️ Prisnivå-innstillinger",
-          "description": "**Konfigurer stabilisering for prisnivå-klassifiseringen (veldig billig/billig/normal/dyr/veldig dyr).**\n\nPriskilden gir et prisnivå for hvert intervall. Denne innstillingen jevner ut korte svingninger for å forhindre ustabilitet i automatiseringer.{entity_warning}",
+          "description": "**Konfigurer stabilisering for prisnivå-klassifiseringen (veldig billig/billig/normal/dyr/veldig dyr).**\n\nHvert intervall har et prisnivå: fra priskilden, eller ved å sammenligne prisen med gjennomsnittet av de tre foregående dagene. Denne innstillingen jevner ut korte svingninger for å forhindre ustabilitet i automatiseringer.{entity_warning}",
           "data": {
             "price_level_gap_tolerance": "Gap-toleranse"
           },
@@ -354,7 +374,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Tilbakestill til standard",
-          "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
+          "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n• Priskomponenter\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
           "data": {
             "confirm_reset": "Ja, tilbakestill alt til standard"
           },
@@ -362,6 +382,58 @@
             "confirm_reset": "La feltet stå tomt for å avbryte uten å endre noe."
           },
           "submit": "Tilbakestill nå"
+        },
+        "zone": {
+          "title": "Legg til et prisområde",
+          "description": "Velg et annet prisområde. Det får sin egen enhet, egne entiteter og egne innstillinger.",
+          "data": {
+            "home_id": "Prisområde"
+          },
+          "data_description": {
+            "home_id": "Området hjemmet ligger i."
+          },
+          "submit": "Legg til"
+        },
+        "price_formula": {
+          "title": "🧾 Priskomponenter",
+          "description": "**Det du betaler i tillegg til børsprisen.** Legg inn nettobeløp fra avtalen din og fra prislisten til nettselskapet.\n\n(Børspris + påslag + faste påslag + nettleie) + mva.\n\nMed de lagrede verdiene blir en børspris på {spot} {unit} til {total} {unit} akkurat nå.",
+          "sections": {
+            "components": {
+              "name": "Priskomponenter",
+              "description": "Disse gjelder for hver kilowattime.",
+              "data": {
+                "markup_percent": "Påslag",
+                "surcharge": "Faste påslag",
+                "grid_fee": "Nettleie",
+                "vat_percent": "Mva."
+              },
+              "data_description": {
+                "markup_percent": "Det leverandøren legger til i prosent av børsprisen. Legg inn 0 hvis påslaget er et fast beløp.",
+                "surcharge": "Summen av alle faste beløp per kilowattime unntatt nettleien: leverandørens margin, elavgift og andre avgifter.",
+                "grid_fee": "Det nettselskapet tar per kilowattime. La det stå på 0 hvis du har tatt det med i de faste påslagene.",
+                "vat_percent": "Merverdiavgift på alt sammen."
+              }
+            },
+            "grid_fee_windows": {
+              "name": "Nettleie etter tid på døgnet",
+              "description": "Bare hvis nettleien avhenger av tidspunktet. Utenfor tidsvinduene gjelder nettleien over.",
+              "data": {
+                "low_grid_fee": "Lav nettleie",
+                "low_windows": "Lave tidsvinduer",
+                "high_grid_fee": "Høy nettleie",
+                "high_windows": "Høye tidsvinduer",
+                "quarters": "Kvartaler"
+              },
+              "data_description": {
+                "low_grid_fee": "Nettleien i de lave tidsvinduene.",
+                "low_windows": "Én oppføring per tidsvindu, for eksempel 00:00-06:00. Klokkeslett i hjemmets tidssone, på hele kvarter.",
+                "high_grid_fee": "Nettleien i de høye tidsvinduene.",
+                "high_windows": "Én oppføring per tidsvindu, for eksempel 17:00-20:00.",
+                "quarters": "Kvartalene tidsvinduene gjelder i. I de andre gjelder den vanlige nettleien hele døgnet."
+              }
+            }
+          },
+          "submit": "↩ Lagre & tilbake"
         }
       },
       "error": {
@@ -386,7 +458,10 @@
         "invalid_price_trend_strongly_rising": "Sterkt stigende trendgrense må være mellom 2% og 100%",
         "invalid_price_trend_strongly_falling": "Sterkt fallende trendgrense må være mellom -100% og -2%",
         "invalid_trend_strongly_rising_less_than_rising": "Sterkt stigende-grense må være høyere enn stigende-grense",
-        "invalid_trend_strongly_falling_greater_than_falling": "Sterkt fallende-grense må være lavere (mer negativ) enn fallende-grense"
+        "invalid_trend_strongly_falling_greater_than_falling": "Sterkt fallende-grense må være lavere (mer negativ) enn fallende-grense",
+        "invalid_window": "Skriv hvert tidsvindu som start og slutt på hele kvarter, for eksempel 17:00-20:00.",
+        "overlapping_windows": "Et lavt og et høyt tidsvindu overlapper. Hvert klokkeslett kan bare ha én nettleie.",
+        "no_quarter": "Velg minst ett kvartal, eller fjern tidsvinduene."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -6837,6 +6912,14 @@
         "appliance_home_connect_alt": "Home Connect Alt",
         "appliance_home_connect_local": "Home Connect Local / Direct",
         "appliance_smart_plug": "Smartplugg"
+      }
+    },
+    "grid_fee_quarters": {
+      "options": {
+        "1": "Januar til mars",
+        "2": "April til juni",
+        "3": "Juli til september",
+        "4": "Oktober til desember"
       }
     }
   }

@@ -1,0 +1,232 @@
+"""A home with exchange prices, from the setup to the actions, with the real flow, coordinator and pool."""
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.logic.price.level import LEVEL_WINDOW
+from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+
+from .test_energy_charts import ENERGY_CHARTS, energy_charts_answer
+
+BERLIN = ZoneInfo("Europe/Berlin")
+FIRST_DAY = datetime(2026, 12, 24, tzinfo=BERLIN)
+PRICE = "sensor.germany_and_luxembourg_current_electricity_price"
+FORMULA = {
+    "components": {"markup_percent": 0, "surcharge": 5, "grid_fee": 10, "vat_percent": 19},
+    "grid_fee_windows": {
+        "low_grid_fee": 2,
+        "low_windows": ["0:00-6:00", ""],
+        "high_grid_fee": 20,
+        "high_windows": ["12:00-13:00"],
+        "quarters": ["4"],
+    },
+}
+
+pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
+
+
+async def _connect(hass: HomeAssistant) -> dict[str, Any]:
+    """Choose Energy-Charts and confirm its explanation."""
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert list(result["menu_options"]) == ["tibber", "energy_charts"]
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "energy_charts"
+    return dict(await flow.async_configure(result["flow_id"], {}))
+
+
+@pytest.fixture
+async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> AsyncIterator[ConfigEntry]:
+    """An account-less entry for DE-LU: 10 ct at the exchange all week, 5 ct from noon to 1 p.m. today."""
+    today = 5 * 96
+    prices = [100.0] * (6 * 96)
+    prices[today + 48 : today + 52] = [50.0] * 4
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, list(prices)))
+    hass.config.country = "DE"
+
+    result = await _connect(hass)
+    assert result["step_id"] == "zones"
+    [key] = result["data_schema"].schema
+    assert key.description == {"suggested_value": ["DE-LU"]}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Energy-Charts"
+    await hass.async_block_till_done()
+    created = result["result"]
+    assert created.state is ConfigEntryState.LOADED
+    yield created
+    await hass.config_entries.async_unload(created.entry_id)
+
+
+async def _open_formula(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    [home] = entry.subentries
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_RECONFIGURE, "subentry_id": home}
+    )
+    assert "price_formula" in result["menu_options"]
+    return dict(await subentries.async_configure(result["flow_id"], {"next_step_id": "price_formula"}))
+
+
+def _price(hass: HomeAssistant) -> float:
+    state = hass.states.get(PRICE)
+    assert state is not None
+    return float(state.state)
+
+
+async def test_exchange_prices_get_a_level_and_name_their_origin(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Without price components, the price is that of the exchange; half the usual price is very cheap."""
+    state = hass.states.get(PRICE)
+    assert state is not None
+    assert float(state.state) == 5.0
+    assert "SMARD.de (CC BY 4.0)" in state.attributes["attribution"]
+
+    levels = {
+        entity.translation_key: hass.states.get(entity.entity_id)
+        for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if entity.translation_key in ("current_interval_price_level", "price_area_code")
+    }
+    level = levels["current_interval_price_level"]
+    assert level is not None
+    assert level.state == "very_cheap"
+    data = entry.runtime_data.homes[next(iter(entry.subentries))].coordinator.data["priceInfo"]
+    assert data[0]["startsAt"].astimezone(BERLIN) == datetime(2026, 12, 27, tzinfo=BERLIN), "history stays inside"
+    assert all("level" in interval for interval in data)
+
+
+async def test_price_components_apply_at_once_and_only_once(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Saving calculates again from the exchange price, without a request and however often it happens."""
+    requests = aioclient_mock.call_count
+    subentries = hass.config_entries.subentries
+    for vat in (0, 19):
+        result = await _open_formula(hass, entry)
+        entered = {**FORMULA, "components": {**FORMULA["components"], "vat_percent": vat}}
+        result = await subentries.async_configure(result["flow_id"], entered)
+        assert result["type"] is FlowResultType.MENU
+        await hass.async_block_till_done()
+
+    # (5 ct + 5 ct + 20 ct in the high window) * 1.19
+    assert _price(hass) == pytest.approx(35.7)
+    assert aioclient_mock.call_count == requests
+    state = hass.states.get(PRICE)
+    assert state is not None
+    assert state.attributes["energy_price"] == pytest.approx(5.0)
+    assert state.attributes["tax"] == pytest.approx(30.7)
+
+    midnight = datetime(2026, 12, 29, tzinfo=BERLIN)
+    answer = await hass.services.async_call(
+        DOMAIN,
+        "get_price",
+        {"start_time": midnight, "end_time": midnight + timedelta(minutes=15)},
+        blocking=True,
+        return_response=True,
+    )
+    assert answer is not None
+    [interval] = answer["price_info"]
+    # (10 ct + 5 ct + 2 ct in the low window) * 1.19
+    assert interval["total"] == pytest.approx(0.2023)
+
+
+async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Amounts are entered in cent, stored in euro and shown in cent again, with an example."""
+    result = await _open_formula(hass, entry)
+    await hass.config_entries.subentries.async_configure(result["flow_id"], FORMULA)
+    await hass.async_block_till_done()
+    [home] = entry.subentries.values()
+    assert home.data["options"]["price_formula"]["surcharge"] == 0.05
+    assert home.data["options"]["price_formula"]["low_windows"] == ["00:00-06:00"]
+
+    result = await _open_formula(hass, entry)
+
+    shown = {str(key): key.default() for key in result["data_schema"].schema["components"].schema.schema}
+    assert shown == FORMULA["components"]
+    assert result["description_placeholders"] == {"unit": "ct/kWh", "spot": "10", "total": "41.65"}
+
+
+@pytest.mark.parametrize(
+    ("windows", "error"),
+    [
+        pytest.param({"low_windows": ["6-8"]}, "invalid_window", id="no-window"),
+        pytest.param({"low_windows": ["11:00-12:15"]}, "overlapping_windows", id="overlap"),
+        pytest.param({"quarters": []}, "no_quarter", id="no-quarter"),
+    ],
+)
+async def test_a_mistake_keeps_the_form_open(
+    hass: HomeAssistant, entry: ConfigEntry, windows: dict[str, Any], error: str
+) -> None:
+    """Nothing is stored, and what was entered is still there."""
+    result = await _open_formula(hass, entry)
+    entered = {**FORMULA, "grid_fee_windows": {**FORMULA["grid_fee_windows"], **windows}}
+
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], entered)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+    [home] = entry.subentries.values()
+    assert "price_formula" not in home.data["options"]
+    shown = {str(key): key.default() for key in result["data_schema"].schema["components"].schema.schema}
+    assert shown == FORMULA["components"]
+
+
+async def test_a_reset_keeps_the_price_components(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """They describe a contract; there is no default to go back to."""
+    result = await _open_formula(hass, entry)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], FORMULA)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"next_step_id": "reset_to_defaults"}
+    )
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {"confirm_reset": True})
+    await hass.async_block_till_done()
+
+    assert _price(hass) == pytest.approx(35.7)
+
+
+async def test_the_source_is_set_up_only_once(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """There is no second account; another zone is another home."""
+    result = await _connect(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "source_already_configured"
+
+    result = dict(
+        await hass.config_entries.subentries.async_init(
+            (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER}
+        )
+    )
+    assert result["step_id"] == "zone"
+    result = dict(await hass.config_entries.subentries.async_configure(result["flow_id"], {"home_id": "AT"}))
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert [home.title for home in entry.subentries.values()] == ["Germany and Luxembourg", "Austria"]
+
+
+async def test_there_are_no_credentials_to_replace(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Home Assistant offers "Reconfigure" for every entry."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_credentials"
+
+
+async def test_the_history_covers_72_hours_when_summer_time_begins(entry: ConfigEntry) -> None:
+    """The three local days before 30 March 2026 have only 71 hours."""
+    [home] = entry.runtime_data.homes.values()
+    midnight = datetime(2026, 3, 30, tzinfo=BERLIN)
+
+    earliest = midnight - home.coordinator.interval_pool._history  # noqa: SLF001 - Filling the pool for March would only repeat this.
+
+    assert midnight.astimezone(UTC) - earliest.astimezone(UTC) >= LEVEL_WINDOW

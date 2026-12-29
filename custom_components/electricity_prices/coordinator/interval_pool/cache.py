@@ -40,8 +40,9 @@ class ElectricityPricesIntervalPoolFetchGroupCache:
         Protected: 2025-11-23 00:00 to 2025-11-27 00:00
     """
 
-    def __init__(self, *, time_service: ElectricityPricesTimeService | None = None) -> None:
-        """Initialize empty fetch group cache with optional TimeService."""
+    def __init__(self, *, time_service: ElectricityPricesTimeService | None = None, history_days: int = 0) -> None:
+        """Initialize an empty fetch group cache that protects this many days more than the sensors show."""
+        self._history_days = history_days
         self._fetch_groups: list[dict[str, Any]] = []
         self._time_service = time_service
         # The home's time zone: its days are what the coordinator fetches (day-before-yesterday
@@ -152,7 +153,7 @@ class ElectricityPricesIntervalPoolFetchGroupCache:
         today_midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
         # Start: day-before-yesterday at 00:00
-        start_dt = today_midnight - timedelta(days=PROTECTED_DAYS_BEFORE)
+        start_dt = today_midnight - timedelta(days=PROTECTED_DAYS_BEFORE + self._history_days)
 
         # End: day after tomorrow at 00:00 (exclusive, so tomorrow is included)
         end_dt = today_midnight + timedelta(days=PROTECTED_DAYS_AFTER + 1)

@@ -47,6 +47,9 @@ class ElectricityPricesProvider(ABC):
         setup_placeholders: Values the texts of the setup steps refer to, such as a link.
         home_details: The keys from `HOME_DETAILS` the source fills in `ElectricityPricesHome.details`. Entities for the other
             details are not created.
+        exchange_prices: Whether the prices are those of the exchange: net, without fees and without a level. The home
+            then has price components of its own, and the integration works out the price and the level from them.
+        data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
 
     """
@@ -57,6 +60,8 @@ class ElectricityPricesProvider(ABC):
     credentials: ClassVar[tuple[ElectricityPricesCredentialField, ...]] = ()
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     home_details: ClassVar[frozenset[str]] = frozenset()
+    exchange_prices: ClassVar[bool] = False
+    data_credit: ClassVar[str | None] = None
     redact_keys: ClassVar[frozenset[str]] = frozenset()
 
     @abstractmethod

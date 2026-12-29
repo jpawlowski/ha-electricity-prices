@@ -96,8 +96,8 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         self, reason: str, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for new credentials of the account the entry is connected to."""
-        if user_input is None and not provider.credentials:
-            user_input = {}
+        if not provider.credentials:
+            return self.async_abort(reason="no_credentials", description_placeholders={"provider": provider.name})
 
         error = None
         if user_input is not None:
@@ -120,16 +120,20 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     async def _async_step_credentials(
         self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Take the credentials for a price source and look up the account they belong to."""
-        if user_input is None and not provider.credentials:
-            user_input = {}
+        """
+        Take the credentials for a price source and look up the account they belong to.
 
+        A source without credentials shows the step as well, with nothing but its explanation.
+        """
         error = None
         if user_input is not None:
             account, error = await async_check_credentials(self.hass, provider, user_input)
             if account is not None:
                 await self.async_set_unique_id(f"{provider.key}_{account.id}")
-                self._abort_if_unique_id_configured(description_placeholders={"provider": provider.name})
+                self._abort_if_unique_id_configured(
+                    error="already_configured" if provider.credentials else "source_already_configured",
+                    description_placeholders={"provider": provider.name},
+                )
                 if not account.homes:
                     LOGGER.error("The %s account has no homes", provider.name)
                     return self.async_abort(reason="no_homes", description_placeholders={"provider": provider.name})
@@ -168,7 +172,9 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
             rejected = [home for home in selected if get_home_error(home) == error]
             if error is None:
                 return self.async_create_entry(
-                    title=f"{self._provider.name} ({self._account.name})",
+                    title=f"{self._provider.name} ({self._account.name})"
+                    if self._account.name
+                    else self._provider.name,
                     data={
                         CONF_PROVIDER: self._provider.key,
                         **self._credentials,
@@ -179,10 +185,10 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                 )
 
         return self.async_show_form(
-            step_id="homes",
+            step_id="homes" if self._provider.credentials else "zones",
             data_schema=self.add_suggested_values_to_schema(
                 get_homes_schema([home_option(home) for home in homes]),
-                user_input or {CONF_HOMES: [home.id for home in homes if get_home_error(home) is None]},
+                user_input or {CONF_HOMES: self._suggested_homes()},
             ),
             errors={CONF_HOMES: error} if error else None,
             description_placeholders={
@@ -190,3 +196,12 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                 "homes": ", ".join(home.name or home.id for home in rejected),
             },
         )
+
+    async_step_zones = async_step_homes
+
+    def _suggested_homes(self) -> list[str]:
+        """Return every home of an account that has a contract, and of the zones of an exchange the one around here."""
+        if self._provider.credentials:
+            return [home.id for home in self._account.homes if get_home_error(home) is None]
+        nearby = [home.id for home in self._account.homes if home.country == self.hass.config.country]
+        return nearby if len(nearby) == 1 else []

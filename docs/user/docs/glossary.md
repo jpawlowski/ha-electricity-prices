@@ -51,7 +51,7 @@ Quick reference for terms used throughout the documentation.
 ## L
 
 **Level**
-: Price classification within a day (LOWEST, LOW, NORMAL, HIGH, HIGHEST). Based on daily min/max prices.
+: Price classification from VERY_CHEAP to VERY_EXPENSIVE against the average of the 72 hours before, from Tibber or [calculated](energy-charts.md#price-levels).
 
 ## M
 

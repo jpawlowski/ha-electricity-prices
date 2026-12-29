@@ -24,11 +24,9 @@ Yes. Select all of them during setup, or add one later with **Add home** on the 
 
 ### Does this work without a Tibber subscription?
 
-No, you need:
-- Active Tibber electricity contract
-- API token from [developer.tibber.com](https://developer.tibber.com/)
+Yes. If your contract follows the electricity exchange, use [Energy-Charts](energy-charts.md) as the price source and enter the fees of your supplier and your grid. You need no account for it. It covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands.
 
-The integration is free, but requires Tibber as your electricity provider.
+For Tibber as the price source, you need an active Tibber contract and an API token from [developer.tibber.com](https://developer.tibber.com/).
 
 ## Configuration Questions
 
@@ -86,7 +84,7 @@ This means **all intervals meet your criteria** (very cheap day!):
 
 ### Prices are in wrong currency or wrong units
 
-**Currency** is determined by your Tibber subscription (cannot be changed).
+**Currency** is determined by your Tibber subscription or your price zone (cannot be changed).
 
 **Display mode** (base vs. subunit) is configurable:
 - Change it in the [settings of your home](configuration.md#settings-of-a-home), under **Currency Display**

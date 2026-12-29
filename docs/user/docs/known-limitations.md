@@ -4,7 +4,7 @@ comments: false
 
 # Known limitations
 
-These limits come from Tibber, from Home Assistant, or from how the integration is built. Each one links to the page that explains it in more detail.
+These limits come from the price source, from Home Assistant, or from how the integration is built. Each one links to the page that explains it in more detail. Limits that only apply to exchange prices are on the [Energy-Charts page](energy-charts.md#limitations).
 
 ## Tomorrow's prices arrive in the afternoon
 
@@ -20,7 +20,7 @@ Tibber limits the number of requests per API token. If other integrations use th
 
 ## Prices only
 
-The integration reads electricity prices and the details of your home. It does not read your consumption or live readings from a Tibber Pulse. The **Realtime Consumption Enabled** (`realtime_consumption_enabled`) sensor only shows whether real-time consumption is turned on for your home. You need a Tibber electricity contract and an API token; see [Does this work without a Tibber subscription?](faq.md#does-this-work-without-a-tibber-subscription)
+The integration reads electricity prices and the details of your home. It does not read your consumption or live readings from a Tibber Pulse. The **Realtime Consumption Enabled** (`realtime_consumption_enabled`) sensor only shows whether real-time consumption is turned on for your home.
 
 ## Homes are added by hand and cannot be paused
 
@@ -30,9 +30,9 @@ A home that is new in your Tibber account does not appear by itself; add it as d
 
 Right after you sign up, Tibber sends no prices until the switch from your old supplier is confirmed, so only the diagnostic entities exist. When a contract ends, the entities keep showing its last day. See [Contract has not started yet (or has ended)](troubleshooting.md#contract-has-not-started-yet-or-has-ended).
 
-## The currency comes from your Tibber account
+## The currency cannot be chosen
 
-The currency of a home is set by Tibber and cannot be changed. You can only choose whether prices show in the base currency (€, kr) or the subunit (ct, øre). See [Currency display](config-currency.md).
+The currency of a home is set by Tibber, or by the price zone, and cannot be changed. You can only choose whether prices show in the base currency (€, kr) or the subunit (ct, øre). See [Currency display](config-currency.md).
 
 ## Times follow the home, Home Assistant's own views do not
 
