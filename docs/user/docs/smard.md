@@ -33,9 +33,9 @@ Other zones are missing because their prices may not be passed on. For those, us
 
 ## How it delivers
 
-**SMARD** is asked first. It serves a file for each week, which the integration keeps until a price that should be there is missing from it. Tomorrow's prices are expected from 13:00 Central European Time; when SMARD itself publishes them is not documented. Each installation waits up to ten minutes more, so that not all of them ask at once.
+**SMARD** is asked first. It serves a file for each week, which the integration keeps until a price that should be there is missing from it, so a price zone costs about two requests for that file on a normal day. Tomorrow's prices are expected from 13:00 Central European Time; when SMARD itself publishes them is not documented. Each installation waits up to ten minutes more, so that not all of them ask at once; the first request after a restart does not wait. On 29 December 2026, two files that already held the next day had been written at 11:50 (Switzerland) and 13:25 (Germany) Central European Time, one observation that says little about other days. A request that fails is repeated after ten minutes, then less often, at least once an hour.
 
-**Energy-Charts** is a reserve. It is only asked for what SMARD failed for or has a gap in, and for tomorrow from 14:00 Central European Time. After a failure it is left alone for a day. Its API was [reported unavailable](https://github.com/evcc-io/evcc/discussions/34886) in October 2026 and did not answer on 29 December 2026. The attribution names it only when it delivered prices that are shown, and the diagnostics say for every day which of the two it was.
+**Energy-Charts** is a reserve. It is only asked for what SMARD failed for or has a gap in, and for tomorrow from 14:00 Central European Time. After a failure it is left alone for a day; while SMARD fails or today lacks prices, for an hour. Its API was [reported unavailable](https://github.com/evcc-io/evcc/discussions/34886) in October 2026 and did not answer on 29 December 2026. The attribution names it only when it delivered prices that are shown, and the diagnostics say for every day which of the two it was.
 
 ## What was tried
 

@@ -2,7 +2,8 @@
 SMARD as a service of exchange prices, with Energy-Charts as a reserve.
 
 Both publish the results of the same auction. Energy-Charts is only asked where SMARD failed or has a gap, so that it
-costs nothing while SMARD delivers, and after a failure it is left alone for a day.
+costs nothing while SMARD delivers. After a failure it is left alone for a day, or for an hour while SMARD fails or
+today lacks prices.
 """
 
 from dataclasses import replace
@@ -34,8 +35,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 RESERVE = "energy_charts"
-# How long Energy-Charts is left alone after it failed
+# How long Energy-Charts is left alone after it failed, and how long while its prices are needed now
 PAUSE_AFTER_FAILURE = timedelta(days=1)
+PAUSE_WHILE_NEEDED = timedelta(hours=1)
 
 # The first delivery day of quarter-hourly day-ahead prices; hourly ones before are in a series of their own
 QUARTER_HOURLY_SINCE = date(2025, 10, 1)
@@ -69,7 +71,8 @@ class ElectricityPricesSmardService(ElectricityPricesExchangeService):
         self._now = now
         self._smard = ElectricityPricesSmardClient(session, user_agent, now)
         self._rates = ElectricityPricesExchangeRates(session, user_agent)
-        self._reserve_paused_until: datetime | None = None
+        # When Energy-Charts last failed, and how long it asked to be left alone
+        self._reserve_failed: tuple[datetime, timedelta] | None = None
 
     @override
     async def async_get_prices(
@@ -88,7 +91,9 @@ class ElectricityPricesSmardService(ElectricityPricesExchangeService):
         except ElectricityPricesApiClientError as error:
             failure = error
 
-        reserve = await self._async_get_from_reserve(zone, _find_gaps(zone, start, end, prices, self._now()))
+        gaps = _find_gaps(zone, start, end, prices, self._now())
+        needed = failure is not None or _touches_today(zone, gaps, self._now())
+        reserve = await self._async_get_from_reserve(zone, gaps, needed=needed)
         result = await async_to_intervals(prices, zone, self._rates)
         result += [
             replace(interval, delivered_by=RESERVE) for interval in await async_to_intervals(reserve, zone, self._rates)
@@ -116,7 +121,7 @@ class ElectricityPricesSmardService(ElectricityPricesExchangeService):
         return result
 
     async def _async_get_from_reserve(
-        self, zone: ElectricityPricesZone, gaps: list[tuple[datetime, datetime]]
+        self, zone: ElectricityPricesZone, gaps: list[tuple[datetime, datetime]], *, needed: bool
     ) -> list[SpotPrice]:
         """
         Return what Energy-Charts has for the gaps.
@@ -124,20 +129,33 @@ class ElectricityPricesSmardService(ElectricityPricesExchangeService):
         A failure of it is none here: what SMARD delivered is better than nothing, and without that SMARD's error says
         more.
         """
-        if not gaps or (self._reserve_paused_until is not None and self._now() < self._reserve_paused_until):
+        if not gaps:
             return []
+        if self._reserve_failed is not None:
+            failed, asked_for = self._reserve_failed
+            if self._now() < failed + max(PAUSE_WHILE_NEEDED if needed else PAUSE_AFTER_FAILURE, asked_for):
+                return []
         result: list[SpotPrice] = []
         try:
             for first, last in _join_near(gaps):
                 other = await async_get_energy_charts_prices(self._session, self._user_agent, zone, first, last)
                 result += [price for price in other if any(begin <= price[0] < until for begin, until in gaps)]
         except ElectricityPricesApiClientError as error:
-            pause = PAUSE_AFTER_FAILURE
+            asked_for = timedelta()
             if isinstance(error, ElectricityPricesApiClientRateLimitError) and error.retry_after:
-                pause = max(pause, timedelta(seconds=error.retry_after))
-            self._reserve_paused_until = self._now() + pause
-            _LOGGER.info("Energy-Charts cannot stand in, leaving it alone for %s: %s", pause, error)
+                asked_for = timedelta(seconds=error.retry_after)
+            self._reserve_failed = (self._now(), asked_for)
+            _LOGGER.info("Energy-Charts cannot stand in: %s", error)
         return result
+
+
+def _touches_today(zone: ElectricityPricesZone, gaps: list[tuple[datetime, datetime]], now: datetime) -> bool:
+    """Return whether one of the gaps reaches into today."""
+    local = ZoneInfo(zone.timezone)
+    today = now.astimezone(local).date()
+    first = datetime.combine(today, time(), local)
+    last = datetime.combine(today + timedelta(days=1), time(), local)
+    return any(begin < last and until > first for begin, until in gaps)
 
 
 def _due(moment: datetime) -> datetime:

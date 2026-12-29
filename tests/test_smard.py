@@ -1,8 +1,8 @@
 """SMARD, Energy-Charts as its reserve and the exchange rates, against answers in the form each of them sends."""
 
 import asyncio
+import contextlib
 from datetime import UTC, date, datetime, time, timedelta
-import json
 import re
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -12,13 +12,14 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.electricity_prices.api import (
+    ElectricityPricesApiClientCommunicationError,
+    ElectricityPricesApiClientError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
     ElectricityPricesExchangeProvider,
     ElectricityPricesSmardService,
 )
 from custom_components.electricity_prices.api.exchange_rate import parse_rates
-from custom_components.electricity_prices.api.smard.energy_charts import parse_prices
 from custom_components.electricity_prices.api.smard.zones import SMARD_IDS
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import DOMAIN
@@ -242,69 +243,42 @@ async def test_energy_charts_stands_in(
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    ("failure", "pause"),
+    ("failure", "gap", "pause"),
     [
-        pytest.param({"exc": TimeoutError()}, timedelta(days=1), id="timeout"),
-        pytest.param({"status": 429, "headers": {"Retry-After": "120"}}, timedelta(days=1), id="short-rate-limit"),
+        pytest.param({"exc": TimeoutError()}, "tomorrow", timedelta(days=1), id="only-tomorrow-lacks"),
+        pytest.param({"exc": TimeoutError()}, "today", timedelta(hours=1), id="today-lacks"),
+        pytest.param({"exc": TimeoutError()}, "smard-down", timedelta(hours=1), id="smard-down"),
+        pytest.param(
+            {"status": 429, "headers": {"Retry-After": "60"}}, "today", timedelta(hours=1), id="short-rate-limit"
+        ),
+        pytest.param(
+            {"status": 429, "headers": {"Retry-After": "7200"}}, "today", timedelta(hours=2), id="long-rate-limit"
+        ),
     ],
 )
-async def test_energy_charts_is_left_alone_for_a_day(
+async def test_how_long_energy_charts_is_left_alone(
     provider: ElectricityPricesSmardService,
     aioclient_mock: AiohttpClientMocker,
     clock: _Clock,
     failure: dict[str, Any],
+    gap: str,
     pause: timedelta,
 ) -> None:
+    """Longer while nothing is missing that is needed now."""
     aioclient_mock.get(ENERGY_CHARTS, **failure)
-    mock_smard(aioclient_mock, "DE-LU", {MONDAY: _values(TODAY, [20.0])})
+    if gap == "smard-down":
+        aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
+    else:
+        # Today complete or not, and tomorrow begun
+        today = [20.0] * 96 if gap == "tomorrow" else [20.0]
+        serve_smard(aioclient_mock, TODAY, [*today, *[None] * (96 - len(today)), 20.0])
+
     for wait in (timedelta(), pause - timedelta(seconds=1), timedelta(seconds=1)):
         clock.now += wait
-        await provider.async_get_prices(ZONES["DE-LU"], TODAY, TOMORROW)
+        with contextlib.suppress(ElectricityPricesApiClientError):
+            await provider.async_get_prices(ZONES["DE-LU"], TODAY, TODAY + timedelta(days=2))
 
     assert _called(aioclient_mock).count("api.energy-charts.info") == 2
-
-
-@pytest.mark.unit
-def test_three_missing_quarter_hours_are_not_taken_for_an_hour() -> None:
-    answer = energy_charts_answer(TODAY, [1.0, 2.0, 3.0, None, None, None, 7.0])
-    answer["unix_seconds"] = [second for index, second in enumerate(answer["unix_seconds"]) if index not in (3, 4, 5)]
-    answer["price"] = [price for price in answer["price"] if price is not None]
-
-    prices = parse_prices(json.dumps(answer))
-
-    assert [end - start for start, end, _ in prices] == [timedelta(minutes=15)] * 4
-
-
-@pytest.mark.unit
-def test_one_quarter_hour_tells_the_length_of_all() -> None:
-    """Most of an answer can be missing, so the distances left say little."""
-    answer = energy_charts_answer(TODAY, [1.0] * 4)
-    answer["unix_seconds"] = [int((TODAY + timedelta(minutes=minute)).timestamp()) for minute in (0, 60, 120, 135)]
-
-    prices = parse_prices(json.dumps(answer))
-
-    assert [end - start for start, end, _ in prices] == [timedelta(minutes=15)] * 4
-
-
-@pytest.mark.unit
-def test_an_answer_across_the_change_keeps_both_lengths() -> None:
-    change = datetime(2025, 10, 1, tzinfo=BERLIN)
-    starts = [change - timedelta(hours=2), change - timedelta(hours=1)]
-    starts += [change + timedelta(minutes=15 * index) for index in range(8)]
-    answer = energy_charts_answer(TODAY, [1.0] * len(starts))
-    answer["unix_seconds"] = [int(start.timestamp()) for start in starts]
-
-    prices = parse_prices(json.dumps(answer))
-
-    assert [(end - start) // timedelta(minutes=15) for start, end, _ in prices] == [4, 4] + [1] * 8
-
-
-@pytest.mark.unit
-def test_hourly_answers_keep_their_length() -> None:
-    """Before October 2025 the auction had hours; the pool splits what is longer than a quarter hour."""
-    prices = parse_prices(json.dumps(energy_charts_answer(TODAY, [1.0, 2.0], step=3600)))
-
-    assert [end - start for start, end, _ in prices] == [timedelta(hours=1)] * 2
 
 
 @pytest.mark.unit
@@ -513,7 +487,7 @@ async def test_the_reserve_is_named_where_it_delivered(
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="exchange_public",
-        data={"provider": "exchange", "services": ["smard"], "account_id": "public", "account_name": ""},
+        data={"provider": "exchange", "services": ["energy_charts"], "account_id": "public", "account_name": ""},
         subentries_data=[home_subentry(home_id="DE-LU", home={"timezone": "Europe/Berlin", "country": "DE"})],
     )
     entry.add_to_hass(hass)
@@ -526,5 +500,75 @@ async def test_the_reserve_is_named_where_it_delivered(
     ]
     assert price.attributes["attribution"].endswith("SMARD.de (CC BY 4.0); Energy-Charts.info")
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["services"] == ["smard"], "also for an entry that names the service by its old key"
     assert diagnostics["homes"][0]["delivered_by"]["2026-12-29"] == ["energy_charts"]
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+def _publishing(aioclient_mock: AiohttpClientMocker, first: datetime, prices: list[float | None]) -> None:
+    """Let SMARD serve other prices from now on; what was asked before is kept by the client."""
+    aioclient_mock.clear_requests()
+    serve_smard(aioclient_mock, first, prices)
+
+
+@pytest.mark.unit
+async def test_an_old_gap_does_not_delay_tomorrow(
+    provider: ElectricityPricesSmardService, aioclient_mock: AiohttpClientMocker, clock: _Clock
+) -> None:
+    """The last quarter hour of today is missing for good; tomorrow is still looked for every ten minutes."""
+    provider._smard.jitter = timedelta()  # noqa: SLF001 - Drawn anew for each instance.
+    today: list[float | None] = [10.0] * 95 + [None]
+    home = ZONES["DE-LU"]
+    end = TOMORROW + timedelta(days=1)
+
+    _publishing(aioclient_mock, TODAY, today)
+    for hour, minute in ((12, 0), (13, 0)):
+        clock.now = TODAY.replace(hour=hour, minute=minute)
+        await provider.async_get_prices(home, TODAY, end)
+
+    _publishing(aioclient_mock, TODAY, today + [20.0] * 96)
+    clock.now = TODAY.replace(hour=13, minute=15)
+    prices = await provider.async_get_prices(home, TODAY, end)
+
+    assert len(prices) == 95 + 96
+
+
+@pytest.mark.unit
+async def test_the_week_in_which_the_clocks_go_back(
+    provider: ElectricityPricesSmardService, aioclient_mock: AiohttpClientMocker, clock: _Clock
+) -> None:
+    """It has 169 hours, and the next one is looked for when it is due."""
+    provider._smard.jitter = timedelta()  # noqa: SLF001 - Drawn anew for each instance.
+    sunday = datetime(2026, 10, 25, tzinfo=BERLIN)
+    monday = datetime(2026, 10, 26, tzinfo=BERLIN)
+    home = ZONES["DE-LU"]
+    end = monday + timedelta(days=1)
+
+    _publishing(aioclient_mock, sunday, [10.0] * 100)
+    clock.now = sunday.replace(hour=12)
+    await provider.async_get_prices(home, sunday, end)
+
+    _publishing(aioclient_mock, sunday, [10.0] * 100 + [20.0] * 96)
+    clock.now = sunday.replace(hour=13, minute=10)
+    prices = await provider.async_get_prices(home, sunday, end)
+
+    assert len(prices) == 100 + 96
+
+
+@pytest.mark.unit
+async def test_a_failing_smard_is_asked_less_and_less(
+    provider: ElectricityPricesSmardService, aioclient_mock: AiohttpClientMocker, clock: _Clock
+) -> None:
+    """Also with several homes of a zone, which ask one after another."""
+    aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
+    aioclient_mock.get(ENERGY_CHARTS, status=500)
+    home = ZONES["DE-LU"]
+
+    async def ask_after(minutes: int) -> int:
+        clock.now += timedelta(minutes=minutes)
+        for _ in range(3):
+            with pytest.raises(ElectricityPricesApiClientCommunicationError):
+                await provider.async_get_prices(home, TODAY, TOMORROW)
+        return _called(aioclient_mock).count("www.smard.de")
+
+    assert [await ask_after(each) for each in (0, 9, 1, 19, 1, 39, 1, 59, 1)] == [1, 1, 2, 2, 3, 3, 4, 4, 5]

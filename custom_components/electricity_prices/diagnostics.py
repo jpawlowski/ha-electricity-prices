@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.util import dt as dt_util
 
-from .api import CONF_SERVICES
+from .api import CONF_SERVICES, ElectricityPricesExchangeProvider
 from .api.redaction import REDACT_KEYS, REDACTED
 from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_FORECAST_SERVER, CONF_HOME_ID
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
@@ -121,7 +121,8 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             "title": entry.title,
             "state": str(entry.state),
         },
-        "services": entry.data.get(CONF_SERVICES),
+        # As the source reads them, which knows what a service was called before
+        "services": ElectricityPricesExchangeProvider.chosen(entry.data) if CONF_SERVICES in entry.data else None,
         "homes": [
             _home_diagnostics(
                 home,

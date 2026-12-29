@@ -52,7 +52,7 @@ Two more rules protect you and the services:
 - **A whole day of exactly zero** for every quarter hour is taken for a fault of that service, and the next one is asked. For a day that must be published by now, it is believed if the others say the same or have nothing to say. For tomorrow before 14:00, every one of them has to say the same. While one of them does not answer, the day waits.
 - **A service that fails is left alone** for a while: 10 minutes after an outage, an hour after a refusal or a rejected token, and as long as it asks for after a "too many requests". After a failure, it is not tried again within the same request. A service that only stands in is asked at most once an hour for a day up to today that it had nothing to add to.
 
-**What it costs:** on a normal day, one request per service you actually need. While the first one has everything, the others are not asked at all. Homes and [time-travel views](time-travel.md) in one zone share the requests.
+**What it costs:** on a normal day, one request per service you actually need; SMARD serves files, so a price zone costs about two requests for them. While the first one has everything, the others are not asked at all. Homes and [time-travel views](time-travel.md) in one zone share the requests.
 
 **A rejected ENTSO-E token** raises a repair notice whenever the integration does not ask you to sign in again: you renew the token with **Reconfigure**, and until then the other services are asked. The integration only asks you to sign in again when no other selected service has your zone.
 

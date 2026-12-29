@@ -14,11 +14,13 @@ The service of exchange prices without an account asked Energy-Charts first and 
 
 ## Decision
 
-The service is SMARD. Energy-Charts is asked only for what SMARD failed for or has a gap in, and after a failure not for a
-day, so that it costs nothing while it is down. Its name appears only in the attribution and the diagnostics, for what it
+The service is SMARD. Energy-Charts is asked only for what SMARD failed for or has a gap in. After a failure it is left
+alone for a day, so that it costs nothing while it is down, but only for an hour while SMARD fails too or today lacks
+prices. A longer wait that it asks for is kept. Its name appears only in the attribution and the diagnostics, for what it
 delivered. This replaces the order of the two that the earlier records state.
 
-SMARD is read file by file, and a file is kept until a price that is due is missing from it.
+SMARD is read file by file, and a file is kept until a price that is due is missing from it. A file that failed is asked for again after
+ten minutes, then less often, at least hourly, and homes share the failure.
 
 ## Considered options
 
