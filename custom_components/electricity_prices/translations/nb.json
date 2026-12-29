@@ -415,7 +415,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Tilbakestill til standard",
-          "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n• Priskomponenter\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
+          "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n• Priskomponenter og innmatingspris\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
           "data": {
             "confirm_reset": "Ja, tilbakestill alt til standard"
           },
@@ -491,7 +491,8 @@
         "invalid_validity": "Den siste dagen i en oppføring er før den første.",
         "missing_threshold": "Strømstøtten trenger børsprisen den starter over.",
         "overlapping_components": "To oppføringer med samme type gjelder samtidig, men bare én av dem kan gjøre det. Gi dem tider eller datoer som ikke overlapper.",
-        "missing_fixed_price": "{provider} oppgir ikke børsprisen. Legg til en fast betaling med en verdi, eller slå av innmatingsprisen."
+        "missing_fixed_price": "{provider} oppgir ikke børsprisen. Legg til en fast betaling med en verdi, eller slå av innmatingsprisen.",
+        "empty_fixed_price": "Skriv inn verdien av den faste betalingen, eller slett oppføringen hvis du får børsprisen."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",

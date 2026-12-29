@@ -12,6 +12,14 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
 
+def has_empty_fixed_price(components: Iterable[Mapping[str, Any]]) -> bool:
+    """Return whether one of the components is a fixed price without a value, which would count for nothing."""
+    return any(
+        component["kind"] == ElectricityPricesComponentKind.FIXED_ENERGY and component.get("value") is None
+        for component in components
+    )
+
+
 def has_fixed_price(components: Iterable[Mapping[str, Any]]) -> bool:
     """Return whether one of the components is a fixed price with a value."""
     return any(

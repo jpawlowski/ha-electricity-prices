@@ -488,6 +488,7 @@ async def _handle_find_block(
         now=now,
         interval_count=len(result["intervals"]),
         service_label=service_label,
+        price_type=price_type,
     )
     start_now = (
         compare_with_start_now(result["intervals"], start_now_intervals, loads=loads, unit_factor=unit_factor)

@@ -68,7 +68,6 @@ get_apexcharts_yaml:
             - total
             - energy
             - tax
-            - feed_in
           translation_key: price_source
     highlight_best_price:
       required: false

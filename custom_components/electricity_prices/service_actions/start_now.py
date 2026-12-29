@@ -37,6 +37,7 @@ async def async_start_now_intervals(
     now: datetime,
     interval_count: int,
     service_label: str,
+    price_type: str,
 ) -> list[dict] | None:
     """Return the intervals a run starting now would use, or None if prices are missing."""
     first = floor_to_quarter_hour(now)
@@ -54,6 +55,7 @@ async def async_start_now_intervals(
             start_time=first,
             end_time=end_utc.astimezone(now.tzinfo),
             service_label=service_label,
+            price_type=price_type,
         )
         covered = _within(fetched)
     return covered if len(covered) == interval_count else None

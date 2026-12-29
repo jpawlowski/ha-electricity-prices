@@ -15,7 +15,8 @@ import pytest
 from custom_components.electricity_prices import (
     _async_create_home_data,
     _async_handle_subentry_change,
-    _setup_config,
+    _home_setup_config,
+    _view_setup_config,
     async_unload_entry,
 )
 from custom_components.electricity_prices.const import (
@@ -27,6 +28,7 @@ from custom_components.electricity_prices.const import (
 )
 from custom_components.electricity_prices.data import ElectricityPricesData, ElectricityPricesHomeData
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.core import HomeAssistant
 from tests.conftest import TEST_HOME_ID, home_subentry, make_home_config
 
@@ -100,7 +102,10 @@ async def test_a_home_and_each_view_get_their_own_coordinator_and_pool(stub_setu
 
     assert home_data.interval_pool is not view_data.interval_pool
     assert [call.kwargs["view"] for call in coordinator_cls.call_args_list] == [None, view]
-    assert (home_data.subentry_id, home_data.config) == (home_config.subentry_id, {"title": home_config.title})
+    assert (home_data.subentry_id, home_data.config) == (
+        home_config.subentry_id,
+        {"title": home_config.title, "has_feed_in": False},
+    )
     assert (view_data.subentry_id, view_data.config) == ("01JAAA", {"title": view.title, **view.data})
     assert view_data.config is not view.data
 
@@ -138,7 +143,7 @@ def _entry_with_runtime(subentries: dict[str, Mock]) -> Mock:
     """
     entry = _make_entry(subentries)
     home = _running()
-    home.config = _setup_config(entry.subentries["01JHOME"])
+    home.config = _home_setup_config(ElectricityPricesHomeConfig(entry, entry.subentries["01JHOME"]))
     entry.runtime_data = _runtime(
         {"01JHOME": home},
         *(
@@ -146,7 +151,7 @@ def _entry_with_runtime(subentries: dict[str, Mock]) -> Mock:
                 coordinator=Mock(view=subentry, async_shutdown=AsyncMock()),
                 interval_pool=Mock(async_shutdown=AsyncMock()),
                 subentry_id=subentry_id,
-                config=_setup_config(subentry),
+                config=_view_setup_config(subentry),
             )
             for subentry_id, subentry in subentries.items()
         ),

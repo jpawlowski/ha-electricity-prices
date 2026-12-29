@@ -510,7 +510,7 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
                 return {"min": round(min(prices) - padding_below, 1), "max": round(max(prices) + padding_above, 1)}
             return {"min": round(min(prices) - padding_below, 2), "max": round(max(prices) + padding_above, 2)}
 
-        for extra_source in ("energy", "tax", "feed_in"):
+        for extra_source in ("energy", "tax"):
             if extra_source != price_source:
                 yaxis_extra = _yaxis_for_source(extra_source)
                 if yaxis_extra:

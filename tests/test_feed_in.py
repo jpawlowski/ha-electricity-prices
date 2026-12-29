@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 from typing import Any
+from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -144,6 +145,10 @@ async def test_actions_can_look_for_the_feed_in_price(hass: HomeAssistant, entry
     assert datetime.fromisoformat(block["window"]["start"]) == NOON + timedelta(hours=1)
     hours = await find("find_cheapest_hours")
     assert (hours["price_type"], hours["schedule"]["price_mean"]) == ("feed_in", 6.0)
+    later = await find(
+        "find_cheapest_block", search_start=NOON + timedelta(hours=1), search_end=NOON + timedelta(hours=3)
+    )
+    assert later["price_comparison"]["start_now"]["price_mean"] == 6.0, "a run right now is compared by the same price"
     with pytest.raises(ServiceValidationError, match="Price levels"):
         await find("find_cheapest_block", max_price_level="cheap")
 
@@ -157,6 +162,30 @@ async def test_actions_can_look_for_the_feed_in_price(hass: HomeAssistant, entry
     assert answer is not None
     [interval] = answer["price_info"]
     assert (interval["total"], interval["feed_in"]) == (0.1, 0.11)
+
+
+@pytest.mark.integration
+@AT_NOON
+async def test_an_unfilled_fixed_payment_is_no_exchange_price(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The German list starts with one; a household with a fixed payment would get other values without noticing."""
+    result = await _save(hass, entry, enabled=True, components=[{"kind": "fixed_energy"}])
+    assert result["errors"] == {"base": "empty_fixed_price"}
+
+
+@pytest.mark.integration
+@AT_NOON
+async def test_one_change_is_one_reload(
+    hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every coordinator listens for changes, but only the entry decides which entities exist."""
+    schedule = Mock(wraps=hass.config_entries.async_schedule_reload)
+    monkeypatch.setattr(hass.config_entries, "async_schedule_reload", schedule)
+
+    await _save(hass, entry, enabled=True, components=[])
+    assert schedule.call_count == 1
+    await _save(hass, entry, enabled=True, components=[{"kind": "bonus", "value": 1}])
+    assert schedule.call_count == 1, "another amount needs none"
+    assert float(_states(hass, entry)["feed_in_price"]) == 6.0
 
 
 @pytest.mark.integration

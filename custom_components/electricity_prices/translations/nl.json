@@ -415,7 +415,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Standaardwaarden Herstellen",
-          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n• Prijsonderdelen\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
+          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n• Prijsonderdelen en terugleverprijs\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
           "data": {
             "confirm_reset": "Ja, reset alles naar standaardwaarden"
           },
@@ -491,7 +491,8 @@
         "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
         "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
         "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen.",
-        "missing_fixed_price": "{provider} geeft de beursprijs niet door. Voeg een vaste vergoeding met een waarde toe of zet de terugleverprijs uit."
+        "missing_fixed_price": "{provider} geeft de beursprijs niet door. Voeg een vaste vergoeding met een waarde toe of zet de terugleverprijs uit.",
+        "empty_fixed_price": "Voer de waarde van de vaste vergoeding in, of verwijder de regel als je de beursprijs krijgt."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",

@@ -415,7 +415,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Reset to Defaults",
-          "description": "⚠️ **Warning:** This will reset **ALL** settings to factory defaults.\n\n**What will be reset:**\n• All price rating thresholds\n• All volatility thresholds\n• All price trend thresholds\n• All best price period settings\n• All peak price period settings\n• Display settings\n• General settings\n\n**What will NOT be reset:**\n• Your access data\n• Selected home\n• Currency\n• Price components\n\n**💡 Tip:** This is useful if you want to start fresh after experimenting with settings.",
+          "description": "⚠️ **Warning:** This will reset **ALL** settings to factory defaults.\n\n**What will be reset:**\n• All price rating thresholds\n• All volatility thresholds\n• All price trend thresholds\n• All best price period settings\n• All peak price period settings\n• Display settings\n• General settings\n\n**What will NOT be reset:**\n• Your access data\n• Selected home\n• Currency\n• Price components and feed-in price\n\n**💡 Tip:** This is useful if you want to start fresh after experimenting with settings.",
           "data": {
             "confirm_reset": "Yes, reset everything to defaults"
           },
@@ -491,7 +491,8 @@
         "invalid_validity": "The last day of an entry is before its first day.",
         "missing_threshold": "State support needs the exchange price above which it starts.",
         "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap.",
-        "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off."
+        "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off.",
+        "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",

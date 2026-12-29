@@ -61,7 +61,7 @@ data:
 response_variable: discharge
 ```
 
-`get_price` returns the feed-in price as `feed_in` in every interval, and `get_chartdata` draws it with `price_source: feed_in`.
+`get_price` returns the feed-in price of an interval as `feed_in`, and `get_chartdata` delivers it with `price_source: feed_in`. The field is missing where nothing says what you get, for example outside of the times of a fixed payment if your source does not tell the exchange price.
 
 ## Example: use, store or feed in
 

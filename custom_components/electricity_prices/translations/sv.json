@@ -415,7 +415,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Återställ till standard",
-          "description": "⚠️ **Varning:** Detta kommer att återställa **ALLA** inställningar till fabriksstandard.\n\n**Vad som kommer att återställas:**\n• Alla prisbetygströsklar\n• Alla volatilitetströsklar\n• Alla pristrendtrösklar\n• Alla bästa prisperiodinställningar\n• Alla topprisperiodinställningar\n• Visningsinställningar\n• Allmänna inställningar\n\n**Vad som INTE kommer att återställas:**\n• Dina åtkomstuppgifter\n• Valt hem\n• Valuta\n• Priskomponenter\n\n**💡 Tips:** Detta är användbart om du vill börja om från början efter att ha experimenterat med inställningar.",
+          "description": "⚠️ **Varning:** Detta kommer att återställa **ALLA** inställningar till fabriksstandard.\n\n**Vad som kommer att återställas:**\n• Alla prisbetygströsklar\n• Alla volatilitetströsklar\n• Alla pristrendtrösklar\n• Alla bästa prisperiodinställningar\n• Alla topprisperiodinställningar\n• Visningsinställningar\n• Allmänna inställningar\n\n**Vad som INTE kommer att återställas:**\n• Dina åtkomstuppgifter\n• Valt hem\n• Valuta\n• Priskomponenter och inmatningspris\n\n**💡 Tips:** Detta är användbart om du vill börja om från början efter att ha experimenterat med inställningar.",
           "data": {
             "confirm_reset": "Ja, återställ allt till standard"
           },
@@ -491,7 +491,8 @@
         "invalid_validity": "Den sista dagen för en post ligger före den första.",
         "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
         "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar.",
-        "missing_fixed_price": "{provider} anger inte börspriset. Lägg till en fast ersättning med ett värde eller stäng av inmatningspriset."
+        "missing_fixed_price": "{provider} anger inte börspriset. Lägg till en fast ersättning med ett värde eller stäng av inmatningspriset.",
+        "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",

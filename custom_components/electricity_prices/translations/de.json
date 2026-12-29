@@ -415,7 +415,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Auf Werkseinstellungen zurücksetzen",
-          "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n• Preisbestandteile\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
+          "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n• Preisbestandteile und Einspeisepreis\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
           "data": {
             "confirm_reset": "Ja, alles auf Werkseinstellungen zurücksetzen"
           },
@@ -491,7 +491,8 @@
         "invalid_validity": "Der letzte Tag eines Eintrags liegt vor dem ersten.",
         "missing_threshold": "Die staatliche Stützung braucht den Börsenpreis, ab dem sie beginnt.",
         "overlapping_components": "Zwei Einträge gleicher Art gelten zur selben Zeit, es kann aber nur einer von ihnen gelten. Gib ihnen Zeiten oder Tage, die sich nicht überschneiden.",
-        "missing_fixed_price": "{provider} nennt keinen Börsenpreis. Füge eine feste Vergütung mit einem Wert hinzu oder schalte den Einspeisepreis aus."
+        "missing_fixed_price": "{provider} nennt keinen Börsenpreis. Füge eine feste Vergütung mit einem Wert hinzu oder schalte den Einspeisepreis aus.",
+        "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",

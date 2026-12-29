@@ -33,6 +33,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
 )
 from custom_components.electricity_prices.config_flow_handler.validators import (
     async_check_credentials,
+    has_empty_fixed_price,
     has_fixed_price,
     validate_best_price_distance_percentage,
     validate_distance_percentage,
@@ -532,8 +533,11 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             components = from_form(entered, display_factor, texts, stored["components"], FEED_IN_KINDS_LABELS)
             stored = {**user_input, "components": components}
             error = validate_price_components(components)
-            if not error and stored["enabled"] and not has_exchange_price and not has_fixed_price(components):
-                error = "missing_fixed_price"
+            if not error and stored["enabled"]:
+                if not has_exchange_price and not has_fixed_price(components):
+                    error = "missing_fixed_price"
+                elif has_empty_fixed_price(components):
+                    error = "empty_fixed_price"
             if error:
                 errors["base"] = error
             else:
