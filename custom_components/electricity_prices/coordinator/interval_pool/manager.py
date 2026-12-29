@@ -40,56 +40,12 @@ INTERVAL_HOURLY = 60
 # Debounce delay for auto-save (seconds)
 DEBOUNCE_DELAY_SECONDS = 3.0
 
-# Maximum UTC difference (seconds) between two intervals that share the same naive
-# local timestamp to still be considered a true duplicate (not a DST fall-back pair).
-# True duplicates differ by 0 s; DST fall-back pairs differ by ~3600 s.
-_DST_COLLISION_MAX_SAME_UTC_S = 60
-
-
-def _normalize_starts_at(starts_at: datetime | str) -> str:
-    """Normalize startsAt to consistent format (YYYY-MM-DDTHH:MM:SS)."""
-    if isinstance(starts_at, datetime):
-        return starts_at.strftime("%Y-%m-%dT%H:%M:%S")
-    return starts_at[:19]
-
 
 def _merge_intervals(cached: list[dict[str, Any]], fetched: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return both in the order of time, each moment once. The cache wins, as it keeps what it has for the next call."""
-    by_moment = {datetime.fromisoformat(each["startsAt"]): dict(each) for each in fetched}
-    by_moment.update({datetime.fromisoformat(each["startsAt"]): each for each in cached})
+    """Return both in the order of time, each moment once, what was fetched in place of what was cached."""
+    by_moment = {datetime.fromisoformat(each["startsAt"]): each for each in cached}
+    by_moment.update({datetime.fromisoformat(each["startsAt"]): dict(each) for each in fetched})
     return [by_moment[moment] for moment in sorted(by_moment)]
-
-
-def _is_same_instant(first: datetime, second: datetime) -> bool:
-    """Return True if two aware datetimes are the same moment, within the re-fetch tolerance."""
-    return abs((first - second).total_seconds()) <= _DST_COLLISION_MAX_SAME_UTC_S
-
-
-def _clean_dst_extras(extras: list[Any], primary_start: datetime | None) -> list[dict[str, Any]]:
-    """
-    Clean the extras of one key of a stored pool.
-
-    Drops entries that cannot be read, that repeat the indexed interval, or that repeat an
-    earlier extra. A repeat replaces the earlier entry, so the most recently stored copy wins
-    - the same rule the runtime applies when an extra is fetched again.
-    """
-    result: list[dict[str, Any]] = []
-    starts: list[datetime] = []
-    for extra in extras:
-        try:
-            start = datetime.fromisoformat(extra["startsAt"])
-        except KeyError, TypeError, ValueError:
-            continue
-        if primary_start is not None and _is_same_instant(start, primary_start):
-            continue
-        for position, known in enumerate(starts):
-            if _is_same_instant(start, known):
-                result[position] = extra
-                break
-        else:
-            starts.append(start)
-            result.append(extra)
-    return result
 
 
 # How long to wait after a source had nothing for a part of the history days
@@ -188,15 +144,6 @@ class ElectricityPricesIntervalPool:
         self._last_fetch_degraded = False
         self._last_fetch_error: str | None = None
         self._sensor_request_made = False
-
-        # DST fall-back extra intervals.
-        # On DST fall-back nights (e.g. last Sunday October in EU), wall-clock
-        # 02:00-02:45 occurs twice: once in CEST (+02:00) and once in CET (+01:00).
-        # The main index uses naive 19-char keys, so the second batch collides.
-        # To avoid discarding the CET hour's price data, we store the colliding
-        # entries here keyed by their normalized timestamp.
-        # Structure: {"2026-10-25T02:00:00": [{"startsAt": "...+01:00", ...}], ...}
-        self._dst_extras: dict[str, list[dict[str, Any]]] = {}
 
         self._home: Callable[[], ElectricityPricesHome | None] = lambda: None
 
@@ -298,7 +245,8 @@ class ElectricityPricesIntervalPool:
             msg = "The home must be known before its prices can be fetched"
             raise ElectricityPricesApiClientTransientError(msg)
 
-        if start_time >= end_time:
+        # As moments: two times of one zone compare by the clock on the wall, which runs backwards once a year
+        if start_time.timestamp() >= end_time.timestamp():
             msg = f"Invalid time range: start_time ({start_time}) must be before end_time ({end_time})"
             raise ElectricityPricesApiClientError(msg)
 
@@ -367,7 +315,7 @@ class ElectricityPricesIntervalPool:
                 # cycle will retry the API automatically.
                 #
                 # With what the ranges before the failure brought
-                available_intervals = _merge_intervals(cached_intervals, fetched)
+                available_intervals = self._answer(cached_intervals, fetched)
                 if self._covers_current_interval(available_intervals):
                     self._log.log(
                         logging.INFO
@@ -406,7 +354,7 @@ class ElectricityPricesIntervalPool:
         if fallback_intervals is not None:
             final_result = fallback_intervals
         elif missing_ranges:
-            final_result = _merge_intervals(cached_intervals, fetched)
+            final_result = self._answer(cached_intervals, fetched)
         else:
             final_result = cached_intervals
 
@@ -585,7 +533,7 @@ class ElectricityPricesIntervalPool:
             These intervals are never evicted by garbage collection.
 
         Cache Fill Level:
-            Shows how full the cache is relative to MAX_CACHE_SIZE (960).
+            Shows how full the cache is relative to MAX_CACHE_SIZE (960), which protected days alone can exceed.
             100% is not bad - just means we're using the available space.
             GC will evict oldest non-protected intervals when limit is reached.
 
@@ -618,8 +566,9 @@ class ElectricityPricesIntervalPool:
             # Find oldest and newest intervals across all fetch groups
             all_timestamps = list(self._index.get_raw_index().keys())
             if all_timestamps:
-                oldest_interval = min(all_timestamps)
-                newest_interval = max(all_timestamps)
+                # As the home's clock shows them, like before
+                oldest_interval = self._local_start(min(all_timestamps))
+                newest_interval = self._local_start(max(all_timestamps))
 
         return {
             # Sensor intervals (protected range)
@@ -649,29 +598,19 @@ class ElectricityPricesIntervalPool:
         Returns:
             Dict with count, expected, and has_gaps.
 
-        Note on DST:
-            expected_count is derived from UTC-duration arithmetic and will be
-            off by ±4 on spring-forward/fall-back days.  has_gaps uses a
-            separate UTC-aware consecutive-interval check that is immune to this.
-
         """
         start_iso, end_iso = self._cache.get_protected_range()
         start_dt = datetime.fromisoformat(start_iso)
         end_dt = datetime.fromisoformat(end_iso)
 
-        # Nominal expected count for diagnostics. On spring-forward days this
-        # over-estimates by 4 (the 4 non-existent 02:xx local slots); on
-        # fall-back days it under-estimates by 4. The has_gaps flag is
-        # determined independently via UTC-aware logic below.
         expected_count = int((end_dt - start_dt).total_seconds() / (15 * 60))
 
-        # Count actual intervals by naive-key iteration (matches index format)
+        # Count actual intervals
         actual_count = 0
         current_dt = start_dt
 
         while current_dt < end_dt:
-            current_key = current_dt.isoformat()[:19]
-            if self._index.contains(current_key):
+            if self._index.contains(current_dt.isoformat()):
                 actual_count += 1
             current_dt += timedelta(minutes=15)
 
@@ -683,17 +622,7 @@ class ElectricityPricesIntervalPool:
 
     def _has_real_gaps_in_range(self, start_iso: str, end_iso: str) -> bool:
         """
-        Check for coverage gaps using UTC-aware consecutive-interval comparison.
-
-        The naive key-counting approach in _get_sensor_interval_stats() visits
-        'phantom' timestamps that don't exist on DST spring-forward days
-        (e.g. 02:00-02:45 when clocks jump 02:00→03:00).  Those slots are
-        permanently absent from the index, producing a false positive every
-        spring-forward day until the next HA restart.
-
-        This method avoids the problem by comparing consecutive cached intervals
-        via their UTC times: the jump from 01:45+01:00 (CET) to 03:00+02:00
-        (CEST) is exactly 15 minutes in UTC, so no gap is reported.
+        Check whether two neighboring intervals are further apart than one interval is long.
 
         Boundary comparisons (first/last interval vs start/end of protected
         range) use the naive 19-char local time representation to stay
@@ -817,15 +746,27 @@ class ElectricityPricesIntervalPool:
 
         return False
 
-    @staticmethod
-    def intervals_within(intervals: list[dict[str, Any]], start: str, end: str) -> list[dict[str, Any]]:
+    def _answer(self, cached: list[dict[str, Any]], fetched: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """
-        Return the intervals that start from start (inclusive) to end (exclusive), as the cache selects them.
+        Return what a request that had to fetch answers with: what the next call will return.
 
-        Both sides are compared by the clock on the wall of the home, which spans a change of the clocks.
+        Where the cache holds a moment, its interval counts, which is the older one if it had it already. A moment it
+        does not hold, because this request evicted it, comes from the newest answer, else from what was cached before.
+
+        Args:
+            cached: What the cache held before the request.
+            fetched: What the request brought.
+
         """
-        first, after = _normalize_starts_at(start), _normalize_starts_at(end)
-        return [each for each in intervals if first <= _normalize_starts_at(each["startsAt"]) < after]
+        return [
+            each if (held := self._indexed_interval(each["startsAt"])) is None else dict(held)
+            for each in _merge_intervals(cached, fetched)
+        ]
+
+    def intervals_within(self, intervals: list[dict[str, Any]], start: str, end: str) -> list[dict[str, Any]]:
+        """Return the intervals that start from start (inclusive) to end (exclusive), as the cache selects them."""
+        first, after = self._index.normalize(start), self._index.normalize(end)
+        return [each for each in intervals if first <= self._index.normalize(each["startsAt"]) < after]
 
     def _get_cached_intervals(
         self,
@@ -843,10 +784,8 @@ class ElectricityPricesIntervalPool:
         returned nothing, which is how an off-grid search start turned into an empty
         result for the caller (see resolve_search_range).
 
-        Index keys are naive local timestamps, so a range spanning a DST transition
-        selects correctly even though its bounds carry different UTC offsets (e.g.
-        +01:00 CET to +02:00 CEST). Comparing the aware datetimes would end the range
-        an hour early on spring-forward days.
+        Moments are compared, not times on the wall, so the two hours 02:00 of the night the clocks go back are told
+        apart.
 
         IMPORTANT: Returns shallow copies of interval dicts to prevent external
         mutations (e.g., by parse_all_timestamps()) from affecting cached data.
@@ -875,12 +814,6 @@ class ElectricityPricesIntervalPool:
             # (e.g., parse_all_timestamps() converts startsAt to datetime in-place)
             result.append(dict(interval))
 
-            # Also yield DST fall-back extras for this naive timestamp.
-            # On fall-back day, 02:xx occurs in both CEST and CET; the CET
-            # version was stored in _dst_extras instead of being discarded.
-            if timestamp_key in self._dst_extras:
-                result.extend(dict(extra) for extra in self._dst_extras[timestamp_key])
-
         self._log_details.debug(
             "Retrieved %d intervals from cache (range %s to %s)",
             len(result),
@@ -890,57 +823,17 @@ class ElectricityPricesIntervalPool:
 
         return result
 
-    def _handle_index_collision(
-        self,
-        starts_at_normalized: str,
-        interval: dict[str, Any],
-    ) -> bool:
-        """
-        Handle a key collision when adding an interval.
-
-        A collision occurs when a new interval shares the same naive local key as one
-        already in the index.  Two cases:
-
-        * **True duplicate**: the UTC times are ≤ ``_DST_COLLISION_MAX_SAME_UTC_S``
-          apart → normal re-fetch; caller should *touch* the existing entry.
-        * **DST fall-back collision**: the UTC times differ by ~3600 s → the same
-          local clock time occurs twice (CEST then CET).  Store the new interval in
-          ``_dst_extras`` so both are preserved.
-
-        Returns:
-            ``True`` if this was a DST fall-back collision (extra stored internally).
-            ``False`` if this was a true duplicate (caller should touch existing entry).
-
-        """
-        existing_interval = self._indexed_interval(starts_at_normalized)
-        if existing_interval is None:
-            return False
-        existing_dt = datetime.fromisoformat(existing_interval["startsAt"])
-        new_dt = datetime.fromisoformat(interval["startsAt"])
-        if _is_same_instant(new_dt, existing_dt):
-            return False
-
-        # Different UTC time → DST fall-back collision: preserve both. Re-fetches deliver
-        # the same extra again and again: keep one per UTC time, refreshed with the latest data.
-        extras = self._dst_extras.setdefault(starts_at_normalized, [])
-        for position, extra in enumerate(extras):
-            if _is_same_instant(datetime.fromisoformat(extra["startsAt"]), new_dt):
-                extras[position] = dict(interval)
-                return True
-        extras.append(dict(interval))
-        self._log.debug(
-            "DST fall-back: stored extra interval %s alongside %s",
-            interval["startsAt"],
-            existing_interval["startsAt"],
-        )
-        return True
-
-    def _indexed_interval(self, starts_at_normalized: str) -> dict[str, Any] | None:
-        """Return the interval the index holds for a normalized timestamp, if any."""
-        location = self._index.get(starts_at_normalized)
+    def _indexed_interval(self, timestamp: str) -> dict[str, Any] | None:
+        """Return the interval the index holds for the moment of a timestamp, if any."""
+        location = self._index.get(timestamp)
         if location is None:
             return None
         return self._cache.get_fetch_groups()[location["fetch_group_index"]]["intervals"][location["interval_index"]]
+
+    def _local_start(self, key: str) -> str:
+        """Return the start of an indexed interval as it is stored."""
+        interval = self._indexed_interval(key)
+        return interval["startsAt"] if interval else key
 
     def _add_intervals(
         self,
@@ -969,18 +862,15 @@ class ElectricityPricesIntervalPool:
         fetch_time_dt = datetime.fromisoformat(fetch_time_iso)
 
         # Classify intervals: new vs already cached
-        new_intervals = []
+        new_by_key: dict[str, dict[str, Any]] = {}
         intervals_to_touch = []
 
         for interval in intervals:
-            starts_at_normalized = _normalize_starts_at(interval["startsAt"])
-            if not self._index.contains(starts_at_normalized):
-                new_intervals.append(interval)
-            elif self._handle_index_collision(starts_at_normalized, interval):
-                # DST fall-back: extra stored inside _handle_index_collision, skip touch
-                pass
+            key = self._index.normalize(interval["startsAt"])
+            if not self._index.contains(key):
+                new_by_key.setdefault(key, interval)
             else:
-                intervals_to_touch.append((starts_at_normalized, interval))
+                intervals_to_touch.append((key, interval))
                 self._log_details.debug(
                     "Interval %s already cached, will touch (update fetch time)",
                     interval["startsAt"],
@@ -992,7 +882,7 @@ class ElectricityPricesIntervalPool:
 
         # Run GC after touch even if no new intervals — touching creates dead
         # intervals in old fetch groups that should be cleaned up promptly.
-        if intervals_to_touch and not new_intervals:
+        if intervals_to_touch and not new_by_key:
             gc_changed_data = self._gc.run_gc()
 
             self._log_details.debug(
@@ -1005,36 +895,34 @@ class ElectricityPricesIntervalPool:
                 self._schedule_debounced_save()
             return
 
-        # Sort new intervals by startsAt
-        new_intervals.sort(key=lambda x: x["startsAt"])
+        new_intervals = sorted(new_by_key.values(), key=lambda x: x["startsAt"])
+        self._add_fetch_groups(new_intervals, fetch_time_dt)
 
-        # Add new fetch group to cache
-        fetch_group_index = self._cache.add_fetch_group(new_intervals, fetch_time_dt)
-
-        # Update timestamp index for all new intervals
-        for interval_index, interval in enumerate(new_intervals):
-            starts_at_normalized = _normalize_starts_at(interval["startsAt"])
-            self._index.add(interval, fetch_group_index, interval_index)
-
-        self._log_details.debug(
-            "Added fetch group %d to cache: %d new intervals (fetched at %s)",
-            fetch_group_index,
-            len(new_intervals),
-            fetch_time_iso,
-        )
+        self._log_details.debug("Added %d new intervals to cache (fetched at %s)", len(new_intervals), fetch_time_iso)
 
         # Run GC to evict old fetch groups if needed
         gc_changed_data = self._gc.run_gc()
-
-        # After GC, prune DST extras whose main index entry was evicted.
-        # (Extras are only meaningful while their CEST counterpart is still indexed.)
-        if gc_changed_data and self._dst_extras:
-            self._dst_extras = {key: extras for key, extras in self._dst_extras.items() if self._index.contains(key)}
 
         # Schedule debounced auto-save if data changed
         data_changed = len(new_intervals) > 0 or len(intervals_to_touch) > 0 or gc_changed_data
         if data_changed:
             self._schedule_debounced_save()
+
+    def _add_fetch_groups(self, intervals: list[dict[str, Any]], fetch_time_dt: datetime) -> None:
+        """
+        Store intervals fetched at one time and point the index at them.
+
+        The protected days get a group of their own: garbage collection evicts whole groups only, so history that shared
+        one with them would never leave.
+        """
+        protected = [each for each in intervals if self._cache.is_interval_protected(each)]
+        others = [each for each in intervals if not self._cache.is_interval_protected(each)]
+        for group in (others, protected):
+            if not group:
+                continue
+            group_index = self._cache.add_fetch_group(group, fetch_time_dt)
+            for interval_index, interval in enumerate(group):
+                self._index.add(interval, group_index, interval_index)
 
     def _touch_intervals(
         self,
@@ -1042,47 +930,19 @@ class ElectricityPricesIntervalPool:
         fetch_time_dt: datetime,
     ) -> None:
         """
-        Move cached intervals to new fetch group (update fetch time).
+        Move cached intervals to new fetch groups (update fetch time).
 
-        Creates a new fetch group containing references to existing intervals.
-        Updates the index to point to the new fetch group.
+        The groups hold references to the existing intervals, and the index is pointed at them.
 
         Args:
             intervals_to_touch: List of (normalized_timestamp, interval_dict) tuples.
             fetch_time_dt: Datetime when intervals were fetched.
 
         """
-        fetch_groups = self._cache.get_fetch_groups()
+        cached = {key: found for key, _ in intervals_to_touch if (found := self._indexed_interval(key)) is not None}
+        self._add_fetch_groups(list(cached.values()), fetch_time_dt)
 
-        # Create touch fetch group with existing interval references
-        touch_intervals = []
-        for starts_at_normalized, _interval in intervals_to_touch:
-            # Get existing interval from old fetch group
-            location = self._index.get(starts_at_normalized)
-            if location is None:
-                continue  # Should not happen, but be defensive
-
-            old_group = fetch_groups[location["fetch_group_index"]]
-            existing_interval = old_group["intervals"][location["interval_index"]]
-            touch_intervals.append(existing_interval)
-
-        # Add touch group to cache
-        touch_group_index = self._cache.add_fetch_group(touch_intervals, fetch_time_dt)
-
-        # Update index to point to new fetch group using batch operation
-        # This is more efficient than individual remove+add calls
-        index_updates = [
-            (starts_at_normalized, touch_group_index, interval_index)
-            for interval_index, (starts_at_normalized, _) in enumerate(intervals_to_touch)
-        ]
-        self._index.update_batch(index_updates)
-
-        self._log.debug(
-            "Touched %d cached intervals (moved to fetch group %d, fetched at %s)",
-            len(intervals_to_touch),
-            touch_group_index,
-            fetch_time_dt.isoformat(),
-        )
+        self._log.debug("Touched %d cached intervals (fetched at %s)", len(cached), fetch_time_dt.isoformat())
 
     def _schedule_debounced_save(self) -> None:
         """
@@ -1178,10 +1038,8 @@ class ElectricityPricesIntervalPool:
             living_intervals = []
 
             for interval_idx, interval in enumerate(fetch_group["intervals"]):
-                starts_at_normalized = _normalize_starts_at(interval["startsAt"])
-
                 # Check if interval is still referenced in index
-                location = self._index.get(starts_at_normalized)
+                location = self._index.get(interval["startsAt"])
                 # Only keep if index points to THIS position in THIS group
                 if (
                     location is not None
@@ -1203,9 +1061,6 @@ class ElectricityPricesIntervalPool:
             "version": 1,
             "home_id": self._home_id,
             "fetch_groups": serialized_fetch_groups,
-            # DST fall-back extras: CET duplicates of fall-back 02:xx intervals.
-            # Only non-empty on/after fall-back nights; typically {} all year.
-            "dst_extras": self._dst_extras,
             "home_timezone": self._home_timezone,
         }
 
@@ -1269,14 +1124,18 @@ class ElectricityPricesIntervalPool:
         )
 
         # Restore fetch groups to cache
-        for serialized_group in data.get("fetch_groups", []):
-            fetched_at_dt = datetime.fromisoformat(serialized_group["fetched_at"])
-            intervals = serialized_group["intervals"]
-            fetch_group_index = manager._cache.add_fetch_group(intervals, fetched_at_dt)
+        try:
+            for serialized_group in data.get("fetch_groups", []):
+                fetched_at_dt = datetime.fromisoformat(serialized_group["fetched_at"])
+                intervals = serialized_group["intervals"]
+                fetch_group_index = manager._cache.add_fetch_group(intervals, fetched_at_dt)
 
-            # Rebuild index for this fetch group
-            for interval_index, interval in enumerate(intervals):
-                manager._index.add(interval, fetch_group_index, interval_index)
+                # Rebuild index for this fetch group
+                for interval_index, interval in enumerate(intervals):
+                    manager._index.add(interval, fetch_group_index, interval_index)
+        except KeyError, TypeError, ValueError:
+            _LOGGER.warning("Interval pool storage is unreadable. Pool will rebuild from API.")
+            return None
 
         total_intervals = sum(len(group["intervals"]) for group in manager._cache.get_fetch_groups())
         manager._log.debug(
@@ -1284,14 +1143,6 @@ class ElectricityPricesIntervalPool:
             total_intervals,
         )
 
-        # Restore DST fall-back extras (CET duplicates of fall-back 02:xx intervals).
-        # Typically empty ({}) except in the days following a fall-back night.
-        # Stored pools written by affected versions may hold many copies per key (#233): clean them.
-        for key, extras in data.get("dst_extras", {}).items():
-            primary = manager._indexed_interval(key)
-            primary_start = datetime.fromisoformat(primary["startsAt"]) if primary else None
-            if cleaned := _clean_dst_extras(extras, primary_start):
-                manager._dst_extras[key] = cleaned
         # Before the first fetch, so GC on the restored pool protects the home's days
         if data.get("home_timezone"):
             manager.set_home_timezone(data["home_timezone"])

@@ -8,7 +8,6 @@ import pytest
 from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesInterval
 from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
 from custom_components.electricity_prices.coordinator.interval_pool.conversion import to_pool_intervals
-from custom_components.electricity_prices.coordinator.interval_pool.manager import _merge_intervals
 
 pytestmark = pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")
 
@@ -87,12 +86,3 @@ async def test_a_gap_that_an_earlier_answer_filled_is_not_asked_for_again() -> N
 
     await _assert_complete(pool, datetime(2026, 12, 19, tzinfo=BERLIN), datetime(2026, 12, 22, tzinfo=BERLIN))
     assert len(source.requests) == 1
-
-
-def test_the_cache_wins_where_both_have_a_price() -> None:
-    """It keeps the price it has, so another one would be gone with the next call."""
-    known = {"startsAt": "2026-12-29T00:00:00+01:00", "total": 0.1}
-    corrected = {"startsAt": "2026-12-28T23:00:00+00:00", "total": 0.2}
-    later = {"startsAt": "2026-12-29T00:15:00+01:00", "total": 0.3}
-
-    assert _merge_intervals([known], [later, corrected]) == [known, later]

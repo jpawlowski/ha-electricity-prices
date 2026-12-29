@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar, override
+from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.account import (
     ElectricityPricesAccount,
@@ -131,7 +132,11 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
         )
         nodes: list[dict[str, Any]] = []
         if start < boundary:
-            nodes += await self._client.async_get_price_info_range(home.id, start, min(end, boundary))
+            # In the home's time zone, whose midnight the change from hours to quarter hours was at
+            zone = ZoneInfo(home.timezone) if home.timezone else start.tzinfo
+            nodes += await self._client.async_get_price_info_range(
+                home.id, start.astimezone(zone), min(end, boundary).astimezone(zone)
+            )
         if end > boundary:
             nodes += await self._client.async_get_price_info(home.id, boundary)
         return [interval for node in nodes if (interval := _parse_price(node)) is not None]

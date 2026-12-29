@@ -101,7 +101,8 @@ class ElectricityPricesSharedPrices:
             `ElectricityPricesReusedPrices` if this call made no request of its own.
 
         """
-        if start >= end or home.timezone is None:
+        # As moments, as in the pool: on the night the clocks go back, a later time can look earlier
+        if start.timestamp() >= end.timestamp() or home.timezone is None:
             return await self._provider.async_get_prices(home, start, end)
         zone = ZoneInfo(self._provider.market_timezone or home.timezone)
         first = start.astimezone(zone).date()

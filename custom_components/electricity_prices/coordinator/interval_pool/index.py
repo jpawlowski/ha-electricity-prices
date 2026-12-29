@@ -1,5 +1,6 @@
 """Timestamp index for O(1) interval lookups."""
 
+from datetime import UTC, datetime
 import logging
 from typing import Any
 
@@ -11,11 +12,12 @@ class ElectricityPricesIntervalPoolTimestampIndex:
     """
     Fast O(1) timestamp-based interval lookup.
 
-    Maps normalized ISO timestamp strings to fetch group + interval indices.
+    Maps the moment an interval starts to fetch group + interval indices. A moment, not the time on the wall: the night
+    the clocks go back has 02:00 twice.
 
     Structure:
         {
-            "2025-11-25T00:00:00": {
+            "2025-11-24T23:00:00": {
                 "fetch_group_index": 0,   # Index in fetch groups list
                 "interval_index": 2       # Index within that group's intervals
             },
@@ -23,8 +25,8 @@ class ElectricityPricesIntervalPoolTimestampIndex:
         }
 
     Normalization:
-        Timestamps are normalized to 19 characters (YYYY-MM-DDTHH:MM:SS)
-        by truncating microseconds and timezone info for fast string comparison.
+        A timestamp is turned into its time in UTC, as 19 characters (YYYY-MM-DDTHH:MM:SS), which sort as the moments
+        do. One without an offset is read as UTC.
     """
 
     def __init__(self) -> None:
@@ -46,7 +48,7 @@ class ElectricityPricesIntervalPoolTimestampIndex:
             interval_index: Index within that fetch group's intervals list.
 
         """
-        starts_at_normalized = self._normalize_timestamp(interval["startsAt"])
+        starts_at_normalized = self.normalize(interval["startsAt"])
         self._index[starts_at_normalized] = {
             "fetch_group_index": fetch_group_index,
             "interval_index": interval_index,
@@ -63,7 +65,7 @@ class ElectricityPricesIntervalPoolTimestampIndex:
             Dict with fetch_group_index and interval_index, or None if not found.
 
         """
-        starts_at_normalized = self._normalize_timestamp(timestamp)
+        starts_at_normalized = self.normalize(timestamp)
         return self._index.get(starts_at_normalized)
 
     def contains(self, timestamp: str) -> bool:
@@ -77,7 +79,7 @@ class ElectricityPricesIntervalPoolTimestampIndex:
             True if timestamp is in index.
 
         """
-        starts_at_normalized = self._normalize_timestamp(timestamp)
+        starts_at_normalized = self.normalize(timestamp)
         return starts_at_normalized in self._index
 
     def remove(self, timestamp: str) -> None:
@@ -88,30 +90,8 @@ class ElectricityPricesIntervalPoolTimestampIndex:
             timestamp: ISO timestamp string (will be normalized).
 
         """
-        starts_at_normalized = self._normalize_timestamp(timestamp)
+        starts_at_normalized = self.normalize(timestamp)
         self._index.pop(starts_at_normalized, None)
-
-    def update_batch(
-        self,
-        updates: list[tuple[str, int, int]],
-    ) -> None:
-        """
-        Update multiple index entries efficiently in a single operation.
-
-        More efficient than calling remove() + add() for each entry,
-        as it avoids repeated dict operations and normalization.
-
-        Args:
-            updates: List of (timestamp, fetch_group_index, interval_index) tuples.
-                    Timestamps will be normalized automatically.
-
-        """
-        for timestamp, fetch_group_index, interval_index in updates:
-            starts_at_normalized = self._normalize_timestamp(timestamp)
-            self._index[starts_at_normalized] = {
-                "fetch_group_index": fetch_group_index,
-                "interval_index": interval_index,
-            }
 
     def clear(self) -> None:
         """Clear entire index."""
@@ -131,7 +111,7 @@ class ElectricityPricesIntervalPoolTimestampIndex:
 
         for fetch_group_idx, group in enumerate(fetch_groups):
             for interval_idx, interval in enumerate(group["intervals"]):
-                starts_at_normalized = self._normalize_timestamp(interval["startsAt"])
+                starts_at_normalized = self.normalize(interval["startsAt"])
                 self._index[starts_at_normalized] = {
                     "fetch_group_index": fetch_group_idx,
                     "interval_index": interval_idx,
@@ -144,10 +124,7 @@ class ElectricityPricesIntervalPoolTimestampIndex:
 
     def keys_in_range(self, start_timestamp: str, end_timestamp: str) -> list[str]:
         """
-        Return the indexed timestamps inside a range, in chronological order.
-
-        Keys are naive local timestamps in a fixed-width format, so lexicographic
-        order is chronological order and a plain string comparison selects the range.
+        Return the keys of the indexed intervals that start inside a range, in the order of time.
 
         Selecting what is actually indexed - rather than generating the timestamps a
         range is expected to contain and looking each one up - is what makes lookups
@@ -156,15 +133,15 @@ class ElectricityPricesIntervalPoolTimestampIndex:
         caches with gaps all work without the caller knowing the resolution.
 
         Args:
-            start_timestamp: ISO timestamp string, inclusive (will be normalized).
-            end_timestamp: ISO timestamp string, exclusive (will be normalized).
+            start_timestamp: ISO timestamp string, inclusive.
+            end_timestamp: ISO timestamp string, exclusive.
 
         Returns:
-            Sorted list of normalized timestamps within the range. Empty if none.
+            Sorted list of keys within the range. Empty if none.
 
         """
-        start_key = self._normalize_timestamp(start_timestamp)
-        end_key = self._normalize_timestamp(end_timestamp)
+        start_key = self.normalize(start_timestamp)
+        end_key = self.normalize(end_timestamp)
         return sorted(key for key in self._index if start_key <= key < end_key)
 
     def get_raw_index(self) -> dict[str, dict[str, int]]:
@@ -176,21 +153,15 @@ class ElectricityPricesIntervalPoolTimestampIndex:
         return len(self._index)
 
     @staticmethod
-    def _normalize_timestamp(timestamp: str) -> str:
+    def normalize(timestamp: str) -> str:
         """
-        Normalize ISO timestamp for indexing.
-
-        Truncates to 19 characters (YYYY-MM-DDTHH:MM:SS) to remove
-        microseconds and timezone info for consistent string comparison.
-
-        Args:
-            timestamp: Full ISO timestamp string.
-
-        Returns:
-            Normalized timestamp (19 chars).
+        Return the key of the moment a timestamp names.
 
         Example:
-            "2025-11-25T00:00:00.000+01:00" → "2025-11-25T00:00:00"
+            "2026-10-25T02:00:00+01:00" → "2026-10-25T01:00:00"
 
         """
-        return timestamp[:19]
+        moment = datetime.fromisoformat(timestamp)
+        if moment.tzinfo is not None:
+            moment = moment.astimezone(UTC)
+        return moment.strftime("%Y-%m-%dT%H:%M:%S")

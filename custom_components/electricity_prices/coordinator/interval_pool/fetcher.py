@@ -134,22 +134,19 @@ class ElectricityPricesIntervalPoolFetcher:
 
         # Check gap before first cached interval.
         #
-        # The gap must span at least one whole interval to be worth fetching, the
-        # same rule the trailing gap uses. A shorter gap means the range simply
-        # starts partway into an interval - a start of 14:47 sits 13 minutes before
-        # the 15:00 interval, yet no interval begins in between. Reporting that as
-        # missing would request a range the API cannot fill, so the gap would survive
-        # every fetch and the same range would be requested again on every call.
-        min_leading_gap_seconds = MIN_GAP_QUARTER_HOURLY if first_cached_dt >= resolution_change_dt else MIN_GAP_HOURLY
-        time_diff_before_first = (first_cached_dt - start_time_dt).total_seconds()
-        if time_diff_before_first >= min_leading_gap_seconds:
+        # It is one only if an interval can begin in it. A range often starts partway into an interval - a start of
+        # 14:47 sits 13 minutes before the 15:00 interval, yet no interval begins in between. Reporting that as
+        # missing would request a range the source cannot fill, so the gap would survive every fetch and the same
+        # range would be requested again on every call. Intervals begin on full quarter hours, on full hours before
+        # quarter hours began.
+        step = MIN_GAP_QUARTER_HOURLY if start_time_dt >= resolution_change_dt else MIN_GAP_HOURLY
+        next_start = datetime.fromtimestamp(-(-start_time_dt.timestamp() // step) * step, UTC)
+        if next_start < first_cached_dt:
             missing_ranges.append((start_time_iso, sorted_intervals[0]["startsAt"]))
             self._log_details.debug(
-                "Missing range before first cached interval: %s to %s (%.1f seconds, need >= %d)",
+                "Missing range before first cached interval: %s to %s",
                 start_time_iso,
                 sorted_intervals[0]["startsAt"],
-                time_diff_before_first,
-                min_leading_gap_seconds,
             )
 
         # Check gaps between consecutive cached intervals
@@ -193,21 +190,15 @@ class ElectricityPricesIntervalPoolFetcher:
         interval_minutes = INTERVAL_QUARTER_HOURLY if last_cached_dt >= resolution_change_dt else INTERVAL_HOURLY
         last_interval_end_dt = last_cached_dt + timedelta(minutes=interval_minutes)
 
-        # Only create gap if there's uncovered time AFTER the last interval ends
-        time_diff_after_last = (end_time_dt - last_interval_end_dt).total_seconds()
-
-        # Need at least one full interval of gap
-        min_gap_seconds = MIN_GAP_QUARTER_HOURLY if last_cached_dt >= resolution_change_dt else MIN_GAP_HOURLY
-        if time_diff_after_last >= min_gap_seconds:
+        # The next interval begins where the last one ends, so it belongs to the range if any time is left
+        if last_interval_end_dt < end_time_dt:
             # Missing range starts AFTER the last cached interval ends
             missing_ranges.append((last_interval_end_dt.isoformat(), end_time_iso))
             self._log_details.debug(
-                "Missing range after last cached interval: %s (ends at %s) to %s (%.1f seconds, need >= %d)",
+                "Missing range after last cached interval: %s (ends at %s) to %s",
                 sorted_intervals[-1]["startsAt"],
                 last_interval_end_dt.isoformat(),
                 end_time_iso,
-                time_diff_after_last,
-                min_gap_seconds,
             )
 
         if not missing_ranges:
