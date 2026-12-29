@@ -20,6 +20,9 @@ LEVEL_MIN_COVERAGE = 0.9
 SPREAD_PERCENTILE = 0.1
 """The spread runs from this share of the window's prices up to the same share below the top."""
 
+SPREAD_SHARE = 0.25
+"""Half of the spread already changes levels Tibber states in weeks of large differences, a quarter none."""
+
 VERY_CHEAP_MAX = 0.60
 CHEAP_MAX = 0.90
 EXPENSIVE_MIN = 1.15
@@ -30,11 +33,11 @@ def classify_level(price: float, average: float, spread: float = 0.0) -> str | N
     """
     Return the level of `price` against `average`.
 
-    The distance to the average counts against the average itself, or against half of `spread`
-    where that is larger: an average near zero would turn tiny differences into the far levels.
+    The distance to the average counts against the average itself, or against a quarter of
+    `spread` where that is larger: an average near zero would turn tiny differences into the far levels.
     None where both are zero and the price is not, which no scale measures.
     """
-    scale = max(abs(average), spread / 2)
+    scale = max(abs(average), spread * SPREAD_SHARE)
     if scale == 0:
         return PRICE_LEVEL_NORMAL if price == average else None
     # Equals price / average for a positive average that carries the spread, and keeps "dearer"

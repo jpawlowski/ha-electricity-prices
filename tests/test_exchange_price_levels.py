@@ -101,8 +101,8 @@ def _level_after(window: list[float], price: float) -> str | None:
 
 @pytest.mark.unit
 def test_usual_prices_keep_the_plain_ratio() -> None:
-    """Where the average is larger than half the spread, only the ratio to the average counts."""
-    window = [0.20, 0.40] * 144  # average 0.30, half the spread 0.10
+    """Where the average is larger than a quarter of the spread, only the ratio to the average counts."""
+    window = [0.20, 0.40] * 144  # average 0.30, a quarter of the spread 0.05
     assert [_level_after(window, price) for price in (0.15, 0.24, 0.30, 0.36, 0.45)] == [
         "VERY_CHEAP",
         "CHEAP",
@@ -123,10 +123,10 @@ def test_usual_prices_keep_the_plain_ratio() -> None:
     ids=["near_zero", "zero", "negative"],
 )
 def test_average_near_zero_measures_against_the_spread(low: float, high: float) -> None:
-    """A tiny difference from an average near zero is NORMAL; half the spread makes the steps."""
+    """A tiny difference from an average near zero is NORMAL; a quarter of the spread makes the steps."""
     window = [low, high] * 144
     average = (low + high) / 2
-    steps = (-0.05, -0.02, -0.005, 0.005, 0.02, 0.05)  # half the spread is 0.10
+    steps = (-0.025, -0.01, -0.0025, 0.0025, 0.01, 0.025)  # a quarter of the spread is 0.05
     assert [_level_after(window, average + step) for step in steps] == [
         "VERY_CHEAP",
         "CHEAP",
@@ -135,6 +135,13 @@ def test_average_near_zero_measures_against_the_spread(low: float, high: float) 
         "EXPENSIVE",
         "VERY_EXPENSIVE",
     ]
+
+
+@pytest.mark.unit
+def test_large_differences_keep_the_plain_ratio() -> None:
+    """Days with a high peak have a spread far above the average, and Tibber still compares with the average alone."""
+    window = [0.05, 0.05, 0.05, 0.85] * 72  # average 0.25, spread 0.80
+    assert _level_after(window, 0.14) == "VERY_CHEAP"
 
 
 @pytest.mark.unit
