@@ -290,38 +290,38 @@
     },
     "price_trajectory_2h": {
       "description": "Prisutveckling inom nästa 2-timmars fönster",
-      "long_description": "Compares the average of the first hour with the average of the second hour within the next 2-hour window. 'rising' = second half more expensive than first half. 'falling' = second half cheaper. Rising/falling at ±3%, strongly at ±9% (configurable, volatility-adaptive).",
-      "usage_tips": "At a price minimum: price_outlook_2h may show 'falling' (window average is below current), but price_trajectory_2h shows 'rising' (second half more expensive) — revealing the upcoming reversal. 'outlook: falling + trajectory: rising' = you're AT the minimum, act now."
+      "long_description": "Jämför genomsnittet för den första timmen med genomsnittet för den andra timmen inom det kommande 2-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "Vid en prisbotten: price_outlook_2h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_2h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
     },
     "price_trajectory_3h": {
       "description": "Prisutveckling inom nästa 3-timmars fönster",
-      "long_description": "Compares the average of the first 1.5 hours with the average of the second 1.5 hours within the next 3-hour window. 'rising' = prices are climbing; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9%.",
-      "usage_tips": "Appliance timing: 'outlook: strongly_falling + trajectory: rising' = you're at or past the minimum, prices are already recovering — start now."
+      "long_description": "Jämför genomsnittet för de första 1,5 timmarna med genomsnittet för de följande 1,5 timmarna inom det kommande 3-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "Vid en prisbotten: price_outlook_3h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_3h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
     },
     "price_trajectory_4h": {
       "description": "Prisutveckling inom nästa 4-timmars fönster",
-      "long_description": "Compares the average of the first 2 hours with the average of the second 2 hours within the next 4-hour window. 'rising' = prices are climbing; 'falling' = prices are dropping. Complements price_outlook_4h. Rising/falling at ±3%, strongly at ±9%.",
-      "usage_tips": "Heat pump charging: 'rising' = first half is cheaper, charge now. 'falling' = second half is cheaper, wait. Combine with outlook: if both rising, very strong signal to act now."
+      "long_description": "Jämför genomsnittet för de första 2 timmarna med genomsnittet för de följande 2 timmarna inom det kommande 4-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "Vid en prisbotten: price_outlook_4h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_4h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
     },
     "price_trajectory_5h": {
       "description": "Prisutveckling inom nästa 5-timmars fönster",
-      "long_description": "Compares the average of the first 2.5 hours with the average of the second 2.5 hours within the next 5-hour window. 'rising' = prices are climbing; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9%.",
-      "usage_tips": "Long cycles: 'outlook: rising + trajectory: rising' = clear signal to start now. 'outlook: falling + trajectory: rising' = you're near the bottom, good time to start."
+      "long_description": "Jämför genomsnittet för de första 2,5 timmarna med genomsnittet för de följande 2,5 timmarna inom det kommande 5-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "Vid en prisbotten: price_outlook_5h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_5h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
     },
     "price_trajectory_6h": {
       "description": "Prisutveckling inom nästa 6-timmars fönster",
-      "long_description": "Compares the average of the first 3 hours with the average of the second 3 hours within the next 6-hour window. 'rising' = prices are climbing; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9%.",
-      "usage_tips": "Evening/overnight planning: 'falling' at evening peak = overnight will be cheaper, postpone. 'rising' in the morning = current morning prices are the low."
+      "long_description": "Jämför genomsnittet för de första 3 timmarna med genomsnittet för de följande 3 timmarna inom det kommande 6-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "Vid en prisbotten: price_outlook_6h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_6h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
     },
     "price_trajectory_8h": {
       "description": "Prisutveckling inom nästa 8-timmars fönster",
-      "long_description": "Compares the average of the first 4 hours with the average of the second 4 hours within the next 8-hour window. 'rising' = prices are climbing; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9%.",
-      "usage_tips": "Overnight charging: 'rising' during evening = first half of night is cheapest, start charging earlier. 'falling' = second half will be cheapest, delay start."
+      "long_description": "Jämför genomsnittet för de första 4 timmarna med genomsnittet för de följande 4 timmarna inom det kommande 8-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "För dagsplanering: 'rising' = första halvan av fönstret är billigare, planera stora förbrukare tidigt. 'falling' = andra halvan är billigare, vänta hellre."
     },
     "price_trajectory_12h": {
       "description": "Prisutveckling inom nästa 12-timmars fönster",
-      "long_description": "Compares the average of the first 6 hours with the average of the second 6 hours within the next 12-hour window. 'rising' = prices are climbing; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9%.",
-      "usage_tips": "Day-ahead planning: 'rising' at midnight = first half of day is cheaper, schedule morning loads. 'falling' = afternoon/evening scheduling is better."
+      "long_description": "Jämför genomsnittet för de första 6 timmarna med genomsnittet för de följande 6 timmarna inom det kommande 12-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
+      "usage_tips": "För dagsplanering: 'rising' = första halvan av fönstret är billigare, planera stora förbrukare tidigt. 'falling' = andra halvan är billigare, vänta hellre."
     },
     "current_price_trend": {
       "description": "Åt vilket håll priserna rör sig just nu",
@@ -373,14 +373,14 @@
       "usage_tips": "Använd för uppgifter som sträcker sig över flera dagar. Kontrollera om prisskillnaderna är stora nog för att planera efter. De enskilda dag-sensorerna visar bidrag per dag om du behöver mer detaljer."
     },
     "data_lifecycle_status": {
-      "description": "Gjeldende tilstand for prisdatalivssyklus og hurtigbufring",
-      "long_description": "Viser om integrasjonen bruker hurtigbufrede data eller ferske data fra API-et. Viser gjeldende livssyklustilstand: 'cached' (bruker lagrede data), 'fresh' (nettopp hentet fra API), 'refreshing' (henter for øyeblikket), 'searching_tomorrow' (søker aktivt etter morgendagens data etter 13:00), 'turnover_pending' (innen 15 minutter før midnatt, 23:45-00:00), eller 'error' (henting mislyktes). Inkluderer omfattende attributter som cache-alder, neste API-spørring, datafullstendighet og API-anropsstatistikk. Visar också 'awaiting_subscription' så länge ditt {provider}-avtal inte har startat än (då finns inga priser, så inget hämtas) och 'subscription_ended' när det har avslutats (entiteterna blir kvar på avtalets sista dag).",
-      "usage_tips": "Bruk denne diagnosesensoren for å forstå dataferskhet og API-anropsmønstre. Sjekk 'cache_age'-attributtet for å se hvor gamle de nåværende dataene er. Overvåk 'next_api_poll' for å vite når neste oppdatering er planlagt. Bruk 'data_completeness' for å se om data for i går/i dag/i morgen er tilgjengelig. 'api_calls_today'-telleren hjelper med å spore API-bruk. Perfekt for feilsøking eller forståelse av integrasjonens oppførsel."
+      "description": "Aktuellt tillstånd för prisdatans livscykel och cachning",
+      "long_description": "Visar om integrationen använder cachade data eller färska data från API:et. Visar det aktuella tillståndet: 'cached' (använder lagrade data), 'fresh' (nyss hämtat från API:et), 'refreshing' (hämtar just nu), 'searching_tomorrow' (söker aktivt efter morgondagens data efter 13:00), 'turnover_pending' (inom 15 minuter före midnatt, 23:45-00:00) eller 'error' (hämtningen misslyckades). Innehåller attribut som cachens ålder, nästa API-förfrågan, datans fullständighet och statistik över API-anrop. Visar också 'awaiting_subscription' så länge ditt {provider}-avtal inte har startat än (då finns inga priser, så inget hämtas) och 'subscription_ended' när det har avslutats (entiteterna blir kvar på avtalets sista dag).",
+      "usage_tips": "Använd den här diagnossensorn för att förstå hur färska data är och hur API:et anropas. Attributet 'cache_age' visar hur gamla de aktuella uppgifterna är, 'next_api_poll' när nästa uppdatering är planerad och 'data_completeness' om data för igår, idag och imorgon finns. Räknaren 'api_calls_today' visar API-användningen. Användbar vid felsökning."
     },
     "best_price_end_time": {
-      "description": "Total längd för nuvarande eller nästa billigperiod (state i timmar, attribut i minuter)",
-      "long_description": "Visar hur länge billigperioden varar. State använder timmar (decimal) för en läsbar UI; attributet `period_duration_minutes` behåller avrundade minuter för automationer. Aktiv → varaktighet för aktuell period, annars nästa.",
-      "usage_tips": "UI kan visa 1,5 h medan `period_duration_minutes` = 90 för automationer."
+      "description": "När nuvarande eller nästa billigperiod slutar",
+      "long_description": "Visar sluttiden för nuvarande billigperiod när den är aktiv, eller slutet på nästa period när ingen period är aktiv. Visar alltid en användbar tidsreferens för planering. Returnerar 'Okänt' endast när inga perioder är konfigurerade.",
+      "usage_tips": "Använd detta för att visa en nedräkning som 'Billigperioden slutar om 2 timmar' (när aktiv) eller 'Nästa billigperiod slutar kl. 14:00' (när inaktiv). Home Assistant visar automatiskt relativ tid för tidsstämpelsensorer."
     },
     "best_price_period_duration": {
       "description": "Längd på nuvarande/nästa billigperiod",
@@ -408,9 +408,9 @@
       "usage_tips": "För automationer: Använd attribut `next_in_minutes` som 'Om next_in_minutes > 0 OCH next_in_minutes < 15, vänta med att starta diskmaskinen'. Ett värde > 0 betyder alltid att en framtida period är planerad."
     },
     "peak_price_end_time": {
-      "description": "Tid tills nästa dyrperiod startar (state i timmar, attribut i minuter)",
-      "long_description": "Visar hur länge tills nästa dyrperiod startar. State använder timmar (decimal); attributet `next_in_minutes` behåller avrundade minuter för automationer. Under en aktiv period visar detta tiden till perioden efter den aktuella. 0 under korta övergångar. Uppdateras varje minut.",
-      "usage_tips": "Använd `next_in_minutes` i automationer (t.ex. < 10) medan state är lätt att läsa i timmar."
+      "description": "När nuvarande eller nästa dyrperiod slutar",
+      "long_description": "Visar sluttiden för nuvarande dyrperiod när den är aktiv, eller slutet på nästa period när ingen period är aktiv. Visar alltid en användbar tidsreferens för planering. Returnerar 'Okänt' endast när inga perioder är konfigurerade.",
+      "usage_tips": "Använd detta för att visa 'Dyrperioden slutar om 1 timme' (när aktiv) eller 'Nästa dyrperiod slutar kl. 18:00' (när inaktiv). Kombinera med automationer för att återuppta driften efter pristoppen."
     },
     "peak_price_period_duration": {
       "description": "Längd på nuvarande/nästa dyrperiod",
@@ -529,7 +529,7 @@
     },
     "next_price_phase": {
       "description": "Nästa intra-dag prisfas – vad som kommer efter den aktuella prisbevegelsen",
-      "long_description": "Visar det monotona prissegment som följer efter den för närvarande aktiva fasen. Attributet start visar exakt när nästa fas börjar, vilket gör det enkelt att schemalägga automationer. När den aktuella fasen är den sista för dagen (t.ex. den sista kvällsminskningen), blir denna sensor otillgänglig. Attribut: start (när den börjar), end, prisintervall (min/max/medel), segment_index, segment_count. Uppdateras var 15:e minut.",
+      "long_description": "Visar det monotona prissegment som följer efter den för närvarande aktiva fasen. Attributet start visar exakt när nästa fas börjar, vilket gör det enkelt att schemalägga automationer. När den aktuella fasen är den sista för dagen (t.ex. den sista kvällsminskningen), visar sensorn morgondagens första fas och lägger till attributet is_tomorrow; så länge morgondagens priser saknas är tillståndet 'Okänt'. Attribut: start (när den börjar), end, prisintervall (min/max/medel), segment_index, segment_count. Uppdateras var 15:e minut.",
       "usage_tips": "Använd i automationer: 'Om next_price_phase = stigande och next_price_phase.start är inom 1 timme, starta tvättmaskinen nu'. Eller kombinera med current_price_phase: 'Om current_price_phase = fallande och next_price_phase = platt, närmar vi oss dagens lågpunkt – bra tid för flexibla laster'. Attributet start är särskilt värdefull: utlös automationer precis när nästa fas börjar."
     },
     "current_price_phase_end_time": {
