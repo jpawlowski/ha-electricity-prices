@@ -338,7 +338,7 @@ async def _handle_find_hours(
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
 
-    home_id = entry.data.get("home_id")
+    home_id = coordinator.home_config.home_id
     if not home_id:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -391,8 +391,8 @@ async def _handle_find_hours(
 
     # Determine currency and unit
     currency = get_entry_currency(entry)
-    unit_factor = 1 if use_base_unit else get_display_unit_factor(entry)
-    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+    unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
+    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
 
     if not fetch_ok:
         # Price data unavailable (API outage on uncached range). Return a well-formed

@@ -45,6 +45,7 @@ from custom_components.electricity_prices.time_travel import (
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.util import dt as dt_util
 
 TZ = ZoneInfo("Europe/Berlin")
@@ -704,6 +705,7 @@ def test_view_title_is_built_on_the_home_device_name() -> None:
     coordinator = Mock()
     coordinator.config_entry.data = entry_data
     coordinator.config_entry.unique_id = "home-1"
+    coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
     coordinator.hass.config.language = "en"
 
     handler = ElectricityPricesSubentryFlowHandler()
@@ -816,4 +818,4 @@ def test_view_title_keeps_a_parenthesis_in_the_home_name() -> None:
     parent_entry = Mock()
     parent_entry.data = {"provider": "tibber", "home_id": "home-1", "home": {"name": "Haus (Ferien)"}}
 
-    assert home_display_name(parent_entry) == "Haus (Ferien)"
+    assert home_display_name(ElectricityPricesHomeConfig(parent_entry)) == "Haus (Ferien)"

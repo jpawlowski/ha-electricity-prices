@@ -540,10 +540,10 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
             include_tax = True
 
     # Get thresholds from config for rating aggregation
-    threshold_low = coordinator.config_entry.options.get(
+    threshold_low = coordinator.home_config.options.get(
         CONF_PRICE_RATING_THRESHOLD_LOW, DEFAULT_PRICE_RATING_THRESHOLD_LOW
     )
-    threshold_high = coordinator.config_entry.options.get(
+    threshold_high = coordinator.home_config.options.get(
         CONF_PRICE_RATING_THRESHOLD_HIGH, DEFAULT_PRICE_RATING_THRESHOLD_HIGH
     )
 

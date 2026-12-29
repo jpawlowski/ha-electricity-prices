@@ -74,10 +74,10 @@ def test_transformation_cache_invalidation_on_new_timestamp() -> None:
     - Transformation cache MUST be invalidated
     - Lifecycle attributes MUST be recalculated with new data
     """
-    config_entry = Mock()
-    config_entry.entry_id = "test_entry"
-    config_entry.data = {"home_id": "home_123"}
-    config_entry.options = {
+    home_config = Mock()
+    home_config.entry_id = "test_entry"
+    home_config.data = {"home_id": "home_123"}
+    home_config.options = {
         "price_rating_threshold_low": 75.0,
         "price_rating_threshold_high": 90.0,
     }
@@ -94,7 +94,7 @@ def test_transformation_cache_invalidation_on_new_timestamp() -> None:
 
     # Create transformer
     transformer = ElectricityPricesDataTransformer(
-        config_entry=config_entry,
+        home_config=home_config,
         log=_LOG,
         calculate_periods_fn=mock_period_calc.calculate_periods_for_price_info,
         time=time_service,
@@ -148,10 +148,10 @@ def test_cache_behavior_on_config_change() -> None:
     2. The critical bug was about NEW API DATA not updating (timestamp change)
     3. Options changes are handled at coordinator level via invalidate_config_cache()
     """
-    config_entry = Mock()
-    config_entry.entry_id = "test_entry"
-    config_entry.data = {"home_id": "home_123"}
-    config_entry.options = {
+    home_config = Mock()
+    home_config.entry_id = "test_entry"
+    home_config.data = {"home_id": "home_123"}
+    home_config.options = {
         "price_rating_threshold_low": 75.0,
         "price_rating_threshold_high": 90.0,
     }
@@ -166,7 +166,7 @@ def test_cache_behavior_on_config_change() -> None:
     }
 
     transformer = ElectricityPricesDataTransformer(
-        config_entry=config_entry,
+        home_config=home_config,
         log=_LOG,
         calculate_periods_fn=mock_period_calc.calculate_periods_for_price_info,
         time=time_service,
@@ -188,7 +188,7 @@ def test_cache_behavior_on_config_change() -> None:
     assert result_1_cached is result_1  # SAME object
 
     # Change config (note: in real system, config change triggers coordinator reload)
-    config_entry.options = {
+    home_config.options = {
         "price_rating_threshold_low": 80.0,  # Changed
         "price_rating_threshold_high": 95.0,  # Changed
     }
@@ -206,10 +206,10 @@ def test_cache_preserved_when_neither_timestamp_nor_config_changed() -> None:
 
     This ensures we're not invalidating cache unnecessarily.
     """
-    config_entry = Mock()
-    config_entry.entry_id = "test_entry"
-    config_entry.data = {"home_id": "home_123"}
-    config_entry.options = {
+    home_config = Mock()
+    home_config.entry_id = "test_entry"
+    home_config.data = {"home_id": "home_123"}
+    home_config.options = {
         "price_rating_threshold_low": 75.0,
         "price_rating_threshold_high": 90.0,
     }
@@ -224,7 +224,7 @@ def test_cache_preserved_when_neither_timestamp_nor_config_changed() -> None:
     }
 
     transformer = ElectricityPricesDataTransformer(
-        config_entry=config_entry,
+        home_config=home_config,
         log=_LOG,
         calculate_periods_fn=mock_period_calc.calculate_periods_for_price_info,
         time=time_service,
@@ -251,10 +251,10 @@ def test_cache_preserved_when_neither_timestamp_nor_config_changed() -> None:
 @pytest.mark.unit
 def test_transform_data_uses_raw_levels_for_period_calculation() -> None:
     """Period calculation must see raw Tibber levels even when priceInfo is smoothed."""
-    config_entry = Mock()
-    config_entry.entry_id = "test_entry"
-    config_entry.data = {"home_id": "home_123"}
-    config_entry.options = {
+    home_config = Mock()
+    home_config.entry_id = "test_entry"
+    home_config.data = {"home_id": "home_123"}
+    home_config.options = {
         "price_level_gap_tolerance": 1,
         "price_rating_gap_tolerance": 0,
     }
@@ -269,7 +269,7 @@ def test_transform_data_uses_raw_levels_for_period_calculation() -> None:
         return {"best_price": [], "peak_price": []}
 
     transformer = ElectricityPricesDataTransformer(
-        config_entry=config_entry,
+        home_config=home_config,
         log=_LOG,
         calculate_periods_fn=_capture_period_levels,
         time=time_service,

@@ -39,7 +39,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
 
     # Get display mode from config
-    display_mode = entry.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE)
+    display_mode = entry.runtime_data.coordinator.home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE)
 
     unavailable = unavailable_home_details(entry)
 

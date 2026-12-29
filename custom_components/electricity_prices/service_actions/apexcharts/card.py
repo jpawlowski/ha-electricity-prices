@@ -154,7 +154,7 @@ async def async_build_apexcharts_card(
         labels={key: label("dashboard", key) for key in ("outlook", "today", "tomorrow", "two_days")},
         ahead_header=ahead_header,
     )
-    use_subunit = get_display_unit_factor(entry) == 100
+    use_subunit = get_display_unit_factor(target.coordinator.home_config) == 100
     highlight_best = data.get("highlight_best_price", True)
     highlight_peak = data.get("highlight_peak_price", False)
     overlays = [
@@ -186,7 +186,7 @@ async def async_build_apexcharts_card(
     if day in ("yesterday", "today", "tomorrow"):
         chart_title = f"{chart_title} - {label('selector', 'day', 'options', day)}"
 
-    price_unit = get_display_unit_string(entry, target.coordinator.data.get("currency", "EUR"))
+    price_unit = get_display_unit_string(target.coordinator.home_config, target.coordinator.data.get("currency", "EUR"))
     metadata = home.entry("chart_metadata")
     metadata_entity = metadata.entity_id if metadata and view.scaled_by_metadata else None
     price_axis: dict[str, Any] = {"id": "price"}

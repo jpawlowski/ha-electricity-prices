@@ -27,6 +27,7 @@ from custom_components.electricity_prices.time_travel import (
     max_selectable_days,
     max_selectable_years,
 )
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.translations import get_custom_translation
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.helpers.selector import (
@@ -441,4 +442,4 @@ def _base_title(parent_entry: ConfigEntry) -> str:
     carrying a "(...)" part, but it would just as happily cut an app nickname like
     "Haus (Ferien)" down to "Haus".
     """
-    return home_display_name(parent_entry)
+    return home_display_name(ElectricityPricesHomeConfig(parent_entry))

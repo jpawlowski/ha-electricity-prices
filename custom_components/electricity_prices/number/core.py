@@ -104,7 +104,7 @@ class ElectricityPricesConfigNumber(ElectricityPricesConfigEntity, RestoreNumber
 
     def _get_value_from_options(self) -> float:
         """Get the current value from options flow or default."""
-        options = self.coordinator.config_entry.options
+        options = self.coordinator.home_config.options
         section = options.get(self.entity_description.config_section, {})
         value = section.get(
             self.entity_description.config_key,

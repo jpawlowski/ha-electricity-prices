@@ -30,6 +30,7 @@ from custom_components.electricity_prices.service_actions.find_cheapest_schedule
     _determine_schedule_reason,
 )
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigEntryState
 
 
@@ -194,6 +195,7 @@ def _build_fake_entry_and_coordinator(intervals: list[dict], currency: str = "EU
         runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency})),
     )
     coordinator = SimpleNamespace(
+        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: datetime(2026, 1, 1, 0, 0, tzinfo=UTC)),
@@ -505,6 +507,7 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
     # Fix "now" so the default search_start (no search_start_time given) is deterministic.
     fixed_now = datetime(2026, 6, 28, 22, 0, tzinfo=UTC)
     coordinator = SimpleNamespace(
+        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: fixed_now),

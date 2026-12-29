@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
-    from homeassistant.config_entries import ConfigEntry
 
     from .time_service import ElectricityPricesTimeService
 
@@ -43,13 +43,13 @@ class ElectricityPricesDataTransformer:
 
     def __init__(
         self,
-        config_entry: ConfigEntry,
+        home_config: ElectricityPricesHomeConfig,
         log: ElectricityPricesLogAdapter,
         calculate_periods_fn: Callable[[list[dict[str, Any]], dict[str, Any] | None], dict[str, Any]],
         time: ElectricityPricesTimeService,
     ) -> None:
         """Initialize the data transformer."""
-        self.config_entry = config_entry
+        self.home_config = home_config
         self._log = log.for_logger(_LOGGER)
         self._calculate_periods_fn = calculate_periods_fn
         self.time: ElectricityPricesTimeService = time
@@ -69,7 +69,7 @@ class ElectricityPricesDataTransformer:
         CRITICAL: This function is ONLY for rating_level (internal calculation: LOW/NORMAL/HIGH).
         Do NOT use for price level (from the source: VERY_CHEAP/CHEAP/NORMAL/EXPENSIVE/VERY_EXPENSIVE).
         """
-        options = self.config_entry.options or {}
+        options = self.home_config.options or {}
         return {
             "low": options.get(_const.CONF_PRICE_RATING_THRESHOLD_LOW, _const.DEFAULT_PRICE_RATING_THRESHOLD_LOW),
             "high": options.get(_const.CONF_PRICE_RATING_THRESHOLD_HIGH, _const.DEFAULT_PRICE_RATING_THRESHOLD_HIGH),
@@ -87,7 +87,7 @@ class ElectricityPricesDataTransformer:
         Price level comes from the source (VERY_CHEAP/CHEAP/NORMAL/EXPENSIVE/VERY_EXPENSIVE).
         Rating level is calculated internally (LOW/NORMAL/HIGH).
         """
-        options = self.config_entry.options or {}
+        options = self.home_config.options or {}
         return options.get(_const.CONF_PRICE_LEVEL_GAP_TOLERANCE, _const.DEFAULT_PRICE_LEVEL_GAP_TOLERANCE)
 
     def invalidate_config_cache(self) -> None:
@@ -112,13 +112,13 @@ class ElectricityPricesDataTransformer:
         Get current configuration that affects data transformation.
 
         Uses cached config to avoid ~30 options.get() calls on every update check.
-        Cache is invalidated when config_entry.options change.
+        Cache is invalidated when home_config.options change.
         """
         if self._config_cache_valid and self._config_cache is not None:
             return self._config_cache
 
         # Build config dictionary (expensive operation)
-        options = self.config_entry.options
+        options = self.home_config.options
 
         # Best/peak price remain nested (multi-section steps)
         best_period_section = options.get("period_settings", {})

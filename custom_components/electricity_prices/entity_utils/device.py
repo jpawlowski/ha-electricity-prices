@@ -41,16 +41,16 @@ Entity ``unique_id``s of subentry entities must likewise be scoped with
 
 from typing import TYPE_CHECKING
 
-from custom_components.electricity_prices.const import CONF_HOME, CONF_HOME_ID, DOMAIN, INTEGRATION_VERSION
+from custom_components.electricity_prices.const import DOMAIN, INTEGRATION_VERSION
 from custom_components.electricity_prices.time_travel import is_headless
-from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import get_home_type_translation
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
+    from homeassistant.config_entries import ConfigSubentry
 
 UNKNOWN_MODEL = "Unknown"
 
@@ -137,9 +137,9 @@ def build_device_info(
         DeviceInfo for a service device.
 
     """
-    home_name, home_id, home_type = resolve_home_identity(coordinator.config_entry)
+    home_name, home_id, home_type = resolve_home_identity(coordinator.home_config)
 
-    provider = get_provider(coordinator.config_entry)
+    provider = coordinator.home_config.provider
     language = coordinator.hass.config.language or "en"
     model = get_home_type_translation(home_type, language) if home_type else UNKNOWN_MODEL
 
@@ -177,7 +177,7 @@ def _view_model_id(subentry: ConfigSubentry) -> str:
     return HEADLESS_VIEW_MODEL_ID if is_headless(subentry) else VIEW_MODEL_ID
 
 
-def home_display_name(config_entry: ConfigEntry) -> str:
+def home_display_name(home_config: ElectricityPricesHomeConfig) -> str:
     """
     Return the name a home's device carries, from the config entry alone.
 
@@ -188,21 +188,21 @@ def home_display_name(config_entry: ConfigEntry) -> str:
     entry title therefore did not match the home device it belongs to.
 
     Args:
-        config_entry: The home's config entry.
+        home_config: The home.
 
     Returns:
         The home's display name. Falls back to the entry title for an entry that is
         not a home - which cannot own views, so this is defensive only.
 
     """
-    if config_entry.data.get(CONF_HOME_ID):
-        return resolve_home_identity(config_entry)[0]
-    return config_entry.title
+    if home_config.home_id:
+        return resolve_home_identity(home_config)[0]
+    return home_config.title
 
 
-def resolve_home_identity(config_entry: ConfigEntry) -> tuple[str, str | None, str | None]:
-    """Return the display name, home ID and home type of an entry, as the price source named them at setup."""
-    home = config_entry.data.get(CONF_HOME) or {}
-    home_id = config_entry.data.get(CONF_HOME_ID)
-    name = home.get("name") or " ".join(part for part in (get_provider(config_entry).name, "Home", home_id) if part)
+def resolve_home_identity(home_config: ElectricityPricesHomeConfig) -> tuple[str, str | None, str | None]:
+    """Return the display name, home ID and home type of a home, as the price source named them at setup."""
+    home = home_config.home
+    home_id = home_config.home_id or None
+    name = home.get("name") or " ".join(part for part in (home_config.provider.name, "Home", home_id) if part)
     return name, home_id, (home.get("details") or {}).get("home_type")

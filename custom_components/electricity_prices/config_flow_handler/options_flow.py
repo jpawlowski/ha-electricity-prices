@@ -83,6 +83,7 @@ from custom_components.electricity_prices.const import (
 from custom_components.electricity_prices.time_travel import entry_log
 from custom_components.electricity_prices.utils.blueprints import async_apply_selection, async_load_selection
 from custom_components.electricity_prices.utils.currency import get_entry_currency
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
@@ -764,7 +765,7 @@ class ElectricityPricesOptionsFlowHandler(OptionsFlow):
         errors: dict[str, str] = {}
 
         # Get display factor for currency conversion
-        display_factor = get_display_unit_factor(self.config_entry)
+        display_factor = get_display_unit_factor(ElectricityPricesHomeConfig(self.config_entry))
 
         if user_input is not None:
             # Schema is now flattened - fields come directly in user_input
@@ -827,7 +828,9 @@ class ElectricityPricesOptionsFlowHandler(OptionsFlow):
             # Return to menu for more changes
             return await self.async_step_init()
 
-        price_unit = get_display_unit_string(self.config_entry, get_entry_currency(self.config_entry))
+        price_unit = get_display_unit_string(
+            ElectricityPricesHomeConfig(self.config_entry), get_entry_currency(self.config_entry)
+        )
 
         return self.async_show_form(
             step_id="price_trend",

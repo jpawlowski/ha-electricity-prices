@@ -17,6 +17,7 @@ from custom_components.electricity_prices.sensor.chart_data import (
     get_chart_data_state,
 )
 from custom_components.electricity_prices.sensor.chart_metadata import chart_metadata_params, get_chart_metadata_state
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -32,6 +33,7 @@ def _loaded_entry(hass: HomeAssistant) -> MockConfigEntry:
     coordinator = SimpleNamespace(
         data={"priceInfo": [], "currency": "EUR"},
         config_entry=entry,
+        home_config=ElectricityPricesHomeConfig(entry),
         log=ElectricityPricesLogAdapter(_LOGGER, "[test]"),
         time=ElectricityPricesTimeService(),
     )
@@ -81,6 +83,7 @@ def _coordinator(entry: MockConfigEntry, now: datetime, price: float) -> SimpleN
     return SimpleNamespace(
         data=data,
         config_entry=entry,
+        home_config=ElectricityPricesHomeConfig(entry),
         log=ElectricityPricesLogAdapter(_LOGGER, "[test]"),
         time=ElectricityPricesTimeService(now),
     )

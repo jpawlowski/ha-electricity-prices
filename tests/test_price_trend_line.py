@@ -140,7 +140,7 @@ def _calculator(now: datetime, prices: list[float]) -> ElectricityPricesTrendCal
     coordinator = SimpleNamespace(
         data={"priceInfo": intervals, "currency": "EUR"},
         time=ElectricityPricesTimeService(reference_time=now),
-        config_entry=SimpleNamespace(options={"currency_display_mode": "base"}),
+        home_config=SimpleNamespace(options={"currency_display_mode": "base"}),
         hass=None,
     )
     return ElectricityPricesTrendCalculator(coordinator)  # type: ignore[arg-type]

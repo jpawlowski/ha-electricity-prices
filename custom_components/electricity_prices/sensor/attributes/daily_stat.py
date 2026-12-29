@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 from .helpers import add_alternate_average_attribute
 
@@ -21,11 +21,11 @@ def _add_energy_tax_from_interval(
     attributes: dict,
     interval_data: dict,
     *,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """Add energy_price and tax from a single interval dict."""
-    factor = get_display_unit_factor(config_entry)
-    precision = get_display_precision(config_entry)
+    factor = get_display_unit_factor(home_config)
+    precision = get_display_precision(home_config)
     energy = interval_data.get("energy")
     if energy is not None:
         attributes["energy_price"] = round(float(energy) * factor, precision)
@@ -38,14 +38,14 @@ def _add_energy_tax_averages_from_cache(
     attributes: dict,
     cached_data: dict,
     *,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """Add cached mean/median energy_price and tax values."""
     energy_mean, energy_median, tax_mean, tax_median = cached_data.get(
         "last_energy_tax_averages", (None, None, None, None)
     )
-    factor = get_display_unit_factor(config_entry)
-    precision = get_display_precision(config_entry)
+    factor = get_display_unit_factor(home_config)
+    precision = get_display_precision(home_config)
     if energy_mean is not None:
         attributes["energy_price_mean"] = round(float(energy_mean) * factor, precision)
     if energy_median is not None:
@@ -77,7 +77,7 @@ def add_statistics_attributes(
     cached_data: dict,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """
     Add attributes for statistics and rating sensors.
@@ -87,7 +87,7 @@ def add_statistics_attributes(
         key: The sensor entity key
         cached_data: Dictionary containing cached sensor data
         time: ElectricityPricesTimeService instance (required)
-        config_entry: Config entry for user preferences
+        home_config: Settings of the home for user preferences
 
     """
     # Data timestamp sensor - shows API fetch time
@@ -122,7 +122,7 @@ def add_statistics_attributes(
             if extreme_starts_at:
                 attributes["timestamp"] = extreme_starts_at
             # Add energy_price and tax from the extreme interval
-            _add_energy_tax_from_interval(attributes, extreme_interval, config_entry=config_entry)
+            _add_energy_tax_from_interval(attributes, extreme_interval, home_config=home_config)
         return
 
     # Daily average sensors - show midnight to indicate whole day + add alternate value
@@ -134,10 +134,10 @@ def add_statistics_attributes(
             attributes,
             cached_data,
             key,  # base_key = key itself ("average_price_today" or "average_price_tomorrow")
-            config_entry=config_entry,
+            home_config=home_config,
         )
         # Add energy/tax averages from cached calculator data
-        _add_energy_tax_averages_from_cache(attributes, cached_data, config_entry=config_entry)
+        _add_energy_tax_averages_from_cache(attributes, cached_data, home_config=home_config)
         return
 
     # Daily aggregated level/rating sensors - show midnight to indicate whole day

@@ -16,7 +16,7 @@ from custom_components.electricity_prices.const import get_display_precision, ge
 from custom_components.electricity_prices.logic.stats import calculate_mean, calculate_median
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 
 def normalize_enum_state(value: Any) -> Any:
@@ -26,14 +26,14 @@ def normalize_enum_state(value: Any) -> Any:
 
 def aggregate_average_data(
     window_data: list[dict],
-    config_entry: ConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> tuple[float | None, float | None]:
     """
     Calculate average and median price from window data.
 
     Args:
         window_data: List of price interval dictionaries with 'total' key.
-        config_entry: Config entry to get display unit configuration.
+        home_config: Settings of the home to get display unit configuration.
 
     Returns:
         Tuple of (average price, median price) in display currency units,
@@ -47,6 +47,6 @@ def aggregate_average_data(
     mean = calculate_mean(prices)
     median = calculate_median(prices)
     # Convert to display currency unit based on configuration
-    factor = get_display_unit_factor(config_entry)
-    precision = get_display_precision(config_entry)
+    factor = get_display_unit_factor(home_config)
+    precision = get_display_precision(home_config)
     return round(mean * factor, precision), round(median * factor, precision) if median is not None else None

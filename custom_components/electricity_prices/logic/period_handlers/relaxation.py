@@ -560,7 +560,7 @@ def calculate_periods_with_relaxation(
     max_relaxation_attempts: int,
     should_show_callback: Callable[[str | None], bool],
     time: TimeSource,
-    config_entry: Any,  # ConfigEntry type
+    home_config: Any,  # ElectricityPricesHomeConfig
     day_patterns_by_date: dict | None = None,
     time_range: tuple[datetime, datetime] | None = None,
 ) -> dict[str, Any]:
@@ -597,7 +597,7 @@ def calculate_periods_with_relaxation(
             Returns True if periods should be shown with given filter overrides. Pass None
             to use original configured filter values.
         time: TimeSource instance (required).
-        config_entry: Config entry to get display unit configuration.
+        home_config: Settings of the home to get display unit configuration.
         day_patterns_by_date: Optional dict mapping date → day pattern dict. Used for
             geometric flex bonus in period detection. Passed through to calculate_periods().
         time_range: Optional (start_inclusive, end_exclusive) datetime window. When set,
@@ -785,7 +785,7 @@ def calculate_periods_with_relaxation(
             should_show_callback=should_show_callback,
             baseline_periods=all_periods,
             time=time,
-            config_entry=config_entry,
+            home_config=home_config,
             day_patterns_by_date=day_patterns_by_date,
         )
 
@@ -888,7 +888,7 @@ def relax_all_prices(
     should_show_callback: Callable[[str | None], bool],
     baseline_periods: list[dict],
     time: TimeSource,
-    config_entry: Any,  # ConfigEntry type
+    home_config: Any,  # ElectricityPricesHomeConfig
     day_patterns_by_date: dict | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """
@@ -908,7 +908,7 @@ def relax_all_prices(
         should_show_callback: Callback to check if a flex level should be shown.
         baseline_periods: Baseline periods (before relaxation).
         time: TimeSource instance.
-        config_entry: Config entry to get display unit configuration.
+        home_config: Settings of the home to get display unit configuration.
         day_patterns_by_date: Optional dict mapping date → day pattern dict. Used for
             geometric flex bonus in period detection. Passed through to calculate_periods().
 

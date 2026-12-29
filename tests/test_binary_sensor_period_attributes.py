@@ -50,13 +50,13 @@ def test_build_final_attributes_exposes_day_statistics_on_current_period() -> No
         "period_count_remaining": 0,
     }
     time = ElectricityPricesTimeService(reference_time=_dt("2025-11-22T12:00:00+01:00"))
-    config_entry = Mock(options={CONF_CURRENCY_DISPLAY_MODE: DISPLAY_MODE_BASE})
+    home_config = Mock(options={CONF_CURRENCY_DISPLAY_MODE: DISPLAY_MODE_BASE})
 
     attributes = build_final_attributes_simple(
         current_period,
         [current_period],
         time=time,
-        config_entry=config_entry,
+        home_config=home_config,
     )
 
     assert attributes["price_mean"] == -0.1
@@ -74,7 +74,7 @@ def test_build_final_attributes_exposes_day_statistics_on_current_period() -> No
     assert nested_period["day_price_span"] == 0.4
 
     # Subunit display: every price, day context included, in ct/øre
-    config_entry.options = {CONF_CURRENCY_DISPLAY_MODE: DISPLAY_MODE_SUBUNIT}
-    attributes = build_final_attributes_simple(current_period, [current_period], time=time, config_entry=config_entry)
+    home_config.options = {CONF_CURRENCY_DISPLAY_MODE: DISPLAY_MODE_SUBUNIT}
+    attributes = build_final_attributes_simple(current_period, [current_period], time=time, home_config=home_config)
     assert (attributes["price_min"], attributes["day_price_min"], attributes["day_price_span"]) == (-30.0, -30.0, 40.0)
     assert attributes["periods"][0]["day_price_max"] == 10.0

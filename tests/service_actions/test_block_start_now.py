@@ -19,6 +19,7 @@ from custom_components.electricity_prices.service_actions.find_most_expensive_bl
     handle_find_most_expensive_block,
 )
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
 
@@ -53,6 +54,7 @@ def _install_target(
         runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"})),
     )
     coordinator = SimpleNamespace(
+        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=_get_intervals,
         time=SimpleNamespace(now=lambda: now),
         headless=False,

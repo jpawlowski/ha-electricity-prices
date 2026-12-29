@@ -675,12 +675,13 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     max_cycles_per_day = int(data["max_cycles_per_day"]) if "max_cycles_per_day" in data else None
 
     if current_soc_kwh >= target_soc_kwh - 1e-6:
-        entry = resolve_service_target(hass, entry_id, view_device_id).entry
-        currency = get_entry_currency(entry)
-        price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+        target = resolve_service_target(hass, entry_id, view_device_id)
+        home_config = target.coordinator.home_config
+        currency = get_entry_currency(target.entry)
+        price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(home_config, currency)
         response: dict[str, Any] = {
             "success": True,
-            "home_id": entry.data.get("home_id", ""),
+            "home_id": home_config.home_id,
             "intervals_found": False,
             "reason": "already_at_target",
             "battery": _build_battery_info(
@@ -707,7 +708,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     coordinator = target.coordinator
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
-    home_id = entry.data.get("home_id")
+    home_id = coordinator.home_config.home_id
     if not home_id:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -723,8 +724,8 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     search_start, search_end = resolve_search_range(effective_data, now, home_tz)
 
     currency = get_entry_currency(entry)
-    unit_factor = 1 if use_base_unit else get_display_unit_factor(entry)
-    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+    unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
+    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
     expected_discharge_price_base = (
         float(data["expected_discharge_price"]) / unit_factor if "expected_discharge_price" in data else None
     )

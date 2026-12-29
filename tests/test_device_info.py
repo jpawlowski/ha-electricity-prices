@@ -24,6 +24,7 @@ from custom_components.electricity_prices.entity_utils.device import (
     build_device_info,
     device_identifier,
 )
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -58,6 +59,7 @@ def _make_coordinator(
     coordinator.config_entry.data = {"provider": "tibber", **(entry_data or {})}
     coordinator.config_entry.unique_id = unique_id
     coordinator.config_entry.entry_id = entry_id
+    coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
     coordinator.hass.config.language = language
     coordinator.data = data
     return coordinator
@@ -317,6 +319,7 @@ async def test_view_device_links_to_the_registered_home_device(hass: HomeAssista
     coordinator = _make_coordinator(unique_id="user-123", entry_id=entry.entry_id)
     coordinator.hass = hass
     coordinator.config_entry = entry
+    coordinator.home_config = ElectricityPricesHomeConfig(entry)
     registry = dr.async_get(hass)
 
     with patch(

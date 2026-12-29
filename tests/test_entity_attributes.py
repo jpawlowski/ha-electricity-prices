@@ -25,6 +25,7 @@ from custom_components.electricity_prices.logic.price.rating import enrich_price
 from custom_components.electricity_prices.sensor.core import ElectricityPricesSensor
 from custom_components.electricity_prices.sensor.definitions import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.electricity_prices.utils import attribute_specs
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.components.recorder.db_schema import StateAttributes
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant
@@ -137,6 +138,7 @@ def coordinator(monkeypatch: pytest.MonkeyPatch) -> ElectricityPricesDataUpdateC
     coordinator.config_entry = Mock(
         data={"provider": "tibber"}, entry_id="entry", unique_id="home", options=get_default_options("EUR")
     )
+    coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
     coordinator.get_user_profile = lambda: {"home": {"appNickname": "Home", "type": "APARTMENT"}}
     coordinator.logger = Mock()
     return coordinator

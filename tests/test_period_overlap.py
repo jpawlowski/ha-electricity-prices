@@ -213,7 +213,7 @@ def _recorded_peak_periods(day: str) -> list[tuple[str, str, str | None]]:
         max_relaxation_attempts=11,
         should_show_callback=lambda _: True,
         time=ElectricityPricesTimeService(start.replace(hour=16)),
-        config_entry=Mock(),
+        home_config=Mock(),
     )
     return [
         (period["start"].strftime("%H:%M"), period["end"].strftime("%H:%M"), period.get("relaxation_level"))

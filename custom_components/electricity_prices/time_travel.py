@@ -53,6 +53,7 @@ from .const import (
     DEFAULT_REALISTIC_TOMORROW,
     DEFAULT_TOMORROW_ARRIVAL_HOUR,
 )
+from .utils.home_config import ElectricityPricesHomeConfig
 from .utils.log_adapter import ElectricityPricesLogAdapter
 
 if TYPE_CHECKING:
@@ -295,7 +296,7 @@ def build_log_prefix(home_id: str, subentry: ConfigSubentry | None) -> str:
 
 def entry_log(entry: ConfigEntry, logger: logging.Logger) -> ElectricityPricesLogAdapter:
     """Return a logger with the prefix of a config entry's live home, for code that runs without its coordinator."""
-    return ElectricityPricesLogAdapter(logger, build_log_prefix(entry.data.get("home_id", ""), None))
+    return ElectricityPricesLogAdapter(logger, build_log_prefix(ElectricityPricesHomeConfig(entry).home_id, None))
 
 
 def subentry_storage_id(entry_id: str, subentry: ConfigSubentry | None) -> str:

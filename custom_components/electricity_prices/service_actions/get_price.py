@@ -76,11 +76,10 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
 
     # Validate and get entry data
     target = resolve_service_target(hass, entry_id, view_device_id)
-    entry = target.entry
     coordinator = target.coordinator
 
     # Get home_id from entry
-    home_id = entry.data.get("home_id")
+    home_id = coordinator.home_config.home_id
     if not home_id:
         raise ServiceValidationError(
             translation_domain=DOMAIN,

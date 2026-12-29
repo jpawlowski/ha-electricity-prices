@@ -2,8 +2,10 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.electricity_prices.const import CONF_HOME, get_default_currency_for_country
+from custom_components.electricity_prices.const import get_default_currency_for_country
 from homeassistant.config_entries import ConfigEntryState
+
+from .home_config import ElectricityPricesHomeConfig
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
@@ -19,5 +21,5 @@ def get_entry_currency(entry: ElectricityPricesConfigEntry) -> str:
     if entry.state is ConfigEntryState.LOADED and (data := entry.runtime_data.coordinator.data):
         if currency := data.get("currency"):
             return currency
-    home = entry.data.get(CONF_HOME) or {}
+    home = ElectricityPricesHomeConfig(entry).home
     return home.get("currency") or get_default_currency_for_country(home.get("country"))

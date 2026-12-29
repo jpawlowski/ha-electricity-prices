@@ -13,6 +13,7 @@ from custom_components.electricity_prices.coordinator.core import (
 )
 from custom_components.electricity_prices.coordinator.lifecycle import ElectricityPricesLifecycle
 from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.components.binary_sensor import BinarySensorEntityDescription
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -53,6 +54,7 @@ def create_mock_coordinator() -> Mock:
     coordinator.config_entry.data = {"provider": "tibber"}
     coordinator.config_entry.entry_id = "test_entry_id"
     coordinator.config_entry.unique_id = "test_home_id"
+    coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
 
     # Mock user profile method
     coordinator.get_user_profile.return_value = {

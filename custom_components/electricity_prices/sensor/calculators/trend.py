@@ -175,8 +175,8 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         icon_color = get_icon_color(f"price_outlook_{hours}h", trend_state) or "var(--state-icon-color)"
 
         # Convert prices to display currency unit based on configuration
-        factor = get_display_unit_factor(self.config_entry)
-        precision = get_display_precision(self.config_entry)
+        factor = get_display_unit_factor(self.home_config)
+        precision = get_display_precision(self.home_config)
 
         # Store attributes in sensor-specific dictionary AND cache the trend value
         # Show effective thresholds (after volatility adjustment) so users can understand
@@ -376,8 +376,8 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
             volatility_threshold_high=volatility_threshold_high,
         )
 
-        factor = get_display_unit_factor(self.config_entry)
-        precision = get_display_precision(self.config_entry)
+        factor = get_display_unit_factor(self.home_config)
+        precision = get_display_precision(self.home_config)
         time_obj = self.coordinator.time
         total_intervals = time_obj.minutes_to_intervals(hours * 60)
         first_half_count = total_intervals // 2
@@ -585,8 +585,8 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
 
         trend_change_attributes = None
         if next_change_time and timeline.change_index is not None and timeline.change and timeline.change.change:
-            factor = get_display_unit_factor(self.config_entry)
-            precision = get_display_precision(self.config_entry)
+            factor = get_display_unit_factor(self.home_config)
+            precision = get_display_precision(self.home_config)
             change_index = timeline.change_index
             trend_change_attributes = {
                 "direction": timeline.change.trend,
@@ -597,7 +597,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
                 # Average of the 3 hours after the change interval (as before the trend line)
                 "price_avg_after_change": aggregate_average_data(
                     all_intervals[change_index + 1 : change_index + PRICE_AVG_AFTER_CHANGE_INTERVALS + 1],
-                    self.config_entry,
+                    self.home_config,
                 )[0],
                 "trend_diff_percent": round(timeline.change.change.diff_pct, 1),
                 **thresholds.effective(timeline.change.volatility_factor),

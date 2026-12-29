@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 
 def add_alternate_average_attribute(
@@ -11,7 +11,7 @@ def add_alternate_average_attribute(
     cached_data: dict,
     base_key: str,
     *,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """
     Add both average values (mean and median) as attributes.
@@ -26,7 +26,7 @@ def add_alternate_average_attribute(
         attributes: Dictionary to add attribute to
         cached_data: Cached calculation data containing mean/median values
         base_key: Base key for cached values (e.g., "average_price_today", "rolling_hour_0")
-        config_entry: Config entry for user preferences (used to determine which value is in state)
+        home_config: Settings of the home for user preferences (used to determine which value is in state)
 
     """
     # Always add both mean and median values as attributes

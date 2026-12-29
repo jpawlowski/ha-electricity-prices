@@ -13,7 +13,7 @@ from custom_components.electricity_prices.entity_utils import add_description_at
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from homeassistant.core import HomeAssistant
 
 # Import from specialized modules
@@ -43,7 +43,7 @@ def build_sensor_attributes(
     native_value: Any,
     cached_data: dict,
     *,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> dict[str, Any] | None:
     """
     Build attributes for a sensor based on its key.
@@ -55,7 +55,7 @@ def build_sensor_attributes(
         coordinator: The data update coordinator
         native_value: The current native value of the sensor
         cached_data: Dictionary containing cached sensor data
-        config_entry: Config entry for user preferences
+        home_config: Settings of the home for user preferences
 
     Returns:
         Dictionary of attributes or None if no attributes should be added
@@ -95,7 +95,7 @@ def build_sensor_attributes(
                 native_value=native_value,
                 cached_data=cached_data,
                 time=time,
-                config_entry=config_entry,
+                home_config=home_config,
             )
         elif key in [
             "trailing_price_average",
@@ -111,7 +111,7 @@ def build_sensor_attributes(
                 coordinator=coordinator,
                 time=time,
                 cached_data=cached_data,
-                config_entry=config_entry,
+                home_config=home_config,
             )
         elif key.startswith("next_avg_"):
             add_next_avg_attributes(
@@ -120,7 +120,7 @@ def build_sensor_attributes(
                 coordinator=coordinator,
                 time=time,
                 cached_data=cached_data,
-                config_entry=config_entry,
+                home_config=home_config,
             )
         elif any(
             pattern in key
@@ -143,7 +143,7 @@ def build_sensor_attributes(
                 key=key,
                 cached_data=cached_data,
                 time=time,
-                config_entry=config_entry,
+                home_config=home_config,
             )
         elif key == "data_lifecycle_status":
             attributes.update(build_lifecycle_attributes(coordinator))
@@ -202,7 +202,7 @@ def build_extra_state_attributes(
     translation_key: str | None,
     hass: HomeAssistant,
     *,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
     coordinator_data: dict,
     sensor_attrs: dict[str, Any] | None = None,
     time: ElectricityPricesTimeService,
@@ -220,7 +220,7 @@ def build_extra_state_attributes(
         entity_key: Entity key (e.g., "current_interval_price")
         translation_key: Translation key for entity
         hass: Home Assistant instance
-        config_entry: Config entry with options (keyword-only)
+        home_config: Settings of the home with options (keyword-only)
         coordinator_data: Coordinator data dict (keyword-only)
         sensor_attrs: Sensor-specific attributes (keyword-only)
         time: ElectricityPricesTimeService instance (required)
@@ -259,7 +259,7 @@ def build_extra_state_attributes(
             "sensor",
             translation_key,
             hass,
-            config_entry,
+            home_config,
             position="before_service_data",
         )
 
@@ -298,7 +298,7 @@ def build_extra_state_attributes(
         "sensor",
         translation_key,
         hass,
-        config_entry,
+        home_config,
         position="end",
     )
 

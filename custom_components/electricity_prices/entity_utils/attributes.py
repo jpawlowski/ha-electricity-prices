@@ -3,11 +3,10 @@
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import CONF_EXTENDED_DESCRIPTIONS, DEFAULT_EXTENDED_DESCRIPTIONS
-from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import get_entity_description
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from homeassistant.core import HomeAssistant
 
 
@@ -16,7 +15,7 @@ def add_description_attributes(
     platform: str,
     translation_key: str | None,
     hass: HomeAssistant,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
     *,
     position: str = "end",
 ) -> None:
@@ -41,7 +40,7 @@ def add_description_attributes(
         platform: Platform name ("sensor" or "binary_sensor")
         translation_key: Translation key for entity
         hass: Home Assistant instance
-        config_entry: Config entry with options
+        home_config: Settings of the home with options
         position: Where to add descriptions:
                  - "end" (default): Add at the very end
                  - "before_service_data": Add before service data (for chart_data_export)
@@ -55,9 +54,9 @@ def add_description_attributes(
     # Build description dict
     desc_attrs: dict[str, str] = {}
 
-    extended_descriptions = config_entry.options.get(
+    extended_descriptions = home_config.options.get(
         CONF_EXTENDED_DESCRIPTIONS,
-        config_entry.data.get(CONF_EXTENDED_DESCRIPTIONS, DEFAULT_EXTENDED_DESCRIPTIONS),
+        DEFAULT_EXTENDED_DESCRIPTIONS,
     )
 
     # Choose description based on extended_descriptions setting
@@ -80,7 +79,7 @@ def add_description_attributes(
         if usage_tips:
             desc_attrs["usage_tips"] = usage_tips
 
-    provider = get_provider(config_entry).name
+    provider = home_config.provider.name
     desc_attrs = {key: text.replace("{provider}", provider) for key, text in desc_attrs.items()}
 
     # Add descriptions at appropriate position

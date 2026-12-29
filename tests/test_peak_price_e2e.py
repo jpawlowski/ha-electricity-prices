@@ -116,7 +116,7 @@ class TestPeakPriceGenerationWorks:
 
         # Mock coordinator (minimal setup)
         mock_coordinator = Mock()
-        mock_coordinator.config_entry = Mock()
+        mock_coordinator.home_config = Mock()
         time_service = ElectricityPricesTimeService(mock_coordinator)
         # Mock now() to return test date
         test_time = dt_util.parse_datetime("2025-11-22T12:00:00+01:00")
@@ -139,7 +139,7 @@ class TestPeakPriceGenerationWorks:
             max_relaxation_attempts=11,
             should_show_callback=lambda _: True,  # Allow all levels
             time=time_service,
-            config_entry=mock_coordinator.config_entry,
+            home_config=mock_coordinator.home_config,
         )
 
         periods = result.get("periods", [])
@@ -160,7 +160,7 @@ class TestPeakPriceGenerationWorks:
         intervals = _create_realistic_intervals()
 
         mock_coordinator = Mock()
-        mock_coordinator.config_entry = Mock()
+        mock_coordinator.home_config = Mock()
         time_service = ElectricityPricesTimeService(mock_coordinator)
         # Mock now() to return test date
         test_time = dt_util.parse_datetime("2025-11-22T12:00:00+01:00")
@@ -182,7 +182,7 @@ class TestPeakPriceGenerationWorks:
             max_relaxation_attempts=11,
             should_show_callback=lambda _: True,
             time=time_service,
-            config_entry=mock_coordinator.config_entry,
+            home_config=mock_coordinator.home_config,
         )
 
         periods_pos = result_pos.get("periods", [])
@@ -200,7 +200,7 @@ class TestPeakPriceGenerationWorks:
         intervals = _create_realistic_intervals()
 
         mock_coordinator = Mock()
-        mock_coordinator.config_entry = Mock()
+        mock_coordinator.home_config = Mock()
         time_service = ElectricityPricesTimeService(mock_coordinator)
         # Mock now() to return test date
         test_time = dt_util.parse_datetime("2025-11-22T12:00:00+01:00")
@@ -221,7 +221,7 @@ class TestPeakPriceGenerationWorks:
             max_relaxation_attempts=11,
             should_show_callback=lambda _: True,
             time=time_service,
-            config_entry=mock_coordinator.config_entry,
+            home_config=mock_coordinator.home_config,
         )
 
         periods = result.get("periods", [])
@@ -244,7 +244,7 @@ class TestPeakPriceGenerationWorks:
         intervals = _create_realistic_intervals()
 
         mock_coordinator = Mock()
-        mock_coordinator.config_entry = Mock()
+        mock_coordinator.home_config = Mock()
         time_service = ElectricityPricesTimeService(mock_coordinator)
         # Mock now() to return test date
         test_time = dt_util.parse_datetime("2025-11-22T12:00:00+01:00")
@@ -266,7 +266,7 @@ class TestPeakPriceGenerationWorks:
             max_relaxation_attempts=11,
             should_show_callback=lambda _: True,
             time=time_service,
-            config_entry=mock_coordinator.config_entry,
+            home_config=mock_coordinator.home_config,
         )
 
         periods = result.get("periods", [])
@@ -297,7 +297,7 @@ class TestBugRegressionValidation:
         intervals = _create_realistic_intervals()
 
         mock_coordinator = Mock()
-        mock_coordinator.config_entry = Mock()
+        mock_coordinator.home_config = Mock()
         time_service = ElectricityPricesTimeService(mock_coordinator)
         # Mock now() to return test date
         test_time = dt_util.parse_datetime("2025-11-22T12:00:00+01:00")
@@ -318,7 +318,7 @@ class TestBugRegressionValidation:
             max_relaxation_attempts=11,
             should_show_callback=lambda _: True,
             time=time_service,
-            config_entry=mock_coordinator.config_entry,
+            home_config=mock_coordinator.home_config,
         )
 
         # Check metadata from result
@@ -349,7 +349,7 @@ class TestBugRegressionValidation:
         intervals = _create_realistic_intervals()
 
         mock_coordinator = Mock()
-        mock_coordinator.config_entry = Mock()
+        mock_coordinator.home_config = Mock()
         time_service = ElectricityPricesTimeService(mock_coordinator)
         # Mock now() to return test date
         test_time = dt_util.parse_datetime("2025-11-22T12:00:00+01:00")
@@ -370,7 +370,7 @@ class TestBugRegressionValidation:
             max_relaxation_attempts=11,
             should_show_callback=lambda _: True,
             time=time_service,
-            config_entry=mock_coordinator.config_entry,
+            home_config=mock_coordinator.home_config,
         )
 
         periods = result.get("periods", [])

@@ -79,7 +79,7 @@ def aggregate_to_hourly(
         return []
 
     # Respect the user's average display preference (mean or median)
-    average_display = coordinator.config_entry.options.get(CONF_AVERAGE_SENSOR_DISPLAY, DEFAULT_AVERAGE_SENSOR_DISPLAY)
+    average_display = coordinator.home_config.options.get(CONF_AVERAGE_SENSOR_DISPLAY, DEFAULT_AVERAGE_SENSOR_DISPLAY)
     aggregate = calculate_median if average_display == "median" else calculate_mean
 
     # Group priced intervals by their clock hour (dicts keep chronological order). The key

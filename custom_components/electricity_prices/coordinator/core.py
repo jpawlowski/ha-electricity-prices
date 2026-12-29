@@ -43,6 +43,7 @@ from custom_components.electricity_prices.time_travel import (
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.price_lookup import find_price_data_for_interval
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -209,8 +210,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._withhold_tomorrow = uses_realistic_tomorrow(subentry) and not self._time_shift.is_live
         self._tomorrow_arrival_hour = tomorrow_arrival_hour(subentry)
 
-        # Get home_id from config entry
-        self._home_id = config_entry.data.get("home_id", "")
+        self.home_config = ElectricityPricesHomeConfig(config_entry)
+        self._home_id = self.home_config.home_id
         self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, subentry))
         if not self._home_id:
             self._log.error("No home_id found in config entry %s", config_entry.entry_id)
@@ -246,12 +247,12 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         )
         # Create period calculator BEFORE data transformer (transformer needs it in lambda)
         self._period_calculator = ElectricityPricesPeriodCalculator(
-            config_entry=config_entry,
+            home_config=self.home_config,
             log=self._log,
             get_config_override_fn=self.get_config_override,
         )
         self._data_transformer = ElectricityPricesDataTransformer(
-            config_entry=config_entry,
+            home_config=self.home_config,
             log=self._log,
             calculate_periods_fn=self._period_calculator.calculate_periods_for_price_info,
             time=self.time,
@@ -259,7 +260,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._repair_manager = ElectricityPricesRepairManager(
             hass=hass,
             entry_id=config_entry.entry_id,
-            home_name=config_entry.title,
+            home_name=self.home_config.title,
             provider_name=provider.name,
             log=self._log,
             enabled=not self.is_time_travel,
@@ -284,7 +285,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         # Runtime config overrides from config entities (number/switch)
         # Structure: {"section_name": {"config_key": value, ...}, ...}
-        # When set, these override the corresponding options from config_entry.options
+        # When set, these override the corresponding options of the home
         self._config_overrides: dict[str, dict[str, Any]] = {}
 
         # Start timers
@@ -538,7 +539,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         Set a runtime config override value.
 
-        These overrides take precedence over options from config_entry.options
+        These overrides take precedence over options of the home
         and are used by number/switch entities for runtime configuration.
 
         Args:
@@ -561,7 +562,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         Remove a runtime config override value.
 
-        After removal, the value from config_entry.options will be used again.
+        After removal, the value from the options of the home will be used again.
 
         Args:
             config_key: The configuration key to remove

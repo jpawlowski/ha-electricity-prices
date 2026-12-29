@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.entity_utils.device import build_device_info, entity_unique_id
 from custom_components.electricity_prices.utils.attribute_specs import declared_keys, excluded_keys, report_undeclared
-from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import get_attribution
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -49,7 +48,7 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
         self.entity_description = entity_description
         self._attr_unique_id = entity_unique_id(coordinator.config_entry.entry_id, entity_description.key, subentry)
 
-        provider_name = get_provider(coordinator.config_entry).name
+        provider_name = coordinator.home_config.provider.name
         self._attr_attribution = get_attribution(coordinator.hass.config.language or "en", provider_name)
         self._attr_translation_placeholders = {"provider": provider_name}
 

@@ -205,7 +205,7 @@ def test_outlook_attributes_carry_mean_spread_and_level_in_display_unit(berlin: 
         attributes,
         coordinator,
         time=ElectricityPricesTimeService(reference_time=now),
-        config_entry=MagicMock(options={CONF_CURRENCY_DISPLAY_MODE: DISPLAY_MODE_SUBUNIT}),
+        home_config=MagicMock(options={CONF_CURRENCY_DISPLAY_MODE: DISPLAY_MODE_SUBUNIT}),
     )
 
     hour = next(h for h in attributes["outlook_hours"] if h["start"] == "2026-10-16T13:00:00+02:00")  # running now
@@ -286,7 +286,7 @@ def test_quarters_reach_back_as_far_as_the_strips(berlin: ZoneInfo) -> None:
         attributes,
         coordinator,
         time=ElectricityPricesTimeService(reference_time=now),
-        config_entry=MagicMock(options={}),
+        home_config=MagicMock(options={}),
     )
 
     first_hour = attributes["outlook_hours"][0]["start"]
@@ -336,7 +336,7 @@ def test_past_periods_cover_what_the_strips_show_before_today(berlin: ZoneInfo) 
         attributes,
         coordinator,
         time=ElectricityPricesTimeService(reference_time=now),
-        config_entry=MagicMock(options={}),
+        home_config=MagicMock(options={}),
     )
 
     assert attributes["outlook_past_periods"] == {
@@ -415,7 +415,7 @@ def test_days_follow_the_homes_timezone_when_home_assistant_runs_in_another(
     coordinator = MagicMock(data={"priceInfo": intervals, "currency": "EUR"})
     attributes: dict[str, Any] = {}
 
-    _add_outlook_attributes(attributes, coordinator, time=time, config_entry=MagicMock(options={}))
+    _add_outlook_attributes(attributes, coordinator, time=time, home_config=MagicMock(options={}))
 
     days = attributes["outlook_days"]
     assert [day["date"] for day in days] == dates
@@ -442,13 +442,13 @@ def test_outlook_is_built_again_only_when_its_inputs_change(berlin: ZoneInfo) ->
         )
     ]
     coordinator = MagicMock(data={"priceInfo": intervals, "currency": "EUR"})
-    config_entry = MagicMock(options={})
+    home_config = MagicMock(options={})
     build = MagicMock(side_effect=_build_outlook_attributes)
 
     def add(at: datetime) -> dict[str, Any]:
         attributes: dict[str, Any] = {}
         _add_outlook_attributes(
-            attributes, coordinator, time=ElectricityPricesTimeService(reference_time=at), config_entry=config_entry
+            attributes, coordinator, time=ElectricityPricesTimeService(reference_time=at), home_config=home_config
         )
         return attributes
 

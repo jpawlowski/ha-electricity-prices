@@ -70,7 +70,7 @@ def _periods(intervals: list[dict], *, reverse_sort: bool) -> list[dict]:
         max_relaxation_attempts=1,
         should_show_callback=lambda _: True,
         time=time,
-        config_entry=Mock(),
+        home_config=Mock(),
     )
     return result["periods"]
 

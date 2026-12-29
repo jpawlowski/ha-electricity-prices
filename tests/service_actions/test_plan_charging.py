@@ -13,6 +13,7 @@ from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.service_actions import plan_charging as charging_module
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
 from custom_components.electricity_prices.service_actions.plan_charging import handle_plan_charging
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
 
@@ -54,6 +55,7 @@ def _build_fake_entry_and_coordinator(
         runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency})),
     )
     coordinator = SimpleNamespace(
+        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: datetime(2026, 1, 1, 0, 0, tzinfo=UTC)),

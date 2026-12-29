@@ -51,7 +51,7 @@ def test_average_price_today_displays_median_when_configured(
     # Mock coordinator
     mock_coordinator = Mock()
     mock_coordinator.data = coordinator_data
-    mock_coordinator.config_entry = mock_entry
+    mock_coordinator.home_config = mock_entry
     mock_coordinator.time = Mock()
     mock_coordinator.time.now.return_value = datetime(2025, 12, 18, 12, 0, tzinfo=UTC)
 
@@ -87,7 +87,7 @@ def test_average_price_today_displays_mean_when_configured(
 
     mock_coordinator = Mock()
     mock_coordinator.data = coordinator_data
-    mock_coordinator.config_entry = mock_entry
+    mock_coordinator.home_config = mock_entry
     mock_coordinator.time = Mock()
     mock_coordinator.time.now.return_value = datetime(2025, 12, 18, 12, 0, tzinfo=UTC)
 
@@ -223,7 +223,7 @@ def test_attribute_contains_alternate_value() -> None:
         attributes_median_display,
         cached_data,
         "average_price_today",
-        config_entry=mock_entry_median,
+        home_config=mock_entry_median,
     )
 
     assert "price_mean" in attributes_median_display, "Both values should be in attributes"
@@ -241,7 +241,7 @@ def test_attribute_contains_alternate_value() -> None:
         attributes_mean_display,
         cached_data,
         "average_price_today",
-        config_entry=mock_entry_mean,
+        home_config=mock_entry_mean,
     )
 
     assert "price_median" in attributes_mean_display, "Both values should be in attributes"

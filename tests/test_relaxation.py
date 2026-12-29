@@ -29,7 +29,7 @@ def test_relaxation_preserves_level_filter_before_trying_any(monkeypatch: pytest
     assert base_time is not None
 
     mock_coordinator = Mock()
-    mock_coordinator.config_entry = Mock()
+    mock_coordinator.home_config = Mock()
     time_service = ElectricityPricesTimeService(mock_coordinator)
     time_service.now = Mock(return_value=base_time)
 
@@ -72,7 +72,7 @@ def test_relaxation_preserves_level_filter_before_trying_any(monkeypatch: pytest
         should_show_callback=lambda level_override: callback_args.append(level_override) or True,
         baseline_periods=[],
         time=time_service,
-        config_entry=mock_coordinator.config_entry,
+        home_config=mock_coordinator.home_config,
     )
 
     assert callback_args == [None, "any", None, "any"]
