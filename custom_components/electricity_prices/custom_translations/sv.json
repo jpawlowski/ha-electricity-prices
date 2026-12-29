@@ -338,16 +338,6 @@
       "long_description": "Visar hur lång tid det är kvar till nästa betydande pristrendändring inträffar. Värdet visas i timmar (t.ex. 2,25 h) för dashboards. Delar samma analys som tidstämpel-sensorn 'Nästa pristrendändring' men presenterar det som en nedtellningsvaraktighet. Uppdateras varje minut för noggranna nedtellningar. Visar 'Okänd' när ingen trendändring förväntas inom de närmaste 24 timmarna. Se ”Nästa pristrendändring” för hur trendbyten upptäcks.",
       "usage_tips": "Dashboard-nedtellning: Visa 'Trendändring om 1,5 h' som live nedtellning. För automatiseringar: 'Om next_price_trend_change_in < 0,25 (15 min), förbered för prisriktningsändring'. Kompletterar 'Nästa pristrendändring' (tidstämpel) — använd tidstämpeln för 'NÄR' och denna sensor för 'HUR LÄNGE'."
     },
-    "daily_rating": {
-      "description": "Hur dagens priser jämförs med historiska data",
-      "long_description": "Visar hur dagens priser jämförs med historiska prisdata som en procentsats",
-      "usage_tips": "En positiv procentsats betyder att dagens priser är över genomsnittet, negativ betyder under genomsnittet"
-    },
-    "monthly_rating": {
-      "description": "Hur denna månads priser jämförs med historiska data",
-      "long_description": "Visar hur denna månads priser jämförs med historiska prisdata som en procentsats",
-      "usage_tips": "En positiv procentsats betyder att denna månads priser är över genomsnittet, negativ betyder under genomsnittet"
-    },
     "data_timestamp": {
       "description": "Tidsstämpel för senaste tillgängliga prisdataintervall",
       "long_description": "Visar tidsstämpeln för det senaste tillgängliga prisdataintervallet från ditt {provider}-abonnemang"

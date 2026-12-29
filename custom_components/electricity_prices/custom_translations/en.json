@@ -338,16 +338,6 @@
       "long_description": "Shows how long until the next significant price trend change occurs. The state displays in hours (e.g., 2.25 h) for dashboards. Shares the same analysis as the Next Price Trend Change timestamp sensor but presents it as a countdown duration. Updates every minute for accurate countdowns. Returns unknown when no trend change is expected in the next 24 hours.\n\nSee 'Next Price Trend Change' for how trend changes are detected.",
       "usage_tips": "Dashboard countdown: Show 'Trend changes in 1.5 h' as a live countdown. For automations: 'If next_price_trend_change_in state < 0.25 (15 min), prepare for price direction change'. Pairs with Next Price Trend Change (timestamp) — use the timestamp for 'WHEN' and this sensor for 'HOW LONG'."
     },
-    "daily_rating": {
-      "description": "How today's prices compare to historical data",
-      "long_description": "Shows how today's prices compare to historical price data as a percentage",
-      "usage_tips": "A positive percentage means today's prices are above average, negative means below average"
-    },
-    "monthly_rating": {
-      "description": "How this month's prices compare to historical data",
-      "long_description": "Shows how this month's prices compare to historical price data as a percentage",
-      "usage_tips": "A positive percentage means this month's prices are above average, negative means below average"
-    },
     "data_timestamp": {
       "description": "Timestamp of the latest available price data interval",
       "long_description": "Shows the timestamp of the latest available price data interval from your {provider} subscription"

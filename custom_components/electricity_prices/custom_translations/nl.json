@@ -338,16 +338,6 @@
       "long_description": "Toont hoe lang het duurt tot de volgende significante prijstrendwijziging plaatsvindt. De waarde wordt weergegeven in uren (bijv. 2,25 u) voor dashboards. Deelt dezelfde analyse als de tijdstempel-sensor 'Volgende Prijstrend Wijziging', maar presenteert het als een aftelduur. Wordt elke minuut bijgewerkt voor nauwkeurige aftellingen. Toont 'Onbekend' wanneer geen trendwijziging wordt verwacht in de komende 24 uur. Zie „Volgende Prijstrend Wijziging” voor hoe trendwisselingen worden herkend.",
       "usage_tips": "Dashboard-aftelling: Toon 'Trendwijziging over 1,5 u' als live aftelling. Voor automatiseringen: 'Als next_price_trend_change_in < 0,25 (15 min), bereid je voor op prijsrichtingswijziging'. Vult 'Volgende Prijstrend Wijziging' (tijdstempel) aan — gebruik het tijdstempel voor 'WANNEER' en deze sensor voor 'HOE LANG'."
     },
-    "daily_rating": {
-      "description": "Hoe de prijzen van vandaag zich verhouden tot historische gegevens",
-      "long_description": "Toont hoe de prijzen van vandaag zich verhouden tot historische prijsgegevens als percentage",
-      "usage_tips": "Een positief percentage betekent dat de prijzen van vandaag boven het gemiddelde liggen, negatief betekent onder het gemiddelde"
-    },
-    "monthly_rating": {
-      "description": "Hoe de prijzen van deze maand zich verhouden tot historische gegevens",
-      "long_description": "Toont hoe de prijzen van deze maand zich verhouden tot historische prijsgegevens als een percentage",
-      "usage_tips": "Een positief percentage betekent dat de prijzen van deze maand boven het gemiddelde liggen, negatief betekent onder het gemiddelde"
-    },
     "data_timestamp": {
       "description": "Tijdstempel van het laatst beschikbare prijsgegevensinterval",
       "long_description": "Toont het tijdstempel van het laatst beschikbare prijsgegevensinterval van je {provider}-abonnement"

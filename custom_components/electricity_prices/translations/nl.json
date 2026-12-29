@@ -3332,34 +3332,6 @@
           }
         }
       },
-      "daily_rating": {
-        "name": "Dagelijkse Prijsbeoordeling",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Tijdstempel"
-          },
-          "description": {
-            "name": "Beschrijving"
-          },
-          "usage_tips": {
-            "name": "Gebruikstips"
-          }
-        }
-      },
-      "monthly_rating": {
-        "name": "Maandelijkse Prijsbeoordeling",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Tijdstempel"
-          },
-          "description": {
-            "name": "Beschrijving"
-          },
-          "usage_tips": {
-            "name": "Gebruikstips"
-          }
-        }
-      },
       "data_lifecycle_status": {
         "name": "Data Levenscyclus Status",
         "state": {
@@ -6122,11 +6094,11 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Morgen prijsgegevens ontbreken voor {home_name}",
-      "description": "Morgen elektriciteitsprijs gegevens zijn nog steeds niet beschikbaar na {warning_hour}:00. Dit is ongebruikelijk, omdat {provider} normaal gesproken morgen prijzen publiceert in de middag (rond 13:00-14:00 CET).\n\nMogelijke oorzaken:\n- {provider} heeft morgen prijzen nog niet gepubliceerd\n- Tijdelijke API-problemen\n- Je elektriciteitsleverancier heeft nog geen prijzen ingediend bij {provider}\n\nDit probleem lost zich automatisch op zodra morgen gegevens beschikbaar worden. Als dit na 20:00 aanhoudt, controleer dan de {provider}-app of neem contact op met {provider} support."
+      "description": "De stroomprijzen voor morgen van {provider} ontbreken na {warning_hour}:00 nog steeds. Meestal zijn ze er vroeg in de middag.\n\nMogelijke oorzaken:\n- De prijzen zijn nog niet gepubliceerd\n- {provider} of je internetverbinding heeft tijdelijk een probleem\n- Voor je contract zijn er nog geen prijzen voor morgen\n\nDe melding verdwijnt zodra de prijzen er zijn. Staat ze er 's avonds nog, kijk dan in de app of op de website van je leverancier of de prijsbron."
     },
     "rate_limit_exceeded": {
       "title": "API rate limiet overschreden voor {home_name}",
-      "description": "De {provider} API heeft deze integratie beperkt na {error_count} opeenvolgende fouten. Dit betekent dat verzoeken te frequent worden gedaan.\n\nDe integratie zal automatisch opnieuw proberen met toenemende vertragingen. Dit probleem lost zich op zodra de rate limiet verloopt.\n\nAls dit meerdere uren aanhoudt, overweeg dan:\n- Te controleren of meerdere Home Assistant instanties dezelfde {provider}-toegangsgegevens gebruiken\n- Te verifiëren dat geen andere applicaties veel verzoeken naar {provider} sturen\n- De update frequentie te verlagen als je deze hebt aangepast"
+      "description": "{provider} heeft {error_count} verzoeken achter elkaar geweigerd omdat het er te veel waren. De integratie wacht en probeert het vanzelf opnieuw, en de melding verdwijnt zodra een verzoek lukt.\n\nStaat ze er na enkele uren nog, controleer dan of een andere Home Assistant of een andere toepassing dezelfde toegangsgegevens voor {provider} gebruikt, of verzoeken stuurt via dezelfde internetverbinding."
     },
     "api_outage": {
       "title": "{provider} API niet beschikbaar voor {home_name}",
