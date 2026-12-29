@@ -69,6 +69,9 @@ graph LR
     Menu["⚙️ Settings of the home"]
     Menu --> GS["⚙️ General Settings"]
     Menu --> DS["💱 Currency Display"]
+    Menu --> PC["🧾 Price Components"]
+    Menu --> FI["☀️ Feed-In Price"]
+    Menu --> PF["🔮 Price Forecast"]
     Menu --> PR["📊 Price Rating"]
     Menu --> PL["🏷️ Price Level"]
     Menu --> VO["💨 Price Volatility"]
@@ -76,6 +79,7 @@ graph LR
     Menu --> PP["🔴 Peak Price Period"]
     Menu --> PT["📈 Price Trend"]
     Menu --> CD["📊 Chart Data Export"]
+    Menu --> CS["🔁 Change Price Source"]
     Menu --> RD["🔄 Reset to Defaults"]
 
     style Menu fill:#e6f7ff,stroke:#00b9e7,stroke-width:2px
@@ -85,11 +89,11 @@ graph LR
 
 | Section | What you configure |
 |---------|-------------------|
-| [☀️ Feed-In Price](feed-in-price.md) | What you get for feeding into the grid, for example from solar panels |
-| [🔮 Price Forecast](price-forecast.md) | Predicted prices for the days after tomorrow, off unless you turn it on |
-| [🧾 Price Components](price-components.md) | What you pay that your price source does not include: grid fee, taxes, margin, VAT |
 | [⚙️ General Settings](config-general.md) | Extended descriptions, average sensor display mode (Median / Mean) |
 | [💱 Currency Display](config-currency.md) | Base currency vs. subunit display, price precision |
+| [🧾 Price Components](price-components.md) | What you pay that your price source does not include: grid fee, taxes, margin, VAT |
+| [☀️ Feed-In Price](feed-in-price.md) | What you get for feeding into the grid, for example from solar panels |
+| [🔮 Price Forecast](price-forecast.md) | Predicted prices for the days after tomorrow, off unless you turn it on |
 | [📊 Price Rating](config-price-rating.md) | LOW / HIGH thresholds, hysteresis, gap tolerance |
 | [🏷️ Price Level](config-price-level.md) | Gap tolerance for the price levels |
 | [💨 Price Volatility](config-volatility.md) | CV thresholds for Moderate / High / Very High volatility |

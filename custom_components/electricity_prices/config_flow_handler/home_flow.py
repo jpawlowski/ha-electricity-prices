@@ -487,11 +487,11 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         return self.async_show_menu(
             step_id="reconfigure",
             menu_options=[
+                "general_settings",
+                "display_settings",
                 "price_components",
                 "feed_in",
                 *(["price_forecast"] if self._home_config.forecast_zone else []),
-                "general_settings",
-                "display_settings",
                 "current_interval_price_rating",
                 "price_level",
                 "volatility",
