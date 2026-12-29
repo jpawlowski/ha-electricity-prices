@@ -219,13 +219,13 @@ The number of entries in `power_profile` must exactly match the number of 15-min
 
 ### Outlier Smoothing
 
-Off by default: every search goes by the real prices and returns the best result there is.
+Off by default: every search goes by the real prices. The block and hours actions then return the best result there is; `find_cheapest_schedule` places its tasks one after the other, the longest first, so another arrangement can be cheaper.
 
 With `smooth_outliers: true`, a single odd 15-minute interval — a price spike or a dip — is judged by the prices around it instead of its own while the search runs. **The response always shows the real prices**; smoothing only affects _which_ intervals are chosen. `min_distance_from_avg` counts the real prices too: when the choice made on smoothed prices misses it, the action searches once more on the real prices, before it relaxes anything.
 
 An outlier is a single quarter hour that stands out from the three before and the three after it. The highest and lowest price of a day are never smoothed.
 
-**Smoothing never finds a cheaper result, and it can find a dearer one.** The search may choose a window with a spike in it because it does not see the spike, and `find_cheapest_hours` or `plan_charging` may leave out a single very cheap or even negative interval. The option can still be useful when one odd interval should not decide where a window lies, for example to keep it in the generally cheap part of the night rather than next to one short dip:
+**For the block and hours actions, smoothing never finds a cheaper result, and it can find a dearer one.** With `find_cheapest_schedule` it can go either way, as it changes which task takes which time. The search may choose a window with a spike in it because it does not see the spike, and `find_cheapest_hours` or `plan_charging` may leave out a single very cheap or even negative interval. The option can still be useful when one odd interval should not decide where a window lies, for example to keep it in the generally cheap part of the night rather than next to one short dip:
 
 ```yaml
 service: electricity_prices.find_cheapest_block
@@ -242,7 +242,7 @@ Opt-in quality gate. Ensures the found result is meaningfully different from the
 - **For cheapest:** the result must be at least X% _below_ the average.
 - **For most expensive:** the result must be at least X% _above_ the average.
 
-The average is always the plain mean of all prices in the search range. Which mean of the result is compared with it depends on what the action chooses by:
+The average is always the plain mean of the prices in the search range. With `include_forecast: true`, predicted prices count towards it only when the result itself contains one; a result of published prices alone is compared with the published prices. Which mean of the result is compared with it depends on what the action chooses by:
 
 | Action | Mean of the result |
 |---|---|

@@ -768,7 +768,7 @@ Relaxation tried all configured attempts but couldn't reach your target. Options
 3. **Check for price spikes**
    - Automatic smoothing should handle this
    - Check attribute: `period_interval_smoothed_count`
-   - If it is missing: no spike was smoothed in this period. What splits it are real price levels, or a spike on a rising or falling price
+   - If it is missing: no spike was smoothed in this period. What splits it are real price levels, a spike on a rising or falling price, or a spike in a flat but slightly noisy stretch where the prices before and after it differ a little too much
 
 ### Understanding Sensor Attributes
 

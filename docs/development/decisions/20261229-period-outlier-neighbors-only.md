@@ -33,7 +33,9 @@ best price, `None` both for the service actions; daily extremes stay; statistics
 
 One quarter hour of any size up to the daily extreme can now lie inside a period. `price_max`, `price_mean` and
 `period_interval_smoothed_count` show it; the CV quality gate does not remove a period found without relaxation. The
-symmetry check scales with the noise of the neighbors, so a spike on a steady slope stays unsmoothed.
+symmetry check scales with the noise of the neighbors, so a spike on a steady slope stays unsmoothed, and so does about
+one in ten in a flat, slightly noisy stretch, where the means before and after differ by more than
+`SYMMETRY_THRESHOLD` standard deviations.
 
 ## Considered options
 
