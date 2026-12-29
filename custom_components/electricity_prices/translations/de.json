@@ -7148,11 +7148,15 @@
         },
         "value": {
           "name": "Wert",
-          "description": "Je kWh in der oben genannten Einheit. Bei prozentualer Marge, Stützung und Mehrwertsteuer in Prozent"
+          "description": "Je kWh in der oben genannten Einheit. Bei Prozentsätzen, Stützung und Mehrwertsteuer in Prozent"
         },
         "threshold": {
           "name": "Beginnt über",
           "description": "Nur für die staatliche Stützung: der Börsenpreis ohne Mehrwertsteuer, ab dem sie beginnt"
+        },
+        "base": {
+          "name": "Bezieht sich auf",
+          "description": "Nur für einen Prozentsatz auf andere Bestandteile: worauf er sich bezieht. Leer bedeutet die Zwischensumme von allem, was in der Liste darüber steht; zieh ihn dafür an die richtige Stelle"
         },
         "vat": {
           "name": "Mehrwertsteuer aufschlagen",
@@ -7190,6 +7194,7 @@
         "bonus": "Bonus (senkt den Preis)",
         "support": "Staatliche Stützung ab einem Preis",
         "fixed_energy": "Festpreis statt Börsenpreis",
+        "percentage": "Prozentsatz auf andere Bestandteile",
         "other": "Sonstiges",
         "vat": "Mehrwertsteuer"
       }
@@ -7234,6 +7239,7 @@
         "bonus": "Bonus",
         "margin": "Abzug des Anbieters",
         "grid_fee": "Netzentgelt fürs Einspeisen",
+        "percentage": "Prozentsatz auf andere Einträge",
         "other": "Sonstiger Abzug",
         "vat": "Mehrwertsteuer, die du bekommst"
       }
@@ -7242,6 +7248,11 @@
       "options": {
         "consumption": "Was ich bezahle",
         "feed_in": "Was ich fürs Einspeisen bekomme"
+      }
+    },
+    "price_component_base": {
+      "options": {
+        "energy": "Energie (der Preis der Quelle oder der Festpreis an seiner Stelle)"
       }
     }
   }

@@ -7148,11 +7148,15 @@
         },
         "value": {
           "name": "Value",
-          "description": "Per kWh in the unit above. For markup, state support and VAT in percent"
+          "description": "Per kWh in the unit above. For percentages, state support and VAT in percent"
         },
         "threshold": {
           "name": "Starts above",
           "description": "Only for state support: the exchange price above which it starts, without VAT"
+        },
+        "base": {
+          "name": "Based on",
+          "description": "Only for a percentage on other components: what it refers to. Empty means the subtotal of everything above it in the list, so you can drag it to its place"
         },
         "vat": {
           "name": "Add VAT",
@@ -7190,6 +7194,7 @@
         "bonus": "Bonus (lowers the price)",
         "support": "State support above a price",
         "fixed_energy": "Fixed price instead of the exchange price",
+        "percentage": "Percentage on other components",
         "other": "Other",
         "vat": "VAT"
       }
@@ -7234,6 +7239,7 @@
         "bonus": "Bonus",
         "margin": "Deduction by the supplier",
         "grid_fee": "Feed-in grid fee",
+        "percentage": "Percentage on other entries",
         "other": "Other deduction",
         "vat": "VAT paid to you"
       }
@@ -7242,6 +7248,11 @@
       "options": {
         "consumption": "What I pay",
         "feed_in": "What I get for feeding in"
+      }
+    },
+    "price_component_base": {
+      "options": {
+        "energy": "Energy (the price of the source, or the fixed one in its place)"
       }
     }
   }

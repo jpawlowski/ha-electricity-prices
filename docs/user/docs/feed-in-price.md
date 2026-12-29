@@ -18,6 +18,7 @@ The feed-in price starts from the exchange price. A **fixed payment** takes its 
 | **Percentage on the exchange price** | Added to it; enter `-10` if you get 90 % |
 | **Bonus** | Raises the price |
 | **Deduction by the supplier**, **Feed-in grid fee**, **Other deduction** | Lower the price. Enter positive amounts |
+| **Percentage on other entries** | Percent of a [subtotal](price-components.md#percentages-on-a-subtotal). Enter a negative one for a deduction |
 | **VAT paid to you** | Percent on everything marked for it. Leave it out if you get the price without VAT |
 
 | Switch | Effect |

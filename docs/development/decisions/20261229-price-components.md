@@ -23,6 +23,8 @@ with a kind, a value and optional limits. The kind alone decides how it counts.
 - **A limited entry replaces the unlimited ones of its kind** while it applies. Amounts valid at the same time add up,
   since a bill can have several levies; of VAT, support, a fixed price and a percentage margin, only one applies. Bands inside of an entry would have needed
   a list in a list, which the forms of Home Assistant do not handle well.
+- **A percentage refers to kinds of components, or to everything above it in the list.** With the order of the list, a
+  percentage on a percentage needs no syntax. VAT stays apart, because it applies to entries marked for it.
 - **The pool keeps what the source said**, and the price is worked out when reading, for entities and actions alike. An
   interval carries the values of the source in `source`, so working it out again starts there.
 - **Levels are worked out as soon as a component changes the price**, and for sources without levels.

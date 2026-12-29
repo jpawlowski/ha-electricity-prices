@@ -7148,11 +7148,15 @@
         },
         "value": {
           "name": "Verdi",
-          "description": "Per kWh i enheten ovenfor. For prosentpåslag, strømstøtte og merverdiavgift i prosent"
+          "description": "Per kWh i enheten ovenfor. For prosentsatser, strømstøtte og merverdiavgift i prosent"
         },
         "threshold": {
           "name": "Starter over",
           "description": "Bare for strømstøtte: børsprisen uten merverdiavgift som den starter over"
+        },
+        "base": {
+          "name": "Beregnes av",
+          "description": "Bare for prosent av andre komponenter: hva den beregnes av. Tomt betyr delsummen av alt over den i listen, så dra den til riktig plass"
         },
         "vat": {
           "name": "Legg til merverdiavgift",
@@ -7190,6 +7194,7 @@
         "bonus": "Bonus (senker prisen)",
         "support": "Strømstøtte over en pris",
         "fixed_energy": "Fast pris i stedet for børsprisen (Norgespris)",
+        "percentage": "Prosent av andre komponenter",
         "other": "Annet",
         "vat": "Merverdiavgift"
       }
@@ -7234,6 +7239,7 @@
         "bonus": "Bonus",
         "margin": "Fradrag fra leverandøren",
         "grid_fee": "Nettleie for innmating",
+        "percentage": "Prosent av andre oppføringer",
         "other": "Annet fradrag",
         "vat": "Merverdiavgift du får"
       }
@@ -7242,6 +7248,11 @@
       "options": {
         "consumption": "Det jeg betaler",
         "feed_in": "Det jeg får for innmating"
+      }
+    },
+    "price_component_base": {
+      "options": {
+        "energy": "Energi (prisen fra kilden, eller den faste prisen i stedet)"
       }
     }
   }

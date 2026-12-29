@@ -165,6 +165,58 @@ def test_a_limited_entry_replaces_the_general_one(moment: datetime, fee: float) 
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("components", "expected"),
+    [
+        pytest.param(
+            [{"kind": "grid_fee", "value": 0.08}, {"kind": "percentage", "value": 7, "base": ["grid_fee"]}],
+            (0.1 + 0.08 * 1.07) * 1.2,
+            id="vienna",
+        ),
+        pytest.param(
+            [
+                {"kind": "margin", "value": 0.01},
+                {"kind": "percentage", "value": 5.11269632},
+                {"kind": "grid_fee", "value": 0.03},
+            ],
+            (0.11 * 1.0511269632 + 0.03) * 1.2,
+            id="everything-above-it",
+        ),
+        pytest.param(
+            [{"kind": "percentage", "value": 10}, {"kind": "percentage", "value": 10}],
+            0.121 * 1.2,
+            id="on-a-percentage",
+        ),
+        pytest.param([{"kind": "percentage", "value": 10, "vat": False}], 0.1 * 1.2 + 0.01, id="without-vat"),
+        pytest.param([{"kind": "percentage", "value": 10, "base": ["levy"]}], 0.1 * 1.2, id="on-nothing"),
+        pytest.param(
+            [
+                {"kind": "fixed_energy", "value": 0.2},
+                {"kind": "grid_fee", "value": 0.5},
+                {"kind": "percentage", "value": 10, "base": ["energy"]},
+            ],
+            (0.2 * 1.1 + 0.5) * 1.2,
+            id="a-fixed-price-is-the-energy",
+        ),
+    ],
+)
+def test_percentages_on_a_subtotal(components: list[dict[str, Any]], expected: float) -> None:
+    """Where VAT is in the list makes no difference."""
+    vat = {"kind": "vat", "value": 20}
+    for order in ([*components, vat], [vat, *components]):
+        assert model(*order).price(TUESDAY, 0.1, 0.1) == pytest.approx(expected, abs=1e-6)
+
+
+@pytest.mark.unit
+def test_a_percentage_works_on_a_price_with_vat() -> None:
+    """10 % of Tibber's net price plus VAT is 10 % of its price; what it contains already is no base of its own."""
+    parts = ({"kind": "grid_fee", "value": 0.5}, {"kind": "vat", "value": 19})
+    everything = {"kind": "percentage", "value": 10}
+    assert model(*parts, everything, included=ALL).price(TUESDAY, 0.3, 0.1) == pytest.approx(0.33)
+    assert model(*parts, {**everything, "base": ["grid_fee"]}, included=ALL).price(TUESDAY, 0.3, 0.1) == 0.3
+
+
+@pytest.mark.unit
 def test_amounts_change_with_the_year() -> None:
     """The German electricity tax falls for 2027; both rates are in the list at the same time."""
     prices = model(

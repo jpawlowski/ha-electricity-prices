@@ -54,6 +54,12 @@ def _model(*components: dict[str, Any], **switches: bool) -> ElectricityPricesFe
         pytest.param([{"kind": "vat", "value": 21}], 0.1, 0.121, id="with-vat"),
         pytest.param([{"kind": "margin", "value": 0.01}, {"kind": "bonus", "value": 0.02}], 0.1, 0.11, id="amounts"),
         pytest.param([{"kind": "markup", "value": -10}], 0.1, 0.09, id="nine-tenths"),
+        pytest.param(
+            [{"kind": "bonus", "value": 0.02}, {"kind": "percentage", "value": -7}],
+            0.08,
+            0.093,
+            id="share-of-the-subtotal",
+        ),
         pytest.param([{"kind": "fixed_energy", "value": 0.0778, "vat": False}], -0.5, 0.0778, id="eeg"),
         pytest.param(
             [{"kind": "fixed_energy", "value": 0.0778, "vat": False}], None, 0.0778, id="eeg-without-exchange"

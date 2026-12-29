@@ -41,6 +41,7 @@ The list starts with what households in your country usually pay, without amount
 | **Bonus** | An amount per kWh that lowers the price |
 | **State support above a price** | Percent of what the exchange price is above the price in **Starts above** |
 | **Fixed price instead of the exchange price** | Takes the place of the exchange price |
+| **Percentage on other components** | Percent of what you select in **Based on**, see [below](#percentages-on-a-subtotal) |
 | **VAT** | Percent on the exchange price and every entry marked for it. If your source includes VAT, it only counts on what you add |
 
 The types that refer to the exchange price are only offered if your source tells it. Types your source already includes stay in the list, but do not count. They apply again if you use a source without them.
@@ -72,6 +73,32 @@ Add the component a second time with the same type and limit it. While the limit
 - Times are in the time zone of the home and follow daylight saving time.
 - Two limited entries of one type must not overlap.
 - A limited entry replaces **all** general entries of its type. If you have several, add up their amounts.
+
+## Percentages on a subtotal
+
+Some charges are a share of other items on the bill. Use the type **Percentage on other components** and select in **Based on** what it refers to.
+
+**Example: Gebrauchsabgabe in Vienna**, 7 % on the grid fee:
+
+| Type | Value | Based on |
+|------|-------|----------|
+| Grid fee | 8 ct | |
+| Percentage on other components | 7 % | Grid fee |
+
+Leave **Based on** empty for the subtotal of everything **above** the entry in the list, the energy included. Drag the entry to its place.
+
+**Example: electricity tax in Spain**, 5.1127 % on the energy and everything above it, before VAT:
+
+| Type | Value | Based on |
+|------|-------|----------|
+| Supplier margin | 1 ct | |
+| Grid fee | 3 ct | |
+| Percentage on other components | 5.1127 % | |
+| VAT | 21 % | |
+
+A percentage can refer to another one: put the second below the first and leave **Based on** empty. VAT is not part of the subtotal; it comes on top of all entries marked for it, wherever it is in the list.
+
+If your source already includes several items, **Energy** is its whole price.
 
 ## Amounts that change with the year
 
