@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
 
 TIME_ZONE = ZoneInfo("Europe/Berlin")
 QUARTER_HOUR = timedelta(minutes=15)
@@ -36,6 +36,11 @@ class ElectricityPricesOctopusGridFee:
     def all_day(self) -> bool:
         """Return whether it has no window of its own."""
         return self.start == self.end
+
+    def valid_on(self, day: date) -> bool:
+        """Return whether it is valid when a day begins."""
+        moment = datetime.combine(day, time(), TIME_ZONE)
+        return self.valid_from <= moment and (self.valid_to is None or moment < self.valid_to)
 
 
 class ElectricityPricesOctopusAgreement:
@@ -114,7 +119,7 @@ class ElectricityPricesOctopusAgreement:
 
 def quarter_hours(
     agreements: list[ElectricityPricesOctopusAgreement],
-    fees: list[ElectricityPricesOctopusGridFee],
+    fees: Mapping[date, Sequence[ElectricityPricesOctopusGridFee]],
     start: datetime,
     end: datetime,
 ) -> list[tuple[datetime, float]]:
@@ -141,13 +146,13 @@ def quarter_hours(
             default=None,
         )
         if agreement is not None and (cents := agreement.cents_at(moment)) is not None:
-            cents += (1 + agreement.vat_at(moment)) * _grid_fee_difference(fees, moment)
+            cents += (1 + agreement.vat_at(moment)) * _grid_fee_difference(fees.get(day_of(moment), ()), moment)
             result.append((moment, round(cents / CENTS, 6)))
         moment += QUARTER_HOUR
     return result
 
 
-def _grid_fee_difference(fees: list[ElectricityPricesOctopusGridFee], moment: datetime) -> float:
+def _grid_fee_difference(fees: Sequence[ElectricityPricesOctopusGridFee], moment: datetime) -> float:
     """
     Return how much the net grid fee at a moment differs from the standard one the price of the tariff contains.
 
@@ -180,6 +185,11 @@ def parse_grid_fees(nodes: Iterable[Mapping[str, Any]]) -> list[ElectricityPrice
             )
         )
     return fees
+
+
+def day_of(moment: datetime) -> date:
+    """Return the German day a moment is in."""
+    return moment.astimezone(TIME_ZONE).date()
 
 
 def in_window(moment: time, start: time, end: time) -> bool:

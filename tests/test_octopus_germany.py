@@ -93,12 +93,12 @@ def dynamic(prices: list[float] | None, start: datetime = TODAY) -> dict[str, An
     )
 
 
-def malo(*agreements: dict[str, Any], number: str = "10000000001") -> dict[str, Any]:
+def malo(*agreements: dict[str, Any], number: str = "10000000001", operator: str = "9900001") -> dict[str, Any]:
     """Return a market location."""
-    return {"maloNumber": number, "dno": {"code": "9900001", "name": "Netz GmbH"}, "agreements": list(agreements)}
+    return {"maloNumber": number, "dno": {"code": operator, "name": "Netz GmbH"}, "agreements": list(agreements)}
 
 
-def place(*malos: dict[str, Any], address: str = "Teststraße 1\n10115 Berlin") -> dict[str, Any]:
+def place(*malos: dict[str, Any], address: str | None = "Teststraße 1\n10115 Berlin") -> dict[str, Any]:
     """Return a property."""
     return {"id": "1", "address": address, "electricityMalos": list(malos)}
 
@@ -136,6 +136,8 @@ class OctopusServer:
         self.now = TODAY + timedelta(hours=14)
         self.accounts: dict[str, list[dict[str, Any]]] = {"A-1": [place(malo(agreement(fixed(25, 29.75))))]}
         self.grid_fees: list[dict[str, Any]] = []
+        self.module = "MODULE_3"
+        self.grid_fees_of: Callable[[str, str], list[dict[str, Any]]] = lambda _operator, _day: self.grid_fees
         self.login_errors: list[dict[str, Any]] = []
         self.account_errors: list[dict[str, Any]] = []
         self.grid: Callable[[], dict[str, Any]] | None = None
@@ -146,6 +148,10 @@ class OctopusServer:
 
     async def _answer(self, method: str, url: URL, data: dict[str, Any]) -> AiohttpClientMockResponse:
         return AiohttpClientMockResponse(method, url, json=self._body(data["query"].split()[1], data["variables"]))
+
+    def _grid_fee_answer(self, variables: dict[str, Any]) -> dict[str, Any]:
+        fees = self.grid_fees_of(variables["gridOperatorCode"], variables["date"])
+        return {"module": self.module if fees else None, "gridFees": fees}
 
     def _body(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
         name = query.partition("(")[0]
@@ -160,7 +166,7 @@ class OctopusServer:
         if name == "Viewer":
             return {"data": {"viewer": {"id": "4711", "accounts": [{"number": number} for number in self.accounts]}}}
         if name == "GridFees":
-            return self.grid() if self.grid else {"data": {"variableGridFees": {"gridFees": self.grid_fees}}}
+            return self.grid() if self.grid else {"data": {"variableGridFees": self._grid_fee_answer(variables)}}
         properties = self.accounts[variables["accountNumber"]]
         return {"data": {"account": {"allProperties": properties}}, "errors": self.account_errors}
 
@@ -356,6 +362,58 @@ async def test_without_one_standard_fee_there_is_nothing_to_compare_with(
 
 
 @pytest.mark.unit
+async def test_grid_fees_need_module_3(
+    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
+) -> None:
+    """Octopus can send the windows of the grid operator to customers with a flat fee as well."""
+    server.grid_fees, server.module = MODULE_3, "MODULE_1"
+    assert set((await _prices(provider)).values()) == {0.2975}
+
+
+@pytest.mark.unit
+async def test_every_day_has_the_grid_fees_that_were_reported_for_it(
+    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
+) -> None:
+    """Fees without an end are replaced one day, and end when the customer leaves the module."""
+    old = [{**fee, "validTo": None} for fee in MODULE_3]
+    new = [{**fee, "validFrom": "2026-12-10T00:00:00+01:00"} for fee in old]
+    new[1] = {**new[1], "gridFeeInCentsPerKwh": "5"}
+    server.grid_fees_of = lambda _, day: old if day < "2026-12-10" else new if day < "2026-12-20" else []
+
+    prices = await _prices(provider, TODAY - timedelta(days=28), TOMORROW)
+
+    assert {day: prices[f"{day:02} 02:00"] for day in (1, 9, 10, 19, 20, 29)} == {
+        1: pytest.approx(0.2261),
+        9: pytest.approx(0.2261),
+        10: pytest.approx(0.2499),
+        19: pytest.approx(0.2499),
+        20: 0.2975,
+        29: 0.2975,
+    }
+    assert server.calls.count("GridFees") < 15, "the changes are narrowed down, not asked for day by day"
+
+
+@pytest.mark.unit
+async def test_homes_have_the_fees_of_their_own_grid_operator(
+    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
+) -> None:
+    """One account can have homes in two grids."""
+    price = agreement(fixed(25, 29.75))
+    server.accounts["A-1"] = [
+        place(malo(price)),
+        place(malo(price, number="10000000002", operator="9900002"), address="Anderswo 2"),
+    ]
+    server.grid_fees_of = lambda operator, _: MODULE_3 if operator == "9900001" else []
+    first, second = (await provider.async_get_account()).homes
+
+    totals = [
+        {price.total for price in await provider.async_get_prices(home, TODAY, TOMORROW)} for home in (first, second)
+    ]
+
+    assert [len(total) for total in totals] == [3, 1]
+
+
+@pytest.mark.unit
 async def test_the_last_grid_fees_stand_in(
     provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
 ) -> None:
@@ -367,12 +425,16 @@ async def test_the_last_grid_fees_stand_in(
     server.grid = lambda: {"data": {"variableGridFees": None}, "errors": [failure("OE-0101")]}
     assert (await _prices(provider))["29 00:00"] == 0.2975
 
+    server.now += timedelta(hours=1, minutes=1)
     server.grid, server.grid_fees = None, MODULE_3
     with_fees = await _prices(provider)
     assert with_fees["29 00:00"] == pytest.approx(0.2261)
 
     server.grid = lambda: {"data": None, "errors": [failure("KT-CT-1199")]}
     assert (await _prices(provider, TOMORROW, TOMORROW + QUARTER))["30 00:00"] == pytest.approx(0.2261)
+    new_year = datetime(2027, 1, 1, tzinfo=BERLIN)
+    with pytest.raises(ElectricityPricesApiClientTransientError):
+        await _prices(provider, new_year, new_year + QUARTER)
 
 
 @pytest.mark.unit
@@ -420,38 +482,38 @@ async def test_a_refused_token_is_replaced_once(
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("code", ["KT-CT-1134", "KT-CT-1136"])
-async def test_a_first_login_that_fails_asks_for_the_credentials(
-    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer, code: str
+@pytest.mark.parametrize(
+    ("code", "error", "message"),
+    [
+        ("KT-CT-1134", ElectricityPricesApiClientAuthenticationError, "Octopus refused the login (KT-CT-1134)"),
+        ("KT-CT-1136", ElectricityPricesApiClientTransientError, "Octopus refused the login (KT-CT-1136)"),
+        ("KT-CT-1199", ElectricityPricesApiClientRateLimitError, None),
+    ],
+)
+async def test_only_wrong_credentials_ask_for_new_ones(
+    provider: ElectricityPricesOctopusGermanyProvider,
+    server: OctopusServer,
+    code: str,
+    error: type[Exception],
+    message: str | None,
 ) -> None:
-    """Whatever the code; the message carries nothing of the text of Octopus."""
+    """Octopus has refused correct logins for days, also across a restart. The message repeats no text of Octopus."""
     server.login_errors = [failure(code)]
 
-    with pytest.raises(ElectricityPricesApiClientAuthenticationError) as error:
+    with pytest.raises(error) as caught:
         await provider.async_get_account()
 
-    assert str(error.value) == f"Octopus refused the login ({code})"
+    assert type(caught.value) is error
+    assert message is None or str(caught.value) == message
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    ("code", "error"),
-    [
-        ("KT-CT-1134", ElectricityPricesApiClientAuthenticationError),
-        ("KT-CT-1136", ElectricityPricesApiClientTransientError),
-        ("KT-CT-1199", ElectricityPricesApiClientRateLimitError),
-    ],
-)
-async def test_a_login_that_worked_is_only_given_up_for_wrong_credentials(
-    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer, code: str, error: type[Exception]
+async def test_a_home_without_an_address_is_named_by_nobody(
+    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
 ) -> None:
-    """Octopus has refused correct logins for days."""
-    await provider.async_get_account()
-    server.now += timedelta(hours=2)
-    server.login_errors = [failure(code)]
-
-    with pytest.raises(error):
-        await provider.async_get_account()
+    """Its number stands in then."""
+    server.accounts["A-1"] = [place(malo(), malo(number="10000000002"), address=None)]
+    assert [home.name for home in (await provider.async_get_account()).homes] == [None, None]
 
 
 @pytest.mark.unit

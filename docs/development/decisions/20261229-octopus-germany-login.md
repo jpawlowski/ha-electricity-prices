@@ -16,7 +16,7 @@ there, and the integration `thecem/octopus_germany` still used it with real acco
 The source uses that login, stores both values in the config entry and logs in again when the token ends. Its client is
 part of the integration: it needs one login and three queries.
 
-A login that worked before counts as wrong only when Octopus names one of the codes for wrong credentials. Octopus has
+A login counts as wrong only when Octopus names one of the codes for wrong credentials. Octopus has
 refused correct logins for days with another code, and asking the user for a new password would not have helped.
 
 ## Considered options

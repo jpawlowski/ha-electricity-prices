@@ -5,7 +5,6 @@ from collections import Counter
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import datetime, timedelta
-import logging
 from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from custom_components.electricity_prices.api.account import (
@@ -25,25 +24,16 @@ from custom_components.electricity_prices.api.provider import (
 )
 
 from .client import ElectricityPricesOctopusGermanyClient
-from .tariff import (
-    QUARTER_HOUR,
-    TIME_ZONE,
-    ElectricityPricesOctopusAgreement,
-    ElectricityPricesOctopusGridFee,
-    parse_grid_fees,
-    quarter_hours,
-)
+from .grid_fees import ElectricityPricesOctopusGridFees
+from .tariff import QUARTER_HOUR, TIME_ZONE, ElectricityPricesOctopusAgreement, quarter_hours
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import aiohttp
 
-_LOGGER = logging.getLogger(__name__)
-
 # One update asks for several ranges and homes, and one answer has all of them
 ANSWER_LIFETIME = timedelta(minutes=2)
-MAX_GRID_FEE_ANSWERS = 32
 
 type _Location = dict[str, Any]
 """A market location (`maloNumber`, `dno`, `agreements`) with its `accountNumber` and `address`."""
@@ -78,7 +68,7 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
         )
         self._now = now
         self._answers: dict[str, tuple[datetime, dict[str, Any]]] = {}
-        self._grid_fees: dict[tuple[str, str], list[ElectricityPricesOctopusGridFee]] = {}
+        self._grid_fees = ElectricityPricesOctopusGridFees(self._client, now)
         self._lock = asyncio.Lock()
 
     @override
@@ -117,7 +107,7 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
         with _readable():
             nodes = [location for location in _locations(account_number, answer) if location["maloNumber"] == home.id]
             operator = next((code for node in nodes if (code := (node.get("dno") or {}).get("code"))), None)
-        fees = await self._async_get_grid_fees(account_number, operator, start, end) if operator else []
+        fees = await self._grid_fees.async_get((account_number, operator), start, end) if operator else {}
         with _readable():
             agreements = [ElectricityPricesOctopusAgreement(node) for each in nodes for node in each["agreements"]]
             prices = quarter_hours(agreements, fees, start, end)
@@ -134,39 +124,6 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
             answer = await self._client.async_get_account(account_number)
             self._answers[account_number] = (now, answer)
             return answer
-
-    async def _async_get_grid_fees(
-        self, account_number: str, operator: str, start: datetime, end: datetime
-    ) -> list[ElectricityPricesOctopusGridFee]:
-        """
-        Return the grid fees by time of day that are valid in a range.
-
-        They come with their validity, usually a year, so the first and the last day tell about the days between. When
-        the server does not answer, what it said before stands in. Without that the request fails: a price that may lack
-        a part would stay in the interval pool. A server that refuses to say must not stop the prices of everybody else.
-        """
-        last = end - timedelta(microseconds=1)
-        for day in dict.fromkeys(moment.astimezone(TIME_ZONE).date().isoformat() for moment in (start, last)):
-            if (account_number, day) in self._grid_fees:
-                continue
-            try:
-                nodes = await self._client.async_get_grid_fees(account_number, operator, day)
-            except ElectricityPricesApiClientTransientError as error:
-                if not any(number == account_number for number, _ in self._grid_fees):
-                    raise
-                _LOGGER.info("The grid fees of Octopus are not available, using the last ones: %s", error)
-                break
-            if nodes is None:
-                break
-            with _readable():
-                self._grid_fees[account_number, day] = parse_grid_fees(nodes)
-            if len(self._grid_fees) > MAX_GRID_FEE_ANSWERS:
-                del self._grid_fees[next(iter(self._grid_fees))]
-        return list(
-            dict.fromkeys(
-                fee for (number, _), fees in self._grid_fees.items() if number == account_number for fee in fees
-            )
-        )
 
 
 @contextmanager
@@ -209,7 +166,12 @@ def _homes(locations: list[_Location], now: datetime) -> tuple[ElectricityPrices
         number = location["maloNumber"]
         address = addresses[number]
         homes.append(
-            _home(location, address, now, name=f"{address} (…{number[-4:]})" if shared[address] > 1 else address)
+            _home(
+                location,
+                address,
+                now,
+                name=f"{address} (…{number[-4:]})" if address and shared[address] > 1 else address,
+            )
         )
     return tuple(homes)
 

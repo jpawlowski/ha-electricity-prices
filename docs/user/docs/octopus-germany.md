@@ -48,6 +48,8 @@ If you have **module 3 of § 14a EnWG**, Octopus knows the times and amounts of 
 price of the tariff + (grid fee now − standard grid fee) × (1 + VAT)
 ```
 
+This only happens if Octopus reports module 3 for your account. It then applies to every meter point of the account at the same grid operator, also to one that has no such grid fee.
+
 Octopus does not say in which quarters of the year the windows apply. If your grid operator only uses them in some quarters, the prices in the others are wrong.
 
 ## Price levels

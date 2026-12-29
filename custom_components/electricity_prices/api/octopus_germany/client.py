@@ -17,6 +17,7 @@ import aiohttp
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
+    ElectricityPricesApiClientError,
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
@@ -36,9 +37,11 @@ HTTP_SERVER_ERROR = 500
 
 TOO_MANY_REQUESTS = "KT-CT-1199"
 FORECAST_UNAVAILABLE = "KT-CT-3956"
-# The codes the schema names for a wrong email or password
+# The schema names the first two for the login; the platform uses the third in other countries
 WRONG_CREDENTIALS = frozenset({"KT-CT-1134", "KT-CT-1135", "KT-CT-1138"})
 TOKEN_REJECTED = frozenset({"KT-CT-1120", "KT-CT-1124", "KT-CT-1139", "KT-CT-1143"})
+
+MODULE_3 = "MODULE_3"
 
 # Tokens last an hour. Used when the answer does not say so, and the margin before the end
 TOKEN_LIFETIME = timedelta(minutes=50)
@@ -126,7 +129,6 @@ class ElectricityPricesOctopusGermanyClient:
         self._now = now
         self._token: str | None = None
         self._token_until: datetime | None = None
-        self._was_logged_in = False
         self._login_lock = asyncio.Lock()
 
     async def async_get_viewer(self) -> dict[str, Any]:
@@ -156,7 +158,7 @@ class ElectricityPricesOctopusGermanyClient:
         self, account_number: str, grid_operator: str, day: str
     ) -> list[dict[str, Any]] | None:
         """
-        Return the grid fees by time of day under § 14a EnWG, empty for a home without them.
+        Return the grid fees by time of day under § 14a EnWG, empty for an account without module 3.
 
         None means that the server refused to say. It is another one than the rest of the API, with error codes of its own.
         """
@@ -171,7 +173,9 @@ class ElectricityPricesOctopusGermanyClient:
                 _codes(errors),
             )
             return None
-        return (data.get("variableGridFees") or {}).get("gridFees") or []
+        answer = data.get("variableGridFees") or {}
+        # Fees can come along for customers whose grid fee is flat, as under module 1
+        return answer.get("gridFees") or [] if answer.get("module") == MODULE_3 else []
 
     async def _async_query(
         self, url: str, query: str, variables: Mapping[str, str]
@@ -205,26 +209,13 @@ class ElectricityPricesOctopusGermanyClient:
             answer = data.get("obtainKrakenToken") or {}
             token = answer.get("token")
             if not token:
-                raise self._login_error(errors)
+                raise _login_error(errors)
             self._token = token
             self._token_until = self._now() + TOKEN_LIFETIME
             expiry = (answer.get("payload") or {}).get("exp")
             if isinstance(expiry, int | float):
                 self._token_until = datetime.fromtimestamp(expiry, self._now().tzinfo) - TOKEN_MARGIN
-            self._was_logged_in = True
             return token
-
-    def _login_error(self, errors: list[dict[str, Any]]) -> Exception:
-        """
-        Return the reason a login failed.
-
-        Octopus has refused correct logins for days with other codes than the ones for wrong credentials. A login that
-        worked before is therefore only given up when Octopus says that the credentials are wrong.
-        """
-        msg = f"Octopus refused the login ({_codes(errors)})"
-        if errors and (not self._was_logged_in or any(_code(error) in WRONG_CREDENTIALS for error in errors)):
-            return ElectricityPricesApiClientAuthenticationError(msg)
-        return ElectricityPricesApiClientTransientError(msg)
 
     async def _async_post(
         self, url: str, query: str, variables: Mapping[str, str], token: str | None
@@ -273,6 +264,19 @@ class ElectricityPricesOctopusGermanyClient:
         if any(_code(error) == TOO_MANY_REQUESTS for error in errors):
             raise ElectricityPricesApiClientRateLimitError
         return answer.get("data") or {}, errors
+
+
+def _login_error(errors: list[dict[str, Any]]) -> ElectricityPricesApiClientError:
+    """
+    Return the reason a login failed.
+
+    Octopus has refused correct logins for days with other codes than the ones for wrong credentials. Asking the user for
+    a new password would not help then, and the prices in the pool stay in use.
+    """
+    msg = f"Octopus refused the login ({_codes(errors)})"
+    if any(_code(error) in WRONG_CREDENTIALS for error in errors):
+        return ElectricityPricesApiClientAuthenticationError(msg)
+    return ElectricityPricesApiClientTransientError(msg)
 
 
 def _unusable(subject: str, errors: list[dict[str, Any]]) -> ElectricityPricesApiClientTransientError:
