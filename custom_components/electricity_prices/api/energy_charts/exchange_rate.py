@@ -55,8 +55,6 @@ class ElectricityPricesExchangeRates:
         for day in days:
             earlier = list(takewhile(lambda rate, limit=_last_rate_day(day): rate[0] <= limit, published))
             if not earlier:
-                # An answer without rates must not count as fetched
-                self._covered.pop(currency, None)
                 msg = f"No exchange rate for {currency} on {day.isoformat()}"
                 raise ElectricityPricesApiClientTransientError(msg)
             result[day] = earlier[-1][1]
@@ -80,7 +78,12 @@ class ElectricityPricesExchangeRates:
                 "detail": "dataonly",
             },
         )
-        self._rates.setdefault(currency, {}).update(parse_rates(body))
+        rates = parse_rates(body)
+        if not rates:
+            # The range is never shorter than the lookback, so the answer is wrong; an older rate must not stand in
+            msg = f"No exchange rate for {currency} from {start.isoformat()} to {end.isoformat()}"
+            raise ElectricityPricesApiClientTransientError(msg)
+        self._rates[currency] = rates
         self._covered[currency] = (start, end)
 
 

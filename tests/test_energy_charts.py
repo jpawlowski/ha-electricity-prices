@@ -264,6 +264,30 @@ async def test_without_a_rate_there_is_no_price(
 
 
 @pytest.mark.unit
+async def test_an_older_rate_does_not_stand_in_for_an_empty_answer(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Prices of tomorrow would stay in the pool with the wrong rate."""
+    home = await _home(provider, "SE4")
+    url = f"{ECB}/D.SEK.EUR.SP00.A"
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TODAY, [100.0, *[None] * 95, 100.0]))
+    aioclient_mock.get(url, text="TIME_PERIOD,OBS_VALUE\n2026-12-24,11\n")
+    await provider.async_get_prices(home, TODAY, TOMORROW)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TOMORROW, [100.0]))
+    aioclient_mock.get(url, text="TIME_PERIOD,OBS_VALUE\n")
+    with pytest.raises(ElectricityPricesApiClientTransientError, match="No exchange rate"):
+        await provider.async_get_prices(home, TOMORROW, TOMORROW + timedelta(days=1))
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TOMORROW, [100.0]))
+    aioclient_mock.get(url, text="TIME_PERIOD,OBS_VALUE\n2026-12-24,11\n2026-12-28,12\n")
+    [price] = await provider.async_get_prices(home, TOMORROW, TOMORROW + timedelta(days=1))
+    assert price.total == 1.2
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("body", ["<html>", "[]", '{"timestamps": ["x"]}'])
 async def test_an_unreadable_stand_in_is_an_outage_too(
     provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker, body: str
