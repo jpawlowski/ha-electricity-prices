@@ -45,40 +45,9 @@ To add another zone later, select **Add home** on the page of the integration.
 
 ## Price components
 
-**Until you enter your fees, all prices are too low**, and percentages and price levels swing far more than what you pay. Open them at:
+**Until you enter your fees, all prices are too low**, and percentages and price levels swing far more than what you pay. Enter them under [Price Components](price-components.md); the list starts with what households in your country usually pay.
 
-**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**
-
-The price you pay is calculated like this:
-
-```text
-(exchange price × (1 + markup) + fixed surcharges + grid fee) × (1 + VAT)
-```
-
-Enter **net** amounts. The unit is the one you chose under [Currency Display](config-currency.md), for example ct/kWh.
-
-| Setting | What belongs in it |
-|---------|--------------------|
-| **Markup** | What your supplier adds in percent of the exchange price. It also applies to a negative price and makes it more negative. |
-| **Fixed surcharges** | Everything with a fixed amount per kWh except the grid fee: margin of the supplier, electricity tax, levies, concession fee |
-| **Grid fee** | What your grid operator charges per kWh |
-| **VAT** | Value added tax on all of it |
-
-A change applies at once, also to the prices of the past days. The page shows what an example price becomes with the saved values. Compare a few quarter hours with the app or the bill of your supplier.
-
-A base fee per month does not belong here: it does not change with the time of day.
-
-**Example for Germany:** 7.5 ct fixed surcharges, 8 ct grid fee and 19 % VAT turn an exchange price of 10 ct into 30.35 ct per kWh.
-
-### Grid fees by time of day
-
-Some grid fees depend on the time, in Germany for example with **module 3 of § 14a EnWG**. Your grid operator publishes the times and amounts in its price sheet.
-
-- Enter the low and the high grid fee, and the windows in which they apply, one entry per window, such as `17:00-20:00`. Outside of the windows, the normal grid fee applies.
-- A window can cross midnight (`22:00-06:00`) and starts and ends on a full quarter hour. `24:00` is the end of the day.
-- Times are in the time zone of the home and follow daylight saving time.
-- Select the quarters of the year in which the windows apply. In the others, the normal grid fee applies all day.
-- Every day of the week has the same windows.
+**Example for Germany:** 7.5 ct for margin, tax and levies, 8 ct grid fee and 19 % VAT turn an exchange price of 10 ct into 30.35 ct per kWh.
 
 ## Price levels
 

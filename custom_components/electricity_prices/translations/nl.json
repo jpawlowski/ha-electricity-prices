@@ -173,7 +173,7 @@
         "reconfigure": {
           "title": "Instellingen",
           "menu_options": {
-            "price_formula": "🧾 Prijsonderdelen",
+            "price_components": "🧾 Prijsonderdelen",
             "general_settings": "⚙️ Algemene Instellingen",
             "display_settings": "💱 Valuta Weergave",
             "current_interval_price_rating": "📊 Prijsbeoordeling",
@@ -434,46 +434,16 @@
           },
           "submit": "Toevoegen"
         },
-        "price_formula": {
+        "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je bovenop de beursprijs betaalt.** Vul nettobedragen in uit je contract en van het tarievenblad van je netbeheerder.\n\n(Beursprijs + opslag + vaste opslagen + nettarief) + btw\n\nMet de opgeslagen waarden wordt een beursprijs van {spot} {unit} op dit moment {total} {unit}.",
-          "sections": {
-            "components": {
-              "name": "Prijsonderdelen",
-              "description": "Deze gelden voor elke kilowattuur.",
-              "data": {
-                "markup_percent": "Opslag",
-                "surcharge": "Vaste opslagen",
-                "grid_fee": "Nettarief",
-                "vat_percent": "Btw"
-              },
-              "data_description": {
-                "markup_percent": "Wat je leverancier toevoegt in procenten van de beursprijs. Vul 0 in als de opslag een vast bedrag is.",
-                "surcharge": "De som van alle vaste bedragen per kilowattuur behalve het nettarief: de marge van je leverancier, energiebelasting en heffingen.",
-                "grid_fee": "Wat je netbeheerder per kilowattuur rekent. Laat dit op 0 staan als je het bij de vaste opslagen hebt opgeteld.",
-                "vat_percent": "Belasting over de toegevoegde waarde, over alles samen."
-              }
-            },
-            "grid_fee_windows": {
-              "name": "Nettarieven per tijdstip",
-              "description": "Alleen als je nettarief van het tijdstip afhangt. Buiten de tijdvakken geldt het nettarief hierboven.",
-              "data": {
-                "low_grid_fee": "Laag nettarief",
-                "low_windows": "Lage tijdvakken",
-                "high_grid_fee": "Hoog nettarief",
-                "high_windows": "Hoge tijdvakken",
-                "quarters": "Kwartalen"
-              },
-              "data_description": {
-                "low_grid_fee": "Het nettarief in de lage tijdvakken.",
-                "low_windows": "Eén regel per tijdvak, bijvoorbeeld 00:00-06:00. Tijden in de tijdzone van het huis, op hele kwartieren.",
-                "high_grid_fee": "Het nettarief in de hoge tijdvakken.",
-                "high_windows": "Eén regel per tijdvak, bijvoorbeeld 17:00-20:00.",
-                "quarters": "De kwartalen waarin de tijdvakken gelden. In de andere geldt de hele dag het normale nettarief."
-              }
-            }
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen.\n\n- Wat {provider} al meerekent, blijft in de lijst staan, maar telt niet dubbel.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "data": {
+            "components": "Onderdelen"
           },
-          "submit": "↩ Opslaan & terug"
+          "data_description": {
+            "components": "Een regel met de waarde 0 doet niets. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd."
+          },
+          "submit": "↩ Opslaan en terug"
         }
       },
       "error": {
@@ -499,9 +469,10 @@
         "invalid_price_trend_strongly_falling": "Sterk dalende trend drempel moet tussen -100% en -2% zijn",
         "invalid_trend_strongly_rising_less_than_rising": "Sterk stijgende drempel moet hoger zijn dan stijgende drempel",
         "invalid_trend_strongly_falling_greater_than_falling": "Sterk dalende drempel moet lager (meer negatief) zijn dan dalende drempel",
-        "invalid_window": "Vul elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
-        "overlapping_windows": "Een laag en een hoog tijdvak overlappen. Elk tijdstip kan maar één nettarief hebben.",
-        "no_quarter": "Selecteer minstens één kwartaal, of verwijder de tijdvakken."
+        "invalid_window": "Voer elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
+        "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
+        "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
+        "overlapping_components": "Twee regels met hetzelfde soort zijn beperkt tot tijden die elkaar overlappen. Er kan er maar één tegelijk gelden."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -6954,12 +6925,89 @@
         "appliance_smart_plug": "Slimme stekker"
       }
     },
-    "grid_fee_quarters": {
+    "price_component": {
+      "fields": {
+        "kind": {
+          "name": "Soort",
+          "description": "Wat de regel is"
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Optioneel. Zonder naam heet de regel naar het soort en de tijden"
+        },
+        "value": {
+          "name": "Waarde",
+          "description": "Per kWh in de eenheid hierboven. Voor procentuele opslag, overheidssteun en btw in procent"
+        },
+        "threshold": {
+          "name": "Begint boven",
+          "description": "Alleen voor overheidssteun: de beursprijs zonder btw waarboven die begint"
+        },
+        "vat": {
+          "name": "Btw toevoegen",
+          "description": "Zet dit uit als de waarde al btw bevat of als er geen btw op zit"
+        },
+        "windows": {
+          "name": "Tijdvakken",
+          "description": "Beperkt de regel tot tijden van de dag, bijvoorbeeld 22:00-06:00. Leeg betekent de hele dag"
+        },
+        "weekdays": {
+          "name": "Dagen van de week",
+          "description": "Leeg betekent elke dag"
+        },
+        "months": {
+          "name": "Maanden",
+          "description": "Leeg betekent het hele jaar"
+        },
+        "valid_from": {
+          "name": "Eerste dag",
+          "description": "Leeg betekent dat die altijd al gold"
+        },
+        "valid_to": {
+          "name": "Laatste dag",
+          "description": "Leeg betekent dat die geen einde heeft"
+        }
+      }
+    },
+    "price_component_kind": {
       "options": {
-        "1": "Januari tot en met maart",
-        "2": "April tot en met juni",
-        "3": "Juli tot en met september",
-        "4": "Oktober tot en met december"
+        "grid_fee": "Netkosten",
+        "energy_tax": "Energiebelasting",
+        "levy": "Heffingen",
+        "margin": "Opslag van de leverancier",
+        "markup": "Opslag in procent van de beursprijs",
+        "bonus": "Bonus (verlaagt de prijs)",
+        "support": "Overheidssteun boven een prijs",
+        "fixed_energy": "Vaste prijs in plaats van de beursprijs",
+        "other": "Overig",
+        "vat": "Btw"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "0": "maandag",
+        "1": "dinsdag",
+        "2": "woensdag",
+        "3": "donderdag",
+        "4": "vrijdag",
+        "5": "zaterdag",
+        "6": "zondag"
+      }
+    },
+    "months": {
+      "options": {
+        "1": "januari",
+        "2": "februari",
+        "3": "maart",
+        "4": "april",
+        "5": "mei",
+        "6": "juni",
+        "7": "juli",
+        "8": "augustus",
+        "9": "september",
+        "10": "oktober",
+        "11": "november",
+        "12": "december"
       }
     }
   }

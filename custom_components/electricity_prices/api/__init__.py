@@ -24,6 +24,7 @@ from .exceptions import (
 )
 from .interval import ElectricityPricesInterval
 from .octopus_germany import ElectricityPricesOctopusGermanyProvider
+from .price_basis import ElectricityPricesPriceBasis, ElectricityPricesPricePart
 from .provider import ElectricityPricesCredentialField, ElectricityPricesProvider
 from .tibber import ElectricityPricesTibberProvider
 
@@ -55,6 +56,8 @@ __all__ = [
     "ElectricityPricesHome",
     "ElectricityPricesInterval",
     "ElectricityPricesOctopusGermanyProvider",
+    "ElectricityPricesPriceBasis",
+    "ElectricityPricesPricePart",
     "ElectricityPricesProvider",
     "ElectricityPricesTibberProvider",
 ]

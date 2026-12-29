@@ -498,7 +498,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         """
         intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
-        return self._complete_prices(intervals), api_called
+        completed = self._complete_prices(intervals)
+        return [{key: value for key, value in each.items() if key != "source"} for each in completed], api_called
 
     @property
     def last_turnover_time(self) -> datetime | None:
@@ -1138,17 +1139,25 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         )
 
     def _complete_prices(self, intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Add price components and levels where the source delivers prices without them."""
-        provider = self.home_config.provider
-        if not intervals or provider.states_levels:
+        """Add price components and levels, unless the source delivers all there is to know."""
+        if not intervals:
+            return intervals
+        model = self.home_config.price_model
+        states_levels = self.home_config.provider.states_levels
+        if states_levels and not model.changes_price and "source" not in intervals[0]:
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
         # Not the zone of self.time, which only learns it with the first account. The pool counts in the home's time too
         zone = self.home_config.time_zone
-        history = self.interval_pool.get_cached_history(first.astimezone(zone))
-        formula = self.home_config.price_formula if provider.exchange_prices else None
-        return complete_prices(intervals, history, formula, zone)
+        return complete_prices(
+            intervals,
+            self.interval_pool.get_cached_history(first.astimezone(zone)),
+            model,
+            zone,
+            has_exchange_price=self.home_config.price_basis.has_exchange_price,
+            states_levels=states_levels,
+        )
 
     def _apply_subscription_window(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """

@@ -173,7 +173,7 @@
         "reconfigure": {
           "title": "Innstillinger",
           "menu_options": {
-            "price_formula": "🧾 Priskomponenter",
+            "price_components": "🧾 Priskomponenter",
             "general_settings": "⚙️ Generelle innstillinger",
             "display_settings": "💱 Valutavisning",
             "current_interval_price_rating": "📊 Prisvurdering",
@@ -434,46 +434,16 @@
           },
           "submit": "Legg til"
         },
-        "price_formula": {
+        "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betaler i tillegg til børsprisen.** Legg inn nettobeløp fra avtalen din og fra prislisten til nettselskapet.\n\n(Børspris + påslag + faste påslag + nettleie) + mva.\n\nMed de lagrede verdiene blir en børspris på {spot} {unit} til {total} {unit} akkurat nå.",
-          "sections": {
-            "components": {
-              "name": "Priskomponenter",
-              "description": "Disse gjelder for hver kilowattime.",
-              "data": {
-                "markup_percent": "Påslag",
-                "surcharge": "Faste påslag",
-                "grid_fee": "Nettleie",
-                "vat_percent": "Mva."
-              },
-              "data_description": {
-                "markup_percent": "Det leverandøren legger til i prosent av børsprisen. Legg inn 0 hvis påslaget er et fast beløp.",
-                "surcharge": "Summen av alle faste beløp per kilowattime unntatt nettleien: leverandørens margin, elavgift og andre avgifter.",
-                "grid_fee": "Det nettselskapet tar per kilowattime. La det stå på 0 hvis du har tatt det med i de faste påslagene.",
-                "vat_percent": "Merverdiavgift på alt sammen."
-              }
-            },
-            "grid_fee_windows": {
-              "name": "Nettleie etter tid på døgnet",
-              "description": "Bare hvis nettleien avhenger av tidspunktet. Utenfor tidsvinduene gjelder nettleien over.",
-              "data": {
-                "low_grid_fee": "Lav nettleie",
-                "low_windows": "Lave tidsvinduer",
-                "high_grid_fee": "Høy nettleie",
-                "high_windows": "Høye tidsvinduer",
-                "quarters": "Kvartaler"
-              },
-              "data_description": {
-                "low_grid_fee": "Nettleien i de lave tidsvinduene.",
-                "low_windows": "Én oppføring per tidsvindu, for eksempel 00:00-06:00. Klokkeslett i hjemmets tidssone, på hele kvarter.",
-                "high_grid_fee": "Nettleien i de høye tidsvinduene.",
-                "high_windows": "Én oppføring per tidsvindu, for eksempel 17:00-20:00.",
-                "quarters": "Kvartalene tidsvinduene gjelder i. I de andre gjelder den vanlige nettleien hele døgnet."
-              }
-            }
+          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den.\n\n- Det {provider} allerede tar med, blir stående i listen, men telles ikke to ganger.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
+          "data": {
+            "components": "Komponenter"
           },
-          "submit": "↩ Lagre & tilbake"
+          "data_description": {
+            "components": "En oppføring med verdien 0 gjør ingenting. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det."
+          },
+          "submit": "↩ Lagre og gå tilbake"
         }
       },
       "error": {
@@ -499,9 +469,10 @@
         "invalid_price_trend_strongly_falling": "Sterkt fallende trendgrense må være mellom -100% og -2%",
         "invalid_trend_strongly_rising_less_than_rising": "Sterkt stigende-grense må være høyere enn stigende-grense",
         "invalid_trend_strongly_falling_greater_than_falling": "Sterkt fallende-grense må være lavere (mer negativ) enn fallende-grense",
-        "invalid_window": "Skriv hvert tidsvindu som start og slutt på hele kvarter, for eksempel 17:00-20:00.",
-        "overlapping_windows": "Et lavt og et høyt tidsvindu overlapper. Hvert klokkeslett kan bare ha én nettleie.",
-        "no_quarter": "Velg minst ett kvartal, eller fjern tidsvinduene."
+        "invalid_window": "Skriv inn hvert tidsvindu som start og slutt på hele kvarter, for eksempel 17:00-20:00.",
+        "invalid_validity": "Den siste dagen i en oppføring er før den første.",
+        "missing_threshold": "Strømstøtten trenger børsprisen den starter over.",
+        "overlapping_components": "To oppføringer med samme type er begrenset til tider som overlapper. Bare én av dem kan gjelde om gangen."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -6954,12 +6925,89 @@
         "appliance_smart_plug": "Smartplugg"
       }
     },
-    "grid_fee_quarters": {
+    "price_component": {
+      "fields": {
+        "kind": {
+          "name": "Type",
+          "description": "Hva oppføringen er"
+        },
+        "name": {
+          "name": "Navn",
+          "description": "Valgfritt. Uten navn får oppføringen navn etter type og tider"
+        },
+        "value": {
+          "name": "Verdi",
+          "description": "Per kWh i enheten ovenfor. For prosentpåslag, strømstøtte og merverdiavgift i prosent"
+        },
+        "threshold": {
+          "name": "Starter over",
+          "description": "Bare for strømstøtte: børsprisen uten merverdiavgift som den starter over"
+        },
+        "vat": {
+          "name": "Legg til merverdiavgift",
+          "description": "Slå av hvis verdien allerede inneholder den, eller hvis det ikke er noen"
+        },
+        "windows": {
+          "name": "Tidsvinduer",
+          "description": "Begrenser oppføringen til tider på døgnet, for eksempel 22:00-06:00. Tomt betyr hele døgnet"
+        },
+        "weekdays": {
+          "name": "Ukedager",
+          "description": "Tomt betyr hver dag"
+        },
+        "months": {
+          "name": "Måneder",
+          "description": "Tomt betyr hele året"
+        },
+        "valid_from": {
+          "name": "Første dag",
+          "description": "Tomt betyr at den alltid har gjeldt"
+        },
+        "valid_to": {
+          "name": "Siste dag",
+          "description": "Tomt betyr at den ikke har noen slutt"
+        }
+      }
+    },
+    "price_component_kind": {
       "options": {
-        "1": "Januar til mars",
-        "2": "April til juni",
-        "3": "Juli til september",
-        "4": "Oktober til desember"
+        "grid_fee": "Nettleie (energiledd)",
+        "energy_tax": "Elavgift",
+        "levy": "Andre avgifter",
+        "margin": "Påslag",
+        "markup": "Påslag i prosent av børsprisen",
+        "bonus": "Bonus (senker prisen)",
+        "support": "Strømstøtte over en pris",
+        "fixed_energy": "Fast pris i stedet for børsprisen (Norgespris)",
+        "other": "Annet",
+        "vat": "Merverdiavgift"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "0": "mandag",
+        "1": "tirsdag",
+        "2": "onsdag",
+        "3": "torsdag",
+        "4": "fredag",
+        "5": "lørdag",
+        "6": "søndag"
+      }
+    },
+    "months": {
+      "options": {
+        "1": "januar",
+        "2": "februar",
+        "3": "mars",
+        "4": "april",
+        "5": "mai",
+        "6": "juni",
+        "7": "juli",
+        "8": "august",
+        "9": "september",
+        "10": "oktober",
+        "11": "november",
+        "12": "desember"
       }
     }
   }

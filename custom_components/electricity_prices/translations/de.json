@@ -173,7 +173,7 @@
         "reconfigure": {
           "title": "Einstellungen",
           "menu_options": {
-            "price_formula": "🧾 Preisbestandteile",
+            "price_components": "🧾 Preisbestandteile",
             "general_settings": "⚙️ Allgemeine Einstellungen",
             "display_settings": "💱 Währungsanzeige",
             "current_interval_price_rating": "📊 Preisbewertung",
@@ -434,44 +434,14 @@
           },
           "submit": "Hinzufügen"
         },
-        "price_formula": {
+        "price_components": {
           "title": "🧾 Preisbestandteile",
-          "description": "**Was du zusätzlich zum Börsenpreis bezahlst.** Trage Nettobeträge aus deinem Vertrag und aus dem Preisblatt deines Netzbetreibers ein.\n\n(Börsenpreis + Aufschlag + feste Aufschläge + Netzentgelt) + Mehrwertsteuer\n\nMit den gespeicherten Werten wird aus einem Börsenpreis von {spot} {unit} gerade {total} {unit}.",
-          "sections": {
-            "components": {
-              "name": "Preisbestandteile",
-              "description": "Diese gelten für jede Kilowattstunde.",
-              "data": {
-                "markup_percent": "Aufschlag",
-                "surcharge": "Feste Aufschläge",
-                "grid_fee": "Netzentgelt",
-                "vat_percent": "Mehrwertsteuer"
-              },
-              "data_description": {
-                "markup_percent": "Was dein Anbieter in Prozent des Börsenpreises aufschlägt. Trage 0 ein, wenn der Aufschlag ein fester Betrag ist.",
-                "surcharge": "Die Summe aller festen Beträge je Kilowattstunde außer dem Netzentgelt: Marge deines Anbieters, Stromsteuer, Umlagen und Konzessionsabgabe.",
-                "grid_fee": "Der Arbeitspreis deines Netzbetreibers je Kilowattstunde. Lass 0 stehen, wenn du ihn bei den festen Aufschlägen eingerechnet hast.",
-                "vat_percent": "Die Mehrwertsteuer auf alles zusammen."
-              }
-            },
-            "grid_fee_windows": {
-              "name": "Netzentgelte nach Tageszeit",
-              "description": "Nur wenn dein Netzentgelt von der Uhrzeit abhängt, in Deutschland zum Beispiel mit Modul 3 nach § 14a EnWG. Außerhalb der Zeitfenster gilt das Netzentgelt oben.",
-              "data": {
-                "low_grid_fee": "Niedriges Netzentgelt",
-                "low_windows": "Niedrige Zeitfenster",
-                "high_grid_fee": "Hohes Netzentgelt",
-                "high_windows": "Hohe Zeitfenster",
-                "quarters": "Quartale"
-              },
-              "data_description": {
-                "low_grid_fee": "Das Netzentgelt in den niedrigen Zeitfenstern.",
-                "low_windows": "Ein Eintrag je Zeitfenster, zum Beispiel 00:00-06:00. Uhrzeiten in der Zeitzone des Zuhauses, auf volle Viertelstunden.",
-                "high_grid_fee": "Das Netzentgelt in den hohen Zeitfenstern.",
-                "high_windows": "Ein Eintrag je Zeitfenster, zum Beispiel 17:00-20:00.",
-                "quarters": "Die Quartale, in denen die Zeitfenster gelten. In den anderen gilt den ganzen Tag das normale Netzentgelt."
-              }
-            }
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern.\n\n- Was {provider} schon einrechnet, bleibt in der Liste, zählt aber nicht doppelt.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
+          "data": {
+            "components": "Bestandteile"
+          },
+          "data_description": {
+            "components": "Ein Eintrag mit dem Wert 0 bewirkt nichts. Die Mehrwertsteuer ist ein eigener Bestandteil und zählt auf jeden Eintrag, der dafür markiert ist."
           },
           "submit": "↩ Speichern & Zurück"
         }
@@ -499,9 +469,10 @@
         "invalid_price_trend_strongly_falling": "Stark fallender Trendschwellenwert muss zwischen -100% und -2% liegen",
         "invalid_trend_strongly_rising_less_than_rising": "Stark steigend-Schwelle muss größer als steigend-Schwelle sein",
         "invalid_trend_strongly_falling_greater_than_falling": "Stark fallend-Schwelle muss kleiner (negativer) als fallend-Schwelle sein",
-        "invalid_window": "Gib jedes Zeitfenster als Beginn und Ende auf volle Viertelstunden an, zum Beispiel 17:00-20:00.",
-        "overlapping_windows": "Ein niedriges und ein hohes Zeitfenster überschneiden sich. Jede Uhrzeit kann nur ein Netzentgelt haben.",
-        "no_quarter": "Wähle mindestens ein Quartal aus oder entferne die Zeitfenster."
+        "invalid_window": "Gib jedes Zeitfenster als Anfang und Ende auf vollen Viertelstunden ein, zum Beispiel 17:00-20:00.",
+        "invalid_validity": "Der letzte Tag eines Eintrags liegt vor dem ersten.",
+        "missing_threshold": "Die staatliche Stützung braucht den Börsenpreis, ab dem sie beginnt.",
+        "overlapping_components": "Zwei Einträge gleicher Art sind auf Zeiten begrenzt, die sich überschneiden. Es kann immer nur einer von ihnen gelten."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -6954,12 +6925,89 @@
         "appliance_smart_plug": "Smarte Steckdose"
       }
     },
-    "grid_fee_quarters": {
+    "price_component": {
+      "fields": {
+        "kind": {
+          "name": "Art",
+          "description": "Worum es sich handelt"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Optional. Ohne Namen heißt der Eintrag nach seiner Art und seinen Zeiten"
+        },
+        "value": {
+          "name": "Wert",
+          "description": "Je kWh in der oben genannten Einheit. Bei prozentualer Marge, Stützung und Mehrwertsteuer in Prozent"
+        },
+        "threshold": {
+          "name": "Beginnt über",
+          "description": "Nur für die staatliche Stützung: der Börsenpreis ohne Mehrwertsteuer, ab dem sie beginnt"
+        },
+        "vat": {
+          "name": "Mehrwertsteuer aufschlagen",
+          "description": "Schalte es aus, wenn der Wert sie schon enthält oder keine anfällt"
+        },
+        "windows": {
+          "name": "Zeitfenster",
+          "description": "Begrenzt den Eintrag auf Uhrzeiten, zum Beispiel 22:00-06:00. Leer bedeutet den ganzen Tag"
+        },
+        "weekdays": {
+          "name": "Wochentage",
+          "description": "Leer bedeutet jeden Tag"
+        },
+        "months": {
+          "name": "Monate",
+          "description": "Leer bedeutet das ganze Jahr"
+        },
+        "valid_from": {
+          "name": "Erster Tag",
+          "description": "Leer bedeutet, dass er schon immer galt"
+        },
+        "valid_to": {
+          "name": "Letzter Tag",
+          "description": "Leer bedeutet, dass er kein Ende hat"
+        }
+      }
+    },
+    "price_component_kind": {
       "options": {
-        "1": "Januar bis März",
-        "2": "April bis Juni",
-        "3": "Juli bis September",
-        "4": "Oktober bis Dezember"
+        "grid_fee": "Netzentgelt",
+        "energy_tax": "Stromsteuer",
+        "levy": "Umlagen und Abgaben",
+        "margin": "Marge des Anbieters",
+        "markup": "Marge des Anbieters in Prozent des Börsenpreises",
+        "bonus": "Bonus (senkt den Preis)",
+        "support": "Staatliche Stützung ab einem Preis",
+        "fixed_energy": "Festpreis statt Börsenpreis",
+        "other": "Sonstiges",
+        "vat": "Mehrwertsteuer"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "0": "Montag",
+        "1": "Dienstag",
+        "2": "Mittwoch",
+        "3": "Donnerstag",
+        "4": "Freitag",
+        "5": "Samstag",
+        "6": "Sonntag"
+      }
+    },
+    "months": {
+      "options": {
+        "1": "Januar",
+        "2": "Februar",
+        "3": "März",
+        "4": "April",
+        "5": "Mai",
+        "6": "Juni",
+        "7": "Juli",
+        "8": "August",
+        "9": "September",
+        "10": "Oktober",
+        "11": "November",
+        "12": "Dezember"
       }
     }
   }

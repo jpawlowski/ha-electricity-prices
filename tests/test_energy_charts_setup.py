@@ -21,16 +21,13 @@ from .test_energy_charts import ENERGY_CHARTS, energy_charts_answer
 BERLIN = ZoneInfo("Europe/Berlin")
 FIRST_DAY = datetime(2026, 12, 24, tzinfo=BERLIN)
 PRICE = "sensor.germany_and_luxembourg_current_electricity_price"
-FORMULA = {
-    "components": {"markup_percent": 0, "surcharge": 5, "grid_fee": 10, "vat_percent": 19},
-    "grid_fee_windows": {
-        "low_grid_fee": 2,
-        "low_windows": ["0:00-6:00", ""],
-        "high_grid_fee": 20,
-        "high_windows": ["12:00-13:00"],
-        "quarters": ["4"],
-    },
-}
+COMPONENTS = [
+    {"kind": "margin", "name": "My supplier", "value": 5, "vat": True},
+    {"kind": "grid_fee", "value": 10, "vat": True},
+    {"kind": "grid_fee", "value": 2, "vat": True, "windows": ["0:00-6:00", ""]},
+    {"kind": "grid_fee", "value": 20, "vat": True, "windows": ["12:00-13:00"], "months": ["10", "11", "12"]},
+    {"kind": "vat", "value": 19},
+]
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
 
@@ -69,14 +66,14 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
     await hass.config_entries.async_unload(created.entry_id)
 
 
-async def _open_formula(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+async def _open_components(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     [home] = entry.subentries
     subentries = hass.config_entries.subentries
     result = await subentries.async_init(
         (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_RECONFIGURE, "subentry_id": home}
     )
-    assert "price_formula" in result["menu_options"]
-    return dict(await subentries.async_configure(result["flow_id"], {"next_step_id": "price_formula"}))
+    assert "price_components" in result["menu_options"]
+    return dict(await subentries.async_configure(result["flow_id"], {"next_step_id": "price_components"}))
 
 
 def _price(hass: HomeAssistant) -> float:
@@ -112,9 +109,9 @@ async def test_price_components_apply_at_once_and_only_once(
     requests = aioclient_mock.call_count
     subentries = hass.config_entries.subentries
     for vat in (0, 19):
-        result = await _open_formula(hass, entry)
-        entered = {**FORMULA, "components": {**FORMULA["components"], "vat_percent": vat}}
-        result = await subentries.async_configure(result["flow_id"], entered)
+        result = await _open_components(hass, entry)
+        entered = [*COMPONENTS[:-1], {"kind": "vat", "value": vat}]
+        result = await subentries.async_configure(result["flow_id"], {"components": entered})
         assert result["type"] is FlowResultType.MENU
         await hass.async_block_till_done()
 
@@ -140,51 +137,70 @@ async def test_price_components_apply_at_once_and_only_once(
     assert interval["total"] == pytest.approx(0.2023)
 
 
+def _shown(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the list the form shows."""
+    [key] = result["data_schema"].schema
+    return key.description["suggested_value"]
+
+
+async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Without amounts: those are for the user to enter."""
+    result = await _open_components(hass, entry)
+
+    assert [(each["name"], each["value"]) for each in _shown(result)] == [
+        ("Supplier margin", 0),
+        ("Grid fee", 0),
+        ("Electricity tax", 0),
+        ("Levies", 0),
+        ("VAT", 19),
+    ]
+
+
 async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Amounts are entered in cent, stored in euro and shown in cent again, with an example."""
-    result = await _open_formula(hass, entry)
-    await hass.config_entries.subentries.async_configure(result["flow_id"], FORMULA)
+    """Amounts are entered in cent, stored in euro and shown in cent again, with how they make up the price."""
+    result = await _open_components(hass, entry)
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": COMPONENTS})
     await hass.async_block_till_done()
     [home] = entry.subentries.values()
-    assert home.data["options"]["price_formula"]["surcharge"] == 0.05
-    assert home.data["options"]["price_formula"]["low_windows"] == ["00:00-06:00"]
+    stored = home.data["options"]["price_components"]
+    assert stored[0] == {"kind": "margin", "name": "My supplier", "value": 0.05, "vat": True}
+    assert stored[2] == {"kind": "grid_fee", "value": 0.02, "vat": True, "windows": ["0:00-6:00"]}
 
-    result = await _open_formula(hass, entry)
+    result = await _open_components(hass, entry)
 
-    shown = {str(key): key.default() for key in result["data_schema"].schema["components"].schema.schema}
-    assert shown == FORMULA["components"]
-    assert result["description_placeholders"] == {"unit": "ct/kWh", "spot": "10", "total": "41.65"}
+    assert [(each["name"], each["value"]) for each in _shown(result)] == [
+        ("My supplier", 5),
+        ("Grid fee", 10),
+        ("Grid fee, 0:00-6:00", 2),
+        ("Grid fee, 12:00-13:00, October – December", 20),
+        ("VAT", 19),
+    ]
+    assert result["description_placeholders"]["example"].splitlines() == [
+        "- Energy-Charts: 5.95 ct/kWh",
+        "- My supplier: 5.95 ct/kWh",
+        "- Grid fee: 23.8 ct/kWh",
+        "- **= 35.7 ct/kWh**",
+    ]
 
 
-@pytest.mark.parametrize(
-    ("windows", "error"),
-    [
-        pytest.param({"low_windows": ["6-8"]}, "invalid_window", id="no-window"),
-        pytest.param({"low_windows": ["11:00-12:15"]}, "overlapping_windows", id="overlap"),
-        pytest.param({"quarters": []}, "no_quarter", id="no-quarter"),
-    ],
-)
-async def test_a_mistake_keeps_the_form_open(
-    hass: HomeAssistant, entry: ConfigEntry, windows: dict[str, Any], error: str
-) -> None:
+async def test_a_mistake_keeps_the_form_open(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Nothing is stored, and what was entered is still there."""
-    result = await _open_formula(hass, entry)
-    entered = {**FORMULA, "grid_fee_windows": {**FORMULA["grid_fee_windows"], **windows}}
+    result = await _open_components(hass, entry)
+    entered = [*COMPONENTS, {"kind": "grid_fee", "value": 1, "windows": ["5:00-7:00"]}]
 
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], entered)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": entered})
 
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": error}
+    assert result["errors"] == {"base": "overlapping_components"}
+    assert _shown(result) == entered
     [home] = entry.subentries.values()
-    assert "price_formula" not in home.data["options"]
-    shown = {str(key): key.default() for key in result["data_schema"].schema["components"].schema.schema}
-    assert shown == FORMULA["components"]
+    assert "price_components" not in home.data["options"]
 
 
 async def test_a_reset_keeps_the_price_components(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """They describe a contract; there is no default to go back to."""
-    result = await _open_formula(hass, entry)
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], FORMULA)
+    result = await _open_components(hass, entry)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": COMPONENTS})
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], {"next_step_id": "reset_to_defaults"}
     )

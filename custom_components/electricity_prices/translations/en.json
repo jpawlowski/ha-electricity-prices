@@ -173,7 +173,7 @@
         "reconfigure": {
           "title": "Settings",
           "menu_options": {
-            "price_formula": "🧾 Price Components",
+            "price_components": "🧾 Price Components",
             "general_settings": "⚙️ General Settings",
             "display_settings": "💱 Currency Display",
             "current_interval_price_rating": "📊 Price Rating",
@@ -434,44 +434,14 @@
           },
           "submit": "Add"
         },
-        "price_formula": {
+        "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay on top of the exchange price.** Enter net amounts from your contract and from the price sheet of your grid operator.\n\n(Exchange price + markup + surcharges + grid fee) + VAT\n\nWith the saved values, an exchange price of {spot} {unit} makes {total} {unit} right now.",
-          "sections": {
-            "components": {
-              "name": "Price components",
-              "description": "These apply to every kilowatt hour.",
-              "data": {
-                "markup_percent": "Markup",
-                "surcharge": "Fixed surcharges",
-                "grid_fee": "Grid fee",
-                "vat_percent": "VAT"
-              },
-              "data_description": {
-                "markup_percent": "What your supplier adds in percent of the exchange price. Enter 0 if the markup is a fixed amount.",
-                "surcharge": "The sum of all fixed amounts per kilowatt hour except the grid fee: the margin of your supplier, electricity tax, levies and concession fee.",
-                "grid_fee": "What your grid operator charges per kilowatt hour. Leave it at 0 if you entered it with the surcharges.",
-                "vat_percent": "Value added tax on all of it."
-              }
-            },
-            "grid_fee_windows": {
-              "name": "Grid fees by time of day",
-              "description": "Only if your grid fee depends on the time, in Germany for example with module 3 of § 14a EnWG. Outside of the windows, the grid fee above applies.",
-              "data": {
-                "low_grid_fee": "Low grid fee",
-                "low_windows": "Low windows",
-                "high_grid_fee": "High grid fee",
-                "high_windows": "High windows",
-                "quarters": "Quarters"
-              },
-              "data_description": {
-                "low_grid_fee": "The grid fee in the low windows.",
-                "low_windows": "One entry per window, for example 00:00-06:00. Times in the time zone of the home, on full quarter hours.",
-                "high_grid_fee": "The grid fee in the high windows.",
-                "high_windows": "One entry per window, for example 17:00-20:00.",
-                "quarters": "The quarters of the year in which the windows apply. In the others, the normal grid fee applies all day."
-              }
-            }
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it.\n\n- What {provider} already includes is kept in the list, but not counted twice.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "data": {
+            "components": "Components"
+          },
+          "data_description": {
+            "components": "An entry with the value 0 does nothing. VAT is a component of its own and counts on every entry that is marked for it."
           },
           "submit": "↩ Save & Back"
         }
@@ -499,9 +469,10 @@
         "invalid_price_trend_strongly_falling": "Strongly falling trend threshold must be between -100% and -2%",
         "invalid_trend_strongly_rising_less_than_rising": "Strongly rising threshold must be greater than rising threshold",
         "invalid_trend_strongly_falling_greater_than_falling": "Strongly falling threshold must be less (more negative) than falling threshold",
-        "invalid_window": "Enter each window as start and end on full quarter hours, for example 17:00-20:00.",
-        "overlapping_windows": "A low window and a high window overlap. Every time of day can only have one grid fee.",
-        "no_quarter": "Select at least one quarter, or remove the windows."
+        "invalid_window": "Enter each time window as start and end on full quarter hours, for example 17:00-20:00.",
+        "invalid_validity": "The last day of an entry is before its first day.",
+        "missing_threshold": "State support needs the exchange price above which it starts.",
+        "overlapping_components": "Two entries of the same type are limited to times that overlap. Only one of them can apply at a time."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -6954,12 +6925,89 @@
         "appliance_smart_plug": "Smart plug"
       }
     },
-    "grid_fee_quarters": {
+    "price_component": {
+      "fields": {
+        "kind": {
+          "name": "Type",
+          "description": "What the entry is"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Optional. Without one, the entry is named after its type and times"
+        },
+        "value": {
+          "name": "Value",
+          "description": "Per kWh in the unit above. For markup, state support and VAT in percent"
+        },
+        "threshold": {
+          "name": "Starts above",
+          "description": "Only for state support: the exchange price above which it starts, without VAT"
+        },
+        "vat": {
+          "name": "Add VAT",
+          "description": "Turn it off if the value already contains VAT, or if there is none on it"
+        },
+        "windows": {
+          "name": "Time windows",
+          "description": "Limits the entry to times of day, for example 22:00-06:00. Empty means all day"
+        },
+        "weekdays": {
+          "name": "Days of the week",
+          "description": "Empty means every day"
+        },
+        "months": {
+          "name": "Months",
+          "description": "Empty means all year"
+        },
+        "valid_from": {
+          "name": "First day",
+          "description": "Empty means it has always applied"
+        },
+        "valid_to": {
+          "name": "Last day",
+          "description": "Empty means it has no end"
+        }
+      }
+    },
+    "price_component_kind": {
       "options": {
-        "1": "January to March",
-        "2": "April to June",
-        "3": "July to September",
-        "4": "October to December"
+        "grid_fee": "Grid fee",
+        "energy_tax": "Electricity tax",
+        "levy": "Levies",
+        "margin": "Supplier margin",
+        "markup": "Supplier margin in percent of the exchange price",
+        "bonus": "Bonus (lowers the price)",
+        "support": "State support above a price",
+        "fixed_energy": "Fixed price instead of the exchange price",
+        "other": "Other",
+        "vat": "VAT"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
+      }
+    },
+    "months": {
+      "options": {
+        "1": "January",
+        "2": "February",
+        "3": "March",
+        "4": "April",
+        "5": "May",
+        "6": "June",
+        "7": "July",
+        "8": "August",
+        "9": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
       }
     }
   }

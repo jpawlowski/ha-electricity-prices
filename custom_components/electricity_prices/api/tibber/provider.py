@@ -13,6 +13,11 @@ from custom_components.electricity_prices.api.account import (
 )
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
+from custom_components.electricity_prices.api.price_basis import (
+    ALL_PARTS,
+    ElectricityPricesPriceBasis,
+    ElectricityPricesPricePart,
+)
 from custom_components.electricity_prices.api.provider import (
     ElectricityPricesCredentialField,
     ElectricityPricesProvider,
@@ -52,6 +57,18 @@ _DETAIL_PATHS: dict[str, tuple[str, ...]] = {
     "subscription_status": ("currentSubscription", "status"),
 }
 
+_SUPPLIER_PARTS = frozenset(
+    {ElectricityPricesPricePart.LEVY, ElectricityPricesPricePart.MARGIN, ElectricityPricesPricePart.VAT}
+)
+# Compared with prices of 2026. In Sweden, what comes on top of the exchange price is less than the energy tax alone, which
+# the grid company bills with its own fee. In the Netherlands, households pay the grid by connection, not per kWh.
+_PRICE_BASIS = {
+    "DE": ElectricityPricesPriceBasis(includes=ALL_PARTS, has_exchange_price=True),
+    "NL": ElectricityPricesPriceBasis(includes=ALL_PARTS, has_exchange_price=True),
+    "SE": ElectricityPricesPriceBasis(includes=_SUPPLIER_PARTS, has_exchange_price=True),
+}
+_UNKNOWN_PRICE_BASIS = ElectricityPricesPriceBasis(includes=_SUPPLIER_PARTS, has_exchange_price=True, confirmed=False)
+
 
 class ElectricityPricesTibberProvider(ElectricityPricesProvider):
     """Prices of a Tibber contract, all taxes and fees included, with Tibber's own price level."""
@@ -63,6 +80,12 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
     setup_placeholders: ClassVar[Mapping[str, str]] = {"tibber_url": "https://developer.tibber.com"}
     home_details = frozenset(_DETAIL_PATHS)
     redact_keys = TIBBER_REDACT_KEYS
+
+    @override
+    @classmethod
+    def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
+        """Return what Tibber's `total` contains, which differs by country."""
+        return _PRICE_BASIS.get(country or "", _UNKNOWN_PRICE_BASIS)
 
     @override
     def __init__(

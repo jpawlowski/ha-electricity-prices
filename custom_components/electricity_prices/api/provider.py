@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from .account import ElectricityPricesAccount, ElectricityPricesHome
     from .interval import ElectricityPricesInterval
+    from .price_basis import ElectricityPricesPriceBasis
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -47,8 +48,6 @@ class ElectricityPricesProvider(ABC):
         setup_placeholders: Values the texts of the setup steps refer to, such as a link.
         home_details: The keys from `HOME_DETAILS` the source fills in `ElectricityPricesHome.details`. Entities for the other
             details are not created.
-        exchange_prices: Whether the prices are those of the exchange: net, without fees and without a level. The home
-            then has price components of its own, and the integration works out the price and the level from them.
         states_levels: Whether its prices come with a level. Otherwise the integration works it out.
         data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
@@ -61,10 +60,20 @@ class ElectricityPricesProvider(ABC):
     credentials: ClassVar[tuple[ElectricityPricesCredentialField, ...]] = ()
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     home_details: ClassVar[frozenset[str]] = frozenset()
-    exchange_prices: ClassVar[bool] = False
     states_levels: ClassVar[bool] = True
     data_credit: ClassVar[str | None] = None
     redact_keys: ClassVar[frozenset[str]] = frozenset()
+
+    @classmethod
+    @abstractmethod
+    def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
+        """
+        Return what the prices of a home contain.
+
+        Args:
+            country: The country of the home (ISO 3166-1 alpha-2), or None if the source does not tell it.
+
+        """
 
     @abstractmethod
     def __init__(
