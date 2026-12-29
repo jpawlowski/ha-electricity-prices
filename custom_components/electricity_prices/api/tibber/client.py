@@ -2,7 +2,6 @@
 
 import asyncio
 import base64
-from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
 import socket
@@ -11,47 +10,46 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 
-from .exceptions import (
+from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientCommunicationError,
-    ElectricityPricesApiClientError,
     ElectricityPricesApiClientUnreachableError,
 )
-from .helpers import flatten_price_info, prepare_headers, verify_graphql_response, verify_response_or_raise
+from custom_components.electricity_prices.api.redaction import REDACT_KEYS, partial_redact, redact_data
+
+from .helpers import (
+    flatten_price_info,
+    is_quarter_hourly,
+    prepare_headers,
+    verify_graphql_response,
+    verify_response_or_raise,
+)
 from .queries import ElectricityPricesQueryType
-from .redaction import partial_redact, redact_data
 
 _LOGGER = logging.getLogger(__name__)
 _LOGGER_API_DETAILS = logging.getLogger(__name__ + ".details")
 
-
-def extract_home_timezones(user_data: dict[str, Any]) -> dict[str, str]:
-    """
-    Extract home_id -> timezone mapping from user_data.
-
-    Args:
-        user_data: User data dict from async_get_viewer_details() (required).
-
-    Returns:
-        Dict mapping home_id to timezone string (e.g., "Europe/Oslo").
-
-    """
-    home_timezones = {}
-    viewer = user_data.get("viewer", {})
-    homes = viewer.get("homes", [])
-
-    for home in homes:
-        home_id = home.get("id")
-        timezone = home.get("timeZone")
-
-        if home_id and timezone:
-            home_timezones[home_id] = timezone
-            _LOGGER_API_DETAILS.debug("Extracted timezone %s for home %s", timezone, partial_redact(home_id))
-        elif home_id:
-            _LOGGER_API_DETAILS.debug(
-                "Home %s has no timezone in user data, will use fallback", partial_redact(home_id)
-            )
-
-    return home_timezones
+TIBBER_REDACT_KEYS = frozenset(
+    {
+        "address1",
+        "address2",
+        "address3",
+        "appAvatar",
+        "appNickname",
+        "city",
+        "consumptionEan",
+        "firstName",
+        "gridAreaCode",
+        "gridCompany",
+        "homeId",
+        "lastName",
+        "login",
+        "mobile",
+        "postalCode",
+        "productionEan",
+        "userId",
+    }
+)
+"""Keys of Tibber's answers that identify a person or place, beside the common ones."""
 
 
 def calculate_day_before_yesterday_midnight(home_timezone: str | None, now: datetime) -> datetime:
@@ -86,7 +84,7 @@ def calculate_day_before_yesterday_midnight(home_timezone: str | None, now: date
     return (now_in_home_tz - timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-class ElectricityPricesApiClient:
+class ElectricityPricesTibberClient:
     """Tibber API Client."""
 
     def __init__(
@@ -94,27 +92,17 @@ class ElectricityPricesApiClient:
         access_token: str,
         session: aiohttp.ClientSession,
         user_agent: str,
-        now: Callable[[], datetime],
     ) -> None:
-        """
-        Tibber API Client.
-
-        `now` returns the current real time, aware, in the HA system timezone.
-        """
+        """Tibber API Client."""
         self._access_token = access_token
         self._session = session
         self._user_agent = user_agent
-        self._now = now
         self._request_semaphore = asyncio.Semaphore(2)  # Max 2 concurrent requests
 
         # Timeout configuration - more granular control
         self._connect_timeout = 10  # Connection timeout in seconds
         self._request_timeout = 25  # Total request timeout in seconds
         self._socket_connect_timeout = 5  # Socket connection timeout
-
-    def day_before_yesterday_midnight(self, home_timezone: str | None) -> datetime:
-        """Return where the recent-price window starts for a home, by the client's clock."""
-        return calculate_day_before_yesterday_midnight(home_timezone, self._now())
 
     async def async_get_viewer_details(self) -> Any:
         """Get comprehensive viewer and home details from Tibber API."""
@@ -192,42 +180,19 @@ class ElectricityPricesApiClient:
             query_type=ElectricityPricesQueryType.USER,
         )
 
-    async def async_get_price_info(self, home_id: str, user_data: dict[str, Any]) -> dict:
+    async def async_get_price_info(self, home_id: str, start_time: datetime) -> list[dict[str, Any]]:
         """
-        Get price info for a single home.
-
-        Uses timezone-aware cursor calculation based on the home's actual timezone
-        from Tibber API (not HA system timezone). This ensures correct "day before yesterday
-        midnight" calculation for homes in different timezones.
+        Return the prices from the day before yesterday to tomorrow, whatever Tibber has of them.
 
         Args:
             home_id: Home ID to fetch price data for.
-            user_data: User data dict containing home metadata (including timezone).
-                      REQUIRED - must be fetched before calling this method.
-
-        Returns:
-            Dict with "home_id", "price_info", and other home data.
+            start_time: Midnight of the day before yesterday in the home's time zone.
 
         Raises:
-            ElectricityPricesApiClientError: If user_data or home_id is missing, or the request fails.
+            ElectricityPricesApiClientError: If the request fails.
 
         """
-        if not user_data:
-            msg = "User data required for timezone-aware price fetching - fetch user data first"
-            raise ElectricityPricesApiClientError(msg)
-
-        if not home_id:
-            msg = "Home ID is required"
-            raise ElectricityPricesApiClientError(msg)
-
-        # Build home_id -> timezone mapping from user_data
-        home_timezones = extract_home_timezones(user_data)
-
-        # Get timezone for this home (fallback to HA system timezone)
-        home_tz = home_timezones.get(home_id)
-
-        # Calculate cursor: day before yesterday midnight in home's timezone
-        cursor = self._encode_cursor(self.day_before_yesterday_midnight(home_tz))
+        cursor = self._encode_cursor(start_time)
 
         # Simple single-home query (no alias needed)
         query = f"""
@@ -263,101 +228,46 @@ class ElectricityPricesApiClient:
 
         if not home:
             _LOGGER.warning("Home %s not found in API response", partial_redact(home_id))
-            return {"home_id": home_id, "price_info": []}
+            return []
 
-        if "currentSubscription" in home and home["currentSubscription"] is not None:
-            price_info = flatten_price_info(home["currentSubscription"])
-        else:
+        if home.get("currentSubscription") is None:
             _LOGGER.warning(
                 "Home %s has no active subscription - price data will be unavailable",
                 partial_redact(home_id),
             )
-            price_info = []
+            return []
 
-        return {
-            "home_id": home_id,
-            "price_info": price_info,
-        }
+        return flatten_price_info(home["currentSubscription"])
 
     async def async_get_price_info_range(
         self,
         home_id: str,
-        user_data: dict[str, Any],
         start_time: datetime,
         end_time: datetime,
-    ) -> dict:
+    ) -> list[dict[str, Any]]:
         """
-        Get historical price info for a specific time range using priceInfoRange endpoint.
-
-        Uses the priceInfoRange GraphQL endpoint for flexible historical data queries.
-        Intended for intervals BEFORE "day before yesterday midnight" (outside PRICE_INFO scope).
-
-        Automatically handles API pagination if Tibber limits batch size.
+        Return the prices of a range before the day before yesterday, over as many pages as Tibber needs.
 
         Args:
             home_id: Home ID to fetch price data for.
-            user_data: User data dict containing home metadata (including timezone).
             start_time: Start of the range (inclusive, timezone-aware).
             end_time: End of the range (exclusive, timezone-aware).
 
-        Returns:
-            Dict with "home_id" and "price_info" (list of intervals).
-
         Raises:
-            ElectricityPricesApiClientError: If arguments invalid or request fails.
+            ElectricityPricesApiClientError: If the request fails.
 
         """
-        if not user_data:
-            msg = "User data required for timezone-aware price fetching - fetch user data first"
-            raise ElectricityPricesApiClientError(msg)
-
-        if not home_id:
-            msg = "Home ID is required"
-            raise ElectricityPricesApiClientError(msg)
-
-        if start_time >= end_time:
-            msg = f"Invalid time range: start_time ({start_time}) must be before end_time ({end_time})"
-            raise ElectricityPricesApiClientError(msg)
-
-        _LOGGER_API_DETAILS.debug(
-            "fetch_price_info_range called with: start_time=%s (type=%s, tzinfo=%s), end_time=%s (type=%s, tzinfo=%s)",
-            start_time,
-            type(start_time),
-            start_time.tzinfo,
-            end_time,
-            type(end_time),
-            end_time.tzinfo,
-        )
-
-        # Calculate cursor and interval count
-        start_cursor = self._encode_cursor(start_time)
-        interval_count = self._calculate_interval_count(start_time, end_time)
-
-        _LOGGER_API_DETAILS.debug(
-            "Calculated cursor for range: start_time=%s, cursor_time=%s, encoded=%s",
-            start_time,
-            start_time,
-            start_cursor,
-        )
-
-        # Fetch all intervals with automatic paging
-        price_info = await self._fetch_price_info_with_paging(
+        return await self._fetch_price_info_with_paging(
             home_id=home_id,
-            start_cursor=start_cursor,
-            interval_count=interval_count,
+            start_cursor=self._encode_cursor(start_time),
+            interval_count=self._calculate_interval_count(start_time, end_time),
         )
-
-        return {
-            "home_id": home_id,
-            "price_info": price_info,
-        }
 
     def _calculate_interval_count(self, start_time: datetime, end_time: datetime) -> int:
         """Calculate number of intervals needed based on date range."""
         time_diff = end_time - start_time
-        resolution_change_date = datetime(2025, 10, 1, tzinfo=start_time.tzinfo)
 
-        if start_time < resolution_change_date:
+        if not is_quarter_hourly(start_time):
             # Pre-resolution-change: hourly intervals only
             interval_count = int(time_diff.total_seconds() / 3600)  # 3600s = 1h
             _LOGGER_API_DETAILS.debug(
@@ -601,7 +511,9 @@ class ElectricityPricesApiClient:
             verify_response_or_raise(response)
             response_json = await response.json()
             if _LOGGER_API_DETAILS.isEnabledFor(logging.DEBUG):
-                _LOGGER_API_DETAILS.debug("Received API response: %s", redact_data(response_json))
+                _LOGGER_API_DETAILS.debug(
+                    "Received API response: %s", redact_data(response_json, REDACT_KEYS | TIBBER_REDACT_KEYS)
+                )
 
             await verify_graphql_response(response_json, query_type)
 

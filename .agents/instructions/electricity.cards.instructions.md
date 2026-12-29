@@ -1,5 +1,5 @@
 ---
-name: "Tibber Cards"
+name: "Electricity Cards"
 description: "The bundled dashboard cards: module layering, cards inside cards, the energy card, price source, serving"
 applyTo: "custom_components/electricity_prices/frontend/**"
 paths:

@@ -716,7 +716,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
 
     validate_price_level_range(min_price_level, max_price_level)
     validate_search_params(data)
-    home_timezone = resolve_home_timezone(coordinator, home_id)
+    home_timezone = resolve_home_timezone(coordinator)
     home_tz: ZoneInfo = ZoneInfo(home_timezone)
     effective_data, must_finish_by_dt = apply_must_finish_by(data, home_tz)
     now = target.now(home_tz)

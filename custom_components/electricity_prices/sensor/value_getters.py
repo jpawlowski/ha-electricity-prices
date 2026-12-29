@@ -214,24 +214,22 @@ def get_value_getter_mapping(
         # Data lifecycle status sensor
         "data_lifecycle_status": get_lifecycle_state,
         # Home metadata sensors (via MetadataCalculator)
-        "home_type": lambda: metadata_calculator.get_home_metadata_value("type"),
-        "home_size": lambda: metadata_calculator.get_home_metadata_value("size"),
-        "main_fuse_size": lambda: metadata_calculator.get_home_metadata_value("mainFuseSize"),
-        "number_of_residents": lambda: metadata_calculator.get_home_metadata_value("numberOfResidents"),
-        "primary_heating_source": lambda: metadata_calculator.get_home_metadata_value("primaryHeatingSource"),
+        "home_type": lambda: metadata_calculator.get_home_detail_option("home_type"),
+        "home_size": lambda: metadata_calculator.get_home_detail("home_size"),
+        "main_fuse_size": lambda: metadata_calculator.get_home_detail("main_fuse_size"),
+        "number_of_residents": lambda: metadata_calculator.get_home_detail("number_of_residents"),
+        "primary_heating_source": lambda: metadata_calculator.get_home_detail_option("primary_heating_source"),
         # Metering point sensors (via MetadataCalculator)
-        "grid_company": lambda: metadata_calculator.get_metering_point_value("gridCompany"),
-        "grid_area_code": lambda: metadata_calculator.get_metering_point_value("gridAreaCode"),
-        "price_area_code": lambda: metadata_calculator.get_metering_point_value("priceAreaCode"),
-        "consumption_ean": lambda: metadata_calculator.get_metering_point_value("consumptionEan"),
-        "production_ean": lambda: metadata_calculator.get_metering_point_value("productionEan"),
-        "energy_tax_type": lambda: metadata_calculator.get_metering_point_value("energyTaxType"),
-        "vat_type": lambda: metadata_calculator.get_metering_point_value("vatType"),
-        "estimated_annual_consumption": lambda: metadata_calculator.get_metering_point_value(
-            "estimatedAnnualConsumption"
-        ),
+        "grid_company": lambda: metadata_calculator.get_home_detail("grid_company"),
+        "grid_area_code": lambda: metadata_calculator.get_home_detail("grid_area_code"),
+        "price_area_code": lambda: metadata_calculator.get_home_detail("price_area_code"),
+        "consumption_ean": lambda: metadata_calculator.get_home_detail("consumption_ean"),
+        "production_ean": lambda: metadata_calculator.get_home_detail("production_ean"),
+        "energy_tax_type": lambda: metadata_calculator.get_home_detail("energy_tax_type"),
+        "vat_type": lambda: metadata_calculator.get_home_detail("vat_type"),
+        "estimated_annual_consumption": lambda: metadata_calculator.get_home_detail("estimated_annual_consumption"),
         # Subscription sensors (via MetadataCalculator)
-        "subscription_status": lambda: metadata_calculator.get_subscription_value("status"),
+        "subscription_status": lambda: metadata_calculator.get_home_detail_option("subscription_status"),
         # Day pattern sensors (via MetadataCalculator)
         "day_pattern_yesterday": lambda: metadata_calculator.get_day_pattern_value("yesterday"),
         "day_pattern_today": lambda: metadata_calculator.get_day_pattern_value("today"),

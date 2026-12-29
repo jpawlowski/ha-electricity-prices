@@ -3,7 +3,7 @@ Configuration flow package for UI-based setup.
 
 This package handles all user interaction for integration configuration:
 - Initial setup: API token validation, home selection
-- Subentry flow: Add additional Tibber homes
+- Subentry flow: Add time-travel views of a home
 - Options flow: Multi-step configuration wizard
 - Reauthentication: Token refresh when expired
 

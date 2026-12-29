@@ -27,7 +27,7 @@ def _fall_back_intervals() -> list[dict]:
 
 def test_re_adding_fall_back_intervals_keeps_one_extra_per_timestamp() -> None:
     """Every re-fetch used to append another CET copy; reads returned them all."""
-    pool = ElectricityPricesIntervalPool(home_id="test_home_id", api=MagicMock())
+    pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     intervals = _fall_back_intervals()
 
     for run in range(5):
@@ -40,9 +40,7 @@ def test_re_adding_fall_back_intervals_keeps_one_extra_per_timestamp() -> None:
 
 
 def _fetcher() -> ElectricityPricesIntervalPoolFetcher:
-    return ElectricityPricesIntervalPoolFetcher(
-        api=MagicMock(), cache=MagicMock(), index=MagicMock(), home_id="h", log=_LOG
-    )
+    return ElectricityPricesIntervalPoolFetcher(provider=MagicMock(), cache=MagicMock(), index=MagicMock(), log=_LOG)
 
 
 def _day(date: tuple[int, int, int]) -> list[dict]:
@@ -83,7 +81,7 @@ def test_check_coverage_reports_no_gap_on_spring_forward_day() -> None:
 
 def test_re_fetched_extra_carries_the_latest_price() -> None:
     """A revised price for the CET copy replaces the stored one instead of being dropped."""
-    pool = ElectricityPricesIntervalPool(home_id="test_home_id", api=MagicMock())
+    pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     intervals = _fall_back_intervals()
     pool._add_intervals(intervals, "2026-10-25T10:00:00+01:00")  # noqa: SLF001
 
@@ -96,11 +94,11 @@ def test_re_fetched_extra_carries_the_latest_price() -> None:
 
 
 def _restore(extras: dict) -> ElectricityPricesIntervalPool:
-    pool = ElectricityPricesIntervalPool(home_id="test_home_id", api=MagicMock())
+    pool = ElectricityPricesIntervalPool(home_id="test_home_id", provider=MagicMock())
     pool._add_intervals(_fall_back_intervals(), "2026-10-25T10:00:00+01:00")  # noqa: SLF001
     data = pool.to_dict()
     data["dst_extras"] = extras
-    restored = ElectricityPricesIntervalPool.from_dict(data, api=MagicMock())
+    restored = ElectricityPricesIntervalPool.from_dict(data, provider=MagicMock())
     assert restored is not None
     return restored
 

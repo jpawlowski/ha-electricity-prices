@@ -8,11 +8,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.electricity_prices.api import (
-    ElectricityPricesApiClient,
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
 )
-from custom_components.electricity_prices.api.queries import ElectricityPricesQueryType
+from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
+from custom_components.electricity_prices.api.tibber.queries import ElectricityPricesQueryType
 from custom_components.electricity_prices.const import DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE
@@ -36,7 +36,7 @@ def _reject_price_queries(answer: Callable[..., Awaitable[dict[str, Any]]]) -> C
     """Keep answering the account query, but reject the token as soon as prices are asked for."""
 
     async def reject(
-        client: ElectricityPricesApiClient,
+        client: ElectricityPricesTibberClient,
         data: dict | None = None,
         headers: dict | None = None,
         query_type: ElectricityPricesQueryType = ElectricityPricesQueryType.USER,

@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.coordinator.helpers import get_intervals_for_day_offsets, get_tomorrow_status
 from custom_components.electricity_prices.coordinator.price_data_manager import ElectricityPricesPriceDataManager
@@ -125,7 +126,7 @@ def test_status_follows_a_time_travel_clock(berlin: ZoneInfo) -> None:
 
 def _manager(time: ElectricityPricesTimeService) -> ElectricityPricesPriceDataManager:
     return ElectricityPricesPriceDataManager(
-        api=Mock(),
+        provider=Mock(),
         store=Mock(),
         log=_LOG,
         user_update_interval=timedelta(days=1),
@@ -202,21 +203,19 @@ def test_chart_day_tomorrow_returns_a_partial_day(berlin: ZoneInfo) -> None:
 
 
 @pytest.mark.unit
-def test_coordinator_clock_carries_the_homes_timezone_from_user_data() -> None:
-    """The coordinator hands the home's timezone from Tibber's user data to every clock it creates."""
+def test_coordinator_clock_carries_the_homes_timezone() -> None:
+    """The coordinator hands the home's timezone from its source to every clock it creates."""
     coordinator = Mock(spec=ElectricityPricesDataUpdateCoordinator)
     coordinator._time_shift = Mock(resolve=Mock(return_value=None))  # noqa: SLF001
-    coordinator._home_id = "home"  # noqa: SLF001
     coordinator._home_timezone = None  # noqa: SLF001
     coordinator._home_timezone_source = None  # noqa: SLF001
-    coordinator._home_timezone_of = ElectricityPricesDataUpdateCoordinator._home_timezone_of.__get__(coordinator)  # noqa: SLF001
-    user_data = {"viewer": {"homes": [{"id": "home", "timeZone": "Europe/Berlin"}]}}
+    home = ElectricityPricesHome(id="home", timezone="Europe/Berlin")
     utc = ZoneInfo("UTC")
 
     with patch(
         "custom_components.electricity_prices.coordinator.core.dt_util.now",
         return_value=datetime(2026, 12, 7, 18, 30, tzinfo=utc),
     ):
-        time = ElectricityPricesDataUpdateCoordinator._time_service_for(coordinator, user_data)  # noqa: SLF001
+        time = ElectricityPricesDataUpdateCoordinator._time_service_for(coordinator, home)  # noqa: SLF001
 
     assert time.get_home_day_boundaries(1)[0] == datetime(2026, 12, 8, tzinfo=ZoneInfo("Europe/Berlin"))

@@ -53,7 +53,6 @@ from .calculators import (
 from .chart_data import build_chart_data_attributes, build_chart_response, chart_data_params, get_chart_data_state
 from .chart_metadata import build_chart_metadata_attributes, chart_metadata_params, get_chart_metadata_state
 from .definitions import ElectricityPricesSensorDescription
-from .helpers import normalize_enum_state
 from .value_getters import get_value_getter_mapping
 
 if TYPE_CHECKING:
@@ -640,50 +639,6 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
     # ========================================================================
     # BEST/PEAK PRICE TIMING METHODS (period-based time tracking)
     # ========================================================================
-
-    def _get_home_metadata_value(self, field: str) -> str | int | None:
-        """
-        Get home metadata value from user data.
-
-        String values are converted to lowercase for ENUM device_class compatibility.
-        """
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        # Find the home matching this sensor's home_id
-        home_id = self.coordinator.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        value = home_data.get(field)
-
-        # Lowercase for ENUM device_class
-        return normalize_enum_state(value)
-
-    def _get_metering_point_value(self, field: str) -> str | int | None:
-        """Get metering point data value from user data."""
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        home_id = self.coordinator.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        metering_point = home_data.get("meteringPointData")
-        if not metering_point:
-            return None
-
-        return metering_point.get(field)
 
     @property
     def available(self) -> bool:

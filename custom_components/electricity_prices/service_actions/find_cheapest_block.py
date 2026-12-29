@@ -291,7 +291,7 @@ async def _handle_find_block(
         )
 
     # Resolve timezone
-    home_timezone = resolve_home_timezone(coordinator, home_id)
+    home_timezone = resolve_home_timezone(coordinator)
     home_tz = ZoneInfo(home_timezone)
 
     # Handle must_finish_by: convert deadline to search_end

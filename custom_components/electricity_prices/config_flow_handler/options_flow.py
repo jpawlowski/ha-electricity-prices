@@ -47,6 +47,7 @@ from custom_components.electricity_prices.config_flow_handler.validators import 
     validate_volatility_thresholds,
 )
 from custom_components.electricity_prices.const import (
+    CONF_ACCOUNT_NAME,
     CONF_BEST_PRICE_FLEX,
     CONF_BEST_PRICE_MAX_LEVEL_GAP_COUNT,
     CONF_BEST_PRICE_MIN_DISTANCE_FROM_AVG,
@@ -496,7 +497,7 @@ class ElectricityPricesOptionsFlowHandler(OptionsFlow):
             step_id="general_settings",
             data_schema=get_options_init_schema(self.config_entry.options),
             description_placeholders={
-                "user_login": self.config_entry.data.get("user_login", "N/A"),
+                "account_name": self.config_entry.data.get(CONF_ACCOUNT_NAME, "N/A"),
             },
         )
 
@@ -592,7 +593,7 @@ class ElectricityPricesOptionsFlowHandler(OptionsFlow):
         )
 
     async def async_step_price_level(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Configure Tibber price level gap tolerance (smoothing for API 'level' field)."""
+        """Configure the gap tolerance of the price level the source sends."""
         errors: dict[str, str] = {}
 
         if user_input is not None:

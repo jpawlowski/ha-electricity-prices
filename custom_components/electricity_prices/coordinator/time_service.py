@@ -56,7 +56,7 @@ if TYPE_CHECKING:
 # =============================================================================
 #
 # Other modules may import dt_util ONLY in these cases:
-# 1. api/client.py - Tibber's API boundaries run on real time
+# 1. api/<provider>/ - the source's API boundaries run on real time
 # 2. entity_utils/icons.py - Icon updates (cosmetic, independent)
 #
 # All business logic MUST use TimeService instead.
@@ -64,7 +64,7 @@ if TYPE_CHECKING:
 
 
 # Constants (private - use TimeService methods instead)
-_DEFAULT_INTERVAL_MINUTES = 15  # Tibber uses 15-minute intervals
+_DEFAULT_INTERVAL_MINUTES = 15  # Day-ahead prices come in 15-minute intervals
 _INTERVALS_PER_HOUR = 60 // _DEFAULT_INTERVAL_MINUTES  # 4
 
 # Rounding tolerance for boundary detection (±2 seconds)
@@ -123,8 +123,8 @@ class ElectricityPricesTimeService:
                    (negative) amount while time keeps advancing normally: a
                    new instance is created per update cycle, so each cycle
                    sees "real now + offset".
-            home_timezone: The home's timezone from Tibber, which sets the
-                   boundaries of the days Tibber publishes prices for. The
+            home_timezone: The home's timezone, which sets the
+                   boundaries of the days prices are published for. The
                    service then works in it: its now, its days and the
                    interval times it hands out. Without it, Home Assistant's
                    timezone stands in.
@@ -506,7 +506,7 @@ class ElectricityPricesTimeService:
         Get duration of one interval.
 
         Returns:
-            Timedelta representing interval length (15 minutes for Tibber).
+            Timedelta representing interval length (15 minutes).
 
         """
         return timedelta(minutes=_DEFAULT_INTERVAL_MINUTES)
@@ -687,7 +687,7 @@ class ElectricityPricesTimeService:
 
     def get_home_day_boundaries(self, offset_days: int = 0) -> tuple[datetime, datetime]:
         """
-        Get start and end of the day Tibber publishes at an offset from today.
+        Get start and end of the day published at an offset from today.
 
         Args:
             offset_days: Days from today. 0 = today, 1 = tomorrow.
@@ -704,7 +704,7 @@ class ElectricityPricesTimeService:
         return start, end
 
     def _home_tz(self) -> tzinfo:
-        """Return the home's timezone, or Home Assistant's when Tibber did not name one."""
+        """Return the home's timezone, or Home Assistant's when its source did not name one."""
         tz = self._home_timezone or self._reference_time.tzinfo
         if tz is None:
             msg = "Reference time has no timezone information"

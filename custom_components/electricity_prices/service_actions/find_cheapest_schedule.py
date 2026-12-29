@@ -433,7 +433,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
             translation_key="missing_home_id",
         )
 
-    home_timezone = resolve_home_timezone(coordinator, home_id)
+    home_timezone = resolve_home_timezone(coordinator)
     home_tz = ZoneInfo(home_timezone)
 
     # Validate and handle must_finish_by

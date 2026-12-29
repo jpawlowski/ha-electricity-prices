@@ -235,7 +235,7 @@ def get_period_data(
     # Apply level and rating_level filters
     for period in filtered_periods:
         # Apply level filter (normalize to uppercase for comparison)
-        if level_filter and "level" in period and period["level"].upper() not in level_filter:
+        if level_filter and (period.get("level") or "").upper() not in level_filter:
             continue
 
         # Apply rating_level filter (normalize to uppercase for comparison)

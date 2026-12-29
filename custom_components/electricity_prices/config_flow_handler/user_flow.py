@@ -1,44 +1,62 @@
 """Main config flow for electricity_prices integration."""
 
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
-import probatio
-
+from custom_components.electricity_prices.api import PROVIDERS
 from custom_components.electricity_prices.config_flow_handler.options_flow import ElectricityPricesOptionsFlowHandler
 from custom_components.electricity_prices.config_flow_handler.schemas import (
-    get_reauth_confirm_schema,
+    get_account_choice_schema,
+    get_credentials_schema,
     get_select_home_schema,
-    get_user_schema,
 )
 from custom_components.electricity_prices.config_flow_handler.subentry_flow import ElectricityPricesSubentryFlowHandler
-from custom_components.electricity_prices.config_flow_handler.validators import (
-    ElectricityPricesCannotConnectError,
-    ElectricityPricesInvalidAuthError,
-    ElectricityPricesRateLimitedError,
-    ElectricityPricesServiceError,
-    validate_api_token,
-)
+from custom_components.electricity_prices.config_flow_handler.validators import async_check_credentials
 from custom_components.electricity_prices.const import (
+    CONF_ACCOUNT_ID,
+    CONF_ACCOUNT_NAME,
+    CONF_HOME,
+    CONF_HOME_ID,
+    CONF_PROVIDER,
     DOMAIN,
     LOGGER,
-    get_default_currency_for_home,
+    get_default_currency_for_country,
     get_default_options,
 )
-from custom_components.electricity_prices.logic.subscription import PHASE_ENDED, PHASE_PENDING, get_subscription_phase
+from custom_components.electricity_prices.logic.subscription import (
+    PHASE_ACTIVE,
+    PHASE_ENDED,
+    PHASE_PENDING,
+    get_subscription_phase,
+)
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
+from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import get_translation
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import callback
-from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
+from homeassistant.helpers.selector import SelectOptionDict
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from custom_components.electricity_prices.api import (
+        ElectricityPricesAccount,
+        ElectricityPricesHome,
+        ElectricityPricesProvider,
+    )
     from homeassistant.config_entries import ConfigSubentryFlow
+
+NEW_ACCOUNT = "new_account"
 
 
 class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
-    """Config flow for electricity_prices."""
+    """
+    Config flow for electricity_prices.
+
+    Every price source has a setup and a reauth step of its own, `<key>` and `reauth_<key>`, so that each has its own
+    texts. Their forms are built from the credentials the source declares (see __getattr__).
+    """
 
     VERSION = 1
     # 1.1: the day's price range of a period (day_price_*) is in the display unit, no longer
@@ -47,14 +65,20 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     # migrations.async_migrate_entry_version)
     MINOR_VERSION = 3
 
-    def __init__(self) -> None:
-        """Initialize the config flow."""
-        super().__init__()
-        self._viewer: dict | None = None
-        self._access_token: str | None = None
-        self._user_name: str | None = None
-        self._user_login: str | None = None
-        self._user_id: str | None = None
+    _provider: type[ElectricityPricesProvider]
+    _credentials: dict[str, Any]
+    _account: ElectricityPricesAccount
+
+    def __getattr__(self, name: str) -> Callable[..., Any]:
+        """Offer the steps of every registered price source, which Home Assistant looks up by name."""
+        step = name.removeprefix("async_step_")
+        if step != name:
+            if provider := PROVIDERS.get(step):
+                return partial(self._async_step_credentials, provider)
+            if provider := PROVIDERS.get(step.removeprefix("reauth_")):
+                return partial(self._async_step_reauth_credentials, provider)
+        msg = f"{type(self).__name__!r} object has no attribute {name!r}"
+        raise AttributeError(msg)
 
     @classmethod
     @callback
@@ -65,7 +89,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         """Return subentries supported by this integration."""
         # A time-travel view needs a home to travel through - entries without a
         # home_id (should not exist, but setup guards against it too) get none.
-        if not config_entry.data.get("home_id"):
+        if not config_entry.data.get(CONF_HOME_ID):
             return {}
         return {SUBENTRY_TYPE_TIME_TRAVEL: ElectricityPricesSubentryFlowHandler}
 
@@ -79,457 +103,173 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         """Return True if match_dict matches this flow."""
         return bool(other_flow.get("domain") == DOMAIN)
 
-    async def _async_validate_token(self, token: str) -> tuple[dict[str, Any] | None, dict[str, str]]:
-        """
-        Check a token with Tibber.
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Handle reauth flow when the price source no longer accepts the credentials."""
+        return await self._async_step_reauth_credentials(PROVIDERS[entry_data[CONF_PROVIDER]])
 
-        Returns:
-            The viewer and no errors, or None and the form errors that say why the token failed.
-
-        """
-        try:
-            viewer = await validate_api_token(self.hass, token)
-        except ElectricityPricesInvalidAuthError:
-            return None, {"base": "auth"}
-        except ElectricityPricesRateLimitedError:
-            return None, {"base": "rate_limited"}
-        except ElectricityPricesCannotConnectError:
-            return None, {"base": "connection"}
-        except ElectricityPricesServiceError as err:
-            LOGGER.debug("Tibber answered the token check with an error: %s", err)
-            return None, {"base": "service_error"}
-        except Exception:
-            LOGGER.exception("Unexpected exception")
-            return None, {"base": "unknown"}
-        return viewer, {}
-
-    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
-        """Handle reauth flow when access token becomes invalid."""
-        return await self.async_step_reauth_confirm()
-
-    async def async_step_reauth_confirm(self, user_input: dict | None = None) -> ConfigFlowResult:
-        """Ask for a new access token that still reaches the home of the entry being reauthenticated."""
-        _errors = {}
-
+    async def _async_step_reauth_credentials(
+        self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for new credentials that still reach the home of the entry being reauthenticated."""
+        error = None
         if user_input is not None:
             reauth_entry = self._get_reauth_entry()
-            viewer, _errors = await self._async_validate_token(user_input[CONF_ACCESS_TOKEN])
-            if viewer is not None:
-                home_id = reauth_entry.data.get("home_id")
-                accessible_home_ids = {home["id"] for home in viewer.get("homes", [])}
-                if home_id and home_id not in accessible_home_ids:
-                    _errors["base"] = "missing_homes"
-                else:
-                    # async_update_reload_and_abort reports entries with an update listener, which this one has.
-                    self.hass.config_entries.async_update_entry(
-                        reauth_entry,
-                        data={**reauth_entry.data, CONF_ACCESS_TOKEN: user_input[CONF_ACCESS_TOKEN]},
-                    )
-                    self.hass.config_entries.async_schedule_reload(reauth_entry.entry_id)
-                    return self.async_abort(reason="reauth_successful")
+            account, error = await async_check_credentials(self.hass, provider, user_input)
+            if account is not None and account.home(reauth_entry.data[CONF_HOME_ID]) is None:
+                error = "missing_homes"
+            if error is None:
+                # async_update_reload_and_abort reports entries with an update listener, which this one has.
+                self.hass.config_entries.async_update_entry(reauth_entry, data={**reauth_entry.data, **user_input})
+                self.hass.config_entries.async_schedule_reload(reauth_entry.entry_id)
+                return self.async_abort(reason="reauth_successful")
 
-        return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=get_reauth_confirm_schema(),
-            errors=_errors,
-            description_placeholders={"tibber_url": "https://developer.tibber.com"},
-        )
+        return self._show_credentials_form(f"reauth_{provider.key}", provider, error)
 
-    async def async_step_user(
-        self,
-        user_input: dict | None = None,
-    ) -> ConfigFlowResult:
-        """Handle a flow initialized by the user. Choose account or enter new token."""
-        # Get existing accounts
-        existing_entries = self.hass.config_entries.async_entries(DOMAIN)
-
-        # If there are existing accounts, offer choice
-        if existing_entries and user_input is None:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Offer the accounts already set up, or go on to a new one."""
+        if self.hass.config_entries.async_entries(DOMAIN):
             return await self.async_step_account_choice()
+        return await self.async_step_provider()
 
-        # Otherwise, go directly to token input
-        return await self.async_step_new_token(user_input)
-
-    async def async_step_account_choice(
-        self,
-        user_input: dict | None = None,
-    ) -> ConfigFlowResult:
-        """Let user choose between existing account or new token."""
+    async def async_step_account_choice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Let user choose between an existing account and a new one."""
         if user_input is not None:
             choice = user_input["account_choice"]
+            if choice == NEW_ACCOUNT:
+                return await self.async_step_provider()
 
-            if choice == "new_token":
-                return await self.async_step_new_token()
-
-            selected_entry = self.hass.config_entries.async_get_entry(choice)
-            if not selected_entry or selected_entry.domain != DOMAIN:
+            entry = self.hass.config_entries.async_get_entry(choice)
+            if entry is None or entry.domain != DOMAIN:
                 return self.async_abort(reason="unknown")
+            provider = get_provider(entry)
+            return await self._async_step_credentials(
+                provider, {field.key: entry.data[field.key] for field in provider.credentials}
+            )
 
-            access_token = selected_entry.data.get(CONF_ACCESS_TOKEN)
-            if not access_token:
-                return self.async_abort(reason="unknown")
+        one_entry_per_account: dict[tuple[str, str], ConfigEntry] = {}
+        for entry in self.hass.config_entries.async_entries(DOMAIN):
+            one_entry_per_account.setdefault((entry.data[CONF_PROVIDER], entry.data[CONF_ACCOUNT_ID]), entry)
 
-            return await self.async_step_new_token({CONF_ACCESS_TOKEN: access_token})
-
-        # Build options: unique user accounts (grouped by user_id) + "New Token" option
-        existing_entries = self.hass.config_entries.async_entries(DOMAIN)
-
-        # Group entries by user_id to show unique accounts
-        # Minimum parts in unique_id format: user_id_home_id
-        min_unique_id_parts = 2
-
-        seen_users = {}
-        for entry in existing_entries:
-            # Extract user_id from unique_id (format: user_id_home_id or user_id_home_id_sub/hist_...)
-            unique_id = entry.unique_id
-            if unique_id:
-                # Split by underscore and take first part as user_id
-                parts = unique_id.split("_")
-                if len(parts) >= min_unique_id_parts:
-                    user_id = parts[0]
-                    if user_id not in seen_users:
-                        seen_users[user_id] = entry
-
-        # Build dropdown options from unique user accounts
-        account_options = [
+        options = [
             SelectOptionDict(
                 value=entry.entry_id,
-                label=f"{entry.title} ({entry.data.get('user_login', 'N/A')})",
+                label=f"{get_provider(entry).name}: {entry.title} ({entry.data[CONF_ACCOUNT_NAME]})",
             )
-            for entry in seen_users.values()
+            for entry in one_entry_per_account.values()
         ]
-        # Add "new_token" option with translated label
-        new_token_label = (
-            get_translation(
-                ["selector", "account_choice", "options", "new_token"],
-                self.hass.config.language,
-            )
-            or "Add new Tibber account API token"
-        )
-        account_options.append(
-            SelectOptionDict(
-                value="new_token",
-                label=new_token_label,
-            )
-        )
+        new_account = get_translation(["selector", "account_choice", "options", NEW_ACCOUNT], self.hass.config.language)
+        options.append(SelectOptionDict(value=NEW_ACCOUNT, label=new_account or "Add another account"))
+        return self.async_show_form(step_id="account_choice", data_schema=get_account_choice_schema(options))
 
-        return self.async_show_form(
-            step_id="account_choice",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required("account_choice"): SelectSelector(
-                        SelectSelectorConfig(
-                            options=account_options,
-                            mode=SelectSelectorMode.DROPDOWN,
-                        )
-                    ),
-                }
-            ),
-        )
+    async def async_step_provider(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Let the user choose the price source, as soon as there is more than one."""
+        if len(PROVIDERS) > 1:
+            return self.async_show_menu(step_id="provider", menu_options=list(PROVIDERS))
+        return await self._async_step_credentials(next(iter(PROVIDERS.values())))
 
-    async def async_step_new_token(
-        self,
-        user_input: dict | None = None,
+    async def _async_step_credentials(
+        self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle token input (new or copied from existing account)."""
-        _errors = {}
+        """Take the credentials for a price source, typed in or copied from an existing account."""
+        if user_input is None and not provider.credentials:
+            user_input = {}
+
+        error = None
         if user_input is not None:
-            viewer, _errors = await self._async_validate_token(user_input[CONF_ACCESS_TOKEN])
-            if viewer is not None:
-                user_id = viewer.get("userId", None)
-                user_name = viewer.get("name") or user_id or "Unknown User"
-                user_login = viewer.get("login", "N/A")
-                homes = viewer.get("homes", [])
-
-                if not user_id:
-                    LOGGER.error("No user ID found in the viewer data")
+            account, error = await async_check_credentials(self.hass, provider, user_input)
+            if account is not None:
+                if not account.homes:
+                    LOGGER.error("The %s account has no homes", provider.name)
                     return self.async_abort(reason="unknown")
-
-                if not homes:
-                    LOGGER.error("No homes found in the viewer data")
-                    return self.async_abort(reason="unknown")
-
-                LOGGER.debug("Viewer data received with %d home(s)", len(homes))
-
-                # Store viewer data in the flow for use in the next step
-                self._viewer = viewer
-                self._access_token = user_input[CONF_ACCESS_TOKEN]
-                self._user_name = user_name
-                self._user_login = user_login
-                self._user_id = user_id
-
-                # Move to home selection step
+                LOGGER.debug("%s account received with %d home(s)", provider.name, len(account.homes))
+                self._provider = provider
+                self._credentials = user_input
+                self._account = account
                 return await self.async_step_select_home()
 
+        return self._show_credentials_form(provider.key, provider, error, user_input)
+
+    def _show_credentials_form(
+        self,
+        step_id: str,
+        provider: type[ElectricityPricesProvider],
+        error: str | None,
+        suggested: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Show the form with the credentials of a price source."""
         return self.async_show_form(
-            step_id="new_token",
-            data_schema=get_user_schema((user_input or {}).get(CONF_ACCESS_TOKEN)),
-            errors=_errors,
-            description_placeholders={"tibber_url": "https://developer.tibber.com"},
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(get_credentials_schema(provider), suggested),
+            errors={"base": error} if error else None,
+            description_placeholders={"provider": provider.name, **provider.setup_placeholders},
         )
 
-    async def async_step_select_home(self, user_input: dict | None = None) -> ConfigFlowResult:
+    async def async_step_select_home(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle home selection during initial setup."""
-        homes = self._viewer.get("homes", []) if self._viewer else []
-
-        if not homes:
-            return self.async_abort(reason="unknown")
-
-        # Filter out already configured homes
         configured_home_ids = {
-            entry.data.get("home_id")
+            entry.data.get(CONF_HOME_ID)
             for entry in self.hass.config_entries.async_entries(DOMAIN)
-            if entry.data.get("home_id")
+            if entry.data.get(CONF_PROVIDER) == self._provider.key
         }
-        available_homes = [home for home in homes if home["id"] not in configured_home_ids]
-
-        # If no homes available, abort
+        available_homes = [home for home in self._account.homes if home.id not in configured_home_ids]
         if not available_homes:
-            return self.async_abort(reason="already_configured")
+            return self.async_abort(
+                reason="already_configured", description_placeholders={"provider": self._provider.name}
+            )
 
+        error = None
         if user_input is not None:
-            selected_home_id = user_input["home_id"]
-            selected_home = next((home for home in available_homes if home["id"] == selected_home_id), None)
-
-            if not selected_home:
+            home = next((home for home in available_homes if home.id == user_input[CONF_HOME_ID]), None)
+            if home is None:
                 return self.async_abort(reason="unknown")
 
-            # Validate that home has an active or future subscription
-            subscription_status = self._get_subscription_status(selected_home)
-
-            if subscription_status == "none":
-                return self.async_show_form(
-                    step_id="select_home",
-                    data_schema=get_select_home_schema(
-                        [
-                            SelectOptionDict(
-                                value=home["id"],
-                                label=self._get_home_title_with_status(home),
-                            )
-                            for home in available_homes
-                        ]
-                    ),
-                    errors={"home_id": "no_active_subscription"},
-                )
-
-            if subscription_status == "expired":
-                return self.async_show_form(
-                    step_id="select_home",
-                    data_schema=get_select_home_schema(
-                        [
-                            SelectOptionDict(
-                                value=home["id"],
-                                label=self._get_home_title_with_status(home),
-                            )
-                            for home in available_homes
-                        ]
-                    ),
-                    errors={"home_id": "subscription_expired"},
-                )
-
-            # Set unique_id to user_id + home_id combination
-            # This allows multiple homes per user account (single-home architecture)
-            unique_id = f"{self._user_id}_{selected_home_id}"
-            await self.async_set_unique_id(unique_id)
-            self._abort_if_unique_id_configured()
-
-            # Note: This check is now redundant since we filter available_homes upfront,
-            # but kept as defensive programming in case of race conditions
-            for entry in self.hass.config_entries.async_entries(DOMAIN):
-                if entry.data.get("home_id") == selected_home_id:
-                    return self.async_show_form(
-                        step_id="select_home",
-                        data_schema=get_select_home_schema(
-                            [
-                                SelectOptionDict(
-                                    value=home["id"],
-                                    label=self._get_home_title(home),
-                                )
-                                for home in available_homes
-                            ]
-                        ),
-                        errors={"home_id": "home_already_configured"},
-                    )
-
-            data = {
-                CONF_ACCESS_TOKEN: self._access_token or "",
-                "home_id": selected_home_id,
-                "home_data": selected_home,
-                "homes": homes,
-                "user_login": self._user_login or "N/A",
-            }
-
-            # Extract currency from home data for intelligent defaults
-            currency_code = None
-            if (
-                selected_home
-                and (subscription := selected_home.get("currentSubscription"))
-                and (price_info := subscription.get("priceInfo"))
-                and (current_price := price_info.get("current"))
-            ):
-                currency_code = current_price.get("currency")
-
-            # Without a current price (contract not started, or Tibber's maintenance)
-            # take the currency Tibber bills in for the home's country
-            if currency_code is None:
-                currency_code = get_default_currency_for_home(selected_home)
-
-            # Generate entry title from home address (not appNickname)
-            entry_title = self._get_entry_title(selected_home)
-
-            return self.async_create_entry(
-                title=entry_title,
-                data=data,
-                description=f"{self._user_login} ({self._user_id})",
-                options=get_default_options(currency_code),
-            )
-
-        home_options = [
-            SelectOptionDict(
-                value=home["id"],
-                label=self._get_home_title_with_status(home),
-            )
-            for home in available_homes
-        ]
+            error = {None: "no_active_subscription", PHASE_ENDED: "subscription_expired"}.get(self._get_phase(home))
+            if error is None:
+                return await self._async_create_home_entry(home)
 
         return self.async_show_form(
             step_id="select_home",
-            data_schema=get_select_home_schema(home_options),
+            data_schema=get_select_home_schema(
+                [
+                    SelectOptionDict(value=home.id, label=self._get_home_title_with_status(home))
+                    for home in available_homes
+                ]
+            ),
+            errors={CONF_HOME_ID: error} if error else None,
+            description_placeholders={"provider": self._provider.name},
+        )
+
+    async def _async_create_home_entry(self, home: ElectricityPricesHome) -> ConfigFlowResult:
+        """Create the entry of the selected home."""
+        await self.async_set_unique_id(f"{self._provider.key}_{self._account.id}_{home.id}")
+        self._abort_if_unique_id_configured(description_placeholders={"provider": self._provider.name})
+
+        return self.async_create_entry(
+            title=home.address or home.name or home.id,
+            data={
+                CONF_PROVIDER: self._provider.key,
+                **self._credentials,
+                CONF_ACCOUNT_ID: self._account.id,
+                CONF_ACCOUNT_NAME: self._account.name,
+                CONF_HOME_ID: home.id,
+                CONF_HOME: home.as_dict(include_raw=False),
+            },
+            description=self._account.name,
+            options=get_default_options(home.currency or get_default_currency_for_country(home.country)),
         )
 
     @staticmethod
-    def _get_subscription_status(home: dict) -> str:
-        """
-        Check subscription status of home.
+    def _get_phase(home: ElectricityPricesHome) -> str | None:
+        """Return the contract's phase, active for prices without a contract, or None when there is neither."""
+        if home.contract is None:
+            return PHASE_ACTIVE if home.currency else None
+        return get_subscription_phase(home.contract, dt_util.now())
 
-        Returns:
-            - "active": Subscription is currently active
-            - "future": Subscription starts in the future and has no prices yet (pending)
-            - "expired": Subscription has ended (validTo has passed)
-            - "none": No subscription exists
-
-        """
-        subscription = home.get("currentSubscription")
-
-        # A status may be missing before the start; with a start date it is still a contract
-        if subscription is None or (subscription.get("status") is None and not subscription.get("validFrom")):
-            return "none"
-
-        phase = get_subscription_phase(subscription, dt_util.now())
-        if phase == PHASE_ENDED:
-            return "expired"
-        if phase == PHASE_PENDING:
-            return "future"
-        return "active"
-
-    def _get_home_title_with_status(self, home: dict) -> str:
+    def _get_home_title_with_status(self, home: ElectricityPricesHome) -> str:
         """Generate a user-friendly title for a home with subscription status."""
-        base_title = self._get_home_title(home)
-        status = self._get_subscription_status(home)
-
-        if status == "none":
-            return f"{base_title} ⚠️ (No active contract)"
-        if status == "expired":
-            return f"{base_title} ⚠️ (Contract expired)"
-        if status == "future":
-            return f"{base_title} ⚠️ (Contract starts soon)"
-
-        return base_title
-
-    @staticmethod
-    def _format_city_name(city: str) -> str:
-        """
-        Format city name to title case.
-
-        Converts 'MÜNCHEN' to 'München', handles multi-word cities like
-        'BAD TÖLZ' -> 'Bad Tölz', and hyphenated cities like
-        'GARMISCH-PARTENKIRCHEN' -> 'Garmisch-Partenkirchen'.
-        """
-        if not city:
-            return city
-
-        # Split by space and hyphen while preserving delimiters
-        words = []
-        current_word = ""
-
-        for char in city:
-            if char in (" ", "-"):
-                if current_word:
-                    words.append(current_word)
-                words.append(char)  # Preserve delimiter
-                current_word = ""
-            else:
-                current_word += char
-
-        if current_word:  # Add last word
-            words.append(current_word)
-
-        # Capitalize first letter of each word (not delimiters)
-        formatted_words = []
-        for word in words:
-            if word in (" ", "-"):
-                formatted_words.append(word)
-            else:
-                # Capitalize first letter, lowercase rest
-                formatted_words.append(word.capitalize())
-
-        return "".join(formatted_words)
-
-    @staticmethod
-    def _get_entry_title(home: dict) -> str:
-        """
-        Generate entry title from address (for config entry title).
-
-        Uses 'address1, City' format, e.g. 'Musterstraße 1, Musterstadt'.
-        Does NOT use appNickname (that's for _get_home_title).
-        """
-        address = home.get("address", {})
-
-        if not address:
-            # Fallback to home ID if no address
-            return home.get("id", "Unknown Home")
-
-        parts = []
-
-        # Always prefer address1
-        address1 = address.get("address1")
-        if address1 and address1.strip():
-            parts.append(address1.strip())
-
-        # Format city name (convert MÜNCHEN -> München)
-        city = address.get("city")
-        if city and city.strip():
-            formatted_city = ElectricityPricesConfigFlowHandler._format_city_name(city.strip())
-            parts.append(formatted_city)
-
-        if parts:
-            return ", ".join(parts)
-
-        # Final fallback
-        return home.get("id", "Unknown Home")
-
-    @staticmethod
-    def _get_home_title(home: dict) -> str:
-        """
-        Generate a user-friendly title for a home (for dropdown display).
-
-        Prefers appNickname, falls back to address.
-        """
-        title = home.get("appNickname")
-        if title and title.strip():
-            return title.strip()
-
-        address = home.get("address", {})
-        if address:
-            parts = []
-            if address.get("address1"):
-                parts.append(address["address1"])
-            if address.get("city"):
-                # Format city for display too
-                city = address["city"]
-                formatted_city = ElectricityPricesConfigFlowHandler._format_city_name(city)
-                parts.append(formatted_city)
-            if parts:
-                return ", ".join(parts)
-
-        return home.get("id", "Unknown Home")
+        notes = {
+            None: " ⚠️ (No active contract)",
+            PHASE_ENDED: " ⚠️ (Contract expired)",
+            PHASE_PENDING: " ⚠️ (Contract starts soon)",
+        }
+        return f"{home.name or home.id}{notes.get(self._get_phase(home), '')}"

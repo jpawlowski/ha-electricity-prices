@@ -1,5 +1,6 @@
 """Binary sensor core class for electricity_prices."""
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.coordinator import TIME_SENSITIVE_ENTITY_KEYS
@@ -114,8 +115,8 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             "in_flat_price_phase": lambda: self._in_phase_state("flat"),
             "connection": lambda: get_connection_state(self.coordinator),
             "tomorrow_data_available": self._tomorrow_data_available_state,
-            "has_ventilation_system": self._has_ventilation_system_state,
-            "realtime_consumption_enabled": self._realtime_consumption_enabled_state,
+            "has_ventilation_system": partial(self._home_detail_state, "has_ventilation_system"),
+            "realtime_consumption_enabled": partial(self._home_detail_state, "realtime_consumption_enabled"),
         }
 
         return state_getters.get(key)
@@ -205,48 +206,10 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
         """
         return self.entity_description.key == "connection"
 
-    def _has_ventilation_system_state(self) -> bool | None:
-        """Return True if the home has a ventilation system."""
-        if not self.coordinator.data:
-            return None
-
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        home_id = self.coordinator.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        value = home_data.get("hasVentilationSystem")
-        return value if isinstance(value, bool) else None
-
-    def _realtime_consumption_enabled_state(self) -> bool | None:
-        """Return True if realtime consumption is enabled."""
-        if not self.coordinator.data:
-            return None
-
-        user_homes = self.coordinator.get_user_homes()
-        if not user_homes:
-            return None
-
-        home_id = self.coordinator.config_entry.data.get("home_id")
-        if not home_id:
-            return None
-
-        home_data = next((home for home in user_homes if home.get("id") == home_id), None)
-        if not home_data:
-            return None
-
-        features = home_data.get("features")
-        if not features:
-            return None
-
-        value = features.get("realTimeConsumptionEnabled")
+    def _home_detail_state(self, key: str) -> bool | None:
+        """Return a yes/no detail of the home, or None if the price source does not know it."""
+        home = self.coordinator.home
+        value = home.details.get(key) if home and self.coordinator.data else None
         return value if isinstance(value, bool) else None
 
     def _get_tomorrow_data_available_attributes(self) -> dict | None:
@@ -293,7 +256,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
 
         Distinguishes a healthy connection from degraded cache-fallback operation,
         so users can tell when the integration is running on locally cached data
-        during a temporary Tibber API outage.
+        during a temporary outage of the price source.
         """
         last_update = self.coordinator.last_successful_update
         return {

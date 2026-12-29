@@ -60,7 +60,7 @@ def _install_target(
     )
     target = ServiceTarget(entry=entry, subentry=None, coordinator=coordinator)
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
-    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     return requests
 
 

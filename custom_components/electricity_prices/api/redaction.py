@@ -1,8 +1,7 @@
 """
 The keys whose values never leave Home Assistant unredacted: in diagnostics and in the API response log.
 
-Both end up attached to public issues. Entry titles are built from the home's address (see user_flow
-`_get_entry_title`), so they go too, as do the home id and anything that identifies a person, a place or a
+Both end up attached to public issues. Entry titles are built from the home's address, so they go too, as do the home id and anything that identifies a person, a place or a
 credential. Matching is by key name at any depth.
 """
 
@@ -13,46 +12,38 @@ REDACTED: Final = "**REDACTED**"
 REDACT_KEYS: Final = frozenset(
     {
         "access_token",
+        "account_id",
+        "account_name",
         "address",
-        "address1",
-        "address2",
-        "address3",
+        "api_key",
         "api_token",
-        "appAvatar",
-        "appNickname",
-        "city",
-        "consumptionEan",
+        "consumption_ean",
         "email",
-        "firstName",
-        "gridAreaCode",
-        "gridCompany",
-        "homeId",
+        "grid_area_code",
+        "grid_company",
         "home_id",
         "id",
-        "lastName",
         "latitude",
-        "login",
         "longitude",
-        "mobile",
         "name",
         "password",
-        "postalCode",
-        "productionEan",
+        "production_ean",
         "title",
         "token",
-        "userId",
+        "username",
     }
 )
+"""Keys of this integration's own data, and common ones. A source adds those of its answers as `redact_keys`."""
 
 
-def redact_data(data: Any) -> Any:
-    """Return a copy with the values of REDACT_KEYS replaced, as Home Assistant's `async_redact_data` does."""
+def redact_data(data: Any, keys: frozenset[str] = REDACT_KEYS) -> Any:
+    """Return a copy with the values of the keys replaced, as Home Assistant's `async_redact_data` does."""
     if isinstance(data, list):
-        return [redact_data(item) for item in data]
+        return [redact_data(item, keys) for item in data]
     if not isinstance(data, dict):
         return data
     return {
-        key: REDACTED if key in REDACT_KEYS and value is not None and value != "" else redact_data(value)
+        key: REDACTED if key in keys and value is not None and value != "" else redact_data(value, keys)
         for key, value in data.items()
     }
 

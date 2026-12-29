@@ -3,7 +3,8 @@
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import CONF_EXTENDED_DESCRIPTIONS, DEFAULT_EXTENDED_DESCRIPTIONS
-from custom_components.electricity_prices.utils.translations import async_get_entity_description, get_entity_description
+from custom_components.electricity_prices.utils.providers import get_provider
+from custom_components.electricity_prices.utils.translations import get_entity_description
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
@@ -79,6 +80,9 @@ def add_description_attributes(
         if usage_tips:
             desc_attrs["usage_tips"] = usage_tips
 
+    provider = get_provider(config_entry).name
+    desc_attrs = {key: text.replace("{provider}", provider) for key, text in desc_attrs.items()}
+
     # Add descriptions at appropriate position
     if position == "end":
         # Default: Add at the very end
@@ -100,109 +104,6 @@ def add_description_attributes(
         attributes.update(desc_attrs)
 
         # Add service data last
-        for key, value in temp_attrs.items():
-            if key in ("timestamp", "error"):
-                continue
-            attributes[key] = value
-
-
-async def async_add_description_attributes(
-    attributes: dict,
-    platform: str,
-    translation_key: str | None,
-    hass: HomeAssistant,
-    config_entry: ElectricityPricesConfigEntry,
-    *,
-    position: str = "end",
-) -> None:
-    """
-    Async version of add_description_attributes.
-
-    Adds description attributes from custom translations to an existing attributes dict.
-    Uses async translation loading (calls async_get_entity_description).
-
-    Args:
-        attributes: Existing attributes dict to modify (in-place)
-        platform: Platform name ("sensor" or "binary_sensor")
-        translation_key: Translation key for entity
-        hass: Home Assistant instance
-        config_entry: Config entry with options
-        position: Where to add descriptions ("end" or "before_service_data")
-
-    """
-    if not translation_key or not hass:
-        return
-
-    language = hass.config.language or "en"
-
-    # Build description dict
-    desc_attrs: dict[str, str] = {}
-
-    extended_descriptions = config_entry.options.get(
-        CONF_EXTENDED_DESCRIPTIONS,
-        config_entry.data.get(CONF_EXTENDED_DESCRIPTIONS, DEFAULT_EXTENDED_DESCRIPTIONS),
-    )
-
-    # Choose description based on extended_descriptions setting
-    if extended_descriptions:
-        # Use long_description as description content (if available)
-        description = await async_get_entity_description(
-            hass,
-            platform,
-            translation_key,
-            language,
-            "long_description",
-        )
-        if not description:
-            # Fallback to short description if long_description not available
-            description = await async_get_entity_description(
-                hass,
-                platform,
-                translation_key,
-                language,
-                "description",
-            )
-    else:
-        # Use short description
-        description = await async_get_entity_description(
-            hass,
-            platform,
-            translation_key,
-            language,
-            "description",
-        )
-
-    if description:
-        desc_attrs["description"] = description
-
-    # Add usage_tips as separate attribute if extended_descriptions enabled
-    if extended_descriptions:
-        usage_tips = await async_get_entity_description(
-            hass,
-            platform,
-            translation_key,
-            language,
-            "usage_tips",
-        )
-        if usage_tips:
-            desc_attrs["usage_tips"] = usage_tips
-
-    # Add descriptions at appropriate position
-    if position == "end":
-        # Default: Add at the very end
-        attributes.update(desc_attrs)
-    elif position == "before_service_data":
-        # Special case: Insert before service data (same logic as sync version)
-        temp_attrs = dict(attributes)
-        attributes.clear()
-
-        for key, value in temp_attrs.items():
-            if key not in ("timestamp", "error"):
-                continue
-            attributes[key] = value
-
-        attributes.update(desc_attrs)
-
         for key, value in temp_attrs.items():
             if key in ("timestamp", "error"):
                 continue

@@ -2,7 +2,7 @@
 Cache management for coordinator persistent storage.
 
 This module handles persistent storage for the coordinator, storing:
-- user_data: Account/home metadata (required, refreshed daily)
+- account: Account/home metadata (required, refreshed daily)
 - Timestamps for cache validation and lifecycle tracking
 
 **Storage Architecture (as of v0.25.0):**
@@ -10,7 +10,7 @@ This module handles persistent storage for the coordinator, storing:
 There are TWO persistent storage files per config entry:
 
 1. `electricity_prices.{entry_id}` (this module)
-   - user_data: Account info, home metadata, timezone, currency
+   - account: Account info, home metadata, timezone, currency
    - Timestamps: last_user_update, last_midnight_check
 
 2. `electricity_prices.interval_pool.{entry_id}` (coordinator/interval_pool/storage.py)
@@ -27,6 +27,8 @@ fetching, caching, and persistence independently.
 import logging
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from custom_components.electricity_prices.api import ElectricityPricesAccount
+
 if TYPE_CHECKING:
     from datetime import datetime
 
@@ -41,9 +43,22 @@ _LOGGER = logging.getLogger(__name__)
 class ElectricityPricesCacheData(NamedTuple):
     """Cache data structure for user metadata (price data is in IntervalPool)."""
 
-    user_data: dict[str, Any] | None
+    account: ElectricityPricesAccount | None
     last_user_update: datetime | None
     last_midnight_check: datetime | None
+
+
+def _restore_account(
+    stored: dict[str, Any] | None, log: ElectricityPricesLogAdapter
+) -> ElectricityPricesAccount | None:
+    """Return the stored account, or None if there is none or it cannot be read."""
+    if not stored:
+        return None
+    try:
+        return ElectricityPricesAccount.from_dict(stored)
+    except (AttributeError, KeyError, TypeError, ValueError) as ex:
+        log.warning("Stored account cannot be read, fetching it again: %s", type(ex).__name__)
+        return None
 
 
 async def load_cache(
@@ -52,12 +67,12 @@ async def load_cache(
     *,
     time: ElectricityPricesTimeService,
 ) -> ElectricityPricesCacheData:
-    """Load cached user data from storage (price data is in IntervalPool)."""
+    """Load the cached account from storage (price data is in IntervalPool)."""
     log = log.for_logger(_LOGGER)
     try:
         stored = await store.async_load()
         if stored:
-            cached_user_data = stored.get("user_data")
+            account = _restore_account(stored.get("account"), log)
 
             # Restore timestamps
             last_user_update = None
@@ -70,7 +85,7 @@ async def load_cache(
 
             log.debug("Cache loaded successfully")
             return ElectricityPricesCacheData(
-                user_data=cached_user_data,
+                account=account,
                 last_user_update=last_user_update,
                 last_midnight_check=last_midnight_check,
             )
@@ -80,7 +95,7 @@ async def load_cache(
         log.warning("Failed to load cache: %s", ex)
 
     return ElectricityPricesCacheData(
-        user_data=None,
+        account=None,
         last_user_update=None,
         last_midnight_check=None,
     )
@@ -94,7 +109,7 @@ async def save_cache(
     """Store cache data (user metadata only, price data is in IntervalPool)."""
     log = log.for_logger(_LOGGER)
     data = {
-        "user_data": cache_data.user_data,
+        "account": cache_data.account.as_dict() if cache_data.account else None,
         "last_user_update": (cache_data.last_user_update.isoformat() if cache_data.last_user_update else None),
         "last_midnight_check": (cache_data.last_midnight_check.isoformat() if cache_data.last_midnight_check else None),
     }

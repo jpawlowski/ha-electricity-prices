@@ -15,7 +15,7 @@ class ElectricityPricesConfigEntity(ElectricityPricesEntity):
 
     @property
     def available(self) -> bool:
-        """Stay available without price data, so the setting can be changed while the Tibber API is down."""
+        """Stay available without price data, so the setting can be changed while the price source is down."""
         return True
 
     @callback

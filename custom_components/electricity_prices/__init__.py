@@ -10,16 +10,14 @@ from typing import TYPE_CHECKING, Any
 import probatio
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_ACCESS_TOKEN, Platform
+from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
 from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_loaded_integration
-from homeassistant.util import dt as dt_util
 
-from .api import ElectricityPricesApiClient
 from .const import (
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE,
@@ -51,13 +49,14 @@ from .service_actions import async_setup_services
 from .time_travel import build_log_prefix, entry_log, iter_time_travel_subentries, subentry_storage_id
 from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
 from .utils.log_adapter import ElectricityPricesLogAdapter
+from .utils.providers import create_provider, get_provider
 from .utils.translations import async_load_translations
-from .utils.user_agent import build_user_agent
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import HomeAssistant
 
+    from .api import ElectricityPricesProvider
     from .data import ElectricityPricesConfigEntry
 
 CHART_EXPORT_DOCS_URL = "https://jpawlowski.github.io/ha-electricity-prices/user/chart-third-party#adapting-the-format"
@@ -188,23 +187,29 @@ async def _migrate_config_options(hass: HomeAssistant, entry: ConfigEntry) -> No
         log.debug("Config migration completed")
 
 
-def _get_access_token(entry: ConfigEntry) -> str:
+def _create_entry_provider(hass: HomeAssistant, entry: ConfigEntry) -> ElectricityPricesProvider:
     """
-    Return the access token of this entry.
+    Set up the price source of this entry with the entry's own credentials.
 
-    Every home is an entry of its own and keeps its own token; the token of another entry may belong to another
-    Tibber account and never stands in.
+    Every home is an entry of its own and keeps its own credentials; those of another entry may belong to another
+    account and never stand in.
 
     Raises:
-        ConfigEntryAuthFailed: If the entry has no access token
+        ConfigEntryAuthFailed: If the entry lacks credentials
 
     """
-    if token := entry.data.get(CONF_ACCESS_TOKEN):
-        return token
-    raise ConfigEntryAuthFailed(
-        translation_domain=DOMAIN,
-        translation_key="missing_access_token",
-        translation_placeholders={"title": entry.title},
+    provider = get_provider(entry)
+    if not all(entry.data.get(field.key) for field in provider.credentials):
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN,
+            translation_key="missing_access_token",
+            translation_placeholders={"title": entry.title},
+        )
+    return create_provider(
+        provider,
+        entry.data,
+        session=async_get_clientsession(hass),
+        integration=async_get_loaded_integration(hass, entry.domain),
     )
 
 
@@ -236,22 +241,14 @@ async def async_setup_entry(
             translation_placeholders={"title": entry.title},
         )
 
-    access_token = _get_access_token(entry)
+    provider = _create_entry_provider(hass, entry)
 
-    # Create API client
-    api_client = ElectricityPricesApiClient(
-        access_token=access_token,
-        session=async_get_clientsession(hass),
-        user_agent=build_user_agent(integration),
-        now=dt_util.now,
-    )
-
-    interval_pool = await _async_create_interval_pool(hass, entry, api_client, home_id)
+    interval_pool = await _async_create_interval_pool(hass, entry, provider, home_id)
 
     coordinator = ElectricityPricesDataUpdateCoordinator(
         hass=hass,
         config_entry=entry,
-        api_client=api_client,
+        provider=provider,
         interval_pool=interval_pool,
     )
 
@@ -262,10 +259,10 @@ async def async_setup_entry(
 
     # Time-travel views: one coordinator + pool per subentry, each on its own
     # shifted clock (see time_travel.py).
-    subentry_data = await _async_setup_subentries(hass, entry, api_client, home_id)
+    subentry_data = await _async_setup_subentries(hass, entry, provider, home_id)
 
     entry.runtime_data = ElectricityPricesData(
-        client=api_client,
+        provider=provider,
         integration=integration,
         coordinator=coordinator,
         interval_pool=interval_pool,
@@ -284,7 +281,7 @@ async def async_setup_entry(
     coordinator.lock_entity_phase()
 
     # Subentry coordinators must never block setup of the live entry: a view of a
-    # date Tibber has no data for is a broken view, not a broken integration.
+    # date the source has no data for is a broken view, not a broken integration.
     for view in subentry_data.values():
         await view.coordinator.async_refresh()
 
@@ -306,7 +303,7 @@ async def async_setup_entry(
 async def _async_create_interval_pool(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
-    api_client: ElectricityPricesApiClient,
+    provider: ElectricityPricesProvider,
     home_id: str,
     subentry: ConfigSubentry | None = None,
 ) -> ElectricityPricesIntervalPool:
@@ -322,8 +319,8 @@ async def _async_create_interval_pool(
     Args:
         hass: HomeAssistant instance.
         entry: The config entry the pool belongs to.
-        api_client: API client used for fetching intervals.
-        home_id: Tibber home ID.
+        provider: Price source to fetch intervals from.
+        home_id: ID of the home at its price source.
         subentry: Time-travel subentry, or None for the live pool.
 
     Returns:
@@ -337,7 +334,7 @@ async def _async_create_interval_pool(
     if pool_state:
         restored = ElectricityPricesIntervalPool.from_dict(
             pool_state,
-            api=api_client,
+            provider=provider,
             hass=hass,
             entry_id=storage_id,
             config_entry=entry,
@@ -356,7 +353,7 @@ async def _async_create_interval_pool(
 
     return ElectricityPricesIntervalPool(
         home_id=home_id,
-        api=api_client,
+        provider=provider,
         hass=hass,
         entry_id=storage_id,
         config_entry=entry,
@@ -367,7 +364,7 @@ async def _async_create_interval_pool(
 async def _async_setup_subentries(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
-    api_client: ElectricityPricesApiClient,
+    provider: ElectricityPricesProvider,
     home_id: str,
 ) -> dict[str, ElectricityPricesSubentryData]:
     """
@@ -381,11 +378,11 @@ async def _async_setup_subentries(
     views: dict[str, ElectricityPricesSubentryData] = {}
 
     for subentry in iter_time_travel_subentries(entry):
-        pool = await _async_create_interval_pool(hass, entry, api_client, home_id, subentry)
+        pool = await _async_create_interval_pool(hass, entry, provider, home_id, subentry)
         coordinator = ElectricityPricesDataUpdateCoordinator(
             hass=hass,
             config_entry=entry,
-            api_client=api_client,
+            provider=provider,
             interval_pool=pool,
             subentry=subentry,
         )

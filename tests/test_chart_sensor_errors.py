@@ -107,6 +107,18 @@ async def test_chart_sensor_shows_its_own_coordinator(hass: HomeAssistant, senso
     assert [point["price_per_kwh"] for point in response["data"]] == [price]
 
 
+async def test_a_level_filter_drops_a_price_without_level(hass: HomeAssistant) -> None:
+    """A price whose source states no level is none of the levels asked for."""
+    entry = _loaded_entry(hass)
+    _set_config(hass, DATA_CHART_CONFIG, {"level_filter": ["cheap"]})
+    now = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
+
+    response, error = build_chart_response(_coordinator(entry, now, 0.30), chart_data_params(hass))  # type: ignore[arg-type] - Test stub.
+
+    assert error is None
+    assert response == {"data": []}
+
+
 async def test_chart_metadata_ready_with_default_config(hass: HomeAssistant) -> None:
     """The metadata sensor asks for metadata only and becomes ready."""
     entry = _loaded_entry(hass)

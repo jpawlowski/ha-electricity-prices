@@ -27,13 +27,8 @@ class ElectricityPricesQueryType(Enum):
         - Boundary: BEFORE "day before yesterday midnight" (real time)
 
     ROUTING:
-        - get_price_intervals_for_range() in coordinator/interval_pool/routing.py routes a range
-        - It splits requests spanning the boundary:
-          * Fully historical range (end < boundary) → PRICE_INFO_RANGE only
-          * Fully recent range (start >= boundary) → PRICE_INFO only
-          * Spanning range → Both queries, merged results
-        - Boundary calculated using REAL TIME (dt_utils.now()), not TimeService
-          to ensure predictable API responses
+        - ElectricityPricesTibberProvider.async_get_prices() picks the query, or both for a range across the boundary
+        - The boundary follows the REAL clock, not the TimeService, to ensure predictable API responses
 
     USER:
         - Fetches user account data and home metadata

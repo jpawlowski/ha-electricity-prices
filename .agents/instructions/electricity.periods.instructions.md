@@ -1,5 +1,5 @@
 ---
-name: "Tibber Periods"
+name: "Electricity Periods"
 description: "Best and peak price period calculation: flex, min_distance, relaxation, outlier smoothing, day boundaries"
 applyTo: "custom_components/electricity_prices/logic/period_handlers/**, custom_components/electricity_prices/coordinator/periods.py"
 paths:

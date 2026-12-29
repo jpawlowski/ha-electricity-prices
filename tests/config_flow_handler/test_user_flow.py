@@ -35,7 +35,7 @@ async def _submit_token(hass: HomeAssistant, token: str) -> dict[str, Any]:
     """Start a flow from the integration page and submit a token."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "new_token"
+    assert result["step_id"] == "tibber"
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: token}))
 
 
@@ -72,7 +72,7 @@ async def test_user_flow_keeps_the_account_out_of_the_debug_log(
 
     assert result["step_id"] == "select_home"
     assert "Teststraße" not in caplog.text
-    assert config_entry.data["user_login"] not in caplog.text
+    assert config_entry.data["account_name"] not in caplog.text
 
 
 @pytest.mark.integration
@@ -86,7 +86,7 @@ async def test_user_flow_shows_api_errors_on_the_token_form(
     result = await _submit_token(hass, "token")
 
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "new_token"
+    assert result["step_id"] == "tibber"
     assert result["errors"] == {"base": expected}
 
 
@@ -179,7 +179,7 @@ async def test_reauth_stores_the_new_token_and_reloads_the_entry(
     """A new token that reaches the entry's home replaces the old one, and the entry loads again with it."""
     result = await init_integration.start_reauth_flow(hass)
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "reauth_confirm"
+    assert result["step_id"] == "reauth_tibber"
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: "new-token"})
     await hass.async_block_till_done()
@@ -206,6 +206,6 @@ async def test_reauth_shows_api_errors_and_keeps_the_old_token(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: "new-token"})
 
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "reauth_confirm"
+    assert result["step_id"] == "reauth_tibber"
     assert result["errors"] == {"base": expected}
     assert config_entry.data[CONF_ACCESS_TOKEN] == old_token

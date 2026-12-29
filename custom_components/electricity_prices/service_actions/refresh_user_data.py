@@ -2,7 +2,7 @@
 User data refresh service handler.
 
 This module implements the `refresh_user_data` service, which forces a refresh
-of user profile and home information from the Tibber API.
+of user profile and home information from the price source.
 
 Features:
 - Force refresh of cached user data
@@ -43,7 +43,7 @@ async def handle_refresh_user_data(call: ServiceCall) -> dict[str, Any]:
     """
     Refresh user data for a specific config entry.
 
-    Forces a refresh of user profile and home information from Tibber API,
+    Forces a refresh of user profile and home information from the price source,
     bypassing the 24-hour cache TTL. Returns updated information or error details.
 
     See services.yaml for detailed parameter documentation.
@@ -55,7 +55,7 @@ async def handle_refresh_user_data(call: ServiceCall) -> dict[str, Any]:
         Dictionary with refresh status and updated data
 
     Raises:
-        HomeAssistantError: If Tibber rejected the access token; a reauth flow is started
+        HomeAssistantError: If the price source rejected the credentials; a reauth flow is started
 
     """
     entry_id = call.data.get(ATTR_ENTRY_ID, "")
@@ -78,7 +78,7 @@ async def handle_refresh_user_data(call: ServiceCall) -> dict[str, Any]:
     else:
         if updated:
             user_profile = coordinator.get_user_profile()
-            homes = coordinator.get_user_homes()
+            homes = [dict(home.raw) for home in coordinator.account.homes] if coordinator.account else []
 
             return {
                 "success": True,

@@ -16,7 +16,7 @@ These functions depend on Home Assistant concepts:
 For pure data transformation (no HA dependencies), see utils/ package.
 """
 
-from .attributes import add_description_attributes, async_add_description_attributes
+from .attributes import add_description_attributes
 from .colors import add_icon_color_attribute, get_icon_color
 from .helpers import get_price_value, get_rolling_hour_window
 from .icons import (
@@ -30,7 +30,6 @@ from .icons import (
 __all__ = [
     "add_description_attributes",
     "add_icon_color_attribute",
-    "async_add_description_attributes",
     "get_binary_sensor_icon",
     "get_dynamic_icon",
     "get_icon_color",

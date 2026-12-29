@@ -155,30 +155,6 @@ def _entity_field(entity_data: Any, field: str) -> str | None:
     return None
 
 
-async def async_get_entity_description(
-    hass: HomeAssistant,
-    entity_type: str,
-    entity_key: str,
-    language: str = "en",
-    field: str = "description",
-) -> str | None:
-    """
-    Get a specific field from the entity's custom translations asynchronously.
-
-    Args:
-        hass: HomeAssistant instance
-        entity_type: The type of entity (sensor, binary_sensor, etc.)
-        entity_key: The key of the entity
-        language: The language code (defaults to English)
-        field: The field to retrieve (description, long_description, usage_tips)
-
-    Returns:
-        The requested field's value if found, None otherwise
-
-    """
-    return _entity_field(await async_get_translation(hass, [entity_type, entity_key], language), field)
-
-
 def get_entity_description(
     entity_type: str,
     entity_key: str,
@@ -201,9 +177,9 @@ def get_entity_description(
     return _entity_field(get_translation([entity_type, entity_key], language), field)
 
 
-def get_attribution(language: str) -> str:
+def get_attribution(language: str, provider: str) -> str:
     """Return the data source notice every entity of this integration shows, in the given language."""
-    return get_translation(["attribution"], language) or ATTRIBUTION
+    return (get_translation(["attribution"], language) or ATTRIBUTION).format(provider=provider)
 
 
 def get_home_type_translation(home_type: str, language: str = "en") -> str | None:
@@ -218,6 +194,7 @@ def get_home_type_translation(home_type: str, language: str = "en") -> str | Non
         The localized home type if found in cache, fallback to HOME_TYPES dict, or None
 
     """
+    home_type = home_type.upper()
     translated = get_translation(["home_types", home_type], language)
     if translated:
         return translated

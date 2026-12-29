@@ -18,364 +18,85 @@ The fix implements data validation that:
 - Raises exception if currency cannot be determined (no silent EUR fallback)
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 import logging
+from typing import Any
 from unittest.mock import Mock
-from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.electricity_prices.api.account import ElectricityPricesAccount
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
-from custom_components.electricity_prices.api.helpers import flatten_price_info
+from custom_components.electricity_prices.api.tibber.helpers import flatten_price_info
+from custom_components.electricity_prices.api.tibber.provider import parse_account
 from custom_components.electricity_prices.coordinator.price_data_manager import ElectricityPricesPriceDataManager
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 
 _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
+HOME_ID = "home-123"
 
 
-@pytest.fixture
-def mock_api_client() -> Mock:
-    """Create a mock API client."""
-    return Mock()
+def _account(**home: Any) -> ElectricityPricesAccount:
+    """Return the account Tibber's answer with one home, as given, becomes."""
+    return parse_account({"userId": "user", "homes": [{"id": HOME_ID, "timeZone": "Europe/Berlin", **home}]})
 
 
-@pytest.fixture
-def mock_time_service() -> Mock:
-    """Create a mock time service."""
-    time_service = Mock()
-    time_service.now.return_value = datetime(2025, 11, 22, 12, 0, 0, tzinfo=ZoneInfo("Europe/Berlin"))
-    time_service.as_local.side_effect = lambda dt: dt
-    return time_service
+def _running(price_info: dict[str, Any] | None) -> dict[str, Any]:
+    """Return a running subscription with the priceInfo given."""
+    return {"status": "running", "validFrom": "2024-01-01T00:00:00+01:00", "priceInfo": price_info}
 
 
-@pytest.fixture
-def mock_store() -> Mock:
-    """Create a mock store."""
-    return Mock()
+def _manager(account: ElectricityPricesAccount | None = None) -> ElectricityPricesPriceDataManager:
+    manager = ElectricityPricesPriceDataManager(
+        provider=Mock(),
+        store=Mock(),
+        log=_LOG,
+        user_update_interval=timedelta(days=1),
+        time=Mock(),
+        home_id=HOME_ID,
+        interval_pool=Mock(),
+    )
+    manager._account = account  # noqa: SLF001
+    return manager
 
 
-@pytest.fixture
-def mock_interval_pool() -> Mock:
-    """Create a mock interval pool."""
-    return Mock()
+EUR = _running({"current": {"currency": "EUR"}})
 
 
 @pytest.mark.unit
-def test_validate_user_data_complete(mock_api_client, mock_time_service, mock_store, mock_interval_pool) -> None:
-    """Test that complete user data passes validation."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "timeZone": "Europe/Berlin",
-                    "currentSubscription": {
-                        "priceInfo": {
-                            "current": {
-                                "currency": "EUR",
-                            }
-                        }
-                    },
-                }
-            ]
-        }
-    }
-
-    assert price_data_manager._validate_user_data(user_data, "home-123") is True  # noqa: SLF001
+@pytest.mark.parametrize(
+    ("account", "valid"),
+    [
+        pytest.param(_account(currentSubscription=EUR), True, id="complete"),
+        pytest.param(_account(currentSubscription=EUR, timeZone=None), False, id="no-timezone"),
+        pytest.param(_account(currentSubscription=EUR, id="other-home"), False, id="home-missing"),
+        pytest.param(_account(currentSubscription=None), False, id="no-subscription"),
+        pytest.param(_account(currentSubscription=_running(None)), False, id="no-price-info"),
+        pytest.param(_account(currentSubscription=_running({"current": None})), False, id="no-current-price"),
+        pytest.param(_account(currentSubscription=_running({"current": {"currency": None}})), False, id="no-currency"),
+    ],
+)
+def test_only_a_complete_answer_passes_validation(account: ElectricityPricesAccount, *, valid: bool) -> None:
+    """An answer lacking the home, its time zone or its currency is not cached over a usable copy."""
+    assert _manager()._validate_user_data(account) is valid  # noqa: SLF001
 
 
 @pytest.mark.unit
-def test_validate_user_data_none_subscription(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """
-    Test that user data without subscription fails validation.
-
-    Currency is required for the integration to function - if the API returns
-    data without a subscription, we cannot extract the currency and must reject
-    the data. This ensures we keep using previously cached valid data instead
-    of accepting incomplete API responses.
-    """
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "timeZone": "Europe/Berlin",
-                    "currentSubscription": None,  # No active subscription
-                }
-            ]
-        }
-    }
-
-    # Should FAIL validation - subscription is required for currency
-    assert price_data_manager._validate_user_data(user_data, "home-123") is False  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_validate_user_data_missing_timezone(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that user data without timezone fails validation."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    # Missing timeZone!
-                    "currentSubscription": {
-                        "priceInfo": {
-                            "current": {
-                                "currency": "EUR",
-                            }
-                        }
-                    },
-                }
-            ]
-        }
-    }
-
-    assert price_data_manager._validate_user_data(user_data, "home-123") is False  # noqa: SLF001  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_validate_user_data_subscription_without_currency(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that user data with subscription but no currency fails validation."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "timeZone": "Europe/Berlin",
-                    "currentSubscription": {
-                        "priceInfo": {
-                            "current": {"currency": None}  # Currency explicitly None
-                        }
-                    },
-                }
-            ]
-        }
-    }
-
-    assert price_data_manager._validate_user_data(user_data, "home-123") is False  # noqa: SLF001  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_validate_user_data_home_not_found(mock_api_client, mock_time_service, mock_store, mock_interval_pool) -> None:
-    """Test that user data without the requested home fails validation."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "other-home",
-                    "timeZone": "Europe/Berlin",
-                }
-            ]
-        }
-    }
-
-    assert price_data_manager._validate_user_data(user_data, "home-123") is False  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_validate_user_data_rejects_missing_subscription(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that validation rejects user data when subscription is missing."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    # User data with missing subscription (temporary API issue)
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "timeZone": "Europe/Berlin",
-                    "currentSubscription": None,  # No subscription - should be rejected
-                }
-            ]
-        }
-    }
-
-    # Validation should reject this data
-    assert price_data_manager._validate_user_data(user_data, "home-123") is False  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_validate_user_data_rejects_missing_price_info(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that validation rejects user data when priceInfo is missing."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    user_data = {
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "timeZone": "Europe/Berlin",
-                    "currentSubscription": {
-                        "priceInfo": None,  # Missing priceInfo
-                    },
-                }
-            ]
-        }
-    }
-
-    assert price_data_manager._validate_user_data(user_data, "home-123") is False  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_get_currency_raises_on_no_cached_data(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that _get_currency_for_home raises exception when no data cached."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    # No cached data
-    with pytest.raises(ElectricityPricesApiClientError, match="No user data cached"):
-        price_data_manager._get_currency_for_home("home-123")  # noqa: SLF001
-
-
-@pytest.mark.unit
-def test_get_currency_raises_on_no_subscription(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that _get_currency_for_home raises exception when home has no subscription."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    price_data_manager._cached_user_data = {  # noqa: SLF001
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "currentSubscription": None,  # No subscription
-                }
-            ]
-        }
-    }
-
+@pytest.mark.parametrize(
+    "account",
+    [pytest.param(None, id="nothing-cached"), pytest.param(_account(currentSubscription=None), id="no-subscription")],
+)
+def test_currency_is_never_guessed(account: ElectricityPricesAccount | None) -> None:
+    """Without a known currency the manager raises instead of falling back to EUR."""
     with pytest.raises(ElectricityPricesApiClientError, match="has no active subscription"):
-        price_data_manager._get_currency_for_home("home-123")  # noqa: SLF001
+        _manager(account)._get_currency()  # noqa: SLF001
 
 
 @pytest.mark.unit
-def test_get_currency_extracts_valid_currency(
-    mock_api_client: Mock, mock_time_service: Mock, mock_store: Mock, mock_interval_pool: Mock
-) -> None:
-    """Test that _get_currency_for_home successfully extracts currency."""
-    price_data_manager = ElectricityPricesPriceDataManager(
-        api=mock_api_client,
-        store=mock_store,
-        log=_LOG,
-        user_update_interval=timedelta(days=1),
-        time=mock_time_service,
-        home_id="home-123",
-        interval_pool=mock_interval_pool,
-    )
-
-    price_data_manager._cached_user_data = {  # noqa: SLF001
-        "viewer": {
-            "homes": [
-                {
-                    "id": "home-123",
-                    "currentSubscription": {
-                        "priceInfo": {
-                            "current": {
-                                "currency": "NOK",
-                            }
-                        }
-                    },
-                }
-            ]
-        }
-    }
-
-    assert price_data_manager._get_currency_for_home("home-123") == "NOK"  # noqa: SLF001
+def test_currency_comes_from_the_current_price() -> None:
+    """The currency of the home's prices is used."""
+    account = _account(currentSubscription=_running({"current": {"currency": "NOK"}}))
+    assert _manager(account)._get_currency() == "NOK"  # noqa: SLF001
 
 
 @pytest.mark.unit

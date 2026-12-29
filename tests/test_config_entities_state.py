@@ -15,7 +15,7 @@ def _coordinator() -> Mock:
     coordinator.hass.config.language = "en"
     coordinator.config_entry.unique_id = "user-123"
     coordinator.config_entry.entry_id = "01JENTRYID"
-    coordinator.config_entry.data = {}
+    coordinator.config_entry.data = {"provider": "tibber"}
     coordinator.data = None
     coordinator.async_handle_config_override_update = AsyncMock()
     return coordinator

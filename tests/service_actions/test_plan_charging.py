@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 import pytest
 
+from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.service_actions import plan_charging as charging_module
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
 from custom_components.electricity_prices.service_actions.plan_charging import handle_plan_charging
@@ -54,7 +55,7 @@ def _build_fake_entry_and_coordinator(
     )
     coordinator = SimpleNamespace(
         async_get_intervals=pool.get_intervals,
-        cached_user_data={"viewer": {"homes": [{"id": "home_1", "timeZone": "UTC"}]}},
+        home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: datetime(2026, 1, 1, 0, 0, tzinfo=UTC)),
         headless=False,
         data={"priceInfo": intervals, "pricePeriods": price_periods or {}},
@@ -69,7 +70,7 @@ async def test_plan_charging_returns_schedule_with_soc_progression(monkeypatch: 
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
         "resolve_search_range",
@@ -170,7 +171,7 @@ async def test_plan_charging_can_meet_deadline_before_peak_period(monkeypatch: p
     fake_target = _build_fake_entry_and_coordinator(intervals, price_periods=price_periods)
 
     monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
         "resolve_search_range",
@@ -217,7 +218,7 @@ async def test_plan_charging_max_cycles_does_not_break_deadline(monkeypatch: pyt
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
         "resolve_search_range",
@@ -265,7 +266,7 @@ async def test_plan_charging_can_filter_by_profitability(monkeypatch: pytest.Mon
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
         "resolve_search_range",
@@ -308,7 +309,7 @@ async def test_plan_charging_respects_min_charge_duration(monkeypatch: pytest.Mo
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
         "resolve_search_range",
@@ -352,7 +353,7 @@ async def test_plan_charging_respects_max_cycles_per_day(monkeypatch: pytest.Mon
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
     monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
-    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord, _home_id: "UTC")
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
         "resolve_search_range",

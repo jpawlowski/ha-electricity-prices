@@ -43,7 +43,7 @@ not load them, read the `SKILL.md` before starting that kind of task.
 ### Routing table
 
 Style rules are `.agents/instructions/<name>.instructions.md`. A `haci-*` skill's own rules sit beside the
-`blueprint.*` ones as `haci.<topic>` (`haci.entities`, `haci.tests`, `haci.repairs` and so on), and this integration's as `tibber.<topic>`, so list that directory.
+`blueprint.*` ones as `haci.<topic>` (`haci.entities`, `haci.tests`, `haci.repairs` and so on), and this integration's as `electricity.<topic>`, so list that directory.
 
 | Working on                                                      | Skill                    | Style rules                                                                 |
 | --------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------- |
@@ -177,8 +177,9 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 
 **Package organization — do not create packages outside this list:**
 
-- `api/` — API client and exceptions (absent when the integration fetches nothing)
-- `coordinator/` — data update coordinator; with several sources, one adapter each in `coordinator/sources/`
+- `api/` — the price sources, one folder each, and the interface they share
+  ([`PROVIDERS.md`](docs/development/PROVIDERS.md))
+- `coordinator/` — data update coordinator; price sources live in `api/`, so there is no `coordinator/sources/`
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)

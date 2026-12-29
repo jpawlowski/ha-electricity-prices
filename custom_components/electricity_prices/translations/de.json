@@ -3,16 +3,23 @@
     "step": {
       "account_choice": {
         "title": "Konto wählen",
-        "description": "Du kannst ein weiteres Zuhause aus einem bestehenden Tibber-Konto hinzufügen oder einen neuen API-Token für ein anderes Konto eingeben.",
+        "description": "Füge ein weiteres Zuhause aus einem bereits eingerichteten Konto hinzu, oder richte ein anderes Konto ein.",
         "data": {
           "account_choice": "Konto"
         },
         "data_description": {
-          "account_choice": "Füge ein Zuhause aus einem bereits eingerichteten Tibber-Konto hinzu, oder gib einen Token für ein anderes Konto ein."
+          "account_choice": "Das Konto, zu dem das Zuhause gehört."
         },
         "submit": "Weiter →"
       },
-      "new_token": {
+      "provider": {
+        "title": "Preisquelle wählen",
+        "description": "Woher sollen die Preise kommen?",
+        "menu_options": {
+          "tibber": "Tibber"
+        }
+      },
+      "tibber": {
         "title": "API-Token eingeben",
         "description": "Richte Electricity Prices & Planning ein.\n\nUm einen API-Zugriffstoken zu generieren, besuche [{tibber_url}]({tibber_url}).",
         "data": {
@@ -23,15 +30,16 @@
         },
         "submit": "Token validieren"
       },
-      "user": {
-        "description": "Richte Electricity Prices & Planning ein.\n\nUm einen API-Zugriffstoken zu generieren, besuche [{tibber_url}]({tibber_url}).",
+      "reauth_tibber": {
+        "title": "Bei Tibber erneut anmelden",
+        "description": "Der Zugriffstoken für Tibber ist nicht mehr gültig. Bitte gib einen neuen API-Zugriffstoken ein, um diese Integration weiter zu nutzen.\n\nUm einen neuen API-Zugriffstoken zu generieren, besuche [{tibber_url}]({tibber_url}).",
         "data": {
           "access_token": "API-Zugriffstoken"
         },
         "data_description": {
-          "access_token": "Dein persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite."
+          "access_token": "Ein neuer persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
         },
-        "submit": "Token validieren"
+        "submit": "Token aktualisieren"
       },
       "select_home": {
         "description": "Wähle ein Zuhause, um Preisinformationen und Bewertungen abzurufen.",
@@ -43,49 +51,21 @@
         },
         "title": "Wähle ein Zuhause",
         "submit": "Zuhause auswählen"
-      },
-      "finish": {
-        "description": "Wähle ein Zuhause, um Preisinformationen und Bewertungen abzurufen.",
-        "data": {
-          "home_id": "Zuhause-ID"
-        },
-        "data_description": {
-          "home_id": "Das Zuhause, dessen Preise dieser Eintrag zeigt. Für ein weiteres Zuhause fügst du die Integration erneut hinzu."
-        },
-        "title": "Wähle ein Zuhause",
-        "submit": "Zuhause auswählen"
-      },
-      "reauth_confirm": {
-        "title": "Tibber Preis-Integration erneut authentifizieren",
-        "description": "Der Zugriffstoken für Tibber ist nicht mehr gültig. Bitte gib einen neuen API-Zugriffstoken ein, um diese Integration weiter zu nutzen.\n\nUm einen neuen API-Zugriffstoken zu generieren, besuche [{tibber_url}]({tibber_url}).",
-        "data": {
-          "access_token": "API-Zugriffstoken"
-        },
-        "data_description": {
-          "access_token": "Ein neuer persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
-        },
-        "submit": "Token aktualisieren"
       }
     },
     "error": {
-      "auth": "Der Tibber Zugangstoken ist ungültig.",
-      "connection": "Verbindung zu Tibber nicht möglich. Bitte überprüfe deine Internetverbindung.",
-      "rate_limited": "Tibber begrenzt gerade die Anzahl der Anfragen. Deine Verbindung ist in Ordnung; warte ein paar Minuten und versuche es dann erneut.",
-      "service_error": "Tibber ist erreichbar, hat aber mit einem Fehler geantwortet. Das ist meist ein vorübergehendes Problem bei Tibber; versuche es in ein paar Minuten erneut.",
+      "auth": "{provider} akzeptiert diese Zugangsdaten nicht.",
+      "connection": "Verbindung zu {provider} nicht möglich. Bitte überprüfe deine Internetverbindung.",
+      "rate_limited": "{provider} begrenzt gerade die Anzahl der Anfragen. Deine Verbindung ist in Ordnung; warte ein paar Minuten und versuche es dann erneut.",
+      "service_error": "{provider} ist erreichbar, hat aber mit einem Fehler geantwortet. Das ist meist ein vorübergehendes Problem bei {provider}; versuche es in ein paar Minuten erneut.",
       "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
-      "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_access_token": "Ungültiges Zugriffstoken",
-      "missing_homes": "Der neue Zugriffstoken hat keinen Zugriff auf dieses Zuhause. Verwende einen Zugriffstoken des Tibber-Kontos, zu dem das Zuhause gehört.",
-      "home_already_configured": "Dieses Zuhause ist bereits in einem anderen Eintrag konfiguriert. Jedes Zuhause kann nur einmal konfiguriert werden.",
-      "no_active_subscription": "Dieses Zuhause hat keinen aktiven Tibber-Vertrag. Nur Häuser mit aktivem Stromvertrag können zu Home Assistant hinzugefügt werden.",
-      "subscription_expired": "Der Tibber-Vertrag für dieses Zuhause ist abgelaufen. Nur Häuser mit aktivem oder zukünftigem Stromvertrag können zu Home Assistant hinzugefügt werden.",
-      "future_subscription_warning": "Hinweis: Der Tibber-Vertrag für dieses Zuhause hat noch nicht begonnen. Die Funktionalität ist möglicherweise eingeschränkt, bis der Vertrag aktiv wird."
+      "missing_homes": "Diese Zugangsdaten haben keinen Zugriff auf das Zuhause. Verwende die des {provider}-Kontos, zu dem das Zuhause gehört.",
+      "no_active_subscription": "Dieses Zuhause hat keinen aktiven {provider}-Vertrag. Nur Häuser mit aktivem Stromvertrag können zu Home Assistant hinzugefügt werden.",
+      "subscription_expired": "Der {provider}-Vertrag für dieses Zuhause ist abgelaufen. Nur Häuser mit aktivem oder zukünftigem Stromvertrag können zu Home Assistant hinzugefügt werden."
     },
     "abort": {
-      "already_configured": "Alle verfügbaren Tibber-Zuhause sind bereits konfiguriert. Jedes Zuhause kann nur einmal konfiguriert werden.",
-      "entry_not_found": "Tibber-Konfigurationseintrag nicht gefunden.",
-      "setup_complete": "Einrichtung abgeschlossen! Du kannst zusätzliche Optionen für Electricity Prices in den Integrationsoptionen nach Schließen dieses Dialogs ändern.",
-      "reauth_successful": "Neuauthentifizierung erfolgreich. Die Integration wurde mit dem neuen Zugriffstoken aktualisiert."
+      "already_configured": "Alle verfügbaren {provider}-Zuhause sind bereits konfiguriert. Jedes Zuhause kann nur einmal konfiguriert werden.",
+      "reauth_successful": "Neuauthentifizierung erfolgreich. Die Integration verwendet die neuen Zugangsdaten."
     }
   },
   "common": {
@@ -128,7 +108,7 @@
         },
         "offset": {
           "title": "Zeitreise-Ansicht konfigurieren",
-          "description": "Lege fest, wie weit diese Ansicht zurückreist und wie sie sich verhält.\n\nViertelstündliche Preise gibt es ab {earliest_date}, derzeit sind also höchstens **{max_days} Tage** möglich (**{max_years} Jahr(e)** im Jahresmodus).\n\n**Empfehlung:** mindestens 2 Tage, damit sich die Ansicht nicht mit den „Gestern\"-Entitäten des Live-Geräts überschneidet.\n\n**Verfügbarkeit:** Tibbers Historie ist nicht unbegrenzt. Jenseits von etwa {retention_days} Tagen findet eine Ansicht möglicherweise nichts und ihre Entitäten bleiben nicht verfügbar.",
+          "description": "Lege fest, wie weit diese Ansicht zurückreist und wie sie sich verhält.\n\nViertelstündliche Preise gibt es ab {earliest_date}, derzeit sind also höchstens **{max_days} Tage** möglich (**{max_years} Jahr(e)** im Jahresmodus).\n\n**Empfehlung:** mindestens 2 Tage, damit sich die Ansicht nicht mit den „Gestern\"-Entitäten des Live-Geräts überschneidet.\n\n**Verfügbarkeit:** Die Historie der Preisquelle ist nicht unbegrenzt. Jenseits von etwa {retention_days} Tagen findet eine Ansicht möglicherweise nichts und ihre Entitäten bleiben nicht verfügbar.",
           "data": {
             "virtual_time_offset_days": "Tage zurück",
             "virtual_time_offset_years": "Jahre zurück",
@@ -138,17 +118,17 @@
             "headless": "Headless (nur Diagnose-Sensoren)"
           },
           "data_description": {
-            "virtual_time_offset_days": "Wie viele Tage zurückgereist wird. Aktuell auf {max_days} Tage begrenzt, weil Tibber nicht mehr viertelstündliche Daten hat.",
+            "virtual_time_offset_days": "Wie viele Tage zurückgereist wird. Aktuell auf {max_days} Tage begrenzt, weil es nicht mehr viertelstündliche Daten gibt.",
             "virtual_time_offset_years": "Wie viele Jahre zurückgereist wird, auf denselben Monat und Tag. Am 29. Februar ist die Ansicht in Nicht-Schaltjahren nicht verfügbar, statt ein benachbartes Datum zu zeigen.",
             "time_offset": "Optionale Feinjustierung in Stunden und Minuten, zusätzlich zum Versatz oben abgezogen. Sekunden werden ignoriert.",
             "realistic_tomorrow": "Bildet den ursprünglichen Tagesverlauf nach: Die Preise für morgen bleiben verborgen, bis die Uhr der Ansicht die Veröffentlichungsstunde erreicht. Ausschalten, um immer den vollen historischen Bereich zu zeigen.",
-            "tomorrow_arrival_hour": "Die Stunde, ab der die Preise für morgen erscheinen. Tibber veröffentlicht sie gegen 13:00 Ortszeit.",
+            "tomorrow_arrival_hour": "Die Stunde, ab der die Preise für morgen erscheinen. Sie werden gegen 13:00 Ortszeit veröffentlicht.",
             "headless": "Erzeugt keine Preis-Entitäten für diese Ansicht. Die Daten werden trotzdem abgerufen und bleiben über die Dienste und Diagramme verfügbar – sinnvoll für Vergleichsansichten, die sonst Dutzende Entitäten anlegen würden."
           }
         },
         "reconfigure": {
           "title": "Zeitreise-Ansicht neu konfigurieren",
-          "description": "Versatz und Verhalten dieser Ansicht ändern. Der Versatzmodus bleibt bestehen – lege eine zweite Ansicht an, um einen anderen Modus zu vergleichen.\n\n**Zeigt derzeit:** {preview}\n\n**Verfügbarkeit:** Tibbers Historie ist nicht unbegrenzt. Jenseits von etwa {retention_days} Tagen findet eine Ansicht möglicherweise nichts und ihre Entitäten bleiben nicht verfügbar.",
+          "description": "Versatz und Verhalten dieser Ansicht ändern. Der Versatzmodus bleibt bestehen – lege eine zweite Ansicht an, um einen anderen Modus zu vergleichen.\n\n**Zeigt derzeit:** {preview}\n\n**Verfügbarkeit:** Die Historie der Preisquelle ist nicht unbegrenzt. Jenseits von etwa {retention_days} Tagen findet eine Ansicht möglicherweise nichts und ihre Entitäten bleiben nicht verfügbar.",
           "data": {
             "virtual_time_offset_days": "Tage zurück",
             "virtual_time_offset_years": "Jahre zurück",
@@ -158,18 +138,18 @@
             "headless": "Headless (nur Diagnose-Sensoren)"
           },
           "data_description": {
-            "virtual_time_offset_days": "Wie viele Tage zurückgereist wird. Aktuell auf {max_days} Tage begrenzt, weil Tibber nicht mehr viertelstündliche Daten hat.",
+            "virtual_time_offset_days": "Wie viele Tage zurückgereist wird. Aktuell auf {max_days} Tage begrenzt, weil es nicht mehr viertelstündliche Daten gibt.",
             "virtual_time_offset_years": "Wie viele Jahre zurückgereist wird, auf denselben Monat und Tag. Am 29. Februar ist die Ansicht in Nicht-Schaltjahren nicht verfügbar, statt ein benachbartes Datum zu zeigen.",
             "time_offset": "Optionale Feinjustierung in Stunden und Minuten, zusätzlich zum Versatz oben abgezogen. Sekunden werden ignoriert.",
             "realistic_tomorrow": "Bildet den ursprünglichen Tagesverlauf nach: Die Preise für morgen bleiben verborgen, bis die Uhr der Ansicht die Veröffentlichungsstunde erreicht. Ausschalten, um immer den vollen historischen Bereich zu zeigen.",
-            "tomorrow_arrival_hour": "Die Stunde, ab der die Preise für morgen erscheinen. Tibber veröffentlicht sie gegen 13:00 Ortszeit.",
+            "tomorrow_arrival_hour": "Die Stunde, ab der die Preise für morgen erscheinen. Sie werden gegen 13:00 Ortszeit veröffentlicht.",
             "headless": "Erzeugt keine Preis-Entitäten für diese Ansicht. Die Daten werden trotzdem abgerufen und bleiben über die Dienste und Diagramme verfügbar – sinnvoll für Vergleichsansichten, die sonst Dutzende Entitäten anlegen würden."
           }
         }
       },
       "error": {
         "no_time_offset": "Eine Ansicht ohne Versatz würde genau das zeigen, was das Live-Gerät schon zeigt. Wähle, wie weit sie zurückreisen soll, oder ergänze einen Zeitversatz.",
-        "before_quarter_hourly": "**Für dieses Datum gibt es keine viertelstündlichen Preisdaten.**\n\nTibber hat am {earliest_date} auf viertelstündliche Preise umgestellt; diese Ansicht hätte nichts anzuzeigen. Bitte einen kleineren Versatz wählen."
+        "before_quarter_hourly": "**Für dieses Datum gibt es keine viertelstündlichen Preisdaten.**\n\nViertelstündliche Preise gibt es seit dem {earliest_date}; diese Ansicht hätte nichts anzuzeigen. Bitte einen kleineren Versatz wählen."
       },
       "abort": {
         "already_configured": "**Eine Zeitreise-Ansicht mit diesem exakten Zeitversatz existiert bereits.**\n\nBitte wähle einen anderen Versatz.",
@@ -197,7 +177,7 @@
       },
       "general_settings": {
         "title": "⚙️ Allgemeine Einstellungen",
-        "description": "**Konfiguriere allgemeine Einstellungen für Electricity Prices & Planning.**\n\n---\n\n**Benutzer:** {user_login}",
+        "description": "**Konfiguriere allgemeine Einstellungen für Electricity Prices & Planning.**\n\n---\n\n**Benutzer:** {account_name}",
         "data": {
           "extended_descriptions": "Erweiterte Beschreibungen",
           "average_sensor_display": "Durchschnittsensor-Anzeige"
@@ -237,8 +217,8 @@
         "submit": "↩ Speichern & Zurück"
       },
       "price_level": {
-        "title": "🏷️ Preisniveau-Einstellungen (von Tibber API)",
-        "description": "**Konfiguriere die Stabilisierung für Tibbers Preisniveau-Klassifizierung (sehr günstig/günstig/normal/teuer/sehr teuer).**\n\nTibbers API liefert ein Preisniveau-Feld für jedes Intervall. Diese Einstellung glättet kurze Schwankungen, um Instabilität in Automatisierungen zu verhindern.{entity_warning}",
+        "title": "🏷️ Preisniveau-Einstellungen (von der Preisquelle)",
+        "description": "**Konfiguriere die Stabilisierung für die Preisniveau-Klassifizierung (sehr günstig/günstig/normal/teuer/sehr teuer).**\n\nDie Preisquelle liefert ein Preisniveau für jedes Intervall. Diese Einstellung glättet kurze Schwankungen, um Instabilität in Automatisierungen zu verhindern.{entity_warning}",
         "data": {
           "price_level_gap_tolerance": "Gap-Toleranz"
         },
@@ -432,7 +412,7 @@
       },
       "reset_to_defaults": {
         "title": "🔄 Auf Werkseinstellungen zurücksetzen",
-        "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Dein Tibber API-Token\n• Ausgewähltes Zuhause\n• Währung\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
+        "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
         "data": {
           "confirm_reset": "Ja, alles auf Werkseinstellungen zurücksetzen"
         },
@@ -443,12 +423,6 @@
       }
     },
     "error": {
-      "auth": "Der Tibber Zugangstoken ist ungültig.",
-      "connection": "Verbindung zu Tibber nicht möglich. Bitte überprüfe deine Internetverbindung.",
-      "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
-      "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_access_token": "Ungültiges Zugriffstoken",
-      "different_home": "Der Zugriffstoken ist nicht gültig für die Home ID, für die diese Integration konfiguriert ist.",
       "invalid_period_length": "Die Periodenlänge muss mindestens 15 Minuten betragen (Vielfache von 15).",
       "invalid_flex": "Flexibilitätsprozentsatz muss zwischen -50% und +50% liegen",
       "invalid_best_price_distance": "Distanzprozentsatz muss zwischen -50% und 0% liegen (negativ = unter Durchschnitt)",
@@ -471,7 +445,6 @@
       "invalid_trend_strongly_falling_greater_than_falling": "Stark fallend-Schwelle muss kleiner (negativer) als fallend-Schwelle sein"
     },
     "abort": {
-      "entry_not_found": "Tibber Konfigurationseintrag nicht gefunden.",
       "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
       "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
       "finished": "Konfiguration abgeschlossen."
@@ -5133,7 +5106,7 @@
         }
       },
       "connection": {
-        "name": "Tibber-API-Verbindung",
+        "name": "{provider}-API-Verbindung",
         "state_attributes": {
           "timestamp": {
             "name": "Zeitstempel"
@@ -5408,23 +5381,23 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Preisdaten für morgen fehlen für {home_name}",
-      "description": "Die Strompreisdaten für morgen sind nach {warning_hour}:00 Uhr immer noch nicht verfügbar. Das ist ungewöhnlich, da Tibber normalerweise die Preise für morgen am Nachmittag veröffentlicht (ca. 13:00-14:00 Uhr MEZ).\n\nMögliche Ursachen:\n- Tibber hat die Preise für morgen noch nicht veröffentlicht\n- Temporäre API-Probleme\n- Dein Stromanbieter hat die Preise noch nicht an Tibber übermittelt\n\nDieses Problem löst sich automatisch, sobald die Daten für morgen verfügbar sind. Falls dies nach 20:00 Uhr weiterhin besteht, prüfe bitte die Tibber-App oder kontaktiere den Tibber-Support."
+      "description": "Die Strompreisdaten für morgen sind nach {warning_hour}:00 Uhr immer noch nicht verfügbar. Das ist ungewöhnlich, da {provider} normalerweise die Preise für morgen am Nachmittag veröffentlicht (ca. 13:00-14:00 Uhr MEZ).\n\nMögliche Ursachen:\n- {provider} hat die Preise für morgen noch nicht veröffentlicht\n- Temporäre API-Probleme\n- Dein Stromanbieter hat die Preise noch nicht an {provider} übermittelt\n\nDieses Problem löst sich automatisch, sobald die Daten für morgen verfügbar sind. Falls dies nach 20:00 Uhr weiterhin besteht, prüfe bitte die {provider}-App oder kontaktiere den {provider}-Support."
     },
     "rate_limit_exceeded": {
       "title": "API-Ratenlimit erreicht für {home_name}",
-      "description": "Die Tibber-API hat diese Integration nach {error_count} aufeinanderfolgenden Fehlern ratenlimitiert. Das bedeutet, dass Anfragen zu häufig gestellt werden.\n\nDie Integration wird automatisch mit zunehmenden Verzögerungen erneut versuchen. Dieses Problem löst sich, sobald das Ratenlimit abläuft.\n\nFalls dies mehrere Stunden anhält, überprüfe:\n- Ob mehrere Home Assistant Instanzen denselben API-Token verwenden\n- Ob andere Anwendungen deinen Tibber-API-Token stark nutzen\n- Die Update-Frequenz reduzieren, falls du sie angepasst hast"
+      "description": "Die {provider}-API hat diese Integration nach {error_count} aufeinanderfolgenden Fehlern ratenlimitiert. Das bedeutet, dass Anfragen zu häufig gestellt werden.\n\nDie Integration wird automatisch mit zunehmenden Verzögerungen erneut versuchen. Dieses Problem löst sich, sobald das Ratenlimit abläuft.\n\nFalls dies mehrere Stunden anhält, überprüfe:\n- Ob mehrere Home Assistant Instanzen dieselben {provider}-Zugangsdaten verwenden\n- Ob andere Anwendungen viele Anfragen an {provider} stellen\n- Die Update-Frequenz reduzieren, falls du sie angepasst hast"
     },
     "api_outage": {
-      "title": "Tibber-API nicht erreichbar für {home_name}",
-      "description": "Seit {since} wurden keine aktuellen Preisdaten mehr von Tibber empfangen. Die Integration verwendet weiterhin lokal zwischengespeicherte Preise, sofern verfügbar, sodass deine Sensoren möglicherweise weiterarbeiten - sie können aber unverfügbar werden, wenn der Ausfall andauert (z. B. könnten die Preise für morgen fehlen).\n\nUrsache ist meist ein vorübergehender Tibber-Ausfall oder ein Netzwerkproblem. Die Integration versucht es bei jedem Update-Zyklus automatisch erneut und löst dieses Problem, sobald wieder frische Daten eintreffen.\n\nFalls dies anhält, überprüfe den Tibber-Dienststatus, deine Internetverbindung und ob dein API-Token noch gültig ist (ggf. neu anmelden)."
+      "title": "{provider}-API nicht erreichbar für {home_name}",
+      "description": "Seit {since} wurden keine aktuellen Preisdaten mehr von {provider} empfangen. Die Integration verwendet weiterhin lokal zwischengespeicherte Preise, sofern verfügbar, sodass deine Sensoren möglicherweise weiterarbeiten - sie können aber unverfügbar werden, wenn der Ausfall andauert (z. B. könnten die Preise für morgen fehlen).\n\nUrsache ist meist ein vorübergehender {provider}-Ausfall oder ein Netzwerkproblem. Die Integration versucht es bei jedem Update-Zyklus automatisch erneut und löst dieses Problem, sobald wieder frische Daten eintreffen.\n\nFalls dies anhält, überprüfe den {provider}-Dienststatus, deine Internetverbindung und ob Home Assistant dich auffordert, deine Zugangsdaten neu einzugeben."
     },
     "home_not_found": {
-      "title": "Zuhause {home_name} nicht im Tibber-Konto gefunden",
+      "title": "Zuhause {home_name} nicht im {provider}-Konto gefunden",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "{home_name} entfernen?",
-            "description": "Das in dieser Integration eingerichtete Zuhause (Eintrags-ID: {entry_id}) ist in deinem Tibber-Konto nicht mehr verfügbar. Das passiert meist, wenn:\n- das Zuhause aus deinem Tibber-Konto gelöscht wurde\n- das Zuhause in ein anderes Tibber-Konto verschoben wurde\n- der Zugriff auf dieses Zuhause entzogen wurde\n\nBestätigst du, wird der Eintrag {home_name} aus Home Assistant entfernt, mit seinen Geräten und Entitäten (der aufgezeichnete Verlauf bleibt). Füge das Zuhause neu hinzu, wenn es weiter überwacht werden soll. Kommt es in dein Konto zurück (z. B. weil der Zugriff wiederhergestellt wurde), verschwindet dieser Hinweis von selbst."
+            "description": "Das in dieser Integration eingerichtete Zuhause (Eintrags-ID: {entry_id}) ist in deinem {provider}-Konto nicht mehr verfügbar. Das passiert meist, wenn:\n- das Zuhause aus deinem {provider}-Konto gelöscht wurde\n- das Zuhause in ein anderes {provider}-Konto verschoben wurde\n- der Zugriff auf dieses Zuhause entzogen wurde\n\nBestätigst du, wird der Eintrag {home_name} aus Home Assistant entfernt, mit seinen Geräten und Entitäten (der aufgezeichnete Verlauf bleibt). Füge das Zuhause neu hinzu, wenn es weiter überwacht werden soll. Kommt es in dein Konto zurück (z. B. weil der Zugriff wiederhergestellt wurde), verschwindet dieser Hinweis von selbst."
           }
         }
       }
@@ -5497,16 +5470,16 @@
       "message": "Mehrere Electricity Prices Einträge gefunden. Bitte gib 'entry_id' an, um den gewünschten Eintrag auszuwählen."
     },
     "entry_missing_home_id": {
-      "message": "„{title}“ ist kein Tibber-Zuhause zugeordnet. Lösche diesen Eintrag und füge das Zuhause erneut hinzu."
+      "message": "„{title}“ ist kein Zuhause zugeordnet. Lösche diesen Eintrag und füge das Zuhause erneut hinzu."
     },
     "missing_access_token": {
-      "message": "Für „{title}“ ist kein Tibber-Zugriffstoken hinterlegt. Gib deinen Token erneut ein, um fortzufahren."
+      "message": "Für „{title}“ fehlen die Zugangsdaten der Preisquelle. Gib sie erneut ein, um fortzufahren."
     },
     "invalid_access_token": {
-      "message": "Tibber akzeptiert den Zugriffstoken nicht mehr. Gib einen neuen Token ein, um fortzufahren."
+      "message": "{provider} akzeptiert die Zugangsdaten nicht mehr. Gib sie erneut ein, um fortzufahren."
     },
     "api_request_failed": {
-      "message": "Die Anfrage an Tibber ist fehlgeschlagen: {error}"
+      "message": "Die Anfrage an {provider} ist fehlgeschlagen: {error}"
     },
     "missing_home_id": {
       "message": "Home-ID nicht im Konfigurationseintrag gefunden. Bitte konfiguriere die Integration neu."
@@ -5515,7 +5488,7 @@
       "message": "Benutzerdaten sind noch nicht verfügbar. Bitte warte, bis das erste Datenupdate abgeschlossen ist."
     },
     "timezone_not_found": {
-      "message": "Zeitzone des Zuhauses konnte nicht ermittelt werden. Bitte überprüfe die Konfiguration in deinem Tibber-Konto."
+      "message": "Zeitzone des Zuhauses konnte nicht ermittelt werden. Bitte überprüfe die Konfiguration in deinem {provider}-Konto."
     },
     "end_before_start": {
       "message": "Der Endzeitpunkt ({search_end}) muss nach dem Startzeitpunkt ({search_start}) liegen. Überprüfe die Zeit-Parameter und eventuelle Day-Offsets."
@@ -5663,7 +5636,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurations-Eintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -5685,7 +5658,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrags-ID",
-          "description": "Die Konfigurationseintrags-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -5697,7 +5670,7 @@
         },
         "level_type": {
           "name": "Stufen-Typ",
-          "description": "Wähle, welche Preisstufen-Klassifizierung visualisiert werden soll: 'rating_level' (niedrig/normal/hoch basierend auf deinen konfigurierten Schwellenwerten) oder 'level' (Tibber-API-Stufen: sehr günstig/günstig/normal/teuer/sehr teuer)."
+          "description": "Wähle, welche Preisstufen-Klassifizierung visualisiert werden soll: 'rating_level' (niedrig/normal/hoch basierend auf deinen konfigurierten Schwellenwerten) oder 'level' (Stufen der Preisquelle: sehr günstig/günstig/normal/teuer/sehr teuer)."
         },
         "resolution": {
           "name": "Auflösung",
@@ -5727,7 +5700,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrags-ID",
-          "description": "Die Konfigurationseintrags-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -5787,7 +5760,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -5827,7 +5800,7 @@
         },
         "include_level": {
           "name": "Preisniveau einschließen",
-          "description": "Fügt das Tibber-Preisniveau (sehr günstig/günstig/normal/teuer/sehr teuer) zu jedem Datenpunkt hinzu."
+          "description": "Fügt das Preisniveau (sehr günstig/günstig/normal/teuer/sehr teuer) zu jedem Datenpunkt hinzu."
         },
         "include_rating_level": {
           "name": "Preisbewertung einschließen",
@@ -5839,15 +5812,15 @@
         },
         "include_energy": {
           "name": "Energiepreis einschließen",
-          "description": "Den reinen Energie-/Spotpreis (ohne Steuern und Gebühren) in jedem Datenpunkt einschließen. Dies ist das 'energy'-Feld aus der Tibber-API, nützlich für Einspeisungs-/Salderungsberechnungen."
+          "description": "Den reinen Energie-/Spotpreis (ohne Steuern und Gebühren) in jedem Datenpunkt einschließen. Dies ist das 'energy'-Feld von der Preisquelle, nützlich für Einspeisungs-/Salderungsberechnungen."
         },
         "include_tax": {
           "name": "Steueranteil einschließen",
-          "description": "Den Steueranteil des Preises in jedem Datenpunkt einschließen. Dies ist das 'tax'-Feld aus der Tibber-API, das Gebühren, Steuern und Netzentgelte darstellt."
+          "description": "Den Steueranteil des Preises in jedem Datenpunkt einschließen. Dies ist das 'tax'-Feld von der Preisquelle, das Gebühren, Steuern und Netzentgelte darstellt."
         },
         "level_filter": {
           "name": "Preisniveau-Filter",
-          "description": "Intervalle filtern, um nur bestimmte Tibber-Preisniveaus einzuschließen (sehr günstig/günstig/normal/teuer/sehr teuer). Falls nicht angegeben, werden alle Niveaus eingeschlossen."
+          "description": "Intervalle filtern, um nur bestimmte Preisniveaus einzuschließen (sehr günstig/günstig/normal/teuer/sehr teuer). Falls nicht angegeben, werden alle Niveaus eingeschlossen."
         },
         "rating_level_filter": {
           "name": "Preisbewertungs-Filter",
@@ -5909,11 +5882,11 @@
     },
     "refresh_user_data": {
       "name": "Benutzerdaten aktualisieren",
-      "description": "Erzwingt eine Aktualisierung der Benutzerdaten (Häuser, Profilinformationen) aus der Tibber API. Dies kann nützlich sein, nachdem Änderungen an deinem Tibber-Konto vorgenommen wurden oder bei der Fehlerbehebung von Verbindungsproblemen.",
+      "description": "Erzwingt eine Aktualisierung der Benutzerdaten (Häuser, Profilinformationen) von der Preisquelle. Dies kann nützlich sein, nachdem Änderungen an deinem Konto vorgenommen wurden oder bei der Fehlerbehebung von Verbindungsproblemen.",
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         }
       }
     },
@@ -5931,7 +5904,7 @@
         },
         "price_filter": {
           "name": "Preisstufen-Filter",
-          "description": "Suche auf Intervalle innerhalb des angegebenen Tibber-Preisstufen-Bereichs einschränken."
+          "description": "Suche auf Intervalle innerhalb des angegebenen Preisstufen-Bereichs einschränken."
         },
         "search_tuning": {
           "name": "Suchalgorithmus-Feinabstimmung",
@@ -5949,7 +5922,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -6009,11 +5982,11 @@
         },
         "max_price_level": {
           "name": "Maximale Preisstufe",
-          "description": "Nur Intervalle bis zu dieser Tibber-Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
+          "description": "Nur Intervalle bis zu dieser Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
         },
         "min_price_level": {
           "name": "Minimale Preisstufe",
-          "description": "Nur Intervalle ab dieser Tibber-Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
+          "description": "Nur Intervalle ab dieser Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
         },
         "include_comparison_details": {
           "name": "Vergleichsdetails einschliessen",
@@ -6059,7 +6032,7 @@
         },
         "price_filter": {
           "name": "Preisstufen-Filter",
-          "description": "Suche auf Intervalle innerhalb des angegebenen Tibber-Preisstufen-Bereichs einschränken."
+          "description": "Suche auf Intervalle innerhalb des angegebenen Preisstufen-Bereichs einschränken."
         },
         "search_tuning": {
           "name": "Suchalgorithmus-Feinabstimmung",
@@ -6077,7 +6050,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -6137,11 +6110,11 @@
         },
         "max_price_level": {
           "name": "Maximale Preisstufe",
-          "description": "Nur Intervalle bis zu dieser Tibber-Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
+          "description": "Nur Intervalle bis zu dieser Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
         },
         "min_price_level": {
           "name": "Minimale Preisstufe",
-          "description": "Nur Intervalle ab dieser Tibber-Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
+          "description": "Nur Intervalle ab dieser Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
         },
         "include_comparison_details": {
           "name": "Vergleichsdetails einschliessen",
@@ -6187,7 +6160,7 @@
         },
         "price_filter": {
           "name": "Preisstufen-Filter",
-          "description": "Suche auf Intervalle innerhalb des angegebenen Tibber-Preisstufen-Bereichs einschränken."
+          "description": "Suche auf Intervalle innerhalb des angegebenen Preisstufen-Bereichs einschränken."
         },
         "search_tuning": {
           "name": "Suchalgorithmus-Feinabstimmung",
@@ -6205,7 +6178,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -6269,11 +6242,11 @@
         },
         "max_price_level": {
           "name": "Maximale Preisstufe",
-          "description": "Nur Intervalle bis zu dieser Tibber-Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
+          "description": "Nur Intervalle bis zu dieser Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
         },
         "min_price_level": {
           "name": "Minimale Preisstufe",
-          "description": "Nur Intervalle ab dieser Tibber-Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
+          "description": "Nur Intervalle ab dieser Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
         },
         "include_comparison_details": {
           "name": "Vergleichsdetails einschliessen",
@@ -6315,7 +6288,7 @@
         },
         "price_filter": {
           "name": "Preisstufen-Filter",
-          "description": "Suche auf Intervalle innerhalb des angegebenen Tibber-Preisstufen-Bereichs einschränken."
+          "description": "Suche auf Intervalle innerhalb des angegebenen Preisstufen-Bereichs einschränken."
         },
         "search_tuning": {
           "name": "Suchalgorithmus-Feinabstimmung",
@@ -6333,7 +6306,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -6397,11 +6370,11 @@
         },
         "max_price_level": {
           "name": "Maximale Preisstufe",
-          "description": "Nur Intervalle bis zu dieser Tibber-Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
+          "description": "Nur Intervalle bis zu dieser Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
         },
         "min_price_level": {
           "name": "Minimale Preisstufe",
-          "description": "Nur Intervalle ab dieser Tibber-Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
+          "description": "Nur Intervalle ab dieser Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
         },
         "include_comparison_details": {
           "name": "Vergleichsdetails einschliessen",
@@ -6443,7 +6416,7 @@
         },
         "price_filter": {
           "name": "Preisstufen-Filter",
-          "description": "Suche auf Intervalle innerhalb des angegebenen Tibber-Preisstufen-Bereichs einschränken."
+          "description": "Suche auf Intervalle innerhalb des angegebenen Preisstufen-Bereichs einschränken."
         },
         "search_tuning": {
           "name": "Suchalgorithmus-Feinabstimmung",
@@ -6457,7 +6430,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID für die Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -6521,11 +6494,11 @@
         },
         "max_price_level": {
           "name": "Maximale Preisstufe",
-          "description": "Nur Intervalle bis zu dieser Tibber-Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
+          "description": "Nur Intervalle bis zu dieser Preisstufe berücksichtigen. very_cheap = restriktivste, very_expensive = keine Einschränkung."
         },
         "min_price_level": {
           "name": "Minimale Preisstufe",
-          "description": "Nur Intervalle ab dieser Tibber-Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
+          "description": "Nur Intervalle ab dieser Preisstufe berücksichtigen. Nützlich für find_most_expensive, um wirklich teure Intervalle zu fokussieren."
         },
         "include_comparison_details": {
           "name": "Vergleichsdetails einbeziehen",
@@ -6575,7 +6548,7 @@
         },
         "price_filter": {
           "name": "Preisniveau-Filter",
-          "description": "Beschränke die Suche auf Intervalle innerhalb des angegebenen Tibber-Preisniveaus."
+          "description": "Beschränke die Suche auf Intervalle innerhalb des angegebenen Preisniveaus."
         },
         "search_tuning": {
           "name": "Suchalgorithmus-Feinabstimmung",
@@ -6593,7 +6566,7 @@
       "fields": {
         "entry_id": {
           "name": "Eintrags-ID",
-          "description": "Die Konfigurationseintrags-ID der Tibber-Integration."
+          "description": "Die Konfigurationseintrag-ID des Zuhauses."
         },
         "view_id": {
           "name": "Zeitreise-Ansicht",
@@ -6673,11 +6646,11 @@
         },
         "max_price_level": {
           "name": "Maximales Preisniveau",
-          "description": "Berücksichtige nur Intervalle bei oder unter diesem Tibber-Preisniveau. very_cheap = am restriktivsten, very_expensive = keine Einschränkung."
+          "description": "Berücksichtige nur Intervalle bei oder unter diesem Preisniveau. very_cheap = am restriktivsten, very_expensive = keine Einschränkung."
         },
         "min_price_level": {
           "name": "Minimales Preisniveau",
-          "description": "Berücksichtige nur Intervalle bei oder über diesem Tibber-Preisniveau. Nützlich, um unrealistisch günstige Fenster mit ausschließlich negativen Preisen aus gemischten Suchen auszuschließen."
+          "description": "Berücksichtige nur Intervalle bei oder über diesem Preisniveau. Nützlich, um unrealistisch günstige Fenster mit ausschließlich negativen Preisen aus gemischten Suchen auszuschließen."
         },
         "include_comparison_details": {
           "name": "Vergleichsdetails einbeziehen",
@@ -6771,7 +6744,7 @@
   "selector": {
     "account_choice": {
       "options": {
-        "new_token": "Neues Tibber-Konto per API-Token hinzufügen"
+        "new_account": "Anderes Konto hinzufügen"
       }
     },
     "day": {

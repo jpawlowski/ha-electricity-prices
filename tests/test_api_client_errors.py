@@ -9,20 +9,19 @@ import aiohttp
 import pytest
 
 from custom_components.electricity_prices.api import (
-    ElectricityPricesApiClient,
     ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientPermissionError,
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientUnreachableError,
 )
-from custom_components.electricity_prices.api.helpers import parse_retry_after
+from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
+from custom_components.electricity_prices.api.tibber.helpers import parse_retry_after
 from custom_components.electricity_prices.coordinator.constants import RATE_LIMIT_MIN_RETRY_AFTER, UPDATE_INTERVAL
 from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.coordinator.price_data_manager import ElectricityPricesPriceDataManager
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from homeassistant.util import dt as dt_util
 
 _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
 
@@ -42,17 +41,15 @@ def _server_error() -> Mock:
     return response
 
 
-def _client(*responses: Any) -> tuple[ElectricityPricesApiClient, AsyncMock]:
+def _client(*responses: Any) -> tuple[ElectricityPricesTibberClient, AsyncMock]:
     session = Mock()
     session.request = AsyncMock(side_effect=list(responses))
-    return ElectricityPricesApiClient(
-        access_token="token", session=session, user_agent="test", now=dt_util.now
-    ), session.request
+    return ElectricityPricesTibberClient(access_token="token", session=session, user_agent="test"), session.request
 
 
 def _manager() -> ElectricityPricesPriceDataManager:
     return ElectricityPricesPriceDataManager(
-        api=Mock(),
+        provider=Mock(),
         store=Mock(),
         log=_LOG,
         user_update_interval=timedelta(days=1),
@@ -220,7 +217,7 @@ async def test_response_log_redacts_what_diagnostics_redact(caplog: pytest.LogCa
     }
     client, _ = _client(_response(body={"data": {"viewer": {"userId": "user-7", "homes": [home]}}}))
 
-    caplog.set_level(logging.DEBUG, logger="custom_components.electricity_prices.api.client.details")
+    caplog.set_level(logging.DEBUG, logger="custom_components.electricity_prices.api.tibber.client.details")
     await client.async_get_viewer_details()
 
     assert "Received API response" in caplog.text

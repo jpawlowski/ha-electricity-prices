@@ -37,11 +37,9 @@ other's window. So every coordinator has its own pool under its own storage key 
 
 ## What stays on real time
 
-- **The API client** (`api/client.py`) is shared by the live coordinator and every view and uses its time service only
-  to space out requests. A clock in the past would make the time since the last request negative and stall the client
-  for that long, so `_propagate_time_service()` hands the client the live clock only.
-- **Query routing** (`coordinator/interval_pool/routing.py`) picks `PRICE_INFO` or `PRICE_INFO_RANGE` from real time,
-  because the boundary between them is a property of Tibber's API, not of the date a view looks at.
+- **The price source** (`api/<provider>/`) is shared by the live coordinator and every view and gets the real clock when
+  it is created. What it bases on "today", such as which of Tibber's two price queries covers a range, is a property of
+  its API, not of the date a view looks at.
 - **The subscription phase** (`coordinator/price_data_manager.py`) is a fact about the contract today.
 
 Each of these call sites says so in a comment.

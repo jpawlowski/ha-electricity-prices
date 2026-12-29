@@ -15,6 +15,7 @@ See definitions.py for complete binary sensor catalog.
 
 from typing import TYPE_CHECKING
 
+from custom_components.electricity_prices.utils.providers import unavailable_home_details
 from homeassistant.const import EntityCategory
 
 from .core import ElectricityPricesBinarySensor
@@ -37,9 +38,11 @@ async def async_setup_entry(
     # Before the subscription starts there are no prices: only the diagnostic
     # binary sensors exist (see sensor/__init__.py).
     coordinator = entry.runtime_data.coordinator
+    unavailable = unavailable_home_details(entry)
+    entity_descriptions = [description for description in ENTITY_DESCRIPTIONS if description.key not in unavailable]
     live_descriptions = [
         entity_description
-        for entity_description in ENTITY_DESCRIPTIONS
+        for entity_description in entity_descriptions
         if coordinator.has_price_entities
         or (
             entity_description.entity_category == EntityCategory.DIAGNOSTIC
@@ -70,7 +73,7 @@ async def async_setup_entry(
                     entity_description=entity_description,
                     subentry=view.subentry,
                 )
-                for entity_description in ENTITY_DESCRIPTIONS
+                for entity_description in entity_descriptions
             ),
             config_subentry_id=subentry_id,
         )

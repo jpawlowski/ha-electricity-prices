@@ -89,7 +89,7 @@ def get_price_rating_schema(options: Mapping[str, Any]) -> probatio.Schema:
 
 
 def get_price_level_schema(options: Mapping[str, Any]) -> probatio.Schema:
-    """Return schema for Tibber price level stabilization (gap tolerance for API level field)."""
+    """Return schema for price level stabilization (gap tolerance of the level the source sends)."""
     return probatio.Schema(
         {
             probatio.Optional(

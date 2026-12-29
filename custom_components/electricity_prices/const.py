@@ -1,4 +1,4 @@
-"""Constants for the Tibber Price Analytics integration."""
+"""Constants for the Electricity Prices integration."""
 
 import json
 import logging
@@ -109,7 +109,13 @@ CONF_BEST_PRICE_SEGMENT_MIN_PERIODS = "best_price_segment_min_periods"
 CONF_PEAK_PRICE_SEGMENT_FORCING = "peak_price_segment_forcing"
 CONF_PEAK_PRICE_SEGMENT_MIN_PERIODS = "peak_price_segment_min_periods"
 
-ATTRIBUTION = "Data provided by Tibber"
+ATTRIBUTION = "Data provided by {provider}"
+
+CONF_PROVIDER = "provider"
+CONF_ACCOUNT_ID = "account_id"
+CONF_ACCOUNT_NAME = "account_name"
+CONF_HOME = "home"
+CONF_HOME_ID = "home_id"
 
 # Integration name should match manifest.json
 DEFAULT_NAME = "Electricity Prices & Planning"
@@ -120,7 +126,7 @@ DEFAULT_VIRTUAL_TIME_OFFSET_MINUTES = 0
 DEFAULT_VIRTUAL_TIME_OFFSET_YEARS = -1  # Yearly mode: same date one year ago
 DEFAULT_HEADLESS = False  # Time-travel views expose their full entity set by default
 DEFAULT_REALISTIC_TOMORROW = True  # Reproduce "tomorrow arrives at 13:00" in historical views
-DEFAULT_TOMORROW_ARRIVAL_HOUR = 13  # Tibber publishes tomorrow's prices around 13:00 local time
+DEFAULT_TOMORROW_ARRIVAL_HOUR = 13  # Day-ahead prices are published around 13:00 local time
 DEFAULT_BEST_PRICE_FLEX = 15  # 15% base flexibility - optimal for relaxation mode (default enabled)
 # Peak price flexibility is set to -20% (20% base flexibility - optimal for relaxation mode).
 # This is intentionally more flexible than best price (15%) because peak price periods can be more variable,
@@ -268,7 +274,7 @@ CURRENCY_NAMES = {
 }
 
 
-# Currency Tibber bills in, per country of the home (used while the API sends no price yet)
+# Currency electricity is billed in, per country of the home (used while the source sends no price yet)
 COUNTRY_CURRENCY = {
     "NO": "NOK",
     "SE": "SEK",
@@ -280,13 +286,8 @@ COUNTRY_CURRENCY = {
 
 
 def get_default_currency_for_country(country: str | None) -> str:
-    """Return the currency Tibber bills in for a country code, EUR if unknown."""
+    """Return the currency electricity is billed in for a country code, EUR if unknown."""
     return COUNTRY_CURRENCY.get((country or "").upper(), "EUR")
-
-
-def get_default_currency_for_home(home: dict) -> str:
-    """Return the currency Tibber bills in for a home (viewer query dict), by its country."""
-    return get_default_currency_for_country((home.get("address") or {}).get("country"))
 
 
 def get_currency_info(currency_code: str | None) -> tuple[str, str, str]:

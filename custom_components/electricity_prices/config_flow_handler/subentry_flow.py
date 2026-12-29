@@ -229,7 +229,7 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
                 ): NumberSelector(
                     NumberSelectorConfig(
                         mode=NumberSelectorMode.SLIDER,
-                        # Shrinks to what Tibber actually has quarter-hourly data for.
+                        # Shrinks to what there is quarter-hourly data for.
                         min=-max_selectable_days(today),
                         max=0,
                         step=1,
@@ -309,10 +309,8 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
 
     def _build_unique_id(self, parent_entry: ConfigEntry, offsets: _Offsets) -> str:
         """Build a unique ID identifying this home plus offset combination."""
-        home_id = parent_entry.data.get("home_id", "")
-        user_id = parent_entry.unique_id.split("_")[0] if parent_entry.unique_id else home_id
         primary = f"y{offsets.years}" if self._mode == MODE_YEARLY else f"d{offsets.days}"
-        return f"{user_id}_{home_id}_hist_{primary}h{offsets.hours}m{offsets.minutes}"
+        return f"{parent_entry.unique_id}_hist_{primary}h{offsets.hours}m{offsets.minutes}"
 
     def _build_title(self, parent_entry: ConfigEntry, data: dict[str, Any]) -> str:
         """Build the view title: home name, offset description, headless marker."""

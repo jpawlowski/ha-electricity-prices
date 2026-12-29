@@ -47,7 +47,7 @@ def _create_intervals(start: datetime, count: int) -> list[dict]:
 
 def _create_pool(api_client: MagicMock) -> ElectricityPricesIntervalPool:
     """Create an interval pool using the current constructor signature."""
-    pool = ElectricityPricesIntervalPool(home_id="home123", api=api_client)
+    pool = ElectricityPricesIntervalPool(home_id="home123", provider=api_client)
     pool.set_user_data_source(lambda: USER_DATA)
     return pool
 

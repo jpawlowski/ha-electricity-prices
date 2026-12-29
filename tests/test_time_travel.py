@@ -693,12 +693,9 @@ def test_view_title_is_built_on_the_home_device_name() -> None:
     from custom_components.electricity_prices.entity_utils.device import build_device_info  # noqa: PLC0415
 
     entry_data = {
+        "provider": "tibber",
         "home_id": "home-1",
-        "home_data": {
-            "appNickname": "Musterstraße",
-            "address": {"address1": "Musterstraße 1", "city": "Musterstadt"},
-            "type": "APARTMENT",
-        },
+        "home": {"name": "Musterstraße", "address": "Musterstraße 1, Musterstadt"},
     }
     parent_entry = MagicMock()
     parent_entry.title = "Musterstraße 1, Musterstadt"
@@ -817,6 +814,6 @@ def test_view_title_keeps_a_parenthesis_in_the_home_name() -> None:
     from custom_components.electricity_prices.entity_utils.device import home_display_name  # noqa: PLC0415
 
     parent_entry = Mock()
-    parent_entry.data = {"home_id": "home-1", "home_data": {"appNickname": "Haus (Ferien)"}}
+    parent_entry.data = {"provider": "tibber", "home_id": "home-1", "home": {"name": "Haus (Ferien)"}}
 
     assert home_display_name(parent_entry) == "Haus (Ferien)"

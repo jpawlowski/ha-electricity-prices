@@ -1,0 +1,96 @@
+"""
+What a price source has to offer, so that nothing outside its folder knows which one it talks to.
+
+How to add a source: docs/development/PROVIDERS.md.
+"""
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, ClassVar
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from datetime import datetime
+
+    import aiohttp
+
+    from .account import ElectricityPricesAccount, ElectricityPricesHome
+    from .interval import ElectricityPricesInterval
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ElectricityPricesCredentialField:
+    """
+    One value the user enters to connect to a source.
+
+    Attributes:
+        key: Its key in the config entry data and in the translations of the source's setup steps.
+        secret: Whether the form hides what is typed.
+
+    """
+
+    key: str
+    secret: bool = False
+
+
+class ElectricityPricesProvider(ABC):
+    """
+    A price source.
+
+    The async methods raise the exceptions of `api.exceptions` and nothing else.
+
+    Attributes:
+        key: Identifies the source in config entries and names its setup steps: `<key>` and `reauth_<key>`.
+        name: The name users know it by, not translated.
+        url: Where the user manages the account; linked from the device page.
+        credentials: What the user enters to connect, in the order of the form. Empty for a source without login.
+        setup_placeholders: Values the texts of the setup steps refer to, such as a link.
+        home_details: The keys from `HOME_DETAILS` the source fills in `ElectricityPricesHome.details`. Entities for the other
+            details are not created.
+        redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
+
+    """
+
+    key: ClassVar[str]
+    name: ClassVar[str]
+    url: ClassVar[str]
+    credentials: ClassVar[tuple[ElectricityPricesCredentialField, ...]] = ()
+    setup_placeholders: ClassVar[Mapping[str, str]] = {}
+    home_details: ClassVar[frozenset[str]] = frozenset()
+    redact_keys: ClassVar[frozenset[str]] = frozenset()
+
+    @abstractmethod
+    def __init__(
+        self,
+        credentials: Mapping[str, Any],
+        *,
+        session: aiohttp.ClientSession,
+        user_agent: str,
+        now: Callable[[], datetime],
+    ) -> None:
+        """
+        Set up the source for one account, without talking to it.
+
+        Args:
+            credentials: The values of the fields in `credentials`.
+            session: The HTTP session to use.
+            user_agent: What every request names itself with.
+            now: Returns the real current time, aware, in Home Assistant's time zone. Never the shifted clock of a
+                time-travel view.
+
+        """
+
+    @abstractmethod
+    async def async_get_account(self) -> ElectricityPricesAccount:
+        """Check the credentials and return what they give access to."""
+
+    @abstractmethod
+    async def async_get_prices(
+        self, home: ElectricityPricesHome, start: datetime, end: datetime
+    ) -> list[ElectricityPricesInterval]:
+        """
+        Return the prices of the home from start (inclusive) to end (exclusive).
+
+        More than that is welcome when the source sends it with the same request: everything is cached, and every
+        further request saved. Less means the source has no prices for the rest, such as tomorrow's before noon.
+        """

@@ -66,7 +66,7 @@ async def test_standard_strings_come_first_then_custom_ones(hass: HomeAssistant)
 
     assert translations.get_translation(["common", "override_warning_and"], "de")
     assert isinstance(translations.get_translation(["dashboard"], "de"), dict)
-    assert translations.get_attribution("de") == translations.get_custom_translation(["attribution"], "de")
+    assert translations.get_attribution("de", "Tibber") == "Daten bereitgestellt von Tibber"
     assert translations.get_translation(["no", "such", "key"], "de") is None
 
 

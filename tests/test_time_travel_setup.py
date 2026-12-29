@@ -53,6 +53,7 @@ def _make_entry(subentries: dict[str, Mock]) -> Mock:
     entry = Mock()
     entry.entry_id = "entry123"
     entry.title = "My House"
+    entry.data = {"provider": "tibber"}
     entry.subentries = subentries
     entry.runtime_data = None
     return entry
@@ -275,12 +276,13 @@ async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mo
     from homeassistant.const import EntityCategory  # noqa: PLC0415
 
     entry = Mock()
+    entry.data = {"provider": "tibber"}
     entry.options = {}
     entry.runtime_data = Mock(
-        coordinator=Mock(headless=False),
+        coordinator=Mock(headless=False, config_entry=entry),
         subentries={
-            "01JNORMAL": Mock(subentry=Mock(), coordinator=Mock(headless=False)),
-            "01JHEADLESS": Mock(subentry=Mock(), coordinator=Mock(headless=True)),
+            "01JNORMAL": Mock(subentry=Mock(), coordinator=Mock(headless=False, config_entry=entry)),
+            "01JHEADLESS": Mock(subentry=Mock(), coordinator=Mock(headless=True, config_entry=entry)),
         },
     )
 
@@ -311,9 +313,10 @@ async def test_headless_view_gets_no_binary_sensors() -> None:
     from custom_components.electricity_prices.binary_sensor import async_setup_entry  # noqa: PLC0415
 
     entry = Mock()
+    entry.data = {"provider": "tibber"}
     entry.runtime_data = Mock(
-        coordinator=Mock(headless=False),
-        subentries={"01JHEADLESS": Mock(subentry=Mock(), coordinator=Mock(headless=True))},
+        coordinator=Mock(headless=False, config_entry=entry),
+        subentries={"01JHEADLESS": Mock(subentry=Mock(), coordinator=Mock(headless=True, config_entry=entry))},
     )
 
     added: dict[str | None, list] = {}

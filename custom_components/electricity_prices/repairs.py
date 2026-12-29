@@ -1,7 +1,7 @@
 """
 Fixes for the integration's repair issues.
 
-- home_not_found: the home is gone from the Tibber account. Its fix removes the home's entry, as
+- home_not_found: the home is gone from its account. Its fix removes the home's entry, as
   the notice suggests (should the home come back, the notice goes by itself before that).
 - Notices (migrations.NOTICES): only to read; confirming them deletes them.
 """
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 
 class ElectricityPricesRemoveHomeFlow(RepairsFlow):
-    """Confirm, then remove the config entry of a home that's gone from the Tibber account."""
+    """Confirm, then remove the config entry of a home that's gone from its account."""
 
     def __init__(self, entry_id: str) -> None:
         """Remember which entry to remove."""

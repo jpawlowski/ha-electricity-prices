@@ -49,7 +49,7 @@ def api_client() -> MagicMock:
 @pytest.fixture
 def pool(api_client: MagicMock) -> ElectricityPricesIntervalPool:
     """Create an interval pool for testing (single-home architecture)."""
-    return ElectricityPricesIntervalPool(home_id="test_home_id", api=api_client)
+    return ElectricityPricesIntervalPool(home_id="test_home_id", provider=api_client)
 
 
 @pytest.fixture

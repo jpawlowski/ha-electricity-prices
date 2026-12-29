@@ -294,7 +294,7 @@ def _build_outlook_attributes(
         "base": format_price_unit_base(currency),
         "subunit": format_price_unit_subunit(currency),
     }
-    # The timezone of Tibber's days, which every date and time of the integration follows: cards
+    # The timezone of the home's days, which every date and time of the integration follows: cards
     # show the home's prices on its clock, wherever Home Assistant or the viewer is
     time_zone = time.time_zone
     attributes["home_time_zone"] = getattr(time_zone, "key", None) or str(time_zone)
@@ -370,7 +370,7 @@ def _quarter_series(
     {"start": ISO time, "minutes": 15, "prices": [...], "energy": [...], "levels": [...]}; position i
     is start + i * 15 minutes (counted in real time, so clock changes need no special case).
     `energy` is the energy price alone, without taxes and fees, for cards set to show it (their
-    levels and periods stay those of the total price); None where Tibber sends none, and left out
+    levels and periods stay those of the total price); None where the source sends none, and left out
     when it sends none at all.
     `sorted_known` is known_starts() of the prices: sorted in UTC like the parts of the day (the
     repeated hour when clocks go back would collide in local time).
@@ -388,7 +388,7 @@ def _quarter_series(
     for start, interval in known:
         position, rest = divmod(start - first, QUARTER)
         if rest:
-            continue  # Not on the quarter-hour grid (never for Tibber's prices)
+            continue  # Not on the quarter-hour grid (never for the pool's prices)
         prices[position] = round(float(interval["total"]) * factor, precision)
         if interval.get("energy") is not None:
             energy[position] = round(float(interval["energy"]) * factor, precision)
@@ -400,7 +400,7 @@ def _quarter_series(
         "prices": prices,
         "levels": levels,
     }
-    # Left out where Tibber sends no energy prices: a list of nulls only costs bytes on every update
+    # Left out where the source sends no energy prices: a list of nulls only costs bytes on every update
     if any(price is not None for price in energy):
         series["energy"] = energy
     return series

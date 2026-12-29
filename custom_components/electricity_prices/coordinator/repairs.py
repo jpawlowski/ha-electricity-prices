@@ -7,7 +7,7 @@ about problems requiring attention in the Home Assistant UI.
 Repair Types:
 1. Tomorrow Data Missing - Warns when tomorrow's price data is unavailable after 18:00
 2. Persistent Rate Limits - Warns when API rate limiting persists after multiple errors
-3. Home Not Found - Warns when a home no longer exists in the Tibber account
+3. Home Not Found - Warns when a home no longer exists in its account
 4. API Outage - Warns when the API has been unreachable for a prolonged period (time-based)
 """
 
@@ -47,6 +47,7 @@ class ElectricityPricesRepairManager:
         hass: HomeAssistant,
         entry_id: str,
         home_name: str,
+        provider_name: str,
         log: ElectricityPricesLogAdapter,
         *,
         enabled: bool = True,
@@ -58,6 +59,7 @@ class ElectricityPricesRepairManager:
             hass: Home Assistant instance
             entry_id: Config entry ID for this home
             home_name: Display name of the home (for user-friendly messages)
+            provider_name: Name of the price source the home belongs to
             log: Logger carrying the prefix of the home, which never names it
             enabled: When False every method is a no-op. Time-travel subentries
                 share their parent's entry_id, so letting them manage repairs
@@ -69,6 +71,7 @@ class ElectricityPricesRepairManager:
         self._hass = hass
         self._entry_id = entry_id
         self._home_name = home_name
+        self._provider_name = provider_name
         self._log = log.for_logger(_LOGGER)
         self._enabled = enabled
 
@@ -188,9 +191,9 @@ class ElectricityPricesRepairManager:
 
     async def create_home_not_found_repair(self) -> None:
         """
-        Create repair for home no longer found in Tibber account.
+        Create repair for home no longer found in its account.
 
-        This indicates the home was deleted from the user's Tibber account
+        This indicates the home was deleted from the user's account
         but the config entry still exists in Home Assistant.
         """
         if not self._enabled:
@@ -199,7 +202,7 @@ class ElectricityPricesRepairManager:
             return
 
         self._log.warning(
-            "Home not found in Tibber account - creating repair issue",
+            "Home not found in the account - creating repair issue",
         )
 
         ir.async_create_issue(
@@ -213,6 +216,7 @@ class ElectricityPricesRepairManager:
             translation_key="home_not_found",
             translation_placeholders={
                 "home_name": self._home_name,
+                "provider": self._provider_name,
                 "entry_id": self._entry_id,
             },
             data={"entry_id": self._entry_id},
@@ -250,6 +254,7 @@ class ElectricityPricesRepairManager:
             translation_key="tomorrow_data_missing",
             translation_placeholders={
                 "home_name": self._home_name,
+                "provider": self._provider_name,
                 "warning_hour": str(TOMORROW_DATA_WARNING_HOUR),
             },
         )
@@ -282,6 +287,7 @@ class ElectricityPricesRepairManager:
             translation_key="rate_limit_exceeded",
             translation_placeholders={
                 "home_name": self._home_name,
+                "provider": self._provider_name,
                 "error_count": str(self._rate_limit_error_count),
             },
         )
@@ -300,7 +306,7 @@ class ElectricityPricesRepairManager:
         """Create repair issue for a prolonged API outage."""
         since = self._outage_since.isoformat(timespec="minutes") if self._outage_since else "unknown"
         self._log.warning(
-            "Prolonged Tibber API outage (no fresh data since %s) - creating repair issue",
+            "Prolonged API outage (no fresh data since %s) - creating repair issue",
             since,
         )
 
@@ -315,13 +321,14 @@ class ElectricityPricesRepairManager:
             translation_key="api_outage",
             translation_placeholders={
                 "home_name": self._home_name,
+                "provider": self._provider_name,
                 "since": since,
             },
         )
 
     async def _clear_outage_repair(self) -> None:
         """Clear API outage repair issue."""
-        self._log.debug("Tibber API reachable again - clearing outage repair issue")
+        self._log.debug("API reachable again - clearing outage repair issue")
 
         ir.async_delete_issue(
             self._hass,

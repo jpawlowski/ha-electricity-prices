@@ -1,8 +1,7 @@
 """
 Unit tests for the shared device info builder.
 
-Covers the three entry shapes (home entry, account entry, fallback) and the
-per-subentry device that the Home Assistant 2026.8 device registry model
+Covers the home of an entry and the per-subentry device that the Home Assistant 2026.8 device registry model
 requires: one device per config entry plus one device per config subentry, with
 identifiers scoped per entry.
 """
@@ -24,7 +23,6 @@ from custom_components.electricity_prices.entity_utils.device import (
     VIEW_MODEL_IDS,
     build_device_info,
     device_identifier,
-    resolve_home_identity,
 )
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
@@ -51,18 +49,16 @@ def _make_coordinator(
     entry_data: dict[str, Any] | None = None,
     unique_id: str | None = "user-123",
     entry_id: str = "01JENTRYID",
-    user_profile: dict[str, Any] | None = None,
     data: dict[str, Any] | None = None,
     language: str = "en",
 ) -> Mock:
     """Build a coordinator mock with just enough surface for device.py."""
     coordinator = Mock()
     coordinator.config_entry = Mock()
-    coordinator.config_entry.data = entry_data or {}
+    coordinator.config_entry.data = {"provider": "tibber", **(entry_data or {})}
     coordinator.config_entry.unique_id = unique_id
     coordinator.config_entry.entry_id = entry_id
     coordinator.hass.config.language = language
-    coordinator.get_user_profile.return_value = user_profile
     coordinator.data = data
     return coordinator
 
@@ -86,88 +82,32 @@ def _make_subentry(
 
 
 @pytest.mark.unit
-def test_home_entry_uses_app_nickname() -> None:
-    """
-    Test a home entry is named after its Tibber app nickname.
-
-    Scenario: Entry data carries home_id and home_data with appNickname.
-    Expected: Nickname is the device name, home_id becomes the serial number.
-    """
+def test_home_is_named_as_its_source_names_it() -> None:
+    """The stored home gives the device its name and model, the home ID its serial number."""
     coordinator = _make_coordinator(
         entry_data={
+            "provider": "tibber",
             "home_id": HOME_ID,
-            "home_data": {
-                "appNickname": "  My House  ",
-                "address": {"address1": "Kungsgatan 1", "city": "Stockholm"},
-                "type": "HOUSE",
-            },
+            "home": {"name": "My House", "details": {"home_type": "HOUSE"}},
         }
     )
 
     device_info = build_device_info(coordinator)
 
     assert device_info.name == "My House"
+    assert device_info.manufacturer == "Tibber"
+    assert device_info.model == "House"
     assert device_info.serial_number == HOME_ID
     assert device_info.identifiers == {(DOMAIN, "user-123")}
     assert device_info.sw_version == INTEGRATION_VERSION
 
 
 @pytest.mark.unit
-def test_home_entry_falls_back_to_address() -> None:
-    """
-    Test a home entry without nickname is named after its address.
+def test_home_without_name_or_unique_id_still_gets_a_device() -> None:
+    """A home its source knows nothing about is named after the source, never a crash."""
+    device_info = build_device_info(_make_coordinator(unique_id=None, entry_data={"home_id": "home-1"}))
 
-    Scenario: home_data has an address but no appNickname.
-    Expected: Device name is "<address1>, <city>".
-    """
-    coordinator = _make_coordinator(
-        entry_data={
-            "home_id": HOME_ID,
-            "home_data": {
-                "address": {"address1": "Kungsgatan 1", "city": "Stockholm"},
-                "type": "APARTMENT",
-            },
-        }
-    )
-
-    name, home_id, home_type = resolve_home_identity(coordinator)
-
-    assert name == "Kungsgatan 1, Stockholm"
-    assert home_id == HOME_ID
-    assert home_type == "APARTMENT"
-
-
-@pytest.mark.unit
-def test_account_entry_uses_user_profile() -> None:
-    """
-    Test an account entry is named after the Tibber user profile.
-
-    Scenario: Entry has no home_id, but the coordinator knows the user profile.
-    Expected: Device name combines user name and email.
-    """
-    coordinator = _make_coordinator(
-        user_profile={"name": "Arya Stark", "email": "arya@example.com"},
-    )
-
-    device_info = build_device_info(coordinator)
-
-    assert device_info.name == "Tibber - Arya Stark (arya@example.com)"
-    assert device_info.serial_number == "user-123"
-
-
-@pytest.mark.unit
-def test_fallback_without_any_data() -> None:
-    """
-    Test the fallback name when neither home data nor user profile exist.
-
-    Scenario: Fresh entry, coordinator has not fetched anything yet.
-    Expected: Generic name and "Unknown" model, never a crash.
-    """
-    coordinator = _make_coordinator(unique_id=None)
-
-    device_info = build_device_info(coordinator)
-
-    assert device_info.name == "Tibber Home"
+    assert device_info.name == "Tibber Home home-1"
     assert device_info.model == "Unknown"
     # No unique_id yet -> identifier falls back to the entry_id
     assert device_info.identifiers == {(DOMAIN, "01JENTRYID")}
@@ -185,7 +125,7 @@ def test_subentry_gets_its_own_device() -> None:
     coordinator = _make_coordinator(
         entry_data={
             "home_id": HOME_ID,
-            "home_data": {"appNickname": "My House", "type": "HOUSE"},
+            "home": {"name": "My House", "details": {"home_type": "HOUSE"}},
         }
     )
     subentry = _make_subentry()
@@ -215,7 +155,7 @@ def test_model_id_states_which_timeline_a_device_shows() -> None:
     coordinator = _make_coordinator(
         entry_data={
             "home_id": HOME_ID,
-            "home_data": {"appNickname": "My House", "type": "HOUSE"},
+            "home": {"name": "My House", "details": {"home_type": "HOUSE"}},
         }
     )
 
@@ -318,7 +258,7 @@ def test_all_platforms_share_one_device() -> None:
     coordinator = _make_coordinator(
         entry_data={
             "home_id": HOME_ID,
-            "home_data": {"appNickname": "My House", "type": "HOUSE"},
+            "home": {"name": "My House", "details": {"home_type": "HOUSE"}},
         }
     )
 
@@ -340,7 +280,7 @@ def test_view_device_is_reached_through_its_home(home_device_lookup: Mock) -> No
     Expected: The view carries the home device's ID as via_device_id, looked up
         by the home's identifier within the same config entry; the home has none.
     """
-    coordinator = _make_coordinator(entry_data={"home_id": HOME_ID, "home_data": {"appNickname": "My House"}})
+    coordinator = _make_coordinator(entry_data={"provider": "tibber", "home_id": HOME_ID, "home": {"name": "My House"}})
 
     home = build_device_info(coordinator)
     view = build_device_info(coordinator, _make_subentry())
@@ -362,7 +302,7 @@ async def test_view_device_links_to_the_registered_home_device(hass: HomeAssista
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="user-123",
-        data={"home_id": HOME_ID, "home_data": {"appNickname": "My House"}},
+        data={"provider": "tibber", "home_id": HOME_ID, "home": {"name": "My House"}},
         subentries_data=[
             ConfigSubentryData(
                 data={CONF_HEADLESS: False},

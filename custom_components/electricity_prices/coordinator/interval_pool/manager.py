@@ -8,7 +8,6 @@ import logging
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from custom_components.electricity_prices.api.client import extract_home_timezones
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientError,
     ElectricityPricesApiClientTransientError,
@@ -19,13 +18,14 @@ from custom_components.electricity_prices.utils.log_adapter import ElectricityPr
 from homeassistant.util import dt as dt_util
 
 from .cache import ElectricityPricesIntervalPoolFetchGroupCache
+from .conversion import RESOLUTION_CHANGE_DATETIME
 from .fetcher import ElectricityPricesIntervalPoolFetcher
 from .garbage_collector import MAX_CACHE_SIZE, ElectricityPricesIntervalPoolGarbageCollector
 from .index import ElectricityPricesIntervalPoolTimestampIndex
 from .storage import async_save_pool_state
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.api.client import ElectricityPricesApiClient
+    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
     from homeassistant.config_entries import ConfigEntry
 
@@ -86,7 +86,7 @@ def _clean_dst_extras(extras: list[Any], primary_start: datetime | None) -> list
 
 class ElectricityPricesIntervalPool:
     """
-    High-performance interval cache manager for a single Tibber home.
+    High-performance interval cache manager for a single home.
 
     Coordinates all interval pool components:
     - ElectricityPricesIntervalPoolFetchGroupCache: Stores fetch groups and manages protected ranges
@@ -108,7 +108,7 @@ class ElectricityPricesIntervalPool:
 
     Example:
         manager = ElectricityPricesIntervalPool(home_id="abc123", hass=hass, entry_id=entry.entry_id, config_entry=entry)
-        manager.set_user_data_source(lambda: user_data)
+        manager.set_home_source(lambda: home)
         intervals = await manager.get_intervals(
             start_time=datetime(...),
             end_time=datetime(...),
@@ -121,7 +121,7 @@ class ElectricityPricesIntervalPool:
         self,
         *,
         home_id: str,
-        api: ElectricityPricesApiClient,
+        provider: ElectricityPricesProvider,
         hass: Any | None = None,
         entry_id: str | None = None,
         config_entry: ConfigEntry | None = None,
@@ -132,8 +132,8 @@ class ElectricityPricesIntervalPool:
         Initialize interval pool manager.
 
         Args:
-            home_id: Tibber home ID (required, immutable).
-            api: API client for fetching intervals.
+            home_id: ID of the home at its price source (required, immutable).
+            provider: The price source to fetch intervals from.
             hass: HomeAssistant instance for auto-save (optional).
             entry_id: Storage ID for auto-save (optional).
             config_entry: Config entry that owns the auto-save task, so unloading it cancels the task. Auto-save
@@ -153,7 +153,7 @@ class ElectricityPricesIntervalPool:
         self._cache = ElectricityPricesIntervalPoolFetchGroupCache(time_service=time_service)
         self._index = ElectricityPricesIntervalPoolTimestampIndex()
         self._gc = ElectricityPricesIntervalPoolGarbageCollector(self._cache, self._index, log)
-        self._fetcher = ElectricityPricesIntervalPoolFetcher(api, self._cache, self._index, home_id, log=log)
+        self._fetcher = ElectricityPricesIntervalPoolFetcher(provider, self._cache, self._index, log=log)
 
         # Auto-save support
         self._hass = hass
@@ -178,20 +178,20 @@ class ElectricityPricesIntervalPool:
         # Structure: {"2026-10-25T02:00:00": [{"startsAt": "...+01:00", ...}], ...}
         self._dst_extras: dict[str, list[dict[str, Any]]] = {}
 
-        self._user_data: Callable[[], dict[str, Any] | None] = lambda: None
+        self._home: Callable[[], ElectricityPricesHome | None] = lambda: None
 
         # The home's time zone (its name), kept with the pool: after a restart the protected
         # range counts the home's days before the first fetch already
         self._home_timezone: str | None = None
 
-    def set_user_data_source(self, user_data: Callable[[], dict[str, Any] | None]) -> None:
+    def set_home_source(self, home: Callable[[], ElectricityPricesHome | None]) -> None:
         """
-        Read the account's user data, which carries the home's time zone, from ``user_data``.
+        Read what is known about the home, such as its time zone, from ``home``.
 
-        The pool is created or restored before the price data manager that holds the user
-        data, so the manager binds itself here once it exists.
+        The pool is created or restored before the price data manager that holds the
+        account, so the manager binds itself here once it exists.
         """
-        self._user_data = user_data
+        self._home = home
 
     def set_home_timezone(self, name: str | None) -> None:
         """Count the protected days in the home's time zone (None: Home Assistant's)."""
@@ -268,9 +268,9 @@ class ElectricityPricesIntervalPool:
 
         """
         # Validate inputs
-        user_data = self._user_data()
-        if not user_data:
-            msg = "User data required for timezone-aware price fetching"
+        home = self._home()
+        if home is None:
+            msg = "The home must be known before its prices can be fetched"
             raise ElectricityPricesApiClientTransientError(msg)
 
         if start_time >= end_time:
@@ -312,7 +312,7 @@ class ElectricityPricesIntervalPool:
             try:
                 # Fetch with callback for immediate caching
                 await self._fetcher.fetch_missing_ranges(
-                    user_data=user_data,
+                    home=home,
                     missing_ranges=missing_ranges,
                     on_intervals_fetched=lambda intervals, _: self._add_intervals(intervals, fetch_time_iso),
                 )
@@ -337,7 +337,7 @@ class ElectricityPricesIntervalPool:
                         logging.INFO
                         if isinstance(err, ElectricityPricesApiClientUnreachableError)
                         else logging.WARNING,
-                        "Tibber API temporarily unavailable (%s) - continuing with "
+                        "Price source temporarily unavailable (%s) - continuing with "
                         "%d cached intervals that still cover the current interval. "
                         "Will retry on next update cycle",
                         err,
@@ -353,7 +353,7 @@ class ElectricityPricesIntervalPool:
                     # prices. Re-raise so the caller can mark the entry as not-ready
                     # (fresh setup) or raise UpdateFailed (running integration).
                     self._log.debug(
-                        "Tibber API unavailable (%s) and no cached data covers the "
+                        "Price source unavailable (%s) and no cached data covers the "
                         "current interval - cannot provide price data",
                         err,
                     )
@@ -398,8 +398,8 @@ class ElectricityPricesIntervalPool:
             Tuple of (day-before-yesterday 00:00, end of today, end of tomorrow).
 
         """
-        user_data = self._user_data()
-        tz_str = extract_home_timezones(user_data).get(self._home_id) if user_data else None
+        home = self._home()
+        tz_str = home.timezone if home else None
 
         # Calculate range in home's timezone
         tz = ZoneInfo(tz_str) if tz_str else None
@@ -418,7 +418,7 @@ class ElectricityPricesIntervalPool:
         """
         Return the 4-day sensor window from the cache alone, never calling the API.
 
-        For a subscription that ended: Tibber has nothing more to add, so asking
+        For a contract that ended: the source has nothing more to add, so asking
         for what the cache lacks would only produce a failing request every cycle.
         """
         day_before_yesterday, _, end_of_tomorrow = self._sensor_window()
@@ -636,7 +636,6 @@ class ElectricityPricesIntervalPool:
         if not cached_intervals:
             return True
 
-        resolution_change_utc = datetime(2025, 10, 1, tzinfo=UTC)
         # 1-minute tolerance for scheduling jitter / minor timestamp variations
         tolerance_s = 60
 
@@ -663,7 +662,7 @@ class ElectricityPricesIntervalPool:
             current_dt = datetime.fromisoformat(sorted_intervals[i]["startsAt"])
             next_dt = datetime.fromisoformat(sorted_intervals[i + 1]["startsAt"])
             diff_s = (next_dt - current_dt).total_seconds()
-            expected_s = 900 if current_dt.astimezone(UTC) >= resolution_change_utc else 3600
+            expected_s = 900 if current_dt.astimezone(UTC) >= RESOLUTION_CHANGE_DATETIME else 3600
             if diff_s > expected_s + tolerance_s:
                 return True  # Real gap between consecutive intervals
 
@@ -674,7 +673,7 @@ class ElectricityPricesIntervalPool:
         last_naive_dt = datetime.fromisoformat(last_naive_str)
         end_naive_dt = datetime.fromisoformat(end_naive_str)
         last_dt_utc = datetime.fromisoformat(sorted_intervals[-1]["startsAt"])
-        expected_last_s = 900 if last_dt_utc.astimezone(UTC) >= resolution_change_utc else 3600
+        expected_last_s = 900 if last_dt_utc.astimezone(UTC) >= RESOLUTION_CHANGE_DATETIME else 3600
         last_end_naive_dt = last_naive_dt + timedelta(seconds=expected_last_s)
         return (end_naive_dt - last_end_naive_dt).total_seconds() >= expected_last_s
 
@@ -694,7 +693,7 @@ class ElectricityPricesIntervalPool:
         """
         Return True if the cached intervals cover the current moment.
 
-        This is the resilience threshold used during Tibber API outages: as long
+        This is the resilience threshold used during outages of the price source: as long
         as we still have a price interval for "now", the integration can keep
         serving sensors from locally cached data instead of failing to load.
         Only when the current interval is missing do we treat the cache as
@@ -1129,7 +1128,7 @@ class ElectricityPricesIntervalPool:
         cls,
         data: dict[str, Any],
         *,
-        api: ElectricityPricesApiClient,
+        provider: ElectricityPricesProvider,
         hass: Any | None = None,
         entry_id: str | None = None,
         config_entry: ConfigEntry | None = None,
@@ -1144,7 +1143,7 @@ class ElectricityPricesIntervalPool:
 
         Args:
             data: Dictionary containing serialized pool state.
-            api: API client for fetching intervals.
+            provider: The price source to fetch intervals from.
             hass: HomeAssistant instance for auto-save (optional).
             entry_id: Config entry ID for auto-save (optional).
             config_entry: Config entry that owns the auto-save task (optional, needed for auto-save).
@@ -1171,7 +1170,7 @@ class ElectricityPricesIntervalPool:
         # Create manager with home_id from storage
         manager = cls(
             home_id=home_id,
-            api=api,
+            provider=provider,
             hass=hass,
             entry_id=entry_id,
             config_entry=config_entry,

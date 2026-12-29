@@ -153,7 +153,7 @@ logger:
 
     # Reduce verbosity for details loggers (change to 'debug' for deep debugging)
     # API client details (raw requests/responses - very verbose!)
-    custom_components.electricity_prices.api.client.details: info
+    custom_components.electricity_prices.api.tibber.client.details: info
 
     # Period calculation details (all set to 'info' by default, change to 'debug' as needed):
     # Relaxation strategy details (flex levels, per-day results)
@@ -177,7 +177,7 @@ logger:
     # Gap detection and API fetching details
     custom_components.electricity_prices.coordinator.interval_pool.fetcher.details: info
     # API endpoint routing decisions
-    custom_components.electricity_prices.coordinator.interval_pool.routing.details: info
+    custom_components.electricity_prices.api.tibber.provider.details: info
     # Cache fetch group operations
     custom_components.electricity_prices.coordinator.interval_pool.cache.details: info
     # Index rebuild operations
@@ -187,4 +187,4 @@ logger:
 
     # API helpers details (response validation):
     # Data emptiness checks, structure validation
-    custom_components.electricity_prices.api.helpers.details: info
+    custom_components.electricity_prices.api.tibber.helpers.details: info

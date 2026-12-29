@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.electricity_prices.api.client import calculate_day_before_yesterday_midnight
+from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientPermissionError,
@@ -15,17 +15,15 @@ from custom_components.electricity_prices.coordinator.interval_pool.manager impo
 from homeassistant.util import dt as dt_util
 
 HOME_ID = "test_home_id"
-USER_DATA: dict[str, Any] = {"viewer": {"homes": [{"id": HOME_ID, "timeZone": "Europe/Berlin"}]}}
+HOME = ElectricityPricesHome(id=HOME_ID, timezone="Europe/Berlin")
 
 
 def _pool_covering_now(error: Exception) -> tuple[ElectricityPricesIntervalPool, Any, Any]:
-    """Return a pool whose cache covers the current hour but not the next one, and whose API raises ``error``."""
-    api = MagicMock()
-    api.day_before_yesterday_midnight = lambda tz: calculate_day_before_yesterday_midnight(tz, dt_util.now())
-    api.async_get_price_info = AsyncMock(side_effect=error)
-    api.async_get_price_info_range = AsyncMock(side_effect=error)
-    pool = ElectricityPricesIntervalPool(home_id=HOME_ID, api=api)
-    pool.set_user_data_source(lambda: USER_DATA)
+    """Return a pool whose cache covers the current hour but not the next one, and whose source raises ``error``."""
+    provider = MagicMock()
+    provider.async_get_prices = AsyncMock(side_effect=error)
+    pool = ElectricityPricesIntervalPool(home_id=HOME_ID, provider=provider)
+    pool.set_home_source(lambda: HOME)
     start = dt_util.now().replace(minute=0, second=0, microsecond=0)
     cached = [
         {"startsAt": (start + timedelta(minutes=15 * step)).isoformat(), "total": 0.2, "energy": 0.1, "tax": 0.1}
@@ -50,7 +48,7 @@ async def test_rejected_token_is_not_answered_from_the_cache() -> None:
 
 @pytest.mark.unit
 async def test_forbidden_request_is_answered_from_the_cache() -> None:
-    """A 403 is a passing hiccup at Tibber: the cached intervals are served and the pool marks itself degraded."""
+    """A 403 is a passing hiccup at the source: the cached intervals are served and the pool marks itself degraded."""
     pool, start, end = _pool_covering_now(ElectricityPricesApiClientPermissionError("Forbidden"))
 
     intervals, api_called = await pool.get_intervals(start, end, track_degraded=True)

@@ -18,7 +18,7 @@ def _coordinator() -> Mock:
     coordinator.hass.config.language = "en"
     coordinator.config_entry.unique_id = "user-123"
     coordinator.config_entry.entry_id = "01JENTRYID"
-    coordinator.config_entry.data = {}
+    coordinator.config_entry.data = {"provider": "tibber"}
     coordinator.data = None
     return coordinator
 
@@ -32,5 +32,5 @@ def test_number_and_switch_carry_the_same_attribution_as_the_sensors() -> None:
     switch = ElectricityPricesConfigSwitch(coordinator, SWITCH_ENTITY_DESCRIPTIONS[0])
     sensor_like = ElectricityPricesEntity(coordinator, EntityDescription(key="sensor_like"))
 
-    assert number.attribution == sensor_like.attribution == ATTRIBUTION
+    assert number.attribution == sensor_like.attribution == ATTRIBUTION.format(provider="Tibber")
     assert switch.attribution == sensor_like.attribution

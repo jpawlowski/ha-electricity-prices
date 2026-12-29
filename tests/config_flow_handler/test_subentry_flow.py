@@ -55,7 +55,7 @@ async def test_subentry_flow_creates_a_view_seven_days_back(hass: HomeAssistant,
     [subentry] = config_entry.subentries.values()
     assert subentry.subentry_type == SUBENTRY_TYPE_TIME_TRAVEL
     assert subentry.unique_id == f"{config_entry.unique_id}_hist_d-7h0m0"
-    assert subentry.title == "Teststraße 1, BERLIN (7 days ago)"
+    assert subentry.title == "Teststraße 1, Berlin (7 days ago)"
     assert dict(subentry.data) == {
         CONF_VIRTUAL_TIME_OFFSET_MODE: MODE_DAYS,
         CONF_VIRTUAL_TIME_OFFSET_DAYS: -7,

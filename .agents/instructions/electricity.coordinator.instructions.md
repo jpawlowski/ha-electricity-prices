@@ -1,5 +1,5 @@
 ---
-name: "Tibber Coordinator"
+name: "Electricity Coordinator"
 description: "Time service and time travel, subscription phases, price enrichment, timers, migrations and repair issues"
 applyTo: "custom_components/electricity_prices/coordinator/**, custom_components/electricity_prices/api/**, custom_components/electricity_prices/logic/subscription.py, custom_components/electricity_prices/time_travel.py, custom_components/electricity_prices/migrations.py, custom_components/electricity_prices/repairs.py"
 paths:
@@ -21,10 +21,12 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 
 ## Traps
 
-- **Read the time from `coordinator.time`, never `dt_util.now()` — except for the API client's clock and the
-  subscription phase.** A time-travel view runs the same code on a moved clock; both exceptions talk about Tibber, whose
-  API lives in real time. `api/client.py` takes that clock as `now=dt_util.now` from whoever creates it, and query
-  routing asks the client for its boundary.
+- **Only `api/<provider>/` may name a price source or read its raw answers.** Everything else works with the types of
+  `api/`; how to add a source: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
+  Source: docs/development/decisions/20261216-one-folder-per-price-source.md
+- **Read the time from `coordinator.time`, never `dt_util.now()` — except for the price source's clock and the
+  subscription phase.** A time-travel view runs the same code on a moved clock; both exceptions talk about the source,
+  which lives in real time and takes that clock as `now=dt_util.now` from whoever creates it.
   Source: docs/development/decisions/20261123-time-travel-moved-clock.md
 - **A time-travel date that does not exist raises `UpdateFailed` (`_check_time_travel_coverage()`); never substitute
   a nearby date.** A comparison against the wrong day is worse than none.
@@ -32,11 +34,11 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 - **Never pass raw API prices on; every interval goes through `enrich_price_info_with_differences()`
   (`logic/price/rating.py`).** Entities, periods and service actions all expect the enriched fields.
 - **Fetch on the coordinator's own unsynchronised timer; the quarter-hour and 30-second timers only notify
-  listeners.** Aligning the fetch to the clock would make every installation hit Tibber's API in the same second.
+  listeners.** Aligning the fetch to the clock would make every installation hit the source in the same second.
   Source: docs/development/decisions/20261123-fetch-timer-and-boundary-timers.md
 - **Decide a subscription's phase from its status, never from a missing `current` price.** A contract that has not
   started has no current price, but neither has a running one during Tibber maintenance; and a contract `running`
-  before its `validFrom` is already active, because Tibber sends its prices weeks ahead.
+  before its start is already active, because Tibber sends its prices weeks ahead.
 - **Compute the subscription phase against real time (`dt_util.now()`), never `coordinator.time`.** After the end
   the time service is held back at the last interval, so the shifted clock would never see the contract end.
 - **Clamp an ended subscription's clock to the start of its last quarter hour

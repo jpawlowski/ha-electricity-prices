@@ -1,5 +1,6 @@
 """Helper functions for API response processing."""
 
+from datetime import datetime
 import logging
 from typing import TYPE_CHECKING
 
@@ -8,7 +9,7 @@ if TYPE_CHECKING:
 
     from .queries import ElectricityPricesQueryType
 
-from .exceptions import (
+from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientPermissionError,
     ElectricityPricesApiClientRateLimitError,
@@ -22,6 +23,18 @@ HTTP_BAD_REQUEST = 400
 HTTP_UNAUTHORIZED = 401
 HTTP_FORBIDDEN = 403
 HTTP_TOO_MANY_REQUESTS = 429
+
+INVALID_CREDENTIALS = "Invalid access token or expired credentials"
+UNKNOWN_ERROR = "Unknown GraphQL error"
+MALFORMED_ERROR = "Malformed GraphQL error: {error}"
+GRAPHQL_ERROR = "GraphQL error: {message}"
+EMPTY_DATA_ERROR = "Empty data received for {query_type}"
+INVALID_QUERY_ERROR = "Invalid GraphQL query: {message}"
+
+
+def is_quarter_hourly(moment: datetime) -> bool:
+    """Return whether Tibber has quarter hours for a moment; before October 2025 it has only hours."""
+    return moment >= datetime(2025, 10, 1, tzinfo=moment.tzinfo)
 
 
 def parse_retry_after(value: object) -> int | None:
@@ -47,9 +60,7 @@ def verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
     - Other errors → aiohttp.ClientResponseError, mapped to CommunicationError by the client
     """
     if response.status == HTTP_UNAUTHORIZED:
-        raise ElectricityPricesApiClientAuthenticationError(
-            ElectricityPricesApiClientAuthenticationError.INVALID_CREDENTIALS
-        )
+        raise ElectricityPricesApiClientAuthenticationError(INVALID_CREDENTIALS)
 
     if response.status == HTTP_FORBIDDEN:
         raise ElectricityPricesApiClientPermissionError(
@@ -61,9 +72,7 @@ def verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
 
     if response.status == HTTP_BAD_REQUEST:
         raise ElectricityPricesApiClientTransientError(
-            ElectricityPricesApiClientTransientError.INVALID_QUERY_ERROR.format(
-                message="Bad request - likely invalid GraphQL query"
-            )
+            INVALID_QUERY_ERROR.format(message="Bad request - likely invalid GraphQL query")
         )
 
     response.raise_for_status()
@@ -84,22 +93,18 @@ async def verify_graphql_response(response_json: dict, query_type: ElectricityPr
     if "errors" in response_json:
         errors = response_json["errors"]
         if not errors:
-            raise ElectricityPricesApiClientTransientError(ElectricityPricesApiClientTransientError.UNKNOWN_ERROR)
+            raise ElectricityPricesApiClientTransientError(UNKNOWN_ERROR)
 
         error = errors[0]
         if not isinstance(error, dict):
-            raise ElectricityPricesApiClientTransientError(
-                ElectricityPricesApiClientTransientError.MALFORMED_ERROR.format(error=error)
-            )
+            raise ElectricityPricesApiClientTransientError(MALFORMED_ERROR.format(error=error))
 
         message = error.get("message", "Unknown error")
         extensions = error.get("extensions") or {}
         error_code = extensions.get("code")
 
         if error_code == "UNAUTHENTICATED":
-            raise ElectricityPricesApiClientAuthenticationError(
-                ElectricityPricesApiClientAuthenticationError.INVALID_CREDENTIALS
-            )
+            raise ElectricityPricesApiClientAuthenticationError(INVALID_CREDENTIALS)
         if error_code == "FORBIDDEN":
             raise ElectricityPricesApiClientPermissionError(
                 ElectricityPricesApiClientPermissionError.INSUFFICIENT_PERMISSIONS
@@ -107,25 +112,17 @@ async def verify_graphql_response(response_json: dict, query_type: ElectricityPr
         if error_code in ("RATE_LIMITED", "TOO_MANY_REQUESTS"):
             raise ElectricityPricesApiClientRateLimitError(parse_retry_after(extensions.get("retryAfter")))
         if error_code in ("VALIDATION_ERROR", "GRAPHQL_VALIDATION_FAILED"):
-            raise ElectricityPricesApiClientTransientError(
-                ElectricityPricesApiClientTransientError.INVALID_QUERY_ERROR.format(message=message)
-            )
+            raise ElectricityPricesApiClientTransientError(INVALID_QUERY_ERROR.format(message=message))
 
         _LOGGER_DETAILS.debug("Tibber API GraphQL error code: %s", error_code or "unknown")
-        raise ElectricityPricesApiClientTransientError(
-            ElectricityPricesApiClientTransientError.GRAPHQL_ERROR.format(message=message)
-        )
+        raise ElectricityPricesApiClientTransientError(GRAPHQL_ERROR.format(message=message))
 
     if "data" not in response_json or response_json["data"] is None:
-        raise ElectricityPricesApiClientTransientError(
-            ElectricityPricesApiClientTransientError.GRAPHQL_ERROR.format(message="Response missing data object")
-        )
+        raise ElectricityPricesApiClientTransientError(GRAPHQL_ERROR.format(message="Response missing data object"))
 
     if is_data_empty(response_json["data"], query_type.value):
         _LOGGER_DETAILS.debug("Empty data detected for query_type: %s - API has no data available", query_type)
-        raise ElectricityPricesApiClientTransientError(
-            ElectricityPricesApiClientTransientError.EMPTY_DATA_ERROR.format(query_type=query_type.value)
-        )
+        raise ElectricityPricesApiClientTransientError(EMPTY_DATA_ERROR.format(query_type=query_type.value))
 
 
 def _check_user_data_empty(data: dict) -> bool:

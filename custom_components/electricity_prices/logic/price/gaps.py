@@ -197,7 +197,7 @@ def _apply_level_gap_tolerance(
     """
     Apply gap tolerance to smooth out isolated price level changes.
 
-    Similar to rating gap tolerance, but operates on Tibber's "level" field
+    Similar to rating gap tolerance, but operates on the source's "level" field
     (VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, VERY_EXPENSIVE). Identifies short
     sequences of intervals (≤ gap_tolerance) and merges them into the larger
     neighboring block.
