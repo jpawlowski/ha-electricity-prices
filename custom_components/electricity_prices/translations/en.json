@@ -489,7 +489,8 @@
             "chart_data_export": "📊 Chart Data Export Sensor",
             "change_source": "🔁 Change Price Source",
             "reset_to_defaults": "🔄 Reset to Defaults",
-            "finish": "⬅️ Back"
+            "finish": "⬅️ Back",
+            "price_forecast": "🔮 Price Forecast"
           }
         },
         "general_settings": {
@@ -790,6 +791,19 @@
           "title": "🔁 Change price source",
           "description": "**{home}** moves from {provider} to {new_provider}.\n\nIts settings, price components, entity IDs, names, areas and history stay, and so do its time-travel views.\n\nAn action that names the account with `entry_id` needs the one of {new_provider} afterwards. While both accounts are set up, `electricity_prices.refresh_user_data` also needs `entry_id` where it could be left out before.\n\n{changes}",
           "submit": "Change price source"
+        },
+        "price_forecast": {
+          "title": "🔮 Price Forecast",
+          "description": "**Predicted prices for the days after the published ones**, from {source}. A forecast is an estimate and can be far off. It only fills the forecast sensor and answers actions that ask for it; price levels, ratings, periods and all other sensors keep to published prices.\n\nThe public server ({default_server}) is run by a volunteer, without any guarantee. You can [host your own]({project_url}).",
+          "data": {
+            "enabled": "Fetch a price forecast",
+            "forecast_server": "Server address"
+          },
+          "data_description": {
+            "enabled": "Turn it on to get the forecast sensor and the option in the actions.",
+            "forecast_server": "The public server, or the address of your own, with http or https and without a password in it."
+          },
+          "submit": "↩ Save & Back"
         }
       },
       "error": {
@@ -822,7 +836,8 @@
         "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off.",
         "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price.",
         "no_prices": "{new_provider} has no price for the current time. Try again later.",
-        "connection": "{new_provider} cannot be reached. Try again later."
+        "connection": "{new_provider} cannot be reached. Try again later.",
+        "invalid_server_url": "Enter an address that starts with http or https, without user name, password or query."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -5405,6 +5420,26 @@
           }
         }
       },
+      "price_forecast": {
+        "name": "Price Forecast",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          },
+          "forecast": {
+            "name": "Forecast"
+          },
+          "currency": {
+            "name": "Currency"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Today's Lowest Feed-In Price",
         "state_attributes": {
@@ -6362,6 +6397,12 @@
     },
     "feed_in_without_periods": {
       "message": "Best and peak price periods only exist for the price you pay. Leave out the period filter for the feed-in price."
+    },
+    "no_price_forecast": {
+      "message": "This device has no price forecast. Turn it on in the settings of the home; time-travel views have none."
+    },
+    "forecast_without_levels": {
+      "message": "Predicted prices have no price levels and ratings. Leave the filters out when you include the forecast."
     }
   },
   "services": {
@@ -6380,6 +6421,10 @@
         "end_time": {
           "name": "End Time",
           "description": "End of the time range (exclusive, timezone-aware)."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -6596,6 +6641,10 @@
         "metadata": {
           "name": "Metadata",
           "description": "Control metadata inclusion in the response. 'include' (default): Returns both chart data and metadata with price statistics, currency info, Y-axis suggestions, and time range. 'only': Returns only metadata without processing chart data (fast, useful for dynamic Y-axis configuration). 'none': Returns only chart data without metadata."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -6734,6 +6783,10 @@
         "duration_flexibility_minutes": {
           "name": "Duration flexibility",
           "description": "Maximum minutes the duration may be shortened during relaxation (0–120, step 15). Leave empty for automatic calculation (~20% of duration, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -6862,6 +6915,10 @@
         "duration_flexibility_minutes": {
           "name": "Duration flexibility",
           "description": "Maximum minutes the duration may be shortened during relaxation (0–120, step 15). Leave empty for automatic calculation (~20% of duration, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -6990,6 +7047,10 @@
         "duration_flexibility_minutes": {
           "name": "Duration flexibility",
           "description": "Maximum minutes the duration may be shortened during relaxation (0–120, step 15). Leave empty for automatic calculation (~20% of duration, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -7118,6 +7179,10 @@
         "duration_flexibility_minutes": {
           "name": "Duration flexibility",
           "description": "Maximum minutes the duration may be shortened during relaxation (0–120, step 15). Leave empty for automatic calculation (~20% of duration, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -7234,6 +7299,10 @@
         "duration_flexibility_minutes": {
           "name": "Duration flexibility",
           "description": "Maximum minutes the duration may be shortened during relaxation (0–120, step 15). Leave empty for automatic calculation (~20% of duration, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },

@@ -84,6 +84,7 @@ graph LR
 | Section | What you configure |
 |---------|-------------------|
 | [☀️ Feed-In Price](feed-in-price.md) | What you get for feeding into the grid, for example from solar panels |
+| [🔮 Price Forecast](price-forecast.md) | Predicted prices for the days after tomorrow, off unless you turn it on |
 | [🧾 Price Components](price-components.md) | What you pay that your price source does not include: grid fee, taxes, margin, VAT |
 | [⚙️ General Settings](config-general.md) | Extended descriptions, average sensor display mode (Median / Mean) |
 | [💱 Currency Display](config-currency.md) | Base currency vs. subunit display, price precision |

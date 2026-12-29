@@ -653,6 +653,7 @@
       "Maximum van de grafiekas (belastingen en heffingen)",
       "Maximum för diagramaxeln (skatter och avgifter)"
     ],
+    "forecast": ["Forecast", "Prognose", "Prognose", "Prognose", "Prognos"],
     "currency": ["Currency", "Währung", "Valuta", "Valuta", "Valuta"],
     "resolution": ["Resolution", "Auflösung", "Oppløsning", "Resolutie", "Upplösning"],
     "prices_below_count": [

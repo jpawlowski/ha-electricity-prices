@@ -116,6 +116,8 @@ CONF_HOME_ID = "home_id"
 CONF_OPTIONS = "options"
 CONF_PRICE_COMPONENTS = "price_components"
 CONF_FEED_IN = "feed_in"
+CONF_PRICE_FORECAST = "price_forecast"
+CONF_FORECAST_SERVER = "forecast_server"
 CONF_HOURLY_BILLING = "hourly_billing"
 
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations

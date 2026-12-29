@@ -21,6 +21,7 @@ from .advice import (
 )
 from .energy_charts import ElectricityPricesEnergyChartsProvider
 from .entsoe import ElectricityPricesEntsoeProvider
+from .epex_predictor import ElectricityPricesEpexPredictorSource
 from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
@@ -30,6 +31,7 @@ from .exceptions import (
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
 )
+from .forecast import ElectricityPricesForecastSource, normalize_server_url
 from .interval import ElectricityPricesInterval
 from .nord_pool import ElectricityPricesNordPoolProvider
 from .octopus_germany import ElectricityPricesOctopusGermanyProvider
@@ -50,7 +52,11 @@ PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
 }
 """Every price source by its key, in the order the setup offers them. A new source is added here."""
 
+FORECAST_SOURCE: type[ElectricityPricesForecastSource] = ElectricityPricesEpexPredictorSource
+"""The source of price forecasts. A second one needs a choice in the settings of a home."""
+
 __all__ = [
+    "FORECAST_SOURCE",
     "HOME_DETAILS",
     "PROVIDERS",
     "ElectricityPricesAccount",
@@ -68,7 +74,9 @@ __all__ = [
     "ElectricityPricesCredentialField",
     "ElectricityPricesEnergyChartsProvider",
     "ElectricityPricesEntsoeProvider",
+    "ElectricityPricesEpexPredictorSource",
     "ElectricityPricesFeedIn",
+    "ElectricityPricesForecastSource",
     "ElectricityPricesHome",
     "ElectricityPricesInterval",
     "ElectricityPricesNordPoolProvider",
@@ -81,4 +89,5 @@ __all__ = [
     "ElectricityPricesSourceProfile",
     "ElectricityPricesTibberProvider",
     "advise",
+    "normalize_server_url",
 ]

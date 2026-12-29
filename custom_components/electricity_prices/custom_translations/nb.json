@@ -682,6 +682,11 @@
       "long_description": "Prisen du betaler minus innmatingsprisen, akkurat nå. Så mye sparer du per kWh når du bruker din egen strøm i stedet for å mate den inn",
       "usage_tips": "Et batteri lønner seg når forskjellen mellom timene er større enn tapene"
     },
+    "price_forecast": {
+      "description": "Hvor langt fram prisene er forutsagt",
+      "long_description": "De forutsagte prisene etter de publiserte ligger i attributtet prognose. De er et anslag, og det beregnes ingen prisnivåer, vurderinger eller perioder av dem",
+      "usage_tips": "Bruk handlingene med include_forecast for å planlegge lenger enn i morgen"
+    },
     "lowest_feed_in_price_today": {
       "description": "Den laveste innmatingsprisen i dag per kWh",
       "long_description": "Viser den laveste innmatingsprisen i dag",

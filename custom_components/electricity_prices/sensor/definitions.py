@@ -34,6 +34,7 @@ from custom_components.electricity_prices.sensor.attribute_sets import (
     NEXT_AVERAGE,
     PERIOD_TIMING,
     PHASE_TIMING,
+    PRICE_FORECAST,
     PRICE_LEVEL,
     PRICE_PHASE,
     PRICE_RATING,
@@ -1634,6 +1635,18 @@ FEED_IN_SENSORS = (
 )
 FEED_IN_SENSOR_KEYS = frozenset(description.key for description in FEED_IN_SENSORS)
 
+# How far ahead prices are predicted. It only exists for a home with the price forecast on
+FORECAST_SENSORS = (
+    ElectricityPricesSensorDescription(
+        key="price_forecast",
+        translation_key="price_forecast",
+        attributes=PRICE_FORECAST,
+        fallback_icon="mdi:chart-timeline-variant-shimmer",
+        device_class=SensorDeviceClass.TIMESTAMP,
+    ),
+)
+FORECAST_SENSOR_KEYS = frozenset(description.key for description in FORECAST_SENSORS)
+
 TIME_TRAVEL_SENSORS = (
     ElectricityPricesSensorDescription(
         key="entry_mode",
@@ -1693,6 +1706,7 @@ TIME_TRAVEL_SENSORS = (
 
 ENTITY_DESCRIPTIONS = (
     *FEED_IN_SENSORS,
+    *FORECAST_SENSORS,
     *INTERVAL_PRICE_SENSORS,
     *INTERVAL_LEVEL_SENSORS,
     *INTERVAL_RATING_SENSORS,

@@ -42,6 +42,9 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
   Source: docs/development/decisions/20261123-time-travel-moved-clock.md
 - **Never pass raw API prices on; every interval goes through `enrich_price_info_with_differences()`
   (`logic/price/rating.py`).** Entities, periods and service actions all expect the enriched fields.
+- **A price forecast stays in `coordinator.data["priceForecast"]`, never in the interval pool or `priceInfo`.** No
+  sensor, level, rating or period reads it, and an action only with `include_forecast`.
+  Source: docs/development/decisions/20261229-price-forecast-apart.md
 - **Fetch on the coordinator's own unsynchronised timer; the quarter-hour and 30-second timers only notify
   listeners.** Aligning the fetch to the clock would make every installation hit the source in the same second.
   Source: docs/development/decisions/20261123-fetch-timer-and-boundary-timers.md

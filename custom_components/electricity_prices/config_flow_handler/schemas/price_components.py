@@ -5,7 +5,7 @@ from typing import Any
 
 import probatio
 
-from custom_components.electricity_prices.const import CONF_HOURLY_BILLING, DOMAIN
+from custom_components.electricity_prices.const import CONF_FORECAST_SERVER, CONF_HOURLY_BILLING, DOMAIN
 from custom_components.electricity_prices.logic.feed_in_periods import DEFAULT_MIN_PERIOD_LENGTH, DEFAULT_SHARE
 from custom_components.electricity_prices.logic.price.components import (
     BASE_ENERGY,
@@ -31,6 +31,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
+    TextSelectorType,
 )
 
 CONF_COMPONENTS = "components"
@@ -152,6 +153,18 @@ def get_feed_in_schema(
             ),
             probatio.Required("period_share", default=int(stored.get("period_share", DEFAULT_SHARE))): NumberSelector(
                 NumberSelectorConfig(min=5, max=50, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
+            ),
+        }
+    )
+
+
+def get_price_forecast_schema(*, enabled: bool, server: str) -> probatio.Schema:
+    """Return the form for the price forecast."""
+    return probatio.Schema(
+        {
+            probatio.Required("enabled", default=enabled): BooleanSelector(),
+            probatio.Optional(CONF_FORECAST_SERVER, description={"suggested_value": server}): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.URL)
             ),
         }
     )

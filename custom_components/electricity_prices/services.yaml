@@ -16,6 +16,11 @@ get_price:
       example: "2025-11-02T00:00:00+01:00"
       selector:
         datetime:
+    include_forecast:
+      required: false
+      default: false
+      selector:
+        boolean:
 get_apexcharts_yaml:
   fields:
     device_id:
@@ -180,6 +185,11 @@ get_chartdata:
                 - interval
                 - hourly
               translation_key: resolution
+        include_forecast:
+          required: false
+          default: false
+          selector:
+            boolean:
         price_source:
           required: false
           default: total
@@ -400,6 +410,11 @@ find_cheapest_block:
       default: true
       selector:
         boolean:
+    include_forecast:
+      required: false
+      default: false
+      selector:
+        boolean:
     search_range:
       collapsed: true
       fields:
@@ -585,6 +600,11 @@ find_most_expensive_block:
     include_current_interval:
       required: false
       default: true
+      selector:
+        boolean:
+    include_forecast:
+      required: false
+      default: false
       selector:
         boolean:
     search_range:
@@ -778,6 +798,11 @@ find_cheapest_hours:
       default: true
       selector:
         boolean:
+    include_forecast:
+      required: false
+      default: false
+      selector:
+        boolean:
     search_range:
       collapsed: true
       fields:
@@ -957,6 +982,11 @@ find_most_expensive_hours:
     include_current_interval:
       required: false
       default: true
+      selector:
+        boolean:
+    include_forecast:
+      required: false
+      default: false
       selector:
         boolean:
     search_range:
@@ -1140,6 +1170,11 @@ find_cheapest_schedule:
     include_current_interval:
       required: false
       default: true
+      selector:
+        boolean:
+    include_forecast:
+      required: false
+      default: false
       selector:
         boolean:
     search_range:

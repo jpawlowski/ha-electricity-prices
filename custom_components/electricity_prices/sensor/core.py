@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from custom_components.electricity_prices.api import FORECAST_SOURCE
 from custom_components.electricity_prices.binary_sensor.attributes import get_price_intervals_attributes
 from custom_components.electricity_prices.const import (
     CONF_AVERAGE_SENSOR_DISPLAY,
@@ -28,7 +29,7 @@ from custom_components.electricity_prices.entity_utils.icons import (
 from custom_components.electricity_prices.logic.price.aggregation import aggregate_level_data, aggregate_rating_data
 from custom_components.electricity_prices.logic.price.volatility import calculate_volatility_level
 from custom_components.electricity_prices.utils.average import calculate_next_n_hours_mean
-from custom_components.electricity_prices.utils.translations import get_custom_translation
+from custom_components.electricity_prices.utils.translations import get_attribution, get_custom_translation
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
@@ -111,6 +112,12 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         self._timing_calculator = ElectricityPricesTimingCalculator(coordinator)
         self._trend_calculator = ElectricityPricesTrendCalculator(coordinator)
         self._time_travel_calculator = ElectricityPricesTimeTravelCalculator(coordinator)
+        if entity_description.key == "price_forecast":
+            provider = coordinator.home_config.provider
+            self._attr_attribution = get_attribution(
+                coordinator.hass.config.language or "en",
+                f"{provider.data_credit or provider.name}; {FORECAST_SOURCE.data_credit}",
+            )
         self._value_getter: Callable | None = self._get_value_getter()
         self._time_sensitive_remove_listener: Callable | None = None
         self._minute_update_remove_listener: Callable | None = None
@@ -350,6 +357,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             get_data_timestamp=self._get_data_timestamp,
             get_chart_data_export_value=self._get_chart_data_export_value,
             get_chart_metadata_value=self._get_chart_metadata_value,
+            get_price_forecast_end=self._get_price_forecast_end,
         )
         return handlers.get(self.entity_description.key)
 
@@ -923,6 +931,9 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         if key == "chart_data_export":
             return self._get_chart_data_export_attributes()
 
+        if key == "price_forecast":
+            return self._get_price_forecast_attributes()
+
         # Special handling for chart_metadata - returns metadata in attributes
         if key == "chart_metadata":
             return self._get_chart_metadata_attributes()
@@ -976,6 +987,29 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         # For chart_data_export, also refresh the service call
         if self.entity_description.key == "chart_data_export":
             await self._refresh_chart_data()
+
+    # ========================================================================
+    # PRICE FORECAST
+    # ========================================================================
+
+    def _get_price_forecast_end(self) -> datetime | None:
+        """Return up to when prices are predicted."""
+        forecast = self.coordinator.data.get("priceForecast")
+        return self.coordinator.time.get_interval_end(forecast[-1]["startsAt"]) if forecast else None
+
+    def _get_price_forecast_attributes(self) -> dict[str, Any]:
+        """Return the predicted prices in the base currency, each marked as a forecast."""
+        entries = []
+        for interval in self.coordinator.data.get("priceForecast", []):
+            entry = {
+                "start_time": interval["startsAt"].isoformat(),
+                "price_per_kwh": round(interval["total"], 4),
+                "forecast": True,
+            }
+            if "feed_in" in interval:
+                entry["feed_in_price_per_kwh"] = round(interval["feed_in"], 4)
+            entries.append(entry)
+        return {"forecast": entries, "currency": self.coordinator.data.get("currency")}
 
     # ========================================================================
     # CHART DATA EXPORT METHODS

@@ -682,6 +682,11 @@
       "long_description": "Priset du betalar minus inmatningspriset, just nu. Så mycket sparar du per kWh när du använder din egen el i stället för att mata in den",
       "usage_tips": "Ett batteri lönar sig när skillnaden mellan timmarna är större än förlusterna"
     },
+    "price_forecast": {
+      "description": "Hur långt fram priser är förutsagda",
+      "long_description": "De förutsagda priserna efter de publicerade finns i attributet prognos. De är en uppskattning och inga prisnivåer, betyg eller perioder räknas ut av dem",
+      "usage_tips": "Använd åtgärderna med include_forecast för att planera längre än i morgon"
+    },
     "lowest_feed_in_price_today": {
       "description": "Det lägsta inmatningspriset idag per kWh",
       "long_description": "Visar det lägsta inmatningspriset idag",

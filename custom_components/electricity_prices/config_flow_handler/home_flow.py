@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
+from custom_components.electricity_prices.api import FORECAST_SOURCE, normalize_server_url
 from custom_components.electricity_prices.config_flow_handler.entity_check import (
     check_chart_data_export_enabled,
     check_relevant_entities_enabled,
@@ -26,6 +27,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_options_init_schema,
     get_peak_price_schema,
     get_price_components_schema,
+    get_price_forecast_schema,
     get_price_level_schema,
     get_price_rating_schema,
     get_price_trend_schema,
@@ -67,6 +69,7 @@ from custom_components.electricity_prices.const import (
     CONF_BEST_PRICE_MIN_PERIOD_LENGTH,
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_FEED_IN,
+    CONF_FORECAST_SERVER,
     CONF_HOME_ID,
     CONF_HOURLY_BILLING,
     CONF_MIN_PERIODS_BEST,
@@ -77,6 +80,7 @@ from custom_components.electricity_prices.const import (
     CONF_PEAK_PRICE_MIN_DISTANCE_FROM_AVG,
     CONF_PEAK_PRICE_MIN_PERIOD_LENGTH,
     CONF_PRICE_COMPONENTS,
+    CONF_PRICE_FORECAST,
     CONF_PRICE_RATING_THRESHOLD_HIGH,
     CONF_PRICE_RATING_THRESHOLD_LOW,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE,
@@ -445,6 +449,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             menu_options=[
                 "price_components",
                 "feed_in",
+                *(["price_forecast"] if self._home_config.forecast_zone else []),
                 "general_settings",
                 "display_settings",
                 "current_interval_price_rating",
@@ -534,7 +539,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 # Completely replace options with fresh defaults (factory reset)
                 contract = {
                     key: self._options[key]
-                    for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEED_IN)
+                    for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEED_IN, CONF_PRICE_FORECAST)
                     if key in self._options
                 }
                 self._options = get_default_options(get_home_currency(self._get_entry(), self._home_config))
@@ -645,6 +650,36 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             description_placeholders={
                 "unit": price_unit,
                 "example": self._feed_in_example(display_factor, price_unit),
+            },
+        )
+
+    async def async_step_price_forecast(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Turn the price forecast on or off, and say which server to ask."""
+        stored = self._options.get(CONF_PRICE_FORECAST) or {}
+        server = stored.get(CONF_FORECAST_SERVER) or FORECAST_SOURCE.default_server
+        enabled = bool(stored.get("enabled"))
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            enabled = user_input["enabled"]
+            server = user_input.get(CONF_FORECAST_SERVER) or FORECAST_SOURCE.default_server
+            try:
+                address = normalize_server_url(server)
+            except ValueError:
+                errors[CONF_FORECAST_SERVER] = "invalid_server_url"
+            else:
+                self._options[CONF_PRICE_FORECAST] = {"enabled": enabled, CONF_FORECAST_SERVER: address}
+                self._save_options_if_changed()
+                return await self.async_step_reconfigure()
+
+        return self.async_show_form(
+            step_id="price_forecast",
+            data_schema=get_price_forecast_schema(enabled=enabled, server=server),
+            errors=errors,
+            description_placeholders={
+                "source": FORECAST_SOURCE.name,
+                "default_server": FORECAST_SOURCE.default_server,
+                "project_url": FORECAST_SOURCE.url,
             },
         )
 

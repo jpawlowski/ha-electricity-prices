@@ -37,12 +37,14 @@ from .helpers import (
     calculate_search_range_avg,
     check_min_distance_from_avg,
     filter_intervals_by_price_level,
+    forecast_response_fields,
     interval_end,
     resolve_home_timezone,
     resolve_search_range,
     resolve_service_target,
     restore_original_prices,
     smooth_service_intervals,
+    validate_include_forecast,
     validate_power_profile_length,
     validate_price_level_range,
     validate_price_type,
@@ -112,6 +114,7 @@ _COMMON_HOURS_SCHEMA = {
         probatio.Length(min=1, max=96),
     ),
     probatio.Optional("include_current_interval", default=True): cv.boolean,
+    probatio.Optional("include_forecast", default=False): cv.boolean,
     probatio.Optional("use_base_unit", default=False): cv.boolean,
     probatio.Optional("smooth_outliers", default=True): cv.boolean,
     probatio.Optional("min_distance_from_avg"): or_entity_ref(
@@ -342,6 +345,8 @@ async def _handle_find_hours(
     coordinator_data = target.data
     price_type: str = data.get("price_type", PRICE_TYPE_CONSUMPTION)
     validate_price_type(coordinator, price_type, min_price_level, max_price_level)
+    include_forecast: bool = data.get("include_forecast", False)
+    validate_include_forecast(coordinator, include_forecast, min_price_level, max_price_level)
     # Ratings are those of the price to pay
     rating_lookup = build_rating_lookup(coordinator_data) if price_type == PRICE_TYPE_CONSUMPTION else {}
 
@@ -390,6 +395,7 @@ async def _handle_find_hours(
         end_time=search_end,
         service_label=service_label,
         price_type=price_type,
+        include_forecast=include_forecast,
     )
 
     # Determine currency and unit
@@ -420,6 +426,7 @@ async def _handle_find_hours(
         }
         if resolved_refs:
             unavailable["_resolved"] = resolved_refs
+        unavailable |= forecast_response_fields(include_forecast, [])
         return unavailable
 
     # --- Attempt with original parameters ---
@@ -520,6 +527,7 @@ async def _handle_find_hours(
             response["relaxation_steps"] = relaxation_steps
         if resolved_refs:
             response["_resolved"] = resolved_refs
+        response |= forecast_response_fields(include_forecast, [])
         return response
 
     # Find opposite-direction selection for price comparison (from full unfiltered list)
@@ -547,6 +555,7 @@ async def _handle_find_hours(
         include_comparison_details=include_comparison_details,
         power_profile=power_profile,
     )
+    found_response |= forecast_response_fields(include_forecast, result["intervals"])
     found_response["relaxation_applied"] = relaxation_applied
     found_response["must_finish_by"] = must_finish_by_dt.isoformat() if must_finish_by_dt else None
     if relaxation_applied:

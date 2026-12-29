@@ -11,7 +11,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.util import dt as dt_util
 
 from .api.redaction import REDACT_KEYS, REDACTED
-from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_HOME_ID
+from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_FORECAST_SERVER, CONF_HOME_ID
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
 from .utils.providers import get_provider
 
@@ -82,7 +82,8 @@ async def async_get_config_entry_diagnostics(
     for subentry in entry.subentries.values():
         secrets |= {subentry.title, subentry.data[CONF_HOME_ID]}
     return _scrub_strings(
-        async_redact_data(data, REDACT_KEYS | get_provider(entry).redact_keys), {value for value in secrets if value}
+        async_redact_data(data, REDACT_KEYS | {CONF_FORECAST_SERVER} | get_provider(entry).redact_keys),
+        {value for value in secrets if value},
     )
 
 

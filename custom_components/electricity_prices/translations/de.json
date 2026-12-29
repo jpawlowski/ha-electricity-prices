@@ -489,7 +489,8 @@
             "chart_data_export": "📊 Diagrammdaten-Export",
             "change_source": "🔁 Preisquelle wechseln",
             "reset_to_defaults": "🔄 Auf Werkseinstellungen zurücksetzen",
-            "finish": "⬅️ Zurück"
+            "finish": "⬅️ Zurück",
+            "price_forecast": "🔮 Preisprognose"
           }
         },
         "general_settings": {
@@ -790,6 +791,19 @@
           "title": "🔁 Preisquelle wechseln",
           "description": "**{home}** wechselt von {provider} zu {new_provider}.\n\nEinstellungen, Preisbestandteile, Entitäts-IDs, Namen, Bereiche und Verlauf bleiben erhalten, ebenso die Zeitreise-Ansichten.\n\nEine Aktion, die den Account mit `entry_id` benennt, braucht danach die ID von {new_provider}. Solange beide Accounts eingerichtet sind, braucht auch `electricity_prices.refresh_user_data` die `entry_id`, wo sie bisher entfallen konnte.\n\n{changes}",
           "submit": "Preisquelle wechseln"
+        },
+        "price_forecast": {
+          "title": "🔮 Preisprognose",
+          "description": "**Vorhergesagte Preise für die Tage nach den veröffentlichten**, von {source}. Eine Prognose ist eine Schätzung und kann weit danebenliegen. Sie füllt nur den Prognose-Sensor und beantwortet Aktionen, die ausdrücklich danach fragen; Preisniveaus, Bewertungen, Zeiträume und alle anderen Sensoren bleiben bei veröffentlichten Preisen.\n\nDer öffentliche Server ({default_server}) wird von einer Privatperson ehrenamtlich betrieben, ohne jede Garantie. Du kannst [einen eigenen betreiben]({project_url}).",
+          "data": {
+            "enabled": "Preisprognose abrufen",
+            "forecast_server": "Serveradresse"
+          },
+          "data_description": {
+            "enabled": "Schalte es ein, um den Prognose-Sensor und die Option in den Aktionen zu bekommen.",
+            "forecast_server": "Der öffentliche Server oder die Adresse deines eigenen, mit http oder https und ohne Passwort darin."
+          },
+          "submit": "↩ Speichern & Zurück"
         }
       },
       "error": {
@@ -822,7 +836,8 @@
         "missing_fixed_price": "{provider} nennt keinen Börsenpreis. Füge eine feste Vergütung mit einem Wert hinzu oder schalte den Einspeisepreis aus.",
         "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst.",
         "no_prices": "{new_provider} hat keinen Preis für den aktuellen Zeitpunkt. Versuche es später noch einmal.",
-        "connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal."
+        "connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal.",
+        "invalid_server_url": "Gib eine Adresse ein, die mit http oder https beginnt, ohne Benutzername, Passwort oder Abfrage."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -5405,6 +5420,26 @@
           }
         }
       },
+      "price_forecast": {
+        "name": "Preisprognose",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitstempel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "usage_tips": {
+            "name": "Anwendungstipps"
+          },
+          "forecast": {
+            "name": "Prognose"
+          },
+          "currency": {
+            "name": "Währung"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Heutiger niedrigster Einspeisepreis",
         "state_attributes": {
@@ -6362,6 +6397,12 @@
     },
     "feed_in_without_periods": {
       "message": "Best- und Peak-Price-Perioden gibt es nur für den Preis, den du bezahlst. Lass den Periodenfilter beim Einspeisepreis weg."
+    },
+    "no_price_forecast": {
+      "message": "Dieses Gerät hat keine Preisprognose. Schalte sie in den Einstellungen des Zuhauses ein; Zeitreise-Ansichten haben keine."
+    },
+    "forecast_without_levels": {
+      "message": "Vorhergesagte Preise haben keine Preisniveaus und Bewertungen. Lass die Filter weg, wenn du die Prognose einbeziehst."
     }
   },
   "services": {
@@ -6380,6 +6421,10 @@
         "end_time": {
           "name": "Endzeit",
           "description": "Ende des Zeitraums (exklusive, zeitzonenbewusst)."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -6596,6 +6641,10 @@
         "metadata": {
           "name": "Metadaten",
           "description": "Steuerung der Metadaten-Einbindung in der Antwort. 'include' (Standard): Gibt Chart-Daten und Metadaten mit Preisstatistiken, Währungsinformationen, Y-Achsen-Vorschlägen und Zeitbereich zurück. 'only': Gibt nur Metadaten zurück ohne Chart-Daten zu verarbeiten (schnell, nützlich für dynamische Y-Achsen-Konfiguration). 'none': Gibt nur Chart-Daten ohne Metadaten zurück."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -6734,6 +6783,10 @@
         "duration_flexibility_minutes": {
           "name": "Dauer-Flexibilität",
           "description": "Maximale Minuten, um die die Dauer bei der Lockerung verkürzt werden darf (0–120, Schritt 15). Leer lassen für automatische Berechnung (~20% der Dauer, max. 60 Min.)."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -6862,6 +6915,10 @@
         "duration_flexibility_minutes": {
           "name": "Dauer-Flexibilität",
           "description": "Maximale Minuten, um die die Dauer bei der Lockerung verkürzt werden darf (0–120, Schritt 15). Leer lassen für automatische Berechnung (~20% der Dauer, max. 60 Min.)."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -6990,6 +7047,10 @@
         "duration_flexibility_minutes": {
           "name": "Dauer-Flexibilität",
           "description": "Maximale Minuten, um die die Dauer bei der Lockerung verkürzt werden darf (0–120, Schritt 15). Leer lassen für automatische Berechnung (~20% der Dauer, max. 60 Min.)."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -7118,6 +7179,10 @@
         "duration_flexibility_minutes": {
           "name": "Dauer-Flexibilität",
           "description": "Maximale Minuten, um die die Dauer bei der Lockerung verkürzt werden darf (0–120, Schritt 15). Leer lassen für automatische Berechnung (~20% der Dauer, max. 60 Min.)."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -7234,6 +7299,10 @@
         "duration_flexibility_minutes": {
           "name": "Dauer-Flexibilität",
           "description": "Maximale Minuten, um die die Dauer bei der Lockerung verkürzt werden darf (0–120, Schritt 15). Leer lassen für automatische Berechnung (~20% der Dauer, max. 60 Min.)."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
