@@ -436,12 +436,12 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen.\n\n- Wat {provider} al meerekent, blijft in de lijst staan, maar telt niet dubbel.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
             "components": "Onderdelen"
           },
           "data_description": {
-            "components": "Een regel met de waarde 0 doet niets. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd."
+            "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd."
           },
           "submit": "↩ Opslaan en terug"
         }
@@ -472,7 +472,7 @@
         "invalid_window": "Voer elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
         "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
         "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
-        "overlapping_components": "Twee regels met hetzelfde soort zijn beperkt tot tijden die elkaar overlappen. Er kan er maar één tegelijk gelden."
+        "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -6965,7 +6965,7 @@
         },
         "valid_to": {
           "name": "Laatste dag",
-          "description": "Leeg betekent dat die geen einde heeft"
+          "description": "Leeg betekent dat die geen einde heeft. Verandert een bedrag, voer dan het oude in met een laatste dag en het nieuwe met een eerste dag"
         }
       }
     },
@@ -7008,6 +7008,12 @@
         "10": "oktober",
         "11": "november",
         "12": "december"
+      }
+    },
+    "price_basis": {
+      "options": {
+        "nothing": "niets behalve de beursprijs",
+        "unconfirmed": "(niet gecontroleerd voor jouw land, vergelijk het met je rekening)"
       }
     }
   }

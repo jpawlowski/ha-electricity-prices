@@ -436,12 +436,12 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den.\n\n- Det {provider} redan räknar med ligger kvar i listan men räknas inte dubbelt.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
+          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
           "data": {
             "components": "Komponenter"
           },
           "data_description": {
-            "components": "En post med värdet 0 gör ingenting. Momsen är en egen komponent och räknas på varje post som är markerad för det."
+            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det."
           },
           "submit": "↩ Spara och gå tillbaka"
         }
@@ -472,7 +472,7 @@
         "invalid_window": "Ange varje tidsfönster som start och slut på hela kvartar, till exempel 17:00-20:00.",
         "invalid_validity": "Den sista dagen för en post ligger före den första.",
         "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
-        "overlapping_components": "Två poster med samma typ är begränsade till tider som överlappar varandra. Bara en av dem kan gälla åt gången."
+        "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -6965,7 +6965,7 @@
         },
         "valid_to": {
           "name": "Sista dag",
-          "description": "Tomt betyder att den inte har något slut"
+          "description": "Tomt betyder att den inte har något slut. När ett belopp ändras anger du det gamla med en sista dag och det nya med en första dag"
         }
       }
     },
@@ -7008,6 +7008,12 @@
         "10": "oktober",
         "11": "november",
         "12": "december"
+      }
+    },
+    "price_basis": {
+      "options": {
+        "nothing": "ingenting utöver börspriset",
+        "unconfirmed": "(inte kontrollerat för ditt land, så jämför med din faktura)"
       }
     }
   }

@@ -16,21 +16,21 @@ Open them at **Settings → Devices & Services → Electricity Prices**, then th
 | [Octopus Energy Germany](octopus-germany.md) | Everything per kWh | Nothing |
 | Tibber in Germany | Everything per kWh, also the grid fee | Nothing |
 | Tibber in the Netherlands | Everything per kWh | Nothing; the grid is paid by connection |
-| Tibber in Sweden | Exchange price, Tibber's margin, VAT | Grid fee and energy tax, which the grid company bills |
+| Tibber in Sweden | Exchange price, Tibber's margin (with its certificates), VAT | Grid fee and energy tax, which the grid company bills |
 | Tibber in other countries | Exchange price, Tibber's margin, VAT | Not checked yet. Compare with your bill |
 
 If your source includes everything, leave the list empty. The prices then stay exactly as the source states them.
 
 ## Adding components
 
-The list starts with what households in your country usually pay, without amounts. Select an entry to fill it in, delete what does not apply to you, and add what is missing. The page shows how the saved entries make up your price right now, so you can compare it with your bill.
+The list starts with what households in your country usually pay, without amounts. Select an entry to fill it in, delete what does not apply to you, and add what is missing. An entry without a value does not count; one with the value 0 counts as free. The page shows how the saved entries make up your price right now, so you can compare it with your bill.
 
 | Field | Meaning |
 |-------|---------|
 | **Type** | What the entry is, see below |
 | **Name** | Optional. Without one, the entry is named after its type and times |
 | **Value** | The amount per kWh, in the unit you chose under [Currency Display](config-currency.md). For some types in percent |
-| **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT |
+| **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT. Percentages always refer to net prices |
 | **Time windows**, **Days of the week**, **Months** | Limits the entry to these times. Empty means always |
 | **First day**, **Last day** | When the amount is valid. Empty means no limit |
 
@@ -71,10 +71,13 @@ Add the component a second time with the same type and limit it. While the limit
 - A window can cross midnight (`22:00-06:00`) and starts and ends on a full quarter hour. `24:00` is the end of the day.
 - Times are in the time zone of the home and follow daylight saving time.
 - Two limited entries of one type must not overlap.
+- A limited entry replaces **all** general entries of its type. If you have several, add up their amounts.
 
 ## Amounts that change with the year
 
-Add the component once per period, with its first and last day. A tax that falls on January 1 is then right on both sides of the change.
+Add the component once per period, with its first and last day. You can enter the new amounts as soon as you know them, and prices of the past keep the amounts of their time. Give **both** entries dates: amounts of one type add up while they are valid at the same time.
+
+Of VAT, state support, a fixed price and a margin in percent, only one can apply. There, an entry with dates replaces one without, for example for a temporary VAT rate.
 
 | Type | Value | First day | Last day |
 |------|-------|-----------|----------|

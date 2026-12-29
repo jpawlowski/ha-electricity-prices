@@ -1,8 +1,8 @@
 """What a household pays for a kilowatt hour: the price of the source and the components it does not contain."""
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from functools import lru_cache
 from itertools import combinations
@@ -10,6 +10,7 @@ from typing import Any, Self
 
 MINUTES_PER_DAY = 24 * 60
 MINUTES_PER_INTERVAL = 15
+DAYS_PER_YEAR = 366
 
 PRICE_DECIMALS = 6
 
@@ -44,6 +45,9 @@ PERCENT_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.VAT})
 
 EXCHANGE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY})
 """Kinds that need to know the exchange price."""
+
+SINGLE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY, KIND.VAT})
+"""Kinds of which only one applies at a time; the amounts of the others add up."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,14 +86,18 @@ class ElectricityPricesDailyWindow:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ElectricityPricesComponent:
     """
-    One component of a price. While an entry limited to some times applies, it replaces the unlimited ones of its kind.
+    One component of a price.
+
+    While an entry limited to some times applies, it replaces the unlimited ones of its kind. Of the kinds that apply once
+    (`SINGLE_KINDS`), one with dates also replaces one without.
 
     Attributes:
         kind: What it is.
-        value: An amount per kWh in the base unit of the currency, or a percentage (`PERCENT_KINDS`).
+        value: An amount per kWh in the base unit of the currency, or a percentage (`PERCENT_KINDS`). None if the user has
+            not filled it in; it does not count then, while a 0 does.
         name: What the user calls it, for display only.
         threshold: For `support`, the exchange price above which it starts.
-        vat: Whether VAT comes on top of the value.
+        vat: Whether VAT comes on top of an amount. A percentage is one of a net price, so it always does.
         windows: The times of day it is limited to. Empty means all day, as for the other limits.
         weekdays: The days of the week it is limited to, 0 for Monday.
         months: The months it is limited to.
@@ -99,7 +107,7 @@ class ElectricityPricesComponent:
     """
 
     kind: ElectricityPricesComponentKind
-    value: float
+    value: float | None
     name: str = ""
     threshold: float = 0.0
     vat: bool = True
@@ -120,7 +128,7 @@ class ElectricityPricesComponent:
         """
         return cls(
             kind=ElectricityPricesComponentKind(data["kind"]),
-            value=float(data.get("value") or 0),
+            value=None if (value := data.get("value")) is None else float(value),
             name=str(data.get("name") or "").strip(),
             threshold=float(data.get("threshold") or 0),
             vat=bool(data.get("vat", True)),
@@ -136,28 +144,37 @@ class ElectricityPricesComponent:
         """Return whether it only applies at some times of the week or the year."""
         return bool(self.windows or self.weekdays or self.months)
 
-    def valid_on(self, day: date) -> bool:
-        """Return whether a day is within its dates."""
-        return (self.valid_from is None or self.valid_from <= day) and (self.valid_to is None or day <= self.valid_to)
+    @property
+    def rank(self) -> int:
+        """Return how specific it is: of the applying entries of a kind, a higher rank replaces a lower one."""
+        dated = self.kind in SINGLE_KINDS and bool(self.valid_from or self.valid_to)
+        return 2 * self.limited + dated
 
     def applies_at(self, moment: datetime) -> bool:
         """Return whether it counts at a moment, given in the time of the home, before another one replaces it."""
+        return self.applies_on(moment.date()) and (not self.windows or _quarter_hour(moment) in _covered(self.windows))
+
+    def applies_on(self, day: date) -> bool:
+        """Return whether it counts on a day, at some time of it."""
         return (
-            self.valid_on(moment.date())
-            and (not self.weekdays or moment.weekday() in self.weekdays)
-            and (not self.months or moment.month in self.months)
-            and (not self.windows or _quarter_hour(moment) in _covered(self.windows))
+            (self.valid_from is None or self.valid_from <= day)
+            and (self.valid_to is None or day <= self.valid_to)
+            and (not self.weekdays or day.weekday() in self.weekdays)
+            and (not self.months or day.month in self.months)
         )
 
     def overlaps(self, other: Self) -> bool:
         """Return whether both apply at some moment."""
+        if self.windows and other.windows and _covered(self.windows).isdisjoint(_covered(other.windows)):
+            return False
         starts = [day for day in (self.valid_from, other.valid_from) if day]
         ends = [day for day in (self.valid_to, other.valid_to) if day]
-        return (
-            (not starts or not ends or max(starts) <= min(ends))
-            and _share(self.weekdays, other.weekdays)
-            and _share(self.months, other.months)
-            and _share(_covered(self.windows), _covered(other.windows))
+        # A year has every combination of month and day of the week
+        first = max(starts) if starts else min(ends) - timedelta(days=DAYS_PER_YEAR) if ends else date(2027, 1, 1)
+        last = min([*ends, first + timedelta(days=DAYS_PER_YEAR)])
+        return any(
+            all(part.applies_on(first + timedelta(days=offset)) for part in (self, other))
+            for offset in range((last - first).days + 1)
         )
 
 
@@ -179,12 +196,19 @@ class ElectricityPricesPriceModel:
     def counted(self) -> tuple[ElectricityPricesComponent, ...]:
         """Return the components that the source does not contain. VAT always counts, for what is added."""
         included = self.included | ({KIND.MARKUP} if KIND.MARGIN in self.included else set())
-        return tuple(part for part in self.components if part.kind == KIND.VAT or part.kind not in included)
+        return tuple(
+            part
+            for part in self.components
+            if part.value is not None and (part.kind == KIND.VAT or part.kind not in included)
+        )
 
     @property
     def changes_price(self) -> bool:
         """Return whether the price to pay is another one than that of the source."""
-        return any(part.value and (part.kind != KIND.VAT or KIND.VAT not in self.included) for part in self.counted)
+        return any(
+            (part.value or part.kind == KIND.FIXED_ENERGY) and (part.kind != KIND.VAT or KIND.VAT not in self.included)
+            for part in self.counted
+        )
 
     def parts(
         self, moment: datetime, source_price: float, exchange_price: float | None
@@ -202,7 +226,7 @@ class ElectricityPricesPriceModel:
 
         """
         applying = self._applying(moment)
-        vat = 1 + sum(part.value for part in applying if part.kind == KIND.VAT) / 100
+        vat = 1 + sum(part.value or 0 for part in applying if part.kind == KIND.VAT) / 100
         result: list[tuple[ElectricityPricesComponent | None, float]] = [
             (None, source_price if KIND.VAT in self.included else source_price * vat)
         ]
@@ -213,13 +237,19 @@ class ElectricityPricesPriceModel:
             if part.kind == KIND.SUPPORT and has_fixed_price:
                 continue
             exchange = exchange_price or 0.0
-            amount = {
-                KIND.MARKUP: exchange * part.value / 100,
-                KIND.SUPPORT: -max(0.0, exchange - part.threshold) * part.value / 100,
-                KIND.FIXED_ENERGY: part.value - exchange,
-                KIND.BONUS: -part.value,
-            }.get(part.kind, part.value)
-            result.append((part, amount * vat if part.vat else amount))
+            value = part.value or 0.0
+            amount = value * vat if part.vat else value
+            result.append(
+                (
+                    part,
+                    {
+                        KIND.MARKUP: exchange * value / 100 * vat,
+                        KIND.SUPPORT: -max(0.0, exchange - part.threshold) * value / 100 * vat,
+                        KIND.FIXED_ENERGY: amount - exchange * vat,
+                        KIND.BONUS: -amount,
+                    }.get(part.kind, amount),
+                )
+            )
         return result
 
     def price(self, moment: datetime, source_price: float, exchange_price: float | None) -> float:
@@ -227,30 +257,27 @@ class ElectricityPricesPriceModel:
         return round(sum(amount for _, amount in self.parts(moment, source_price, exchange_price)), PRICE_DECIMALS)
 
     def _applying(self, moment: datetime) -> list[ElectricityPricesComponent]:
-        """Return the components that count at a moment; a limited one replaces the unlimited ones of its kind."""
+        """Return the components that count at a moment: of each kind, the most specific ones."""
         applying = [part for part in self.counted if part.applies_at(moment)]
-        replaced = {part.kind for part in applying if part.limited}
-        return [part for part in applying if part.limited or part.kind not in replaced]
+        ranks = {part.kind: 0 for part in applying}
+        for part in applying:
+            ranks[part.kind] = max(ranks[part.kind], part.rank)
+        return [part for part in applying if part.rank == ranks[part.kind]]
 
 
 def find_overlap(
     components: Iterable[ElectricityPricesComponent],
 ) -> tuple[ElectricityPricesComponent, ElectricityPricesComponent] | None:
-    """Return two limited components of the same kind that apply at the same time, or None."""
-    limited = [part for part in components if part.limited]
+    """Return two components of the same kind of which only one can apply, but both do at some moment, or None."""
+    exclusive = [part for part in components if part.limited or part.kind in SINGLE_KINDS]
     return next(
         (
             (first, second)
-            for first, second in combinations(limited, 2)
-            if first.kind == second.kind and first.overlaps(second)
+            for first, second in combinations(exclusive, 2)
+            if first.kind == second.kind and first.rank == second.rank and first.overlaps(second)
         ),
         None,
     )
-
-
-def _share(first: Collection[int], second: Collection[int]) -> bool:
-    """Return whether two limits have something in common; an empty one is none."""
-    return not first or not second or not set(first).isdisjoint(second)
 
 
 @lru_cache(maxsize=256)

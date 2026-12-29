@@ -39,7 +39,7 @@ def test_sources_and_components_use_the_same_words() -> None:
 def test_nothing_entered_leaves_the_price() -> None:
     """There are no components the user did not enter, and an entry without a value changes nothing."""
     assert not model().changes_price
-    assert not model({"kind": "grid_fee", "value": 0}).changes_price
+    assert not model({"kind": "grid_fee"}).changes_price
     assert not model({"kind": "vat", "value": 19}, included=ALL).changes_price
     assert model().price(TUESDAY, 0.08825, 0.08825) == 0.08825
 
@@ -103,6 +103,34 @@ def test_norwegian_support(spot: float, supported: float, fixed: float) -> None:
 
     assert model(support, vat).price(TUESDAY, spot, spot) == pytest.approx(supported)
     assert model(support, norgespris, vat).price(TUESDAY, spot, spot) == pytest.approx(fixed)
+
+
+@pytest.mark.unit
+def test_a_fixed_price_can_be_entered_with_vat() -> None:
+    """It replaces the exchange price together with the VAT on it, so the result does not follow the exchange."""
+    fixed = {"kind": "fixed_energy", "value": 0.5625, "vat": False}
+    norwegian_tibber = frozenset({"margin", "vat"})
+    for spot in (0.1, 1.0):
+        assert model(fixed, {"kind": "vat", "value": 25}).price(TUESDAY, spot, spot) == pytest.approx(0.5625)
+        with_tibber = model(fixed, {"kind": "vat", "value": 25}, included=norwegian_tibber)
+        assert with_tibber.price(TUESDAY, spot * 1.25, spot) == pytest.approx(0.5625)
+    assert model({"kind": "fixed_energy", "value": 0}).changes_price
+
+
+@pytest.mark.unit
+def test_an_entry_without_a_value_replaces_nothing() -> None:
+    """The template of Norway has a day fee; filling in the general one must not make days free. A real 0 does."""
+    general, day = {"kind": "grid_fee", "value": 0.21}, {"kind": "grid_fee", "windows": ["06:00-22:00"]}
+    assert model(general, day).price(TUESDAY, 0, 0) == 0.21
+    assert model(general, {**day, "value": 0}).price(TUESDAY, 0, 0) == 0
+
+
+@pytest.mark.unit
+def test_dates_replace_where_only_one_can_apply() -> None:
+    """A temporary VAT rate takes the place of the general one; two levies are two levies."""
+    december = {"valid_from": "2026-12-01", "valid_to": "2026-12-31"}
+    assert model({"kind": "vat", "value": 19}, {"kind": "vat", "value": 7, **december}).price(TUESDAY, 1, 1) == 1.07
+    assert model({"kind": "levy", "value": 0.1}, {"kind": "levy", "value": 0.2, **december}).price(TUESDAY, 0, 0) == 0.3
 
 
 @pytest.mark.unit
@@ -171,6 +199,16 @@ def test_the_parts_make_up_the_price() -> None:
         pytest.param([*NORWAY, {**NORWAY[1], "windows": ["21:00-23:00"]}], "overlapping_components", id="overlap"),
         pytest.param([*NORWAY, {**NORWAY[1], "weekdays": ["5", "6"]}], None, id="other-days"),
         pytest.param([*NORWAY, {**NORWAY[1], "kind": "levy"}], None, id="other-kind"),
+        pytest.param([{"kind": "vat", "value": 19}, {"kind": "vat", "value": 7}], "overlapping_components", id="vat"),
+        pytest.param([{"kind": "levy", "value": 1}, {"kind": "levy", "value": 2}], None, id="two-levies"),
+        pytest.param(
+            [
+                {**NORWAY[1], "weekdays": ["0"], "valid_from": "2027-01-01", "valid_to": "2027-01-10"},
+                {**NORWAY[1], "weekdays": ["0"], "valid_from": "2027-01-10", "valid_to": "2027-01-31"},
+            ],
+            None,
+            id="share-only-a-sunday",
+        ),
         pytest.param(
             [{**NORWAY[1], "valid_to": "2026-12-31"}, {**NORWAY[1], "valid_from": "2027-01-01"}], None, id="other-year"
         ),
@@ -234,13 +272,13 @@ def test_the_form_converts_amounts_and_forgets_automatic_names() -> None:
     """Percentages are the same in every unit. A name the user gave stays."""
     stored = [
         {"vat": True, "kind": "support", "value": 90, "threshold": 0.79},
-        {"vat": False, "kind": "grid_fee", "value": 0.0815, "name": "Elvia"},
+        {"vat": False, "kind": "grid_fee", "value": 0.0815, "name": "Grid fee, Elvia"},
     ]
 
     shown = to_form(stored, 100, TEXTS)
 
     assert [(entry["value"], entry.get("threshold")) for entry in shown] == [(90, 79), (8.15, None)]
-    assert from_form(shown, 100, TEXTS) == stored
+    assert from_form(shown, 100, TEXTS, {"Support"}) == stored
 
 
 @pytest.mark.unit
@@ -252,9 +290,10 @@ def test_templates_leave_out_what_the_source_contains() -> None:
     assert [entry["kind"] for entry in get_component_template("SE", swedish.includes)] == [
         "grid_fee",
         "energy_tax",
+        "levy",
         "vat",
     ]
     for country in ("AT", "DK", "NO", "FI", None):
         template = get_component_template(country, frozenset())
         assert validate_price_components(template) is None
-        assert all(entry["value"] == 0 for entry in template if entry["kind"] != "vat")
+        assert not any("value" in entry for entry in template if entry["kind"] != "vat")

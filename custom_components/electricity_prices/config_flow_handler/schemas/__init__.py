@@ -25,6 +25,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_clas
 )
 from custom_components.electricity_prices.config_flow_handler.schemas.price_components import (
     CONF_COMPONENTS,
+    automatic_name,
     from_form,
     get_price_components_schema,
     kind_label,
@@ -36,6 +37,7 @@ __all__ = [
     "CONF_COMPONENTS",
     "CONF_HOMES",
     "ConfigOverrides",
+    "automatic_name",
     "from_form",
     "get_best_price_schema",
     "get_blueprints_schema",

@@ -13,6 +13,7 @@ from custom_components.electricity_prices.config_flow_handler.entity_check impor
 from custom_components.electricity_prices.config_flow_handler.schemas import (
     CONF_COMPONENTS,
     ConfigOverrides,
+    automatic_name,
     from_form,
     get_best_price_schema,
     get_chart_data_export_schema,
@@ -88,6 +89,7 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
 from custom_components.electricity_prices.logic.price.templates import get_component_template
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.currency import get_home_currency
@@ -478,20 +480,20 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
         errors: dict[str, str] = {}
 
+        saved = self._options.get(CONF_PRICE_COMPONENTS)
+        if saved is None:
+            saved = get_component_template(self._home_config.country, basis.includes)
+        entered = to_form(saved, display_factor, texts)
+
         if user_input is not None:
             entered = user_input.get(CONF_COMPONENTS) or []
-            stored = from_form(entered, display_factor, texts)
-            if error := validate_price_components(stored):
+            components = from_form(entered, display_factor, texts, {automatic_name(part, texts) for part in saved})
+            if error := validate_price_components(components):
                 errors["base"] = error
             else:
-                self._options[CONF_PRICE_COMPONENTS] = stored
+                self._options[CONF_PRICE_COMPONENTS] = components
                 self._save_options_if_changed()
                 return await self.async_step_reconfigure()
-        elif (saved := self._options.get(CONF_PRICE_COMPONENTS)) is not None:
-            entered = to_form(saved, display_factor, texts)
-        else:
-            template = get_component_template(self._home_config.country, basis.includes)
-            entered = to_form(template, display_factor, texts)
 
         return self.async_show_form(
             step_id="price_components",
@@ -500,9 +502,18 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             description_placeholders={
                 "provider": self._home_config.provider.name,
                 "unit": price_unit,
+                "included": self._included_parts(texts),
                 "example": self._price_example(display_factor, price_unit, texts),
             },
         )
+
+    def _included_parts(self, texts: Mapping[str, str]) -> str:
+        """Return what the source already includes, and whether anybody has checked that."""
+        basis = self._home_config.price_basis
+        notes = f"component.{DOMAIN}.selector.price_basis.options"
+        parts = [kind_label(texts, kind) for kind in ElectricityPricesComponentKind if kind in basis.includes]
+        included = ", ".join(parts) or texts[f"{notes}.nothing"]
+        return included if basis.confirmed else f"{included} {texts[f'{notes}.unconfirmed']}"
 
     def _price_example(self, display_factor: int, price_unit: str, texts: Mapping[str, str]) -> str:
         """Return how the saved components make up the price right now, one line each."""

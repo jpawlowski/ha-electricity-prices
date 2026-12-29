@@ -57,9 +57,7 @@ _DETAIL_PATHS: dict[str, tuple[str, ...]] = {
     "subscription_status": ("currentSubscription", "status"),
 }
 
-_SUPPLIER_PARTS = frozenset(
-    {ElectricityPricesPricePart.LEVY, ElectricityPricesPricePart.MARGIN, ElectricityPricesPricePart.VAT}
-)
+_SUPPLIER_PARTS = frozenset({ElectricityPricesPricePart.MARGIN, ElectricityPricesPricePart.VAT})
 # Compared with prices of 2026. In Sweden, what comes on top of the exchange price is less than the energy tax alone, which
 # the grid company bills with its own fee. In the Netherlands, households pay the grid by connection, not per kWh.
 _PRICE_BASIS = {

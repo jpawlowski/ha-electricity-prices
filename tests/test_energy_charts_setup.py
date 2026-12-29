@@ -147,13 +147,16 @@ async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssi
     """Without amounts: those are for the user to enter."""
     result = await _open_components(hass, entry)
 
-    assert [(each["name"], each["value"]) for each in _shown(result)] == [
-        ("Supplier margin", 0),
-        ("Grid fee", 0),
-        ("Electricity tax", 0),
-        ("Levies", 0),
+    assert [(each["name"], each.get("value")) for each in _shown(result)] == [
+        ("Supplier margin", None),
+        ("Grid fee", None),
+        ("Electricity tax", None),
+        ("Levies", None),
         ("VAT", 19),
     ]
+    assert result["description_placeholders"]["included"] == "nothing beyond the exchange price"
+    [selector] = result["data_schema"].schema.values()
+    assert selector.config["fields"]["vat"]["default"] is True, "a new entry shows the switch the way it counts"
 
 
 async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -436,12 +436,12 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den.\n\n- Det {provider} allerede tar med, blir stående i listen, men telles ikke to ganger.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
+          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
           "data": {
             "components": "Komponenter"
           },
           "data_description": {
-            "components": "En oppføring med verdien 0 gjør ingenting. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det."
+            "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det."
           },
           "submit": "↩ Lagre og gå tilbake"
         }
@@ -472,7 +472,7 @@
         "invalid_window": "Skriv inn hvert tidsvindu som start og slutt på hele kvarter, for eksempel 17:00-20:00.",
         "invalid_validity": "Den siste dagen i en oppføring er før den første.",
         "missing_threshold": "Strømstøtten trenger børsprisen den starter over.",
-        "overlapping_components": "To oppføringer med samme type er begrenset til tider som overlapper. Bare én av dem kan gjelde om gangen."
+        "overlapping_components": "To oppføringer med samme type gjelder samtidig, men bare én av dem kan gjøre det. Gi dem tider eller datoer som ikke overlapper."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -6965,7 +6965,7 @@
         },
         "valid_to": {
           "name": "Siste dag",
-          "description": "Tomt betyr at den ikke har noen slutt"
+          "description": "Tomt betyr at den ikke har noen slutt. Når et beløp endres, legger du inn det gamle med siste dag og det nye med første dag"
         }
       }
     },
@@ -7008,6 +7008,12 @@
         "10": "oktober",
         "11": "november",
         "12": "desember"
+      }
+    },
+    "price_basis": {
+      "options": {
+        "nothing": "ingenting utover børsprisen",
+        "unconfirmed": "(ikke kontrollert for landet ditt, så sammenlign med regningen)"
       }
     }
   }

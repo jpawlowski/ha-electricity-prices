@@ -1,4 +1,4 @@
-"""The components a household usually pays in a country, to start the list with. Amounts are for the user to enter."""
+"""The components a household usually pays in a country, to start the list with. The values are for the user to enter, except VAT."""
 
 from collections.abc import Collection
 from typing import Any
@@ -65,7 +65,7 @@ def get_component_template(country: str | None, included: Collection[str]) -> li
     result: list[dict[str, Any]] = []
     for kind in missing:
         limits = _GRID_FEE.get(country or "", ({},)) if kind == Kind.GRID_FEE else ({},)
-        result += [{"kind": kind.value, "value": 0, "vat": True, **limit} for limit in limits]
+        result += [{"kind": kind.value, "vat": True, **limit} for limit in limits]
     if vat := _VAT.get(country or ""):
         result.append({"kind": Kind.VAT.value, "value": vat})
     return result

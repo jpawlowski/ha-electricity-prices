@@ -20,7 +20,8 @@ Every source says per country which parts its price contains (`price_basis()`). 
 with a kind, a value and optional limits. The kind alone decides how it counts.
 
 - **What the source contains stays in the list but does not count.** So the list survives a change of the source.
-- **A limited entry replaces the unlimited ones of its kind** while it applies. Bands inside of an entry would have needed
+- **A limited entry replaces the unlimited ones of its kind** while it applies. Amounts valid at the same time add up,
+  since a bill can have several levies; of VAT, support, a fixed price and a percentage margin, only one applies. Bands inside of an entry would have needed
   a list in a list, which the forms of Home Assistant do not handle well.
 - **The pool keeps what the source said**, and the price is worked out when reading, for entities and actions alike. An
   interval carries the values of the source in `source`, so working it out again starts there.
@@ -36,7 +37,8 @@ with a kind, a value and optional limits. The kind alone decides how it counts.
 
 ## Consequences
 
-- The pool of every home keeps four more days, for the levels.
+- The pool fetches four more days for the levels, but only for homes that need them, and never at the cost of the prices
+  the sensors show.
 - VAT is a component, so a temporary rate needs no code.
 - Charges that are not per kWh stay out, and so do monthly limits of the state support.
 - Two homes in the same zone cannot have different components: the zone is the ID of the home.

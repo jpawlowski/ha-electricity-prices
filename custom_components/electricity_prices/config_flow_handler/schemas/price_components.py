@@ -19,6 +19,7 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
     ObjectSelector,
     ObjectSelectorConfig,
+    ObjectSelectorField,
     SelectOptionDict,
     Selector,
     SelectSelector,
@@ -41,7 +42,7 @@ def kind_label(texts: Mapping[str, str], kind: str) -> str:
     return _label(texts, "price_component_kind", kind)
 
 
-def _automatic_name(component: Mapping[str, Any], texts: Mapping[str, str]) -> str:
+def automatic_name(component: Mapping[str, Any], texts: Mapping[str, str]) -> str:
     """Return a name that says what an entry is and when it applies: the list shows nothing else but the value."""
     parts = [kind_label(texts, component["kind"]), *(component.get("windows") or ())]
     for key, first, count in (("weekdays", 0, 7), ("months", 1, 12)):
@@ -96,7 +97,7 @@ def get_price_components_schema(
     fields: dict[str, tuple[Selector, bool]] = {
         "kind": (_select(kinds, "price_component_kind", texts), True),
         "name": (TextSelector(), False),
-        "value": (number, True),
+        "value": (number, False),
         "threshold": (number, False),
         "vat": (BooleanSelector(), False),
         "windows": (TextSelector(TextSelectorConfig(multiple=True)), False),
@@ -107,14 +108,16 @@ def get_price_components_schema(
     }
     if not has_exchange_price:
         del fields["threshold"]
+    specified = {
+        key: ObjectSelectorField(selector=selector, required=required) for key, (selector, required) in fields.items()
+    }
+    # Without it, the switch of a new entry shows off, while a missing value counts as on
+    specified["vat"]["default"] = True
     return probatio.Schema(
         {
             probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): ObjectSelector(
                 ObjectSelectorConfig(
-                    fields={
-                        key: {"selector": selector, "required": required}
-                        for key, (selector, required) in fields.items()
-                    },
+                    fields=specified,
                     multiple=True,
                     label_field="name",
                     description_field="value",
@@ -127,25 +130,30 @@ def get_price_components_schema(
 
 def to_form(stored: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str]) -> list[dict[str, Any]]:
     """Return stored components with their amounts in the display unit, each with a name."""
-    return [{"name": _automatic_name(part, texts), **_convert(part, display_factor)} for part in stored]
+    return [{"name": automatic_name(part, texts), **_convert(part, display_factor)} for part in stored]
 
 
 def from_form(
-    entered: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str]
+    entered: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str], shown: Collection[str]
 ) -> list[dict[str, Any]]:
     """
     Return entered components with their amounts in the base unit of the currency, without what was left empty.
 
     An automatic name is not stored, so it follows what the user changes about the entry.
+
+    Args:
+        entered: The components as the form returns them.
+        display_factor: How many display units one base unit has.
+        texts: The `selector` translations of the integration.
+        shown: The automatic names the form was opened with.
+
     """
-    automatic = tuple(kind_label(texts, kind) for kind in ElectricityPricesComponentKind)
     result = []
     for component in entered:
         kept = {key: value for key, value in component.items() if value not in (None, "", [])}
         if "windows" in kept:
             kept["windows"] = [text for text in kept["windows"] if text.strip()]
-        name = kept.get("name", "")
-        if any(name == label or name.startswith(f"{label}, ") for label in automatic):
+        if kept.get("name") in {*shown, automatic_name(kept, texts)}:
             del kept["name"]
         result.append(_convert({"vat": True, **kept}, 1 / display_factor))
     return result

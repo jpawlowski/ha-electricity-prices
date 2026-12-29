@@ -524,6 +524,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._log.debug("Options update triggered, re-transforming data")
         self._data_transformer.invalidate_config_cache()
         self._period_calculator.invalidate_config_cache()
+        # New price components can need levels that the source stated until now
+        await self.interval_pool.async_fetch_history()
 
         # Re-transform existing data with new configuration
         # This updates rating_levels, volatility, and period calculations

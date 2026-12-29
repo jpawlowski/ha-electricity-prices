@@ -436,12 +436,12 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it.\n\n- What {provider} already includes is kept in the list, but not counted twice.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components"
           },
           "data_description": {
-            "components": "An entry with the value 0 does nothing. VAT is a component of its own and counts on every entry that is marked for it."
+            "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it."
           },
           "submit": "↩ Save & Back"
         }
@@ -472,7 +472,7 @@
         "invalid_window": "Enter each time window as start and end on full quarter hours, for example 17:00-20:00.",
         "invalid_validity": "The last day of an entry is before its first day.",
         "missing_threshold": "State support needs the exchange price above which it starts.",
-        "overlapping_components": "Two entries of the same type are limited to times that overlap. Only one of them can apply at a time."
+        "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -6965,7 +6965,7 @@
         },
         "valid_to": {
           "name": "Last day",
-          "description": "Empty means it has no end"
+          "description": "Empty means it has no end. For an amount that changes, enter the old one with a last day and the new one with a first day"
         }
       }
     },
@@ -7008,6 +7008,12 @@
         "10": "October",
         "11": "November",
         "12": "December"
+      }
+    },
+    "price_basis": {
+      "options": {
+        "nothing": "nothing beyond the exchange price",
+        "unconfirmed": "(not checked for your country, so compare it with your bill)"
       }
     }
   }
