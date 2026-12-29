@@ -43,7 +43,7 @@ What it is good for also depends on what you feed into the grid, for example fro
 | The same all day | Fixed, none, or you don't feed in | Planning saves you no money |
 | The same all day, and you want to use electricity when there is plenty of it | Any | The exchange price shows when that is. **Do not enter your fixed price** |
 
-With a fixed price, a low price at the exchange still shows that there is much electricity. To plan around that, take exchange prices and leave your fixed price out; the prices shown are then not what you pay.
+With a fixed price, a low price at the exchange still shows that there is much electricity. To plan around that, take exchange prices and leave your fixed price out; the prices shown are then not what you pay. [Use electricity when there is plenty of it](fixed-tariff.md) shows how.
 
 If you feed in and get nothing for it, as many do with a balcony power plant, the [feed-in price](feed-in-price.md) can stay turned off. Using or storing the energy yourself saves the full price.
 
