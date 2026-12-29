@@ -1,9 +1,11 @@
 """Pure utility functions for coordinator module."""
 
 from collections.abc import Sequence
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, Literal
+
+from .time_service import get_market_day_end
 
 if TYPE_CHECKING:
     from .time_service import ElectricityPricesTimeService
@@ -85,7 +87,7 @@ def get_tomorrow_status(
     Tell how much of tomorrow's prices the data holds.
 
     Tomorrow counts as available only when every interval of the day
-    is there, in the home's timezone, which may differ from Home
+    of the market day is there, in the home's timezone, which may differ from Home
     Assistant's; the expected count follows DST (92, 96 or 100 quarter hours).
     "Today" is taken from `time`, so a time-travel view checks its own tomorrow.
 
@@ -107,7 +109,8 @@ def get_tomorrow_coverage(
     time: ElectricityPricesTimeService,
 ) -> tuple[int, Literal["none", "partial", "full"]]:
     """Count tomorrow's intervals and tell what share of the day they cover, as `get_tomorrow_status` does."""
-    start, end = time.get_home_day_boundaries(1)
+    start, midnight = time.get_home_day_boundaries(1)
+    end = get_market_day_end(midnight)
     count = sum(
         1
         for interval in (coordinator_data or {}).get("priceInfo") or []
@@ -115,7 +118,7 @@ def get_tomorrow_coverage(
     )
     if not count:
         return 0, "none"
-    expected = time.get_expected_intervals_for_day(start.date())
+    expected = (end.astimezone(UTC) - start.astimezone(UTC)) // timedelta(minutes=15)
     return count, "full" if count >= expected else "partial"
 
 

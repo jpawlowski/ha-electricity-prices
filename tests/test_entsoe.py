@@ -1,7 +1,9 @@
 """ENTSO-E, against invented answers in the form of its web API."""
 
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 import logging
+from traceback import format_exception
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -22,7 +24,12 @@ from custom_components.electricity_prices.api import (
 )
 from custom_components.electricity_prices.api.entsoe.client import AREAS, parse_prices
 from custom_components.electricity_prices.api.zones import ZONES
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import CURRENCY_INFO, CURRENCY_NAMES, DOMAIN
+from custom_components.electricity_prices.coordinator.helpers import get_tomorrow_coverage
+from custom_components.electricity_prices.coordinator.time_service import (
+    ElectricityPricesTimeService,
+    get_market_day_end,
+)
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -54,6 +61,7 @@ def series(
     currency: str = "EUR",
     curve: str = "A03",
     unit: str = "MWH",
+    contract: str = "A01",
 ) -> str:
     """Return one auction."""
     number = "classificationSequence_AttributeInstanceComponent.position"
@@ -63,6 +71,7 @@ def series(
     )
     return f"""<TimeSeries>
       {f"<{number}>{auction}</{number}>" if auction else ""}
+      <contract_MarketAgreement.type>{contract}</contract_MarketAgreement.type>
       <currency_Unit.name>{currency}</currency_Unit.name><price_Measure_Unit.name>{unit}</price_Measure_Unit.name>
       <curveType>{curve}</curveType>
       <Period>
@@ -122,6 +131,7 @@ async def test_left_out_points_repeat_the_one_before(
     [(_, url, _, headers)] = aioclient_mock.mock_calls
     assert dict(url.query) == {
         "documentType": "A44",
+        "contract_MarketAgreement.type": "A01",
         "in_Domain": "10Y1001A1001A82H",
         "out_Domain": "10Y1001A1001A82H",
         "periodStart": "202612282300",
@@ -139,11 +149,11 @@ async def test_left_out_points_repeat_the_one_before(
         pytest.param(
             [series({1: 9.0}, auction=2), series({1: 1.0}, resolution="PT60M")], {60: 1.0}, id="also-when-it-is-coarser"
         ),
+        pytest.param([series({1: 9.0}, contract="A07"), series({1: 1.0})], {15: 1.0}, id="not-the-intraday-one"),
         pytest.param(
             [series({1: 9.0}, resolution="PT60M"), series({1: 1.0})], {15: 1.0}, id="the-finer-of-the-same-auction"
         ),
         pytest.param([series({1: 1.0}, auction=None)], {15: 1.0}, id="no-number"),
-        pytest.param([series({1: 1.0}, auction=2)], {15: 1.0}, id="only-another-auction"),
         pytest.param([series({1: 1.0}, resolution="PT30M")], {30: 1.0}, id="half-hours"),
     ],
 )
@@ -154,6 +164,15 @@ def test_one_price_for_each_moment(auctions: list[str], expected: dict[int, floa
     assert currency == "EUR"
     assert {(end - start) // timedelta(minutes=1): price for start, end, price in prices} == expected
     assert sum((end - start for start, end, _ in prices), timedelta()) == timedelta(days=1)
+
+
+@pytest.mark.unit
+def test_another_auction_never_stands_in() -> None:
+    """It can be published first, and its prices would stay for the whole day."""
+    local = series({1: 9.0}, auction=2, start=TODAY, end=TOMORROW + timedelta(days=1))
+    prices = parse_prices(document(series({1: 1.0, 3: 3.0}, curve="A01"), local))["EUR"]
+
+    assert [(start, price) for start, _, price in prices] == [(TODAY, 1.0), (TODAY + 2 * QUARTER, 3.0)]
 
 
 @pytest.mark.unit
@@ -176,6 +195,22 @@ async def test_days_when_the_clock_changes(
     prices = await _prices(provider, start=start, end=end)
 
     assert len({price.start for price in prices}) == quarters
+
+
+@pytest.mark.unit
+async def test_a_long_range_is_asked_for_in_parts(
+    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """An answer holds a limited number of days; none is lost or there twice."""
+    start = TODAY - timedelta(days=99)
+    aioclient_mock.get(API, text=document(series({1: 1.0}, start=start, resolution="PT60M")))
+
+    prices = await _prices(provider, start=start)
+
+    assert aioclient_mock.call_count == 3
+    assert prices[0].start == start
+    assert prices[-1].end == TOMORROW
+    assert all(before.end == after.start for before, after in pairwise(prices))
 
 
 @pytest.mark.unit
@@ -274,6 +309,55 @@ async def test_an_error_never_shows_the_token(
 
     assert TOKEN not in str(caught.value)
     assert TOKEN not in caplog.text
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("error", [TimeoutError, aiohttp.ConnectionTimeoutError, aiohttp.ClientConnectionError])
+async def test_the_original_error_does_not_go_on(
+    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker, error: type[Exception]
+) -> None:
+    """Its text would be in the traceback."""
+    aioclient_mock.get(API, exc=error(f"{API}?securityToken={TOKEN}"))
+
+    with pytest.raises(ElectricityPricesApiClientUnreachableError) as caught:
+        await _prices(provider)
+
+    assert TOKEN not in "".join(format_exception(caught.value))
+
+
+@pytest.mark.unit
+async def test_a_refusal_that_repeats_the_token(
+    provider: ElectricityPricesEntsoeProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The reason goes into the log, the token in it does not."""
+    aioclient_mock.get(API, status=400, text=REFUSED.replace("Delivered", f"securityToken={TOKEN}"))
+
+    with pytest.raises(ElectricityPricesApiClientTransientError, match=r"securityToken=\*\*\*") as caught:
+        await _prices(provider)
+
+    assert TOKEN not in "".join(format_exception(caught.value))
+
+
+@pytest.mark.unit
+def test_every_currency_has_a_unit() -> None:
+    """One without would be shown as euro."""
+    assert {zone.currency for zone in ZONES.values()} <= CURRENCY_INFO.keys() & CURRENCY_NAMES.keys()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("timezone", "quarters"), [("Europe/Lisbon", 92), ("Europe/Dublin", 92), ("Europe/Madrid", 96), ("Europe/Riga", 96)]
+)
+def test_tomorrow_is_complete_when_its_auction_is(timezone: str, quarters: int) -> None:
+    """West of Central Europe, the last hour of a day comes with the next auction."""
+    local = ZoneInfo(timezone)
+    clock = ElectricityPricesTimeService(TODAY.astimezone(local).replace(hour=14), home_timezone=local)
+    start, midnight = clock.get_home_day_boundaries(1)
+    prices = [{"startsAt": start + index * QUARTER} for index in range(quarters)]
+
+    assert get_tomorrow_coverage({"priceInfo": prices}, time=clock) == (quarters, "full")
+    assert get_tomorrow_coverage({"priceInfo": prices[:-1]}, time=clock) == (quarters - 1, "partial")
+    assert get_market_day_end(midnight).astimezone(UTC) == (start + quarters * QUARTER).astimezone(UTC)
 
 
 @pytest.mark.integration

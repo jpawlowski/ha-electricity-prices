@@ -41,7 +41,8 @@ async def async_get(
         user_agent: What the request names itself with.
         timeout: The seconds to wait.
         params: The parameters of the address.
-        token: The name and value of a further parameter that is a secret, so no error may show it.
+        token: The name and value of a further parameter that is a secret. No error shows it, and the body does not
+            either, should the server repeat it.
         readable: A status that is an error, but whose body the caller wants.
 
     Raises:
@@ -67,10 +68,12 @@ async def async_get(
             if response.status >= HTTP_ERROR and response.status != readable:
                 msg = f"{url} answered with HTTP {response.status}"
                 raise ElectricityPricesApiClientCommunicationError(msg)
-            return await response.text()
+            body = await response.text()
+            return body.replace(token[1], "***") if token else body
     except TimeoutError as error:
         msg = f"{url} did not answer within {timeout:g} s"
-        raise ElectricityPricesApiClientUnreachableError(msg) from error
+        # The original error can hold the whole address
+        raise ElectricityPricesApiClientUnreachableError(msg) from (None if token else error)
     except (aiohttp.ClientError, OSError) as error:
         if token:
             # The original error can hold the whole address, so neither its text nor the error itself goes on

@@ -264,6 +264,7 @@ CURRENCY_INFO = {
     "PLN": ("zł", "gr", "Grosze"),
     "CZK": ("Kč", "h", "Haléře"),
     "HUF": ("Ft", "f", "Fillér"),
+    "RON": ("lei", "bani", "Bani"),
 }
 
 # Base currency names: ISO code -> full currency name (in local language)
@@ -278,6 +279,7 @@ CURRENCY_NAMES = {
     "PLN": "Polski złoty",
     "CZK": "Česká koruna",
     "HUF": "Magyar forint",
+    "RON": "Leu românesc",
 }
 
 
@@ -298,6 +300,7 @@ COUNTRY_CURRENCY = {
     "PL": "PLN",
     "CZ": "CZK",
     "HU": "HUF",
+    "RO": "RON",
 }
 
 
@@ -398,6 +401,7 @@ DEFAULT_CURRENCY_DISPLAY = {
     "PLN": DISPLAY_MODE_BASE,
     "CZK": DISPLAY_MODE_BASE,
     "HUF": DISPLAY_MODE_BASE,
+    "RON": DISPLAY_MODE_BASE,
 }
 
 

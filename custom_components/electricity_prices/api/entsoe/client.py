@@ -17,13 +17,17 @@ if TYPE_CHECKING:
 
 URL = "https://web-api.tp.entsoe.eu/api"
 REQUEST_TIMEOUT = 30
-DAY_AHEAD_PRICES = "A44"
+PRICE_DOCUMENT = "A44"
+DAY_AHEAD = "A01"
+MAIN_AUCTION = 1
 NO_DATA = "999"
 # Points that repeat the one before them are left out
 VARIABLE_BLOCKS = "A03"
 UNIT = "MWH"
 HTTP_BAD_REQUEST = 400
 
+# An answer has at most 100 series, and a day can have two
+DAYS_PER_REQUEST = timedelta(days=40)
 QUARTER_HOUR = timedelta(minutes=15)
 RESOLUTIONS = {
     "PT15M": QUARTER_HOUR,
@@ -89,55 +93,67 @@ async def async_get_entsoe_prices(
     local = ZoneInfo(zone.timezone)
     first = start.astimezone(local).date()
     last = (end - timedelta(microseconds=1)).astimezone(local).date()
-    body = await async_get(
-        session,
-        URL,
-        user_agent=user_agent,
-        timeout=REQUEST_TIMEOUT,
-        token=("securityToken", token),
-        # The reason of a refusal is in its body
-        readable=HTTP_BAD_REQUEST,
-        params={
-            "documentType": DAY_AHEAD_PRICES,
-            "in_Domain": AREAS[zone.code],
-            "out_Domain": AREAS[zone.code],
-            "periodStart": _parameter(datetime.combine(first, time(), local)),
-            "periodEnd": _parameter(datetime.combine(last + timedelta(days=1), time(), local)),
-        },
-    )
-    return {
-        currency: [price for price in prices if start <= price[0] < end]
-        for currency, prices in parse_prices(body).items()
-    }
+    result: dict[str, list[SpotPrice]] = defaultdict(list)
+    while first <= last:
+        following = min(first + DAYS_PER_REQUEST, last + timedelta(days=1))
+        body = await async_get(
+            session,
+            URL,
+            user_agent=user_agent,
+            timeout=REQUEST_TIMEOUT,
+            token=("securityToken", token),
+            # The reason of a refusal is in its body
+            readable=HTTP_BAD_REQUEST,
+            params={
+                "documentType": PRICE_DOCUMENT,
+                "contract_MarketAgreement.type": DAY_AHEAD,
+                "in_Domain": AREAS[zone.code],
+                "out_Domain": AREAS[zone.code],
+                "periodStart": _parameter(datetime.combine(first, time(), local)),
+                "periodEnd": _parameter(datetime.combine(following, time(), local)),
+            },
+        )
+        # An answer holds whole market days, which can reach into the next request
+        since = max(start, datetime.combine(first, time(), local))
+        until = min(end, datetime.combine(following, time(), local))
+        for currency, prices in parse_prices(body).items():
+            result[currency] += [price for price in prices if since <= price[0] < until]
+        first = following
+    return dict(result)
 
 
 def parse_prices(body: str) -> dict[str, list[SpotPrice]]:
     """
     Translate an answer: one price for each moment, by currency.
 
-    A zone can have several auctions a day, numbered by their importance, and the same auction in several resolutions.
-    The coupled European auction has the number 1.
+    Only the main auction of a zone counts. Another one can be published hours earlier, and its prices would stay. The
+    main auction can be there in several resolutions, of which the finest counts.
     """
     try:
         root = _parse_document(body)
         if _name(root) == "Acknowledgement_MarketDocument":
             return _no_prices(root)
-        ranked = sorted(
-            (entry for series in root.findall("{*}TimeSeries") for entry in _parse_series(series)),
-            key=lambda entry: entry[:2],
-        )
+        auctions = [series for series in root.findall("{*}TimeSeries") if _is_main_auction(series)]
+        entries = sorted((entry for series in auctions for entry in _parse_series(series)), key=lambda entry: entry[0])
     except (ET.ParseError, KeyError, TypeError, ValueError) as error:
         msg = f"ENTSO-E sent an answer in an unknown form: {error!r}"
         raise ElectricityPricesApiClientTransientError(msg) from error
 
     result: dict[str, list[SpotPrice]] = defaultdict(list)
     taken: set[datetime] = set()
-    for _, length, currency, start, price in ranked:
+    for length, currency, start, price in entries:
         quarters = {start + QUARTER_HOUR * index for index in range(length // QUARTER_HOUR)}
         if not quarters & taken:
             taken |= quarters
             result[currency].append((start, start + length, price))
     return dict(result)
+
+
+def _is_main_auction(series: ET.Element) -> bool:
+    """Return whether prices are those of the day-ahead auction that sets the price of the zone."""
+    return (series.findtext("{*}contract_MarketAgreement.type") or DAY_AHEAD) == DAY_AHEAD and int(
+        series.findtext("{*}classificationSequence_AttributeInstanceComponent.position") or MAIN_AUCTION
+    ) == MAIN_AUCTION
 
 
 def _parse_document(body: str) -> ET.Element:
@@ -161,13 +177,12 @@ def _no_prices(acknowledgement: ET.Element) -> dict[str, list[SpotPrice]]:
     raise ElectricityPricesApiClientTransientError(msg)
 
 
-def _parse_series(series: ET.Element) -> list[tuple[int, timedelta, str, datetime, float]]:
-    """Return the prices of one auction: its number, the length of an interval, the currency, the start, the price."""
+def _parse_series(series: ET.Element) -> list[tuple[timedelta, str, datetime, float]]:
+    """Return the prices of one auction: the length of an interval, the currency, the start and the price."""
     unit = _text(series, "price_Measure_Unit.name")
     if unit != UNIT:
         msg = f"prices per {unit}"
         raise ValueError(msg)
-    auction = int(series.findtext("{*}classificationSequence_AttributeInstanceComponent.position") or 1)
     currency = _text(series, "currency_Unit.name")
     repeats = series.findtext("{*}curveType") == VARIABLE_BLOCKS
 
@@ -186,7 +201,7 @@ def _parse_series(series: ET.Element) -> list[tuple[int, timedelta, str, datetim
                 if not math.isfinite(price):
                     msg = f"price {price}"
                     raise ValueError(msg)
-                result.append((auction, length, currency, start + length * (position - 1), price))
+                result.append((length, currency, start + length * (position - 1), price))
     return result
 
 

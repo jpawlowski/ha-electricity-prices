@@ -13,6 +13,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
 )
+from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from homeassistant.util import dt as dt_util
@@ -509,11 +510,11 @@ class ElectricityPricesIntervalPool:
 
         # API fetch range depends on include_tomorrow flag
         if include_tomorrow:
-            fetch_end_time = end_of_tomorrow
+            fetch_end_time = get_market_day_end(end_of_tomorrow)
             fetch_desc = "end-of-tomorrow"
         else:
             # Only fetch up to end of today (prevents API spam before 13:00)
-            fetch_end_time = end_of_today
+            fetch_end_time = get_market_day_end(end_of_today)
             fetch_desc = "end-of-today"
 
         self._log.debug(
