@@ -45,7 +45,7 @@ For every request, the integration asks the first service that has your zone. It
 - have gaps up to today, or
 - lack tomorrow although the auction must have published it, which is from 14:00 Central European Time. Before that, a missing tomorrow is normal and no reason to ask anybody else.
 
-Each answer takes a whole delivery day (midnight to midnight Central European Time) from one service, so that no currency conversion changes within a day. Only where part of a day was already stored and the rest arrives later can a day hold both; outside the euro, the two conversions may then differ a little. When no service has the whole day, the integration takes the most complete one and writes that into the log once. When a service failed and a day up to today has no price from anybody, the request counts as failed, so that you see it in the log and as an outage. With today's prices there, the integration goes on with what it has and only notes the missing days.
+Each answer takes a whole delivery day (midnight to midnight Central European Time) from one service, so that no currency conversion changes within a day. Only where part of a day was already stored and the rest arrives later can a day hold both; outside the euro, the two conversions may then differ a little. When no service has the whole day, the integration takes the most complete one and writes that into the log once. When a service failed and a day up to today has no price from anybody, the request counts as failed: an action reports `price_data_unavailable`, and you see it in the log. What did arrive is kept, so the sensors go on with it.
 
 Two more rules protect you and the services:
 

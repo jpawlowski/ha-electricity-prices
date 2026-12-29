@@ -24,6 +24,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
+    with_delivered,
 )
 from custom_components.electricity_prices.api.nord_pool import ElectricityPricesNordPoolService
 from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
@@ -151,7 +152,7 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         self._numbers = count()
         # Until when a stand-in is not asked for a day again, and for how many seconds of it it had prices
         self._lacked: dict[tuple[str, str, date], tuple[datetime, float]] = {}
-        self._reported: set[tuple[str, str, date]] = set()
+        self._reported: set[tuple[str, date]] = set()
 
     @override
     async def async_get_account(self) -> ElectricityPricesAccount:
@@ -277,7 +278,7 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
                 if _is_rejection(rejection):
                     self._report_token(key, rejected=True)
         if error:
-            raise error
+            raise with_delivered(error, result if request.answers else None)
         return result
 
     def _error_of(self, request: _Request, *, delivered: bool) -> ElectricityPricesApiClientError | None:
@@ -285,24 +286,14 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         Return the error to raise, or None if what was delivered will do.
 
         It will not where a service failed and either nothing was delivered that should be, or a day up to today has no
-        price from anybody. With today delivered, the sensors have what they need, so the rest only goes to the log.
+        price from anybody. What was delivered goes with the error.
         """
         if not request.errors:
             return None
-        missing = [
-            day
-            for day in request.days
-            if day <= request.today and day in request.unanswered and day not in request.best
-        ]
         if not delivered and (not request.answers or request.days[0] <= request.today):
             return _most_helpful(request)
-        if missing and request.today not in request.best:
+        if any(day <= request.today and day in request.unanswered and day not in request.best for day in request.days):
             return _most_helpful(request)
-        for day in missing:
-            if self._is_news("missing", request.zone.code, day):
-                _LOGGER.info(
-                    "No prices of %s on %s, a service failed: %s", request.zone.code, day, _most_helpful(request)
-                )
         return None
 
     def _report_incomplete(self, request: _Request) -> None:
@@ -312,16 +303,10 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
                 len(request.candidates) > 1
                 and day <= request.today
                 and _duration(prices) < _length(day)
-                and self._is_news("incomplete", request.zone.code, day)
+                and (request.zone.code, day) not in self._reported
             ):
+                self._reported.add((request.zone.code, day))
                 _LOGGER.info("No service has all prices of %s on %s, using the most complete", request.zone.code, day)
-
-    def _is_news(self, what: str, zone: str, day: date) -> bool:
-        """Return whether something about a day is noticed for the first time."""
-        if (what, zone, day) in self._reported:
-            return False
-        self._reported.add((what, zone, day))
-        return True
 
     def _report_token(self, key: str, *, rejected: bool) -> None:
         """Tell the listener whether a service that needs credentials takes them."""

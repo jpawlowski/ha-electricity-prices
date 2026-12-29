@@ -191,7 +191,10 @@ async def async_check_prices(target: ElectricityPricesSourceTarget) -> str | Non
         )
     except ElectricityPricesApiClientError as err:
         entry_log(target.entry, LOGGER).debug("No prices from the new source: %s", err)
-        return "connection"
+        # A missing day beside today does not keep the home from moving
+        if not err.delivered:
+            return "connection"
+        prices = err.delivered
     return None if any(price.start <= now < price.end for price in prices) else "no_prices"
 
 

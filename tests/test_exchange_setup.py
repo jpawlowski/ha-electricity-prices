@@ -412,3 +412,49 @@ async def test_every_other_error_gets_its_placeholders(
     assert result["errors"] == {"base": "zone_not_covered"}
     assert not _missing_placeholders(result)
     await hass.config_entries.async_unload(created.entry_id)
+
+
+def _response(hass: HomeAssistant, first_day: int) -> Any:
+    """Call get_price from a day of June up to the end of today."""
+    return hass.services.async_call(
+        DOMAIN,
+        "get_price",
+        {"start_time": TODAY.replace(day=first_day), "end_time": TODAY + timedelta(days=1)},
+        blocking=True,
+        return_response=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "since",
+    [pytest.param(24, id="lacks-the-oldest-history-day"), pytest.param(28, id="lacks-a-day-the-sensors-show")],
+)
+async def test_nothing_delivered_is_lost_with_a_day_missing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, since: int
+) -> None:
+    """Energy-Charts is down and ENTSO-E lacks the older days: the sensors work, and an action learns what is missing."""
+    hass.config.country = "DE"
+    aioclient_mock.get(ENTSOE, text=_entsoe_week(200.0))
+    result = await _choose(hass, "energy_charts", "entsoe")
+    result = await _step(hass, result, {"security_token": TOKEN})
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, status=500)
+    aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
+    prices = series({1: 200.0}, start=TODAY.replace(day=since), end=TODAY + timedelta(days=1))
+    aioclient_mock.get(ENTSOE, text=document(prices))
+
+    created = await _create(hass, result, "DE-LU")
+
+    state = hass.states.get(PRICE)
+    assert state is not None
+    assert float(state.state) == 20.0
+    answer = await _response(hass, since)
+    assert answer["success"] is True, "what was delivered is in the cache"
+    assert answer["interval_count"] == (30 - since) * 96
+    answer = await _response(hass, 23)
+    assert answer["success"] is False
+    assert answer["reason"] == "price_data_unavailable"
+    level = hass.states.get("sensor.germany_and_luxembourg_current_price_level")
+    assert level is not None
+    assert level.state == ("normal" if since == 24 else "unknown")
+    await hass.config_entries.async_unload(created.entry_id)

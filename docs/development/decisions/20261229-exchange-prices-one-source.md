@@ -18,7 +18,8 @@ and nothing has been released yet.
 One source, `exchange`, holds an ordered list of services. The next one is asked for the days the first failed for, for
 gaps up to today and for a tomorrow that is missing after 14:00 Central European Time. A delivery day comes whole from one
 service, so that no currency conversion changes within a day. A day of zeros is a fault if another service has other prices or does not answer; before a day must be published,
-every service has to say zero. A failure shows where a day up to today has no price, unless today itself was delivered.
+every service has to say zero. A request fails where a service failed and a day up to today has no price; the error carries what did arrive, which is
+stored before it goes on.
 There is one entry, and no unique ID names a service, so changing services never changes an entity.
 
 Tibber and Octopus Energy Germany stay sources of their own, and neither stands in for exchange prices nor the other way

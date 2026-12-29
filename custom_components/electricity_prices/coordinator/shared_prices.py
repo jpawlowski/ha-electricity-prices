@@ -11,10 +11,11 @@ server for whole days anyway. What a source left out of an answer is its own bus
 """
 
 import asyncio
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING, NamedTuple
 from zoneinfo import ZoneInfo
 
+from custom_components.electricity_prices.api import ElectricityPricesApiClientError, with_delivered
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
@@ -106,7 +107,7 @@ class ElectricityPricesSharedPrices:
             return await self._provider.async_get_prices(home, start, end)
         zone = ZoneInfo(self._provider.market_timezone or home.timezone)
         first = start.astimezone(zone).date()
-        last = (end.astimezone(UTC) - timedelta(microseconds=1)).astimezone(zone).date()
+        last = (end - timedelta(microseconds=1)).astimezone(zone).date()
         days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
 
         now = dt_util.utcnow()
@@ -128,12 +129,20 @@ class ElectricityPricesSharedPrices:
 
         for run in missing:
             waiting[self._start(home, zone, run)] = run
+        failure: ElectricityPricesApiClientError | None = None
         for task, wanted in waiting.items():
-            # Shielded: a caller that goes away must not take the request from the others
-            answer = await asyncio.shield(task)
+            try:
+                # Shielded: a caller that goes away must not take the request from the others
+                answer = await asyncio.shield(task)
+            except ElectricityPricesApiClientError as error:
+                if error.delivered is None:
+                    raise
+                failure, answer = error, _by_day(error.delivered, zone, wanted)
             found.update({day: answer[day] for day in wanted})
 
         prices = [interval for day in days for interval in found[day]]
+        if failure:
+            raise with_delivered(failure, prices)
         return prices if missing else ElectricityPricesReusedPrices(prices)
 
     def _start(self, home: ElectricityPricesHome, zone: ZoneInfo, days: list[date]) -> asyncio.Task[_Days]:
@@ -155,18 +164,19 @@ class ElectricityPricesSharedPrices:
 
     async def _async_fetch(self, home: ElectricityPricesHome, zone: ZoneInfo, days: list[date]) -> _Days:
         """Ask the source for a run of days and keep what it sent."""
-        intervals = await self._provider.async_get_prices(
-            home, _midnight(days[0], zone), _midnight(days[-1] + timedelta(days=1), zone)
-        )
-        by_day: dict[date, list[ElectricityPricesInterval]] = {day: [] for day in days}
-        for interval in intervals:
-            if (day := interval.start.astimezone(zone).date()) in by_day:
-                by_day[day].append(interval)
-
-        answer: _Days = {}
-        for day, prices in by_day.items():
-            answer[day] = tuple(prices)
-            self._keep(home.id, day, zone, answer[day])
+        try:
+            intervals = await self._provider.async_get_prices(
+                home, _midnight(days[0], zone), _midnight(days[-1] + timedelta(days=1), zone)
+            )
+        except ElectricityPricesApiClientError as error:
+            # Only whole days are reused: the next caller must hear of the missing ones as well
+            for day, prices in _by_day(error.delivered or [], zone, days).items():
+                if _covers(prices, day, zone):
+                    self._keep(home.id, day, zone, prices)
+            raise
+        answer = _by_day(intervals, zone, days)
+        for day, prices in answer.items():
+            self._keep(home.id, day, zone, prices)
         return answer
 
     def _keep(self, home_id: str, day: date, zone: ZoneInfo, intervals: tuple[ElectricityPricesInterval, ...]) -> None:
@@ -179,6 +189,15 @@ class ElectricityPricesSharedPrices:
             self._days[home_id, day] = _Day(intervals, now + REUSE_INCOMPLETE)
         while len(self._days) > MAX_DAYS_KEPT:
             del self._days[next(iter(self._days))]
+
+
+def _by_day(intervals: list[ElectricityPricesInterval], zone: ZoneInfo, days: list[date]) -> _Days:
+    """Return the prices of each of the days."""
+    result: dict[date, list[ElectricityPricesInterval]] = {day: [] for day in days}
+    for interval in intervals:
+        if (day := interval.start.astimezone(zone).date()) in result:
+            result[day].append(interval)
+    return {day: tuple(prices) for day, prices in result.items()}
 
 
 def _is_auctioned(now: datetime) -> bool:

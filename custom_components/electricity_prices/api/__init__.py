@@ -30,6 +30,7 @@ from .exceptions import (
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
+    with_delivered,
 )
 from .exchange import CONF_SERVICES, ElectricityPricesExchangeProvider
 from .exchange_service import ElectricityPricesExchangeService
@@ -98,4 +99,5 @@ __all__ = [
     "ElectricityPricesTibberProvider",
     "advise",
     "normalize_server_url",
+    "with_delivered",
 ]

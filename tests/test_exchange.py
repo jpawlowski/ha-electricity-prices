@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from datetime import date, datetime, time, timedelta
 import logging
 from typing import Any, override
+from unittest.mock import AsyncMock, MagicMock
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -19,12 +20,16 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesCredentialField,
     ElectricityPricesExchangeProvider,
     ElectricityPricesExchangeService,
+    ElectricityPricesHome,
     ElectricityPricesInterval,
     ElectricityPricesSourceProfile,
 )
 from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone
 from custom_components.electricity_prices.api.zones import ZONES
+from custom_components.electricity_prices.config_flow_handler.source_change import async_check_prices
 from custom_components.electricity_prices.coordinator.shared_prices import ElectricityPricesSharedPrices
+
+from .test_interval_pool_fetch_coverage import _pool, _prices as _pool_prices, _Source as _PoolSource
 
 CET = ZoneInfo("Europe/Brussels")
 TODAY = date(2026, 12, 29)
@@ -530,18 +535,45 @@ async def test_a_failure_shows_while_today_is_missing(source: _Source, stand_in_
         await source.get(YESTERDAY, TODAY)
 
 
-async def test_today_is_delivered_although_another_day_is_missing(
-    source: _Source, clock: _Clock, caplog: pytest.LogCaptureFixture
-) -> None:
-    caplog.set_level(logging.INFO)
+async def test_a_day_missing_after_a_failure_raises_with_what_was_delivered(source: _Source) -> None:
+    """Also with today in the range: nothing is lost, and the caller learns that something is missing."""
     source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
     source.services["second"].publish(TODAY)
 
     for _ in range(2):
-        assert _from(await source.get(YESTERDAY, TODAY)) == {TODAY: {"second"}}
-        clock.now += timedelta(minutes=1)
+        with pytest.raises(ElectricityPricesApiClientUnreachableError) as caught:
+            await source.get(YESTERDAY, TODAY)
+        assert caught.value.delivered is not None
+        assert _from(caught.value.delivered) == {TODAY: {"second"}}
 
-    assert caplog.text.count("No prices of DE-LU on 2026-12-28") == 1
+
+async def test_a_failure_of_everybody_delivers_nothing(source: _Source) -> None:
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+    source.services["second"].error = ElectricityPricesApiClientRateLimitError(600)
+
+    with pytest.raises(ElectricityPricesApiClientError) as caught:
+        await source.get(YESTERDAY, TODAY)
+
+    assert caught.value.delivered is None
+
+
+@pytest.mark.freeze_time("2026-12-29T14:00:00+00:00")
+async def test_shared_prices_pass_on_what_there_is_with_the_error(source: _Source) -> None:
+    """Complete days are reused, and the next caller of the zone still learns that a day is missing."""
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+    second = source.services["second"]
+    second.publish(YESTERDAY - timedelta(days=1), TODAY)
+    shared = ElectricityPricesSharedPrices(source.provider, asyncio.ensure_future)
+    start = datetime.combine(TODAY, time(), CET)
+
+    await shared.async_get_prices(HOME, start, start + timedelta(days=1))
+    for _ in range(2):
+        with pytest.raises(ElectricityPricesApiClientUnreachableError) as caught:
+            await shared.async_get_prices(HOME, start - timedelta(days=2), start + timedelta(days=1))
+        assert caught.value.delivered is not None
+        assert _from(caught.value.delivered).keys() == {YESTERDAY - timedelta(days=1), TODAY}
+
+    assert second.requests[-1] == (YESTERDAY, TODAY), "only the missing day is asked for again"
 
 
 async def test_a_range_over_the_repeated_hour_is_not_empty(clock: _Clock) -> None:
@@ -553,3 +585,49 @@ async def test_a_range_over_the_repeated_hour_is_not_empty(clock: _Clock) -> Non
     await source.provider.async_get_prices(HOME, start, start.replace(minute=15, fold=1))
 
     assert len(source.services["first"].requests) == 1
+
+
+@pytest.mark.freeze_time("2026-12-29T14:00:00+00:00")
+async def test_a_home_moves_although_another_day_is_missing(source: _Source) -> None:
+    """The check before a move asks for today; what came with the error counts."""
+    midnight = datetime.combine(TODAY, time(), CET)
+    error = ElectricityPricesApiClientUnreachableError("a day is missing")
+    error.delivered = [
+        ElectricityPricesInterval(start=midnight + QUARTER * index, end=midnight + QUARTER * (index + 1), total=0.1)
+        for index in range(QUARTERS)
+    ]
+    target = MagicMock(home=HOME)
+    target.entry.runtime_data.price_source.async_get_prices = AsyncMock(side_effect=error)
+
+    assert await async_check_prices(target) is None
+
+
+async def test_the_other_ranges_are_asked_for_after_an_answer_with_days_missing() -> None:
+    """What came with the error is kept, and a gap further back does not keep tomorrow from being fetched."""
+    requests: list[datetime] = []
+
+    class _Partial(_PoolSource):
+        async def async_get_prices(
+            self, home: ElectricityPricesHome, start: datetime, end: datetime
+        ) -> list[ElectricityPricesInterval]:
+            requests.append(start)
+            if len(requests) == 1:
+                error = ElectricityPricesApiClientCommunicationError("a day is missing")
+                error.delivered = _pool_prices(start, start + timedelta(hours=1))
+                raise error
+            return _pool_prices(start, end)
+
+    pool = _pool(_Partial())
+    first = datetime(2026, 12, 27, tzinfo=CET)
+    second = datetime(2026, 12, 29, tzinfo=CET)
+    kept: list[dict[str, Any]] = []
+
+    with pytest.raises(ElectricityPricesApiClientCommunicationError):
+        await pool._fetcher.fetch_missing_ranges(  # noqa: SLF001
+            HOME,
+            [(each.isoformat(), (each + timedelta(hours=2)).isoformat()) for each in (first, second)],
+            on_intervals_fetched=lambda intervals, _: kept.extend(intervals),
+        )
+
+    assert requests == [first, second]
+    assert len(kept) == 4 + 8
