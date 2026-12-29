@@ -40,6 +40,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_comp
     from_form,
     get_feed_in_schema,
     get_price_components_schema,
+    get_price_forecast_schema,
     kind_label,
     to_form,
 )
@@ -72,6 +73,7 @@ __all__ = [
     "get_options_init_schema",
     "get_peak_price_schema",
     "get_price_components_schema",
+    "get_price_forecast_schema",
     "get_price_level_schema",
     "get_price_rating_schema",
     "get_price_trend_schema",

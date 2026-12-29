@@ -248,3 +248,4 @@ CHART_METADATA = (
 )
 # The chart data export also exposes the service's result as attributes (open_attributes); `data` is the large one
 CHART_DATA_EXPORT = (attribute("data"), attribute("currency"), attribute("error"))
+PRICE_FORECAST = (attribute("forecast"), attribute("currency"))

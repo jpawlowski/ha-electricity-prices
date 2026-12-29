@@ -346,7 +346,11 @@ def _home_setup_config(home_config: ElectricityPricesHomeConfig) -> dict[str, An
 
     Its other settings are left out: its coordinator applies them without a reload.
     """
-    return {"title": home_config.title, "has_feed_in": home_config.feed_in_model is not None}
+    return {
+        "title": home_config.title,
+        "has_feed_in": home_config.feed_in_model is not None,
+        "forecast_server": home_config.forecast_server,
+    }
 
 
 async def _async_remove_storage(hass: HomeAssistant, entry_id: str, subentry_id: str) -> None:
@@ -366,7 +370,8 @@ async def _async_handle_subentry_change(
     Adding, removing, renaming or reconfiguring one changes which coordinators,
     devices and entities must exist, which can only be applied by a full setup.
     The settings of a home are handled in-place by the coordinator and must not
-    reload, except turning the feed-in price on or off. So this compares what setup
+    reload, except turning the feed-in price or the price forecast on or off and
+    asking another forecast server. So this compares what setup
     built from against how it is now.
     """
     if entry.runtime_data is None:

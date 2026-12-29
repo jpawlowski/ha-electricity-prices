@@ -682,6 +682,11 @@
       "long_description": "De prijs die je betaalt min de terugleverprijs, op dit moment. Zoveel bespaar je per kWh als je je eigen stroom gebruikt in plaats van terug te leveren",
       "usage_tips": "Een batterij loont als het verschil tussen de uren groter is dan de verliezen"
     },
+    "price_forecast": {
+      "description": "Tot hoe ver prijzen voorspeld zijn",
+      "long_description": "De voorspelde prijzen na de gepubliceerde staan in het attribuut voorspelling. Het is een schatting en er worden geen prijsniveaus, beoordelingen of periodes uit berekend",
+      "usage_tips": "Gebruik de acties met include_forecast om verder dan morgen te plannen"
+    },
     "lowest_feed_in_price_today": {
       "description": "De laagste terugleverprijs voor vandaag per kWh",
       "long_description": "Toont de laagste terugleverprijs voor vandaag",

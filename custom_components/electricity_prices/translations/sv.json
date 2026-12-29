@@ -489,7 +489,8 @@
             "chart_data_export": "📊 Diagramdataexport-sensor",
             "change_source": "🔁 Byt priskälla",
             "reset_to_defaults": "🔄 Återställ till standard",
-            "finish": "⬅️ Tillbaka"
+            "finish": "⬅️ Tillbaka",
+            "price_forecast": "🔮 Prisprognos"
           }
         },
         "general_settings": {
@@ -790,6 +791,19 @@
           "title": "🔁 Byt priskälla",
           "description": "**{home}** flyttar från {provider} till {new_provider}.\n\nInställningar, priskomponenter, entitets-ID:n, namn, områden och historik behålls, liksom tidsresevyerna.\n\nEn åtgärd som anger kontot med `entry_id` behöver därefter ID:t för {new_provider}. Så länge båda kontona är konfigurerade behöver även `electricity_prices.refresh_user_data` `entry_id` där det tidigare kunde utelämnas.\n\n{changes}",
           "submit": "Byt priskälla"
+        },
+        "price_forecast": {
+          "title": "🔮 Prisprognos",
+          "description": "**Förutsagda priser för dagarna efter de publicerade**, från {source}. En prognos är en uppskattning och kan slå långt fel. Den fyller bara prognossensorn och svarar på åtgärder som ber om den; prisnivåer, betyg, perioder och alla andra sensorer håller sig till publicerade priser.\n\nDen offentliga servern ({default_server}) drivs av en frivillig, utan någon garanti. Du kan [köra en egen]({project_url}).",
+          "data": {
+            "enabled": "Hämta en prisprognos",
+            "forecast_server": "Serveradress"
+          },
+          "data_description": {
+            "enabled": "Slå på för att få prognossensorn och valet i åtgärderna.",
+            "forecast_server": "Den offentliga servern eller adressen till din egen, med http eller https och utan lösenord i."
+          },
+          "submit": "↩ Spara och gå tillbaka"
         }
       },
       "error": {
@@ -822,7 +836,8 @@
         "missing_fixed_price": "{provider} anger inte börspriset. Lägg till en fast ersättning med ett värde eller stäng av inmatningspriset.",
         "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset.",
         "no_prices": "{new_provider} har inget pris för den aktuella tidpunkten. Försök igen senare.",
-        "connection": "{new_provider} går inte att nå. Försök igen senare."
+        "connection": "{new_provider} går inte att nå. Försök igen senare.",
+        "invalid_server_url": "Ange en adress som börjar med http eller https, utan användarnamn, lösenord eller frågesträng."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -5405,6 +5420,26 @@
           }
         }
       },
+      "price_forecast": {
+        "name": "Prisprognos",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstämpel"
+          },
+          "description": {
+            "name": "Beskrivning"
+          },
+          "usage_tips": {
+            "name": "Användningstips"
+          },
+          "forecast": {
+            "name": "Prognos"
+          },
+          "currency": {
+            "name": "Valuta"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Dagens lägsta inmatningspris",
         "state_attributes": {
@@ -6362,6 +6397,12 @@
     },
     "feed_in_without_periods": {
       "message": "Bästa och högsta prisperioder finns bara för priset du betalar. Utelämna periodfiltret för inmatningspriset."
+    },
+    "no_price_forecast": {
+      "message": "Den här enheten har ingen prisprognos. Slå på den i inställningarna för hemmet; tidsresevyer har ingen."
+    },
+    "forecast_without_levels": {
+      "message": "Förutsagda priser har inga prisnivåer och betyg. Utelämna filtren när du tar med prognosen."
     }
   },
   "services": {
@@ -6380,6 +6421,10 @@
         "end_time": {
           "name": "Sluttid",
           "description": "Slut för tidsintervallet (exklusivt, tidszonmedveten)."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -6596,6 +6641,10 @@
         "metadata": {
           "name": "Metadata",
           "description": "Kontrollera inkludering av metadata i svaret. 'include' (standard): Returnerar både diagramdata och metadata med prisstatistik, valutainfo, Y-axelförslag och tidsintervall. 'only': Returnerar endast metadata utan att bearbeta diagramdata (snabbt, användbart för dynamisk Y-axelkonfiguration). 'none': Returnerar endast diagramdata utan metadata."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -6734,6 +6783,10 @@
         "duration_flexibility_minutes": {
           "name": "Varaktighetsflexibilitet",
           "description": "Max minuter varaktigheten kan förkortas under avslappning (0–120, steg 15). Lämna tomt för automatisk beräkning (~20% av varaktigheten, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -6862,6 +6915,10 @@
         "duration_flexibility_minutes": {
           "name": "Varaktighetsflexibilitet",
           "description": "Max minuter varaktigheten kan förkortas under avslappning (0–120, steg 15). Lämna tomt för automatisk beräkning (~20% av varaktigheten, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -6990,6 +7047,10 @@
         "duration_flexibility_minutes": {
           "name": "Varaktighetsflexibilitet",
           "description": "Max minuter varaktigheten kan förkortas under avslappning (0–120, steg 15). Lämna tomt för automatisk beräkning (~20% av varaktigheten, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -7118,6 +7179,10 @@
         "duration_flexibility_minutes": {
           "name": "Varaktighetsflexibilitet",
           "description": "Max minuter varaktigheten kan förkortas under avslappning (0–120, steg 15). Lämna tomt för automatisk beräkning (~20% av varaktigheten, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -7234,6 +7299,10 @@
         "duration_flexibility_minutes": {
           "name": "Varaktighetsflexibilitet",
           "description": "Max minuter varaktigheten kan förkortas under avslappning (0–120, steg 15). Lämna tomt för automatisk beräkning (~20% av varaktigheten, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },

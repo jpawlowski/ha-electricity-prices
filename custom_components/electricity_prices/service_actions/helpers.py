@@ -25,11 +25,13 @@ from datetime import datetime, time as dt_time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, NoReturn
 
+from custom_components.electricity_prices.api import FORECAST_SOURCE
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientTransientError,
 )
 from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.coordinator.price_forecast import published_until
 from custom_components.electricity_prices.entity_utils.device import device_identifier
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
 from custom_components.electricity_prices.logic.time import shift_real_time
@@ -391,6 +393,66 @@ def validate_price_type(
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="feed_in_without_levels")
 
 
+def validate_include_forecast(
+    coordinator: ElectricityPricesDataUpdateCoordinator, include_forecast: bool, *price_levels: str | None
+) -> None:
+    """
+    Check that the home can answer a call that asks for the price forecast.
+
+    Raises:
+        ServiceValidationError: If the home has no price forecast, or a price level is to filter it. Forecasts have
+            no levels.
+
+    """
+    if not include_forecast:
+        return
+    if coordinator.view is not None or coordinator.home_config.forecast_server is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_price_forecast")
+    if any(price_levels):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="forecast_without_levels")
+
+
+def forecast_response_fields(include_forecast: bool, intervals: list[dict[str, Any]]) -> dict[str, Any]:
+    """
+    Return what a response says about the forecast, if the caller asked for one.
+
+    Args:
+        include_forecast: Whether the caller asked for it.
+        intervals: The intervals the result consists of.
+
+    """
+    if not include_forecast:
+        return {}
+    return {
+        "based_on_forecast": any(interval.get("forecast") for interval in intervals),
+        "attribution": FORECAST_SOURCE.data_credit,
+    }
+
+
+def _forecast_intervals(
+    coordinator: ElectricityPricesDataUpdateCoordinator, start_time: datetime, end_time: datetime
+) -> list[dict[str, Any]]:
+    """Return the forecast intervals that start within a range, in the form of the interval pool."""
+    return [
+        {**interval, "startsAt": interval["startsAt"].isoformat()}
+        for interval in coordinator.price_forecast
+        if start_time <= interval["startsAt"] < end_time
+    ]
+
+
+def comparison_intervals(
+    price_info: list[dict[str, Any]], result_intervals: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """
+    Return what a result is compared with: published prices only, unless the result itself is predicted.
+
+    So a response whose `based_on_forecast` is false holds no number that rests on a forecast.
+    """
+    if any(interval.get("forecast") for interval in result_intervals):
+        return price_info
+    return [interval for interval in price_info if not interval.get("forecast")]
+
+
 async def async_fetch_service_intervals(
     coordinator: ElectricityPricesDataUpdateCoordinator,
     *,
@@ -398,6 +460,7 @@ async def async_fetch_service_intervals(
     end_time: datetime,
     service_label: str,
     price_type: str = PRICE_TYPE_CONSUMPTION,
+    include_forecast: bool = False,
 ) -> tuple[list[dict[str, Any]], bool]:
     """
     Fetch price intervals for a service request resiliently.
@@ -420,6 +483,8 @@ async def async_fetch_service_intervals(
         end_time: End of range (exclusive, timezone-aware).
         service_label: Human-readable service name for logging.
         price_type: Which price `total` is to hold, see `validate_price_type()`.
+        include_forecast: Add the forecast after the published prices, and say of each interval whether it is one.
+            The caller checks with `validate_include_forecast()` that the home has one.
 
     Returns:
         Tuple of (intervals, fetch_ok):
@@ -445,8 +510,15 @@ async def async_fetch_service_intervals(
         )
         return [], True
 
+    fetch_end = end_time
+    if include_forecast and (published := published_until((coordinator.data or {}).get("priceInfo") or [])):
+        # The forecast covers the rest; asking the source for prices it has not published could only fail the call
+        fetch_end = min(end_time, published.astimezone(start_time.tzinfo))
+
     try:
-        intervals, _api_called = await coordinator.async_get_intervals(start_time, end_time)
+        intervals: list[dict[str, Any]] = []
+        if start_time < fetch_end:
+            intervals, _api_called = await coordinator.async_get_intervals(start_time, fetch_end)
     except ElectricityPricesApiClientAuthenticationError as err:
         raise_token_rejected(coordinator.hass, coordinator.config_entry, err)
     except ElectricityPricesApiClientTransientError as err:
@@ -456,9 +528,13 @@ async def async_fetch_service_intervals(
             err,
         )
         return [], False
+    if include_forecast:
+        intervals = [{**interval, "forecast": False} for interval in intervals]
+        intervals += _forecast_intervals(coordinator, start_time, end_time)
     if price_type == PRICE_TYPE_FEED_IN:
         intervals = [
             {"startsAt": interval["startsAt"], "total": interval["feed_in"]}
+            | ({"forecast": interval["forecast"]} if include_forecast else {})
             for interval in intervals
             if interval.get("feed_in") is not None
         ]
@@ -711,13 +787,16 @@ def build_response_interval(
     starts_at = iv["startsAt"]
     ends_at = interval_end(datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at).isoformat()
 
-    return {
+    result = {
         "starts_at": starts_at,
         "ends_at": ends_at,
         "price": round(iv["total"] * unit_factor, 4),
         "level": (iv.get("level") or "").lower() or None,
         "rating_level": rating_lookup.get(starts_at),
     }
+    if "forecast" in iv:
+        result["forecast"] = iv["forecast"]
+    return result
 
 
 def resolve_search_range(

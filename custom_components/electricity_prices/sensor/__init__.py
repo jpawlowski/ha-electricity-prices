@@ -17,11 +17,12 @@ from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE
 from custom_components.electricity_prices.entity_utils.feed_in import unavailable_feed_in_keys
+from custom_components.electricity_prices.entity_utils.forecast import unavailable_forecast_keys
 from custom_components.electricity_prices.utils.providers import unavailable_home_details
 from homeassistant.const import EntityCategory, Platform
 
 from .core import ElectricityPricesSensor
-from .definitions import ENTITY_DESCRIPTIONS, FEED_IN_SENSOR_KEYS, PRICE_DEPENDENT_DIAGNOSTIC_KEYS
+from .definitions import ENTITY_DESCRIPTIONS, FEED_IN_SENSOR_KEYS, FORECAST_SENSOR_KEYS, PRICE_DEPENDENT_DIAGNOSTIC_KEYS
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
@@ -45,6 +46,8 @@ async def async_setup_entry(
 
         no_feed_in = unavailable_feed_in_keys(hass, coordinator, Platform.SENSOR, FEED_IN_SENSOR_KEYS)
 
+        no_forecast = unavailable_forecast_keys(hass, coordinator, Platform.SENSOR, FORECAST_SENSOR_KEYS)
+
         # current_interval_price already shows major units if the user configured them
         descriptions = [
             description
@@ -53,7 +56,7 @@ async def async_setup_entry(
                 description.key in ("current_interval_price_base", "feed_in_price_base")
                 and display_mode == DISPLAY_MODE_BASE
             )
-            and description.key not in unavailable | no_feed_in
+            and description.key not in unavailable | no_feed_in | no_forecast
         ]
         if coordinator.headless:
             # A headless view keeps its diagnostic sensors - they are what makes its

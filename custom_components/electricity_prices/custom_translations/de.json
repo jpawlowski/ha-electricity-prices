@@ -682,6 +682,11 @@
       "long_description": "Der Preis, den du bezahlst, minus den Einspeisepreis, gerade jetzt. So viel sparst du je kWh, wenn du deinen Strom selbst verbrauchst statt ihn einzuspeisen",
       "usage_tips": "Ein Speicher lohnt sich, wenn der Unterschied zwischen den Stunden größer ist als seine Verluste"
     },
+    "price_forecast": {
+      "description": "Bis wohin Preise vorhergesagt sind",
+      "long_description": "Die vorhergesagten Preise nach den veröffentlichten stehen im Attribut Prognose. Sie sind eine Schätzung, aus ihnen werden keine Preisniveaus, Bewertungen oder Zeiträume berechnet",
+      "usage_tips": "Nutze die Aktionen mit include_forecast, um über morgen hinaus zu planen"
+    },
     "lowest_feed_in_price_today": {
       "description": "Der niedrigste Einspeisepreis für heute je kWh",
       "long_description": "Zeigt den niedrigsten Einspeisepreis für den heutigen Tag",

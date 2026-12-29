@@ -201,6 +201,7 @@ Most Tibber integrations give you a single price sensor. This one gives you a **
 - **Self-healing price data** — Missing intervals are detected and fetched automatically
 - **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
 - **Feed-in prices** — What you get for solar energy next to what you pay, with your payment, deductions and rules for negative prices
+- **Price forecast** — Optional predicted prices for the days after tomorrow, from [EpexPredictor](https://github.com/b3nn0/EpexPredictor), always marked and kept apart from published prices ([guide](https://jpawlowski.github.io/ha-electricity-prices/user/price-forecast))
 - **Exchange prices with your fees** — Energy-Charts for 15 European price zones without an account, ENTSO-E for nearly all of Europe with a free token, [Nord Pool](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) at your own risk, with markup, surcharges, VAT and grid fees by time of day
 - **Official Tibber API** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
 

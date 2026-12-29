@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import probatio
 
+from custom_components.electricity_prices.api import FORECAST_SOURCE
 from custom_components.electricity_prices.const import (
     CONF_PRICE_RATING_THRESHOLD_HIGH,
     CONF_PRICE_RATING_THRESHOLD_LOW,
@@ -46,9 +47,11 @@ from custom_components.electricity_prices.const import (
     get_currency_name,
 )
 from custom_components.electricity_prices.coordinator.helpers import get_intervals_for_day_offsets, get_tomorrow_status
+from custom_components.electricity_prices.coordinator.price_completion import average_hours
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
+from .average import clock_hour_key
 from .chart_formatters import (
     aggregate_to_hourly,
     get_period_data,
@@ -283,6 +286,7 @@ CHARTDATA_SERVICE_SCHEMA: Final = probatio.Schema(
         probatio.Optional("round_decimals"): or_entity_ref(
             probatio.All(probatio.Coerce(int), probatio.Range(min=0, max=10))
         ),
+        probatio.Optional("include_forecast", default=False): bool,
         probatio.Optional("include_level", default=False): bool,
         probatio.Optional("include_rating_level", default=False): bool,
         probatio.Optional("include_average", default=False): bool,
@@ -425,6 +429,13 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
 
     has_filter = bool(level_filter or rating_level_filter or period_filter)
 
+    include_forecast = data.get("include_forecast", False)
+    if include_forecast:
+        if coordinator.view is not None or coordinator.home_config.forecast_server is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_price_forecast")
+        if has_filter:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="forecast_without_levels")
+
     # insert_nulls modes "segments"/"all" require a level, rating, or period filter
     if insert_nulls != "none" and not has_filter:
         raise ServiceValidationError(
@@ -461,6 +472,11 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
             translation_key="array_fields_requires_array_format",
         )
 
+    # The forecast follows the last published price, so it only belongs where the days asked for reach that far
+    forecast: list[dict[str, Any]] = []
+    if include_forecast and _reaches_published_end(coordinator, days):
+        forecast = coordinator.price_forecast
+
     # === METADATA-ONLY MODE ===
     # Early return: calculate and return only metadata, skip all data processing
     if metadata == "only":
@@ -469,6 +485,8 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
         day_offset_map = {"yesterday": -1, "today": 0, "tomorrow": 1}
         offsets = [day_offset_map[day] for day in days]
         all_intervals = get_intervals_for_day_offsets(coordinator.data, offsets, time=coordinator.time)
+
+        all_intervals = [*all_intervals, *forecast]
 
         # Build minimal chart_data for metadata calculation
         chart_data_for_meta = []
@@ -523,6 +541,8 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
                     metadata[f"yaxis_suggested_{extra_source}"] = yaxis_extra
 
         result_meta: dict[str, Any] = {"metadata": metadata}
+        if include_forecast:
+            result_meta |= _forecast_fields([{"forecast": True} for _ in forecast])
         if resolved_refs:
             result_meta["_resolved"] = resolved_refs
         return result_meta
@@ -1076,6 +1096,21 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
 
                     chart_data.append(data_point)
 
+    if include_forecast:
+        for data_point in chart_data:
+            data_point["forecast"] = False
+        if resolution == "hourly":
+            forecast = _hourly_forecast(forecast)
+        for interval in forecast:
+            if (price := interval.get(price_source)) is None:
+                continue
+            price = round(price * 100, 2) if subunit_currency else round(price, 4)
+            if round_decimals is not None:
+                price = round(price, round_decimals)
+            data_point = {start_time_field: interval["startsAt"].isoformat(), price_field: price, "forecast": True}
+            _add_energy_tax_fields(data_point, interval, price)
+            chart_data.append(data_point)
+
     # Remove trailing null values ONLY for insert_nulls='segments' mode.
     # For 'all' mode, trailing nulls are intentional (show no-match until end of day).
     # For 'segments' mode, trailing nulls cause ApexCharts header to show "N/A".
@@ -1091,6 +1126,8 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
         # Default: nur timestamp und price
         if not array_fields_template:
             array_fields_template = f"{{{start_time_field}}}, {{{price_field}}}"
+            if include_forecast:
+                array_fields_template += ", {forecast}"
 
         # Parse template to extract field names
         field_pattern = re.compile(r"\{([^}]+)\}")
@@ -1132,6 +1169,8 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
             )
             if metadata_obj:
                 result["metadata"] = metadata_obj
+        if include_forecast:
+            result |= _forecast_fields(chart_data)
         if resolved_refs:
             result["_resolved"] = resolved_refs
         return result
@@ -1161,9 +1200,49 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
                 null_point[field] = None
         chart_data.append(null_point)
 
+    if include_forecast:
+        result |= _forecast_fields(chart_data)
     if resolved_refs:
         result["_resolved"] = resolved_refs
 
+    return result
+
+
+def _reaches_published_end(coordinator: ElectricityPricesDataUpdateCoordinator, days: list[str]) -> bool:
+    """Return whether the days go as far as the last published price, so that the forecast after it leaves out none."""
+    if not (price_info := coordinator.data.get("priceInfo")):
+        return False
+    last = coordinator.time.as_local(price_info[-1]["startsAt"]).date()
+    offsets = {"yesterday": -1, "today": 0, "tomorrow": 1}
+    return any(coordinator.time.get_local_midnight(offsets[day]).date() >= last for day in days)
+
+
+def _forecast_fields(chart_data: list[dict]) -> dict[str, Any]:
+    """Return what a response says about the forecast it was asked to include."""
+    return {
+        "based_on_forecast": any(data_point.get("forecast") for data_point in chart_data),
+        "attribution": FORECAST_SOURCE.data_credit,
+    }
+
+
+def _hourly_forecast(intervals: list[dict]) -> list[dict]:
+    """Return the forecast as means of the clock hours that have all their quarter hours."""
+    means = average_hours({dt_util.as_utc(interval["startsAt"]): interval for interval in intervals})
+    feed_in = average_hours(
+        {
+            dt_util.as_utc(interval["startsAt"]): {"total": interval["feed_in"]}
+            for interval in intervals
+            if interval.get("feed_in") is not None
+        }
+    )
+    result = []
+    for interval in intervals:
+        if interval["startsAt"].minute or (mean := means.get(clock_hour_key(interval["startsAt"]))) is None:
+            continue
+        hour = {"startsAt": interval["startsAt"], **mean}
+        if paid := feed_in.get(clock_hour_key(interval["startsAt"])):
+            hour["feed_in"] = paid["total"]
+        result.append(hour)
     return result
 
 

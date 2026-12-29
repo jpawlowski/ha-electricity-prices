@@ -68,6 +68,14 @@ is recommended: `finished_<key>` and `partial_<key>` for a supplier's source; `e
 sources come second, and `needs_account` needs a line for a source that has `credentials`.
 `tests/test_source_advisor.py` lists every text that is missing.
 
+## Price forecasts
+
+A forecast source predicts exchange prices and is no price source: it has no account and no homes. It derives from
+`ElectricityPricesForecastSource` (`api/forecast.py`) in a folder of its own, `api/epex_predictor/` so far, names the
+zones it covers and returns intervals per kWh in the currency of the zone. `FORECAST_SOURCE` in `api/__init__.py` is
+the one in use; a second one needs a choice in the settings of a home. `coordinator/price_forecast.py` works out what a
+household pays and keeps it apart: [the decision record](decisions/20261229-price-forecast-apart.md).
+
 ## Rules for the two requests
 
 - They raise the exceptions of `api/exceptions.py` and nothing else. Only rejected credentials raise

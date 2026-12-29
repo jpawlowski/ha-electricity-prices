@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 if TYPE_CHECKING:
     from custom_components.electricity_prices.api import (
         ElectricityPricesAccount,
+        ElectricityPricesContract,
         ElectricityPricesHome,
         ElectricityPricesProvider,
     )
@@ -60,6 +61,7 @@ from .midnight_handler import ElectricityPricesMidnightHandler
 from .periods import ElectricityPricesPeriodCalculator
 from .price_completion import complete_prices
 from .price_data_manager import ElectricityPricesPriceDataManager
+from .price_forecast import ElectricityPricesForecastManager
 from .repairs import ElectricityPricesRepairManager
 from .time_service import ElectricityPricesTimeService
 
@@ -267,6 +269,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             log=self._log,
             enabled=not self.is_time_travel,
         )
+
+        # A view shows the past, which has published prices only
+        self._forecast = None if view else ElectricityPricesForecastManager(self)
 
         # Push the initial TimeService into every helper (pool, ...)
         self._propagate_time_service(self.time)
@@ -513,6 +518,30 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
         completed = self._complete_prices(intervals, around)
         return [{key: value for key, value in each.items() if key != "source"} for each in completed], api_called
+
+    @property
+    def contract(self) -> ElectricityPricesContract | None:
+        """Return the contract of the home, or None without one."""
+        return self._price_data_manager.contract
+
+    @property
+    def price_forecast(self) -> list[dict[str, Any]]:
+        """
+        Return the predicted intervals, none if the forecast is off or too old.
+
+        Read them here: while the source of the prices is down, nothing rebuilds the data that holds them.
+        """
+        if self._forecast is None or self._forecast.expired or not self.data:
+            return []
+        return self.data.get("priceForecast", [])
+
+    @callback
+    def async_publish_forecast(self) -> None:
+        """Put the newest price forecast into the data and tell the entities."""
+        if self._forecast is None or not self.data or "priceInfo" not in self.data:
+            return
+        self.data = self._forecast.attach(self.data)
+        self.async_update_listeners()
 
     @property
     def last_turnover_time(self) -> datetime | None:
@@ -1021,6 +1050,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                 )
         except ElectricityPricesApiClientError as err:
             self._lifecycle.end_fetch(current_time, fetched=False)
+            # The forecast has a source of its own, which may well answer while this one does not
+            if self._forecast is not None and self.data:
+                self._forecast.request_refresh(self.data.get("priceInfo") or [])
 
             # Track rate limit errors for repair system
             await self._track_rate_limit_error(err)
@@ -1053,6 +1085,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                     },
                 )
 
+            if self._forecast is not None:
+                self._forecast.request_refresh(result.get("priceInfo") or [])
             return result
 
     async def _track_rate_limit_error(self, error: Exception) -> None:
@@ -1159,13 +1193,14 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """Transform raw data for main entry (aggregated view of all homes)."""
         # Delegate complete transformation to DataTransformer (enrichment + periods)
         # DataTransformer handles its own caching internally
-        return self._data_transformer.transform_data(
+        data = self._data_transformer.transform_data(
             self._apply_subscription_window(
                 self._apply_tomorrow_realism(
                     {**raw_data, "price_info": self._complete_prices(raw_data.get("price_info") or [])}
                 )
             )
         )
+        return data if self._forecast is None else self._forecast.attach(data)
 
     def _complete_prices(
         self, intervals: list[dict[str, Any]], around: Sequence[dict[str, Any]] = ()

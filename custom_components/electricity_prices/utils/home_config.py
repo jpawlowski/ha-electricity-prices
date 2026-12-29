@@ -3,13 +3,17 @@
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
+from custom_components.electricity_prices.api import FORECAST_SOURCE
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import (
     CONF_FEED_IN,
+    CONF_FORECAST_SERVER,
     CONF_HOME,
     CONF_HOME_ID,
     CONF_HOURLY_BILLING,
     CONF_OPTIONS,
     CONF_PRICE_COMPONENTS,
+    CONF_PRICE_FORECAST,
     COUNTRY_CURRENCY,
     SUBENTRY_TYPE_HOME,
 )
@@ -28,6 +32,7 @@ if TYPE_CHECKING:
     from datetime import tzinfo
 
     from custom_components.electricity_prices.api import ElectricityPricesPriceBasis, ElectricityPricesProvider
+    from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 
 
@@ -132,6 +137,32 @@ class ElectricityPricesHomeConfig:
             "min_length": int(options.get("period_min_length", DEFAULT_MIN_PERIOD_LENGTH)),
             "share": int(options.get("period_share", DEFAULT_SHARE)),
         }
+
+    @property
+    def forecast_zone(self) -> ElectricityPricesZone | None:
+        """
+        Return the bidding zone a forecast would be for, or None if none can be turned into the price of the home.
+
+        That needs a source that tells the price at the exchange, and a zone the forecast covers: the one the source
+        names, else the only one of the country, billed in the currency of the zone.
+        """
+        if not self.price_basis.has_exchange_price:
+            return None
+        code = str((self.home.get("details") or {}).get("price_area_code") or "").upper()
+        if (zone := ZONES.get(code)) is None:
+            of_country = [each for each in ZONES.values() if each.country == self.country]
+            zone = of_country[0] if len(of_country) == 1 else None
+        if zone is None or zone.code not in FORECAST_SOURCE.zones:
+            return None
+        return zone if self.home.get("currency") in (None, zone.currency) else None
+
+    @property
+    def forecast_server(self) -> str | None:
+        """Return the address of the server to ask for a price forecast, or None if the home wants or gets none."""
+        options = self.options.get(CONF_PRICE_FORECAST) or {}
+        if not options.get("enabled") or self.forecast_zone is None:
+            return None
+        return options.get(CONF_FORECAST_SERVER) or FORECAST_SOURCE.default_server
 
     @property
     def unique_id(self) -> str:

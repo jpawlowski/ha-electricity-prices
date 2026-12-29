@@ -40,7 +40,10 @@ def build_chart_response(
     if not coordinator.data:
         return None, None
     try:
-        response = build_chartdata_response(coordinator, validate_chartdata_params(params))
+        # Forecasts never enter a sensor that shows published prices
+        response = build_chartdata_response(
+            coordinator, validate_chartdata_params(params) | {"include_forecast": False}
+        )
     except (HomeAssistantError, probatio.Invalid, KeyError, TypeError, ValueError) as err:
         coordinator.log.for_logger(_LOGGER).error("Chart sensor could not build its data: %s", err)
         return None, str(err)

@@ -16,6 +16,7 @@ This is an independent, community-maintained integration. It is **not** an offic
 -   **[Choose a price source](choose-a-source.md)** - Which source suits your supplier, contract and country
 -   **[Exchange Prices](energy-charts.md)** - Use it without Tibber, with your own price components
 -   **[Configuration](configuration.md)** - Setting up your Tibber API token and price thresholds
+-   **[Price Forecast](price-forecast.md)** - Predicted prices for the days after tomorrow, from EpexPredictor
 -   **[Period Calculation](period-calculation.md)** - How Best/Peak Price periods are calculated and configured
 -   **[Sensors](sensors-overview.md)** - Available sensors, their states, and attributes
 -   **[Dynamic Icons](dynamic-icons.md)** - State-based automatic icon changes

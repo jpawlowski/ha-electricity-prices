@@ -29,9 +29,11 @@ custom_components/electricity_prices/
 │   ├── octopus_germany/     # Tariffs of Octopus Energy Germany
 │   ├── energy_charts/       # Exchange prices from Energy-Charts and SMARD
 │   ├── entsoe/              # Exchange prices from ENTSO-E
-│   └── nord_pool/           # Exchange prices from Nord Pool
+│   ├── nord_pool/           # Exchange prices from Nord Pool
+│   └── epex_predictor/      # Price forecasts, behind forecast.py
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
+│   ├── price_forecast.py    # Price forecast, apart from the published prices
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
 │   ├── interval_pool/       # Persistent store of every fetched price interval
 │   ├── data_transformation.py # Enrichment, day patterns, periods -> coordinator.data
@@ -115,7 +117,9 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
 5. **Periods.** Day patterns are detected first, then `ElectricityPricesPeriodCalculator` finds the best and peak price
    periods, cached by a hash of prices and settings ([`PERIODS.md`](PERIODS.md)).
 6. **Publish.** `coordinator.data` holds `priceInfo` (one flat list of enriched intervals, from the day before yesterday to tomorrow),
-   `pricePeriods`, `dayPatterns`, `currency` and `home_id`. Entities read only from there.
+   `pricePeriods`, `dayPatterns`, `currency` and `home_id`. A home with the price forecast on also has `priceForecast`,
+   the predicted intervals after `priceInfo`, which only the forecast sensor and `include_forecast` read
+   ([decision](decisions/20261229-price-forecast-apart.md)). Entities read only from there.
 
 Prices are never used raw: entities, periods and actions all rely on the enriched fields.
 

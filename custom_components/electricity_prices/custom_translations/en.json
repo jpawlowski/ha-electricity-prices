@@ -682,6 +682,11 @@
       "long_description": "The price you pay minus the feed-in price, right now. This is what you save per kWh when you use your own electricity instead of feeding it in",
       "usage_tips": "A battery pays off when the difference between the hours is larger than its losses"
     },
+    "price_forecast": {
+      "description": "How far ahead prices are predicted",
+      "long_description": "The predicted prices after the published ones are in the forecast attribute. They are an estimate and no price levels, ratings or periods are worked out from them",
+      "usage_tips": "Use the actions with include_forecast to plan beyond tomorrow"
+    },
     "lowest_feed_in_price_today": {
       "description": "The lowest feed-in price for today per kWh",
       "long_description": "Shows the lowest feed-in price for the current day",

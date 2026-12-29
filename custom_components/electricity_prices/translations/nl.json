@@ -489,7 +489,8 @@
             "chart_data_export": "📊 Grafiekdata Export Sensor",
             "change_source": "🔁 Prijsbron wijzigen",
             "reset_to_defaults": "🔄 Standaardwaarden Herstellen",
-            "finish": "⬅️ Terug"
+            "finish": "⬅️ Terug",
+            "price_forecast": "🔮 Prijsvoorspelling"
           }
         },
         "general_settings": {
@@ -790,6 +791,19 @@
           "title": "🔁 Prijsbron wijzigen",
           "description": "**{home}** gaat van {provider} naar {new_provider}.\n\nInstellingen, prijsonderdelen, entiteits-ID's, namen, ruimtes en geschiedenis blijven behouden, net als de tijdreisweergaven.\n\nEen actie die het account met `entry_id` noemt, heeft daarna die van {new_provider} nodig. Zolang beide accounts zijn ingesteld, heeft ook `electricity_prices.refresh_user_data` `entry_id` nodig waar dat eerder kon worden weggelaten.\n\n{changes}",
           "submit": "Prijsbron wijzigen"
+        },
+        "price_forecast": {
+          "title": "🔮 Prijsvoorspelling",
+          "description": "**Voorspelde prijzen voor de dagen na de gepubliceerde**, van {source}. Een voorspelling is een schatting en kan er flink naast zitten. Ze vult alleen de voorspellingssensor en beantwoordt acties die erom vragen; prijsniveaus, beoordelingen, periodes en alle andere sensoren blijven bij gepubliceerde prijzen.\n\nDe openbare server ({default_server}) wordt door een vrijwilliger beheerd, zonder enige garantie. Je kunt [zelf een server draaien]({project_url}).",
+          "data": {
+            "enabled": "Een prijsvoorspelling ophalen",
+            "forecast_server": "Serveradres"
+          },
+          "data_description": {
+            "enabled": "Zet dit aan voor de voorspellingssensor en de optie in de acties.",
+            "forecast_server": "De openbare server of het adres van je eigen server, met http of https en zonder wachtwoord erin."
+          },
+          "submit": "↩ Opslaan en terug"
         }
       },
       "error": {
@@ -822,7 +836,8 @@
         "missing_fixed_price": "{provider} geeft de beursprijs niet door. Voeg een vaste vergoeding met een waarde toe of zet de terugleverprijs uit.",
         "empty_fixed_price": "Voer de waarde van de vaste vergoeding in, of verwijder de regel als je de beursprijs krijgt.",
         "no_prices": "{new_provider} heeft geen prijs voor dit moment. Probeer het later opnieuw.",
-        "connection": "{new_provider} is niet bereikbaar. Probeer het later opnieuw."
+        "connection": "{new_provider} is niet bereikbaar. Probeer het later opnieuw.",
+        "invalid_server_url": "Voer een adres in dat met http of https begint, zonder gebruikersnaam, wachtwoord of querystring."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -5405,6 +5420,26 @@
           }
         }
       },
+      "price_forecast": {
+        "name": "Prijsvoorspelling",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          },
+          "forecast": {
+            "name": "Prognose"
+          },
+          "currency": {
+            "name": "Valuta"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Laagste terugleverprijs vandaag",
         "state_attributes": {
@@ -6362,6 +6397,12 @@
     },
     "feed_in_without_periods": {
       "message": "Beste en piekprijsperiodes bestaan alleen voor de prijs die je betaalt. Laat het periodefilter weg bij de terugleverprijs."
+    },
+    "no_price_forecast": {
+      "message": "Dit apparaat heeft geen prijsvoorspelling. Zet die aan in de instellingen van de woning; tijdreisweergaven hebben er geen."
+    },
+    "forecast_without_levels": {
+      "message": "Voorspelde prijzen hebben geen prijsniveaus en beoordelingen. Laat de filters weg als je de voorspelling meeneemt."
     }
   },
   "services": {
@@ -6380,6 +6421,10 @@
         "end_time": {
           "name": "Eindtijd",
           "description": "Einde van het tijdsbereik (exclusief, tijdzonebewust)."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -6596,6 +6641,10 @@
         "metadata": {
           "name": "Metadata",
           "description": "Beheer metadata-opname in het antwoord. 'include' (standaard): Retourneert zowel grafiekdata als metadata met prijsstatistieken, valuta-info, Y-as suggesties en tijdsbereik. 'only': Retourneert alleen metadata zonder grafiekdata te verwerken (snel, handig voor dynamische Y-as configuratie). 'none': Retourneert alleen grafiekdata zonder metadata."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -6734,6 +6783,10 @@
         "duration_flexibility_minutes": {
           "name": "Duurflexibiliteit",
           "description": "Maximale minuten waarmee de duur mag worden verkort bij versoepeling (0–120, stap 15). Leeg laten voor automatische berekening (~20% van de duur, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -6862,6 +6915,10 @@
         "duration_flexibility_minutes": {
           "name": "Duurflexibiliteit",
           "description": "Maximale minuten waarmee de duur mag worden verkort bij versoepeling (0–120, stap 15). Leeg laten voor automatische berekening (~20% van de duur, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -6990,6 +7047,10 @@
         "duration_flexibility_minutes": {
           "name": "Duurflexibiliteit",
           "description": "Maximale minuten waarmee de duur mag worden verkort bij versoepeling (0–120, stap 15). Leeg laten voor automatische berekening (~20% van de duur, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -7118,6 +7179,10 @@
         "duration_flexibility_minutes": {
           "name": "Duurflexibiliteit",
           "description": "Maximale minuten waarmee de duur mag worden verkort bij versoepeling (0–120, stap 15). Leeg laten voor automatische berekening (~20% van de duur, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -7234,6 +7299,10 @@
         "duration_flexibility_minutes": {
           "name": "Duurflexibiliteit",
           "description": "Maximale minuten waarmee de duur mag worden verkort bij versoepeling (0–120, stap 15). Leeg laten voor automatische berekening (~20% van de duur, max 60 min)."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },

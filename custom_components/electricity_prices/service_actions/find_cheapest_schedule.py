@@ -37,13 +37,16 @@ from .helpers import (
     async_fetch_service_intervals,
     build_rating_lookup,
     build_response_interval,
+    comparison_intervals,
     filter_intervals_by_price_level,
+    forecast_response_fields,
     interval_end,
     resolve_home_timezone,
     resolve_search_range,
     resolve_service_target,
     restore_original_prices,
     smooth_service_intervals,
+    validate_include_forecast,
     validate_power_profile_length,
     validate_price_level_range,
     validate_search_params,
@@ -118,6 +121,7 @@ FIND_CHEAPEST_SCHEDULE_SERVICE_SCHEMA = probatio.Schema(
         probatio.Optional("must_finish_by"): or_entity_ref(cv.datetime),
         probatio.Optional("search_scope"): probatio.In(VALID_SEARCH_SCOPES),
         probatio.Optional("include_current_interval", default=True): cv.boolean,
+        probatio.Optional("include_forecast", default=False): cv.boolean,
         probatio.Optional("max_price_level"): probatio.In([lvl.lower() for lvl in PRICE_LEVEL_ORDER]),
         probatio.Optional("min_price_level"): probatio.In([lvl.lower() for lvl in PRICE_LEVEL_ORDER]),
         probatio.Optional("include_comparison_details", default=False): cv.boolean,
@@ -456,6 +460,8 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
 
     # Validate parameter combinations
     validate_price_level_range(min_price_level, max_price_level)
+    include_forecast: bool = data_dict.get("include_forecast", False)
+    validate_include_forecast(coordinator, include_forecast, min_price_level, max_price_level)
 
     # Validate that total task time + gaps fits within the search window
     window_minutes = int((search_end - search_start).total_seconds() / 60)
@@ -487,6 +493,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
         start_time=search_start,
         end_time=search_end,
         service_label=service_label,
+        include_forecast=include_forecast,
     )
 
     currency = get_home_currency(entry, coordinator.home_config)
@@ -514,6 +521,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
         }
         if resolved_refs:
             unavailable["_resolved"] = resolved_refs
+        unavailable |= forecast_response_fields(include_forecast, [])
         return unavailable
 
     # --- Attempt with original parameters ---
@@ -658,7 +666,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
                 "intervals": task_response_intervals,
                 "price_comparison": _compute_task_price_comparison(
                     task_intervals,
-                    price_info,
+                    comparison_intervals(price_info, task_intervals),
                     unit_factor,
                     include_details=include_comparison_details,
                     power_profile=task.get("power_profile"),
@@ -716,6 +724,9 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
         "tasks": assignments,
         "total_estimated_cost": total_estimated_cost,
     }
+    result |= forecast_response_fields(
+        include_forecast, [interval for raw in raw_assignments for interval in raw["intervals"]]
+    )
     if relaxation_applied:
         result["relaxation_steps"] = relaxation_steps
     if resolved_refs:

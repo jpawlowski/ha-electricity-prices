@@ -23,7 +23,14 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.redact import partial_redact
 
-from .helpers import async_fetch_service_intervals, localize_to_home_tz, resolve_home_timezone, resolve_service_target
+from .helpers import (
+    async_fetch_service_intervals,
+    forecast_response_fields,
+    localize_to_home_tz,
+    resolve_home_timezone,
+    resolve_service_target,
+    validate_include_forecast,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
@@ -42,6 +49,7 @@ GET_PRICE_SERVICE_SCHEMA = probatio.Schema(
         probatio.Optional("device_id", default=""): cv.string,
         probatio.Required("start_time"): or_entity_ref(cv.datetime),
         probatio.Required("end_time"): or_entity_ref(cv.datetime),
+        probatio.Optional("include_forecast", default=False): cv.boolean,
     }
 )
 
@@ -77,6 +85,8 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
     coordinator = target.coordinator
 
     home_id = coordinator.home_config.home_id
+    include_forecast: bool = data.get("include_forecast", False)
+    validate_include_forecast(coordinator, include_forecast)
 
     home_tz = ZoneInfo(resolve_home_timezone(coordinator))
     start_time = localize_to_home_tz(start_time, home_tz)
@@ -102,6 +112,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
         start_time=start_time,
         end_time=end_time,
         service_label="get_price",
+        include_forecast=include_forecast,
     )
 
     if not fetch_ok:
@@ -116,6 +127,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
             "end_time": end_time.isoformat(),
             "interval_count": 0,
             "price_info": [],
+            **forecast_response_fields(include_forecast, []),
         }
         if resolved_refs:
             response["_resolved"] = resolved_refs
@@ -130,6 +142,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
         "end_time": end_time.isoformat(),
         "interval_count": len(price_info),
         "price_info": price_info,
+        **forecast_response_fields(include_forecast, price_info),
     }
 
     _LOGGER.info(
