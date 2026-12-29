@@ -12,7 +12,7 @@ import { BACK_PATH, CHEVRON_DOWN, CHEVRON_RIGHT, CHEVRON_UP, CLOSE_PATH, svgIcon
 import { EDITOR_STRINGS, STRINGS, languageStrings } from "./strings.js";
 import { BASE_STYLE } from "./styles.js";
 import { ElectricityPricesForecastCard } from "./forecast-card.js";
-import { ElectricityPricesNowCard } from "./now-card.js";
+import { ElectricityPricesNowCard, suggestedExtraEntity } from "./now-card.js";
 import {
   CHART_COLOR_STATES,
   CHART_DAY_COLORS,
@@ -305,6 +305,34 @@ class ElectricityPricesForecastCardEditor extends ElectricityPricesFormEditor {}
 class ElectricityPricesNowCardEditor extends ElectricityPricesFormEditor {
   get _card() {
     return ElectricityPricesNowCard;
+  }
+
+  // While no extra value is picked, a button offers the one there is reason to: never set by itself
+  _skeleton() {
+    return '<div class="after-form"><button type="button" class="suggest" hidden></button></div>';
+  }
+
+  _style() {
+    return `${super._style()}
+      .suggest { margin-top: 12px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 16px;
+                 background: none; color: var(--primary-color); font: inherit; font-size: 13px; cursor: pointer; }
+      .suggest[hidden] { display: none; }`;
+  }
+
+  _setUp() {
+    this.shadowRoot.querySelector(".suggest").addEventListener("click", () => {
+      this._changed({ ...this._config, extra_entity: suggestedExtraEntity(this._hass) });
+    });
+  }
+
+  _update() {
+    const button = this.shadowRoot.querySelector(".suggest");
+    const id = this._config.extra_entity ? "" : suggestedExtraEntity(this._hass);
+    button.hidden = !id;
+    if (!id) return;
+    const stateObj = this._hass.states[id];
+    const name = (stateObj && stateObj.attributes.friendly_name) || id;
+    button.textContent = languageStrings(EDITOR_STRINGS).extra_suggest.replace("{name}", name);
   }
 }
 

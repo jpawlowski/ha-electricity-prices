@@ -429,6 +429,7 @@ function search(label) {
 }
 
 await import(pathToFileURL(path.resolve(cardsDir, "electricity-prices-cards.js")));
+const nowCard = await import(pathToFileURL(path.resolve(cardsDir, "now-card.js")));
 flush();
 written.length = 0;
 
@@ -456,6 +457,56 @@ for (const source of ["total", "energy", "feed_in"]) {
   });
   search(label);
 }
+
+// The now card's extra value: any sensor beside the price, nothing for one without a value
+function extraHass(state) {
+  const hass = makeHass(SERIES[caseName]);
+  const id = "sensor.co2_intensity";
+  hass.entities = {
+    ...hass.entities,
+    [id]: { entity_id: id, platform: "co2signal", translation_key: "carbon_intensity" },
+    "sensor.fossil": { entity_id: "sensor.fossil", platform: "co2signal", translation_key: "fossil_fuel_percentage" },
+  };
+  if (state !== undefined) {
+    const attributes = { unit_of_measurement: "gCO2eq/kWh", friendly_name: "CO2 <intensity>" };
+    hass.states[id] = { entity_id: id, state, attributes };
+  }
+  return hass;
+}
+
+function expect(label, holds) {
+  if (!holds) failures.push(`${label}: not as expected`);
+}
+
+for (const style of ["tile", "gauge", "clock"]) {
+  for (const [name, state, shown] of [["present", "231", true], ["unavailable", "unavailable", false], ["unknown", "unknown", false], ["missing", undefined, false]]) {
+    const label = `extra value ${style} ${name}`;
+    attempt(label, () => {
+      const element = new (registry.get("electricity-prices-now-card"))();
+      element.setConfig({ device_id: "home", style, extra_entity: "sensor.co2_intensity" });
+      element.hass = extraHass(state);
+      flush();
+      const html = element.shadowRoot.querySelector("ha-card").innerHTML;
+      expect(label, html.includes('data-more="sensor.co2_intensity"') === shown);
+      expect(label, html.includes("231 gCO2eq/kWh") === shown);
+      // A name is text, never markup
+      expect(label, html.includes("CO2 &lt;intensity&gt;") === shown && !html.includes("<intensity>"));
+      // It is left alone where nothing is picked
+      const plain = new (registry.get("electricity-prices-now-card"))();
+      plain.setConfig({ device_id: "home", style });
+      plain.hass = extraHass(state);
+      flush();
+      expect(label, !plain.shadowRoot.querySelector("ha-card").innerHTML.includes("data-more"));
+    });
+    search(label);
+  }
+}
+
+attempt("extra value suggestion", () => {
+  const { suggestedExtraEntity } = nowCard;
+  expect("suggests the CO2 intensity", suggestedExtraEntity(extraHass("231")) === "sensor.co2_intensity");
+  expect("suggests nothing without it", suggestedExtraEntity(makeHass(SERIES[caseName])) === "");
+});
 
 if (failures.length) {
   console.error([...new Set(failures)].slice(0, 40).join("\n"));

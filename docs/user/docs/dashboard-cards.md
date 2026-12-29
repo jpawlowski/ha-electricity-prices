@@ -142,6 +142,8 @@ average: mean # Optional: the day's average on the scale: auto, mean (default) o
 now_decimals: entity # Optional: decimals of the current price: entity (default) or 0–4
 hide: [] # Optional: verdict (what to make of it), trend (the icon top right)
 appearance: auto # Optional: auto, light or dark
+extra_entity: sensor.electricity_maps_co2_intensity # Optional, default: none: a sensor shown beside the price
+extra_label: CO₂ # Optional, with extra_entity: its label (default: the sensor's name)
 tap_opens: details # Optional, what a tap opens without a tap action: details (of now, default), forecast or chart (that card in a window)
 window_width: medium # Optional, for every window this card opens: narrow (like More info), medium (default), wide or full (on phones always full screen)
 forecast: # Optional, with tap_opens: forecast: the forecast card's options, exactly as for the card on its own (its home is this card's)
@@ -164,6 +166,22 @@ tap_action: # Optional, default: none (a tap opens what tap_opens says)
 All three show the trend as a small icon at the top right, like the forecast card's **Now**; leave it out with `hide: [trend]`, and what to make of it with `hide: [verdict]`.
 
 In a sections view the tile takes one row and the gauge and clock four and five, all half a section wide; the dial grows with the space you give it. A tap opens the details of now. Set **Tap opens** (`tap_opens`) to **Forecast card in a window** (`forecast`) or **Chart card in a window** (`chart`) and a tap opens that card instead; **Icon for the chart card** (`chart_button`) adds a small icon at the right that opens the chart card, so one tile gives you the forecast with a tap and the curve from its icon. How the windows work and how you set up the cards in them is described under **[Cards inside cards](#cards-inside-cards)**. Set a tap action (e.g. **Navigate** to a dashboard with more) and a tap runs that instead.
+
+### An extra value beside the price
+
+**Extra value** (`extra_entity`) shows one sensor of your choice beside the price, with its unit and icon as Home Assistant shows them. A tap on it opens its details. The card only shows the value: it draws no conclusion from it and plans nothing with it.
+
+A common use is the CO2 intensity of your electricity from Home Assistant's [Electricity Maps](https://www.home-assistant.io/integrations/co2signal/) integration, which many have set up for the energy dashboard. That integration knows the present value only. Where it is set up, the card editor offers its CO2 intensity with a button; it is never added by itself.
+
+```yaml
+type: custom:electricity-prices-now-card
+device_id: YOUR_HOME_DEVICE_ID
+style: gauge
+extra_entity: sensor.electricity_maps_co2_intensity # your entity ID may differ
+extra_label: CO₂
+```
+
+The value sits at the right end of the tile and in the top left corner of the gauge and the clock. A narrow card leaves it out, such as a tile of half a phone's width. Nothing is shown while the sensor is unknown or unavailable, or once it is gone.
 
 ![The forecast card opened in a window from a now card](/img/cards/now-window.jpg#gh-light-mode-only)
 ![The forecast card opened in a window from a now card](/img/cards/now-window-dark.jpg#gh-dark-mode-only)

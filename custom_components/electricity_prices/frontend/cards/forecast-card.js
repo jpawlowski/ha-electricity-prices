@@ -1924,7 +1924,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
    */
   _bindActions(card) {
     const control = (event) =>
-      event.target.closest("button[data-view], button[data-scroll], button[data-legend], button[data-card-action]");
+      event.target.closest(
+        "button[data-view], button[data-scroll], button[data-legend], button[data-card-action], button[data-more]"
+      );
     // An hour, part of the day or day opening its details (unless turned off for that section);
     // in the action zone a tap action set wins over the details of now
     const details = (event) => {
@@ -1943,7 +1945,11 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     };
     card.addEventListener("click", (event) => {
       const button = control(event);
-      if (button && button.dataset.legend) {
+      if (button && button.dataset.more) {
+        // Home Assistant's own details of an entity
+        const detail = { entityId: button.dataset.more };
+        this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail }));
+      } else if (button && button.dataset.legend) {
         this._openLegend(button);
       } else if (button && button.dataset.cardAction !== undefined) {
         this._action("tap");

@@ -6,7 +6,7 @@
  * action (e.g. navigate to a dashboard with more) and a tap runs that instead.
  */
 
-import { firstHomeDevice } from "./util.js";
+import { escapeHtml, firstHomeDevice } from "./util.js";
 import { CONTENT_PATH, GESTURE_TAP_PATH } from "./ui.js";
 import { EDITOR_STRINGS, STRINGS, languageStrings, stringsFor } from "./strings.js";
 import { DEFAULTS, EDITOR_FIELDS, NOW_DECIMALS, SECTION_HIDES, marked, validateConfig } from "./config.js";
@@ -30,6 +30,38 @@ const NOW_CARD_DEFAULTS = {
   tap_opens: "details",
   now_decimals: "entity",
 };
+// The integration of Home Assistant whose CO2 intensity many already have for the energy dashboard
+const CO2_PLATFORM = "co2signal";
+
+// The sensor the editor offers as extra value: the CO2 intensity of Electricity Maps where it is set
+// up, else nothing
+export function suggestedExtraEntity(hass) {
+  const found = Object.values((hass && hass.entities) || {}).filter(
+    (entry) => entry.platform === CO2_PLATFORM && entry.entity_id.startsWith("sensor.")
+  );
+  const intensity = found.find((entry) => entry.translation_key === "carbon_intensity");
+  const entry = intensity || found[0];
+  return entry ? entry.entity_id : "";
+}
+
+// The extra value's state and label as Home Assistant words them; nothing for a sensor that is gone
+// or has no value
+export function extraValue(hass, config) {
+  const id = config.extra_entity;
+  const stateObj = id && hass.states[id];
+  if (!stateObj || ["unknown", "unavailable", ""].includes(stateObj.state)) return undefined;
+  const unit = stateObj.attributes.unit_of_measurement;
+  const value = hass.formatEntityState
+    ? hass.formatEntityState(stateObj)
+    : [stateObj.state, unit].filter(Boolean).join(" ");
+  const label =
+    config.extra_label ||
+    (hass.formatEntityName && hass.formatEntityName(stateObj, { type: "entity" })) ||
+    stateObj.attributes.friendly_name ||
+    id;
+  return { id, stateObj, value, label };
+}
+
 // Rows in a sections view: the tile is one row like HA's; the round ones need a square
 const NOW_ROWS = { tile: 1, gauge: 4, clock: 5 };
 
@@ -43,6 +75,12 @@ function validateNowConfig(config) {
   }
   if (config.hide && !(Array.isArray(config.hide) && config.hide.every((x) => NOW_CARD_HIDES.includes(x)))) {
     throw new Error(`\`hide\` lists details to leave out: ${NOW_CARD_HIDES.join(", ")}`);
+  }
+  if (config.extra_entity && !String(config.extra_entity).startsWith("sensor.")) {
+    throw new Error("`extra_entity` is a sensor, such as `sensor.electricity_maps_co2_intensity`");
+  }
+  if (config.extra_label !== undefined && typeof config.extra_label !== "string") {
+    throw new Error("`extra_label` is a short text shown with the extra value");
   }
   if (config.tap_opens && !NOW_TAP_OPENS.includes(config.tap_opens)) {
     throw new Error("`tap_opens` is `details` (of now), `forecast` or `chart` (that card in a window)");
@@ -90,10 +128,28 @@ export class ElectricityPricesNowCard extends ElectricityPricesForecastCard {
     card.classList.add("is-now-card");
     const html = this._nowHtml(this._config.style);
     this._setHidden(false);
-    card.innerHTML = html || `<div class="empty">${stringsFor(this._hass).no_data}</div>`;
+    const extra = html ? extraValue(this._hass, this._config) : undefined;
+    card.classList.toggle("has-extra", Boolean(extra));
+    card.classList.toggle("is-tile", this._config.style === "tile");
+    card.innerHTML = (html || `<div class="empty">${stringsFor(this._hass).no_data}</div>`) + this._extraHtml(extra);
+    const icon = extra && card.querySelector(".now-extra ha-state-icon");
+    if (icon) Object.assign(icon, { hass: this._hass, stateObj: extra.stateObj });
     this._refreshDetail();
     this._fadeAll();
     return true;
+  }
+
+  // The extra value beside the price: a button of its own, as it opens its own details
+  _extraHtml(extra) {
+    if (!extra) return "";
+    const said = escapeHtml(`${extra.label}: ${extra.value}`);
+    return `<button type="button" class="now-extra" data-more="${escapeHtml(extra.id)}" title="${said}" aria-label="${said}"><ha-state-icon></ha-state-icon><span class="now-extra-text"><span class="now-extra-value">${escapeHtml(extra.value)}</span><span class="now-extra-label">${escapeHtml(extra.label)}</span></span></button>`;
+  }
+
+  _watched(hass) {
+    const id = this._config.extra_entity;
+    if (!id) return [];
+    return [hass.states[id], hass.entities && hass.entities[id] && hass.entities[id].display_precision];
   }
 
   // A tap opens the details of now (or the forecast card), unless a tap action is set: then it
@@ -144,6 +200,8 @@ export class ElectricityPricesNowCard extends ElectricityPricesForecastCard {
             EDITOR_FIELDS.average(e),
             EDITOR_FIELDS.nowDecimals(e),
             EDITOR_FIELDS.appearance(e),
+            { name: "extra_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "extra_label", selector: { text: {} } },
             {
               name: "hide",
               selector: {
@@ -196,6 +254,8 @@ export class ElectricityPricesNowCard extends ElectricityPricesForecastCard {
     return {
       ...NOW_CARD_DEFAULTS,
       hide: [],
+      extra_entity: "",
+      extra_label: "",
       chart_button: false,
       chart_icon: DEFAULTS.chart_icon,
       window_width: DEFAULTS.window_width,

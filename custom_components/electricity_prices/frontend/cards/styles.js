@@ -978,6 +978,29 @@ export const STYLE = `
     .now-clock .dial-level, .now-clock .dial-sub { font-size: 9px; }
   }
   .now-clock svg text { font-family: inherit; }
+  /* The extra value: at the tile's right, in the free corner of the round styles. Left out where
+     there is no room for it */
+  .now-extra { display: flex; align-items: center; gap: 6px; flex: none; max-width: 140px; padding: 0; border: 0;
+               background: none; color: var(--secondary-text-color); font: inherit; text-align: left;
+               cursor: pointer; }
+  .now-extra ha-state-icon { flex: none; --mdc-icon-size: 18px; }
+  .now-extra-text { min-width: 0; display: grid; }
+  .now-extra-value { color: var(--primary-text-color); font-size: 12px; line-height: 16px; }
+  .now-extra-label { font-size: 11px; line-height: 14px; }
+  .now-extra-value, .now-extra-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ha-card.is-now-card:not(.is-tile) .now-extra { position: absolute; top: 10px; left: 10px; max-width: 128px; }
+  ha-card.is-now-card.is-tile.has-extra { display: flex; flex-direction: row; align-items: center; }
+  ha-card.is-now-card.is-tile.has-extra > .now-tile { flex: 1 1 0; min-width: 0; }
+  ha-card.is-now-card.is-tile .now-extra { margin-right: 10px; }
+  ha-card.is-now-card.is-tile.has-chart-button .now-extra { margin-right: 44px; }
+  /* A tile of half a phone's width, or a dial that fills its card: the price alone */
+  @container card (max-width: 299px) {
+    ha-card.is-now-card.is-tile .now-extra { display: none; }
+  }
+  @container card (max-width: 339px) {
+    ha-card.is-now-card:not(.is-tile) .now-extra { display: none; }
+  }
+  ${NO_CONTAINER_QUERIES} { ha-card.is-now-card .now-extra { display: none; } }
   .now-verdict { flex: none; width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 10px;
                  font-size: 13px; line-height: 18px; text-align: center; color: var(--secondary-text-color);
                  background: rgba(127, 127, 127, 0.08); }

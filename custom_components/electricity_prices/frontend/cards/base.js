@@ -115,10 +115,15 @@ export class ElectricityPricesCardBase extends HTMLElement {
     const price = hass.entities && hass.entities[this._entities.price];
     const signature = Object.values(this._entities)
       .map((id) => hass.states[id])
-      .concat(hass.language, price && price.display_precision);
+      .concat(hass.language, price && price.display_precision, ...this._watched(hass));
     if (this._signature && signature.every((value, i) => value === this._signature[i])) return;
     this._signature = signature;
     this._scheduleRender();
+  }
+
+  // What else a card draws from, for the check whether to draw again
+  _watched() {
+    return [];
   }
 
   // A forced light or dark mode: its colors as variables on the card itself, so everything in
