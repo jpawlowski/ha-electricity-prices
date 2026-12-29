@@ -51,6 +51,7 @@ def get_value_getter_mapping(
     get_chart_data_export_value: Callable[[], str | None],
     get_chart_metadata_value: Callable[[], str | None],
     get_price_forecast_end: Callable[[], datetime | None],
+    get_wind_sun_share: Callable[[], float | None],
 ) -> dict[str, Callable]:
     """
     Build mapping from entity key to value getter callable.
@@ -267,6 +268,7 @@ def get_value_getter_mapping(
         "next_feed_in_price": lambda: feed_in_calculator.get_price(interval_offset=1),
         "feed_in_difference": feed_in_calculator.get_difference,
         "price_forecast": get_price_forecast_end,
+        "wind_sun_share": get_wind_sun_share,
         "lowest_feed_in_price_today": lambda: feed_in_calculator.get_daily(0, "lowest"),
         "highest_feed_in_price_today": lambda: feed_in_calculator.get_daily(0, "highest"),
         "average_feed_in_price_today": lambda: feed_in_calculator.get_daily(0, "average"),

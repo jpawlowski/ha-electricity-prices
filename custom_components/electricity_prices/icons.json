@@ -251,6 +251,9 @@
     "refresh_user_data": {
       "service": "mdi:refresh"
     },
+    "find_wind_and_sun_block": {
+      "service": "mdi:wind-power"
+    },
     "find_cheapest_block": {
       "service": "mdi:washing-machine",
       "sections": {

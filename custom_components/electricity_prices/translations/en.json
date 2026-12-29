@@ -307,7 +307,8 @@
             "change_source": "🔁 Change Price Source",
             "reset_to_defaults": "🔄 Reset to Defaults",
             "finish": "⬅️ Back",
-            "price_forecast": "🔮 Price Forecast"
+            "price_forecast": "🔮 Price Forecast",
+            "wind_sun": "🌬️ Wind and Sun"
           },
           "description": "{fees_hint}"
         },
@@ -633,6 +634,17 @@
           "data_description": {
             "enabled": "Turn it on to get the forecast sensor and the option in the actions.",
             "forecast_server": "The public server, or the address of your own, with http or https and without a password in it."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "wind_sun": {
+          "title": "🌬️ Wind and Sun",
+          "description": "**How much of your country's electricity consumption wind and sun are expected to cover**, now and until the end of tomorrow, from the official forecasts of SMARD (Bundesnetzagentur). It says nothing about CO2, imports or your local grid.",
+          "data": {
+            "enabled": "Show wind and sun"
+          },
+          "data_description": {
+            "enabled": "Turn it on to get the sensor and use the action that finds the best time."
           },
           "submit": "↩ Save & Back"
         },
@@ -5229,6 +5241,35 @@
           }
         }
       },
+      "wind_sun_share": {
+        "name": "Wind and sun",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          },
+          "forecast": {
+            "name": "Forecast"
+          },
+          "best_start": {
+            "name": "Best Stretch Start"
+          },
+          "best_end": {
+            "name": "Best Stretch End"
+          },
+          "best_share": {
+            "name": "Share in Best Stretch"
+          },
+          "fetched_at": {
+            "name": "Fetched At"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Today's Lowest Feed-In Price",
         "state_attributes": {
@@ -6218,6 +6259,9 @@
     "forecast_without_levels": {
       "message": "Predicted prices have no price levels and ratings. Leave the filters out when you include the forecast."
     },
+    "no_wind_sun": {
+      "message": "This device has no forecast of wind and sun. It exists for homes in Germany and Austria and is turned on in the settings of the home; time-travel views have none."
+    },
     "source_gone": {
       "message": "{title} uses a price source that this version no longer has. Remove the entry and add the integration again with Exchange prices."
     },
@@ -7126,6 +7170,32 @@
         "include_forecast": {
           "name": "Include forecast",
           "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
+        }
+      }
+    },
+    "find_wind_and_sun_block": {
+      "name": "Find Wind and Sun Block",
+      "description": "Finds the stretch of a given length in which wind and sun are expected to cover the most of the electricity consumption, until the end of tomorrow. For runs whose price is the same at any time. It says nothing about CO2, imports or your local grid.",
+      "fields": {
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Length of the run. Rounded up to the next quarter-hour. Maximum: 12 hours."
+        },
+        "search_start": {
+          "name": "Search Start",
+          "description": "Earliest start. Defaults to now."
+        },
+        "search_end": {
+          "name": "Search End",
+          "description": "Where the search ends. Defaults to the end of the forecast."
+        },
+        "must_finish_by": {
+          "name": "Must Finish By",
+          "description": "Deadline by which the run must be finished. Cannot be combined with Search End."
         }
       }
     },

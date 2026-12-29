@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.api import FORECAST_SOURCE
+from custom_components.electricity_prices.api import FORECAST_SOURCE, WIND_SUN_CREDIT
 from custom_components.electricity_prices.binary_sensor.attributes import get_price_intervals_attributes
 from custom_components.electricity_prices.const import (
     CONF_AVERAGE_SENSOR_DISPLAY,
@@ -29,11 +29,13 @@ from custom_components.electricity_prices.entity_utils.icons import (
 from custom_components.electricity_prices.logic.price.aggregation import aggregate_level_data, aggregate_rating_data
 from custom_components.electricity_prices.logic.price.volatility import calculate_volatility_level
 from custom_components.electricity_prices.logic.time import as_utc
+from custom_components.electricity_prices.logic.wind_sun import QUARTER_HOUR, find_best_stretch
 from custom_components.electricity_prices.utils.average import calculate_next_n_hours_mean
 from custom_components.electricity_prices.utils.translations import get_attribution, get_custom_translation
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
 
 from .attributes import (
     add_volatility_type_attributes,
@@ -67,6 +69,8 @@ if TYPE_CHECKING:
 HOURS_IN_DAY = 24
 LAST_HOUR_OF_DAY = 23
 MAX_FORECAST_INTERVALS = 8  # Show up to 8 future intervals (2 hours with 15-min intervals)
+# Three hours, about what a wash and dry or a charge of a car at home takes
+BEST_STRETCH_QUARTERS = 12
 
 
 # Sentinel for _last_written_value: forces first write after init or coordinator update
@@ -118,6 +122,8 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
                 coordinator.hass.config.language or "en",
                 f"{coordinator.home_config.data_credit}; {FORECAST_SOURCE.data_credit}",
             )
+        if entity_description.key == "wind_sun_share":
+            self._attr_attribution = get_attribution(coordinator.hass.config.language or "en", WIND_SUN_CREDIT)
         self._value_getter: Callable | None = self._get_value_getter()
         self._time_sensitive_remove_listener: Callable | None = None
         self._minute_update_remove_listener: Callable | None = None
@@ -358,6 +364,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             get_chart_data_export_value=self._get_chart_data_export_value,
             get_chart_metadata_value=self._get_chart_metadata_value,
             get_price_forecast_end=self._get_price_forecast_end,
+            get_wind_sun_share=self._get_wind_sun_share,
         )
         return handlers.get(self.entity_description.key)
 
@@ -656,6 +663,10 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         For diagnostic sensors, hide them if they have no data (return None).
         User requirement: Don't show sensors with "Unknown" state.
         """
+        # Wind and sun have a source of their own, whatever happens to the prices
+        if self.entity_description.key == "wind_sun_share":
+            return self._get_wind_sun_share() is not None
+
         # First check if coordinator is available
         if not super().available:
             return False
@@ -933,6 +944,8 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
 
         if key == "price_forecast":
             return self._get_price_forecast_attributes()
+        if key == "wind_sun_share":
+            return self._get_wind_sun_attributes()
 
         # Special handling for chart_metadata - returns metadata in attributes
         if key == "chart_metadata":
@@ -1010,6 +1023,36 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
                 entry["feed_in_price_per_kwh"] = round(interval["feed_in"], 4)
             entries.append(entry)
         return {"forecast": entries, "currency": self.coordinator.data.get("currency")}
+
+    # ========================================================================
+    # WIND AND SUN
+    # ========================================================================
+
+    def _get_wind_sun_share(self) -> float | None:
+        """Return the share expected for the running quarter hour."""
+        forecast = self.coordinator.wind_sun
+        shares = forecast.shares if forecast else []
+        if not shares or shares[0][0] > dt_util.utcnow():
+            return None
+        return round(shares[0][1], 1)
+
+    def _get_wind_sun_attributes(self) -> dict[str, Any]:
+        """Return the share of every quarter hour to come and the best stretch among them."""
+        forecast = self.coordinator.wind_sun
+        if forecast is None or not (shares := forecast.shares):
+            return {}
+        zone = self.coordinator.home_config.time_zone
+        attributes: dict[str, Any] = {
+            "forecast": [
+                {"start_time": start.astimezone(zone).isoformat(), "share": round(share)} for start, share in shares
+            ],
+            "fetched_at": forecast.fetched_at.astimezone(zone).isoformat() if forecast.fetched_at else None,
+        }
+        if best := find_best_stretch(shares, BEST_STRETCH_QUARTERS):
+            attributes["best_start"] = best[0][0].astimezone(zone).isoformat()
+            attributes["best_end"] = (best[-1][0] + QUARTER_HOUR).astimezone(zone).isoformat()
+            attributes["best_share"] = round(sum(share for _, share in best) / len(best))
+        return attributes
 
     # ========================================================================
     # CHART DATA EXPORT METHODS

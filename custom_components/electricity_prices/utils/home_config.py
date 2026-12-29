@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from custom_components.electricity_prices.api import FORECAST_SOURCE
+from custom_components.electricity_prices.api import FORECAST_SOURCE, WIND_SUN_REGIONS
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import (
     CONF_FEED_IN,
@@ -15,6 +15,7 @@ from custom_components.electricity_prices.const import (
     CONF_OPTIONS,
     CONF_PRICE_COMPONENTS,
     CONF_PRICE_FORECAST,
+    CONF_WIND_SUN,
     COUNTRY_CURRENCY,
     SUBENTRY_TYPE_HOME,
 )
@@ -187,6 +188,29 @@ class ElectricityPricesHomeConfig:
         if not options.get("enabled") or self.forecast_zone is None:
             return None
         return options.get(CONF_FORECAST_SERVER) or FORECAST_SOURCE.default_server
+
+    def wind_sun_region(self, ha_country: str | None) -> str | None:
+        """
+        Return the country whose forecast of wind and sun applies to the home, or None if there is none.
+
+        A price zone of several countries names one of them as the country of its homes. Where Home Assistant says it
+        is in another of them, the home is taken to be there.
+
+        Args:
+            ha_country: The country set in Home Assistant.
+
+        """
+        country = self.country
+        if self.provider.offers_zones:
+            code = str((self.home.get("details") or {}).get("price_area_code") or "").upper()
+            if (zone := ZONES.get(code)) and ha_country in zone.further_countries:
+                country = ha_country
+        return country if country in WIND_SUN_REGIONS else None
+
+    @property
+    def wind_sun_enabled(self) -> bool:
+        """Return whether the user turned the forecast of wind and sun on."""
+        return bool((self.options.get(CONF_WIND_SUN) or {}).get("enabled"))
 
     @property
     def unique_id(self) -> str:

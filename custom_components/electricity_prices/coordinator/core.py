@@ -66,6 +66,7 @@ from .price_data_manager import ElectricityPricesPriceDataManager
 from .price_forecast import ElectricityPricesForecastManager
 from .repairs import ElectricityPricesRepairManager
 from .time_service import ElectricityPricesTimeService
+from .wind_sun import ElectricityPricesWindSunForecast, ElectricityPricesWindSunManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -275,6 +276,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         # A view shows the past, which has published prices only
         self._forecast = None if view else ElectricityPricesForecastManager(self)
+        self._wind_sun = None if view else ElectricityPricesWindSunManager(self)
 
         # Push the initial TimeService into every helper (pool, ...)
         self._propagate_time_service(self.time)
@@ -560,6 +562,11 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         if self._forecast is None or self._forecast.expired or not self.data:
             return []
         return self.data.get("priceForecast", [])
+
+    @property
+    def wind_sun(self) -> ElectricityPricesWindSunForecast | None:
+        """Return the forecast of wind and sun, or None if the home has it off or cannot have it."""
+        return None if self._wind_sun is None else self._wind_sun.forecast
 
     @callback
     def async_publish_forecast(self) -> None:
@@ -1087,6 +1094,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                 )
         except ElectricityPricesApiClientError as err:
             self._lifecycle.end_fetch(current_time, fetched=False)
+            if self._wind_sun is not None:
+                self._wind_sun.request_refresh()
             # The forecast has a source of its own, which may well answer while this one does not
             if self._forecast is not None and self.data:
                 self._forecast.request_refresh(self.data.get("priceInfo") or [])
@@ -1124,6 +1133,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
             if self._forecast is not None:
                 self._forecast.request_refresh(result.get("priceInfo") or [])
+            if self._wind_sun is not None:
+                self._wind_sun.request_refresh()
             return result
 
     async def _track_rate_limit_error(self, error: Exception) -> None:

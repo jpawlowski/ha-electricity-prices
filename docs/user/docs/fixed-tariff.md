@@ -17,7 +17,11 @@ A low exchange price usually means that there is much wind and sun compared with
 - **It saves you no money.** With a fixed price, you pay the same whenever you use electricity.
 - **It covers the whole price zone.** It knows nothing about the grid in your street or town, so a cheap hour at the exchange is not necessarily a good hour for your local grid.
 - **The prices you see are not what you pay.** They are the prices at the exchange, without any fees or taxes.
-- The integration has no data about CO2 emissions or the share of renewable energy.
+- The integration has no data about CO2 emissions.
+
+:::tip Homes in Germany and Austria
+[Wind and sun](wind-and-sun.md) says more directly how much of the consumption wind and sun are expected to cover. It needs no second home and works with any price source.
+:::
 
 ## Set it up
 

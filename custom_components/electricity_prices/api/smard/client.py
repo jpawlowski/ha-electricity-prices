@@ -79,6 +79,7 @@ class ElectricityPricesSmardClient:
         end: datetime,
         *,
         due: Callable[[datetime], datetime],
+        refresh_after: timedelta | None = None,
     ) -> list[tuple[datetime, float]]:
         """
         Return the values of a series from start (inclusive) to end (exclusive), in the order of time.
@@ -88,6 +89,7 @@ class ElectricityPricesSmardClient:
             start: Where the range starts, in any time zone.
             end: Where it ends.
             due: Returns from when the value of a moment can be expected.
+            refresh_after: For values that get revised, such as forecasts: from this age on, a file is asked for again.
 
         """
         start, end = start.astimezone(UTC), end.astimezone(UTC)
@@ -97,7 +99,7 @@ class ElectricityPricesSmardClient:
             if week >= end or (following is not None and following <= start):
                 continue
             first, last = max(start, week), min(end, following or _week_after(week))
-            values = await self._async_get_file(series, week, first, last, due)
+            values = await self._async_get_file(series, week, first, last, due, refresh_after)
             result += [
                 (moment, value) for moment, value in values.items() if value is not None and start <= moment < end
             ]
@@ -127,11 +129,15 @@ class ElectricityPricesSmardClient:
         first: datetime,
         last: datetime,
         due: Callable[[datetime], datetime],
+        refresh_after: timedelta | None,
     ) -> Values:
         """Return the file of a week, from memory unless a value between first and last is missing and due."""
         if kept := self._files.get((series, week)):
             asked, values = kept
-            if not self._is_worth_asking(asked, self._newest_due(values, first, last, series.step, due)):
+            outdated = refresh_after is not None and self._now() - asked >= refresh_after
+            if not outdated and not self._is_worth_asking(
+                asked, self._newest_due(values, first, last, series.step, due)
+            ):
                 return values
         name = f"{series.filter}_{series.region}_{series.resolution}_{int(week.timestamp() * 1000)}"
         values = await self._async_get_parsed(series, name, _parse_values)

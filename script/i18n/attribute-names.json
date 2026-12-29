@@ -662,6 +662,10 @@
     ],
     "forecast": ["Forecast", "Prognose", "Prognose", "Prognose", "Prognos"],
     "currency": ["Currency", "Währung", "Valuta", "Valuta", "Valuta"],
+    "best_start": ["Best Stretch Start", "Beginn der besten Zeit", "Start på beste periode", "Begin beste periode", "Bästa periodens start"],
+    "best_end": ["Best Stretch End", "Ende der besten Zeit", "Slutt på beste periode", "Einde beste periode", "Bästa periodens slut"],
+    "best_share": ["Share in Best Stretch", "Anteil in der besten Zeit", "Andel i beste periode", "Aandeel in beste periode", "Andel under bästa perioden"],
+    "fetched_at": ["Fetched At", "Abgerufen am", "Hentet", "Opgehaald op", "Hämtad"],
     "resolution": ["Resolution", "Auflösung", "Oppløsning", "Resolutie", "Upplösning"],
     "prices_below_count": [
       "Cheaper intervals",

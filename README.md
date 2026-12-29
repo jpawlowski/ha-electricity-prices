@@ -90,7 +90,7 @@ You get the price of your own tariff (fixed, time of use such as Go or Heat, or 
 
 ### With a fixed tariff
 
-You pay the same all day, so there is no money to save by waiting. You can still run things when there is plenty of electricity: take exchange prices and do not enter your fixed price. A low exchange price usually means much wind and sun compared with the demand in your price zone. [Use electricity when there is plenty of it](https://jpawlowski.github.io/ha-electricity-prices/user/fixed-tariff).
+You pay the same all day, so there is no money to save by waiting. You can still run things when there is plenty of electricity: take exchange prices and do not enter your fixed price. A low exchange price usually means much wind and sun compared with the demand in your price zone. [Use electricity when there is plenty of it](https://jpawlowski.github.io/ha-electricity-prices/user/fixed-tariff). In Germany and Austria, a sensor can also say [how much of the consumption wind and sun are expected to cover](https://jpawlowski.github.io/ha-electricity-prices/user/wind-and-sun).
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -141,7 +141,7 @@ There are a **Now**, a **Forecast**, a **Chart** and an **Energy** card (the cha
 
 ## Entities
 
-A home has up to 165 entities: prices, statistics, levels and ratings, trends, volatility, periods with their countdowns, feed-in prices, and switches and numbers that tune the periods. 78 are enabled from the start; fewer appear if your source does not tell a detail, or if you do not turn on the feed-in price or the forecast. The [sensor reference](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference) lists them in five languages.
+A home has up to 166 entities: prices, statistics, levels and ratings, trends, volatility, periods with their countdowns, feed-in prices, and switches and numbers that tune the periods. 78 are enabled from the start; fewer appear if your source does not tell a detail, or if you do not turn on the feed-in price, the forecast or wind and sun. The [sensor reference](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference) lists them in five languages.
 
 ## Actions
 
@@ -201,7 +201,7 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explain
 
 This is an independent community integration. It is not a product of any supplier or service it uses, and none of them endorses it, including Tibber, Octopus Energy, Bundesnetzagentur (SMARD), Fraunhofer ISE (Energy-Charts), ENTSO-E, Nord Pool and EpexPredictor.
 
-Data credits: [Bundesnetzagentur | SMARD.de](https://www.smard.de) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), in reserve [Energy-Charts.info](https://www.energy-charts.info) · [ENTSO-E Transparency Platform](https://transparency.entsoe.eu) · exchange rates of the [European Central Bank](https://www.ecb.europa.eu) · forecast by [EpexPredictor](https://github.com/b3nn0/EpexPredictor) (BSD 3-Clause), with data from Energy-Charts.info, ENTSO-E and [Open-Meteo.com](https://open-meteo.com).
+Data credits: [Bundesnetzagentur | SMARD.de](https://www.smard.de) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), in reserve [Energy-Charts.info](https://www.energy-charts.info) · [ENTSO-E Transparency Platform](https://transparency.entsoe.eu) · wind and sun forecasts of Bundesnetzagentur | SMARD.de · exchange rates of the [European Central Bank](https://www.ecb.europa.eu) · forecast by [EpexPredictor](https://github.com/b3nn0/EpexPredictor) (BSD 3-Clause), with data from Energy-Charts.info, ENTSO-E and [Open-Meteo.com](https://open-meteo.com).
 
 ## AI-assisted development
 

@@ -32,6 +32,7 @@ const sidebars: SidebarsConfig = {
             'price-components',
             'feed-in-price',
             'price-forecast',
+                'wind-and-sun',
             'config-price-rating',
             'config-price-level',
             'config-volatility',

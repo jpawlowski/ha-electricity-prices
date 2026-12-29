@@ -1,4 +1,4 @@
-"""The entity of the price forecast, which only exists for a home that has the forecast on."""
+"""The entities of the forecasts, which only exist for a home that has them on."""
 
 from typing import TYPE_CHECKING
 
@@ -29,6 +29,22 @@ def unavailable_forecast_keys(
     """
     if coordinator.view is None and coordinator.home_config.forecast_server is not None:
         return frozenset()
+    return _remove(hass, coordinator, platform, keys)
+
+
+@callback
+def unavailable_wind_sun_keys(
+    hass: HomeAssistant, coordinator: ElectricityPricesDataUpdateCoordinator, platform: str, keys: frozenset[str]
+) -> frozenset[str]:
+    """Return the keys of the entities of wind and sun a home does not have, and remove those it had."""
+    if coordinator.wind_sun is not None:
+        return frozenset()
+    return _remove(hass, coordinator, platform, keys)
+
+
+def _remove(
+    hass: HomeAssistant, coordinator: ElectricityPricesDataUpdateCoordinator, platform: str, keys: frozenset[str]
+) -> frozenset[str]:
     registry = er.async_get(hass)
     for key in keys:
         unique_id = entity_unique_id(coordinator.home_config.unique_id, key, coordinator.view)

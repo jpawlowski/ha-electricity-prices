@@ -307,7 +307,8 @@
             "change_source": "🔁 Byt priskälla",
             "reset_to_defaults": "🔄 Återställ till standard",
             "finish": "⬅️ Tillbaka",
-            "price_forecast": "🔮 Prisprognos"
+            "price_forecast": "🔮 Prisprognos",
+            "wind_sun": "🌬️ Vind och sol"
           },
           "description": "{fees_hint}"
         },
@@ -633,6 +634,17 @@
           "data_description": {
             "enabled": "Slå på för att få prognossensorn och valet i åtgärderna.",
             "forecast_server": "Den offentliga servern eller adressen till din egen, med http eller https och utan lösenord i."
+          },
+          "submit": "↩ Spara och gå tillbaka"
+        },
+        "wind_sun": {
+          "title": "🌬️ Vind och sol",
+          "description": "**Hur stor del av elförbrukningen i ditt land som vind och sol väntas täcka**, nu och till slutet av i morgon, från SMARD:s officiella prognoser (Bundesnetzagentur). Det säger ingenting om CO2, import eller ditt lokala nät.",
+          "data": {
+            "enabled": "Visa vind och sol"
+          },
+          "data_description": {
+            "enabled": "Slå på för att få sensorn och åtgärden som hittar den bästa tiden."
           },
           "submit": "↩ Spara och gå tillbaka"
         },
@@ -5229,6 +5241,35 @@
           }
         }
       },
+      "wind_sun_share": {
+        "name": "Vind och sol",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstämpel"
+          },
+          "description": {
+            "name": "Beskrivning"
+          },
+          "usage_tips": {
+            "name": "Användningstips"
+          },
+          "forecast": {
+            "name": "Prognos"
+          },
+          "best_start": {
+            "name": "Bästa periodens start"
+          },
+          "best_end": {
+            "name": "Bästa periodens slut"
+          },
+          "best_share": {
+            "name": "Andel under bästa perioden"
+          },
+          "fetched_at": {
+            "name": "Hämtad"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Dagens lägsta inmatningspris",
         "state_attributes": {
@@ -6218,6 +6259,9 @@
     "forecast_without_levels": {
       "message": "Förutsagda priser har inga prisnivåer och betyg. Utelämna filtren när du tar med prognosen."
     },
+    "no_wind_sun": {
+      "message": "Den här enheten har ingen prognos för vind och sol. Den finns för hem i Tyskland och Österrike och slås på i hemmets inställningar; tidsresevyer har ingen."
+    },
     "source_gone": {
       "message": "{title} använder en priskälla som inte längre finns i den här versionen. Ta bort posten och lägg till integrationen igen med Börspriser."
     },
@@ -7126,6 +7170,32 @@
         "include_forecast": {
           "name": "Ta med prognos",
           "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
+        }
+      }
+    },
+    "find_wind_and_sun_block": {
+      "name": "Hitta tidsblock med vind och sol",
+      "description": "Hittar den period av given längd då vind och sol väntas täcka mest av elförbrukningen, fram till slutet av i morgon. För körningar där elpriset är detsamma hela tiden. Det säger ingenting om CO2, import eller ditt lokala nät.",
+      "fields": {
+        "device_id": {
+          "name": "Hem eller tidsresevy",
+          "description": "Enheten som svaret gäller: ett hem, eller en av dess tidsresevyer med vyns klocka och priser. Behövs bara om du har mer än ett hem, eller för en vy."
+        },
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Körningens längd. Avrundas uppåt till nästa kvart. Högst 12 timmar."
+        },
+        "search_start": {
+          "name": "Sökningens början",
+          "description": "Tidigaste start. Standard är nu."
+        },
+        "search_end": {
+          "name": "Sökningens slut",
+          "description": "Var sökningen slutar. Standard är prognosens slut."
+        },
+        "must_finish_by": {
+          "name": "Klar senast",
+          "description": "Tidpunkt då körningen måste vara klar. Kan inte kombineras med sökningens slut."
         }
       }
     },

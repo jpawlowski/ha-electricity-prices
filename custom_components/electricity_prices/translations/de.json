@@ -307,7 +307,8 @@
             "change_source": "🔁 Preisquelle wechseln",
             "reset_to_defaults": "🔄 Auf Werkseinstellungen zurücksetzen",
             "finish": "⬅️ Zurück",
-            "price_forecast": "🔮 Preisprognose"
+            "price_forecast": "🔮 Preisprognose",
+            "wind_sun": "🌬️ Wind und Sonne"
           },
           "description": "{fees_hint}"
         },
@@ -633,6 +634,17 @@
           "data_description": {
             "enabled": "Schalte es ein, um den Prognose-Sensor und die Option in den Aktionen zu bekommen.",
             "forecast_server": "Der öffentliche Server oder die Adresse deines eigenen, mit http oder https und ohne Passwort darin."
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "wind_sun": {
+          "title": "🌬️ Wind und Sonne",
+          "description": "**Wie viel des Stromverbrauchs in deinem Land voraussichtlich aus Wind und Sonne kommt**, jetzt und bis Ende morgen, aus den amtlichen Prognosen von SMARD (Bundesnetzagentur). Über CO2, Importe oder dein Ortsnetz sagt das nichts.",
+          "data": {
+            "enabled": "Wind und Sonne anzeigen"
+          },
+          "data_description": {
+            "enabled": "Einschalten für den Sensor und die Aktion, die die beste Zeit sucht."
           },
           "submit": "↩ Speichern & Zurück"
         },
@@ -5229,6 +5241,35 @@
           }
         }
       },
+      "wind_sun_share": {
+        "name": "Wind und Sonne",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitstempel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "usage_tips": {
+            "name": "Anwendungstipps"
+          },
+          "forecast": {
+            "name": "Prognose"
+          },
+          "best_start": {
+            "name": "Beginn der besten Zeit"
+          },
+          "best_end": {
+            "name": "Ende der besten Zeit"
+          },
+          "best_share": {
+            "name": "Anteil in der besten Zeit"
+          },
+          "fetched_at": {
+            "name": "Abgerufen am"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Heutiger niedrigster Einspeisepreis",
         "state_attributes": {
@@ -6218,6 +6259,9 @@
     "forecast_without_levels": {
       "message": "Vorhergesagte Preise haben keine Preisniveaus und Bewertungen. Lass die Filter weg, wenn du die Prognose einbeziehst."
     },
+    "no_wind_sun": {
+      "message": "Dieses Gerät hat keine Prognose für Wind und Sonne. Es gibt sie für Zuhause in Deutschland und Österreich, wenn sie in den Einstellungen des Zuhauses eingeschaltet ist; Zeitreise-Ansichten haben keine."
+    },
     "source_gone": {
       "message": "{title} nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne den Eintrag und füge die Integration mit Börsenpreise neu hinzu."
     },
@@ -7126,6 +7170,32 @@
         "include_forecast": {
           "name": "Prognose einbeziehen",
           "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
+        }
+      }
+    },
+    "find_wind_and_sun_block": {
+      "name": "Zeitblock mit Wind und Sonne finden",
+      "description": "Findet bis Ende morgen den Zeitraum gegebener Länge, in dem Wind und Sonne voraussichtlich den größten Teil des Stromverbrauchs decken. Für Läufe, deren Strompreis zu jeder Zeit gleich ist. Über CO2, Importe oder dein Ortsnetz sagt das nichts.",
+      "fields": {
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Länge des Laufs. Wird auf die nächste Viertelstunde aufgerundet. Höchstens 12 Stunden."
+        },
+        "search_start": {
+          "name": "Suchbeginn",
+          "description": "Frühester Beginn. Ohne Angabe: jetzt."
+        },
+        "search_end": {
+          "name": "Suchende",
+          "description": "Wo die Suche endet. Ohne Angabe: das Ende der Prognose."
+        },
+        "must_finish_by": {
+          "name": "Fertig bis",
+          "description": "Zeitpunkt, bis zu dem der Lauf beendet sein muss. Nicht zusammen mit Suchende."
         }
       }
     },

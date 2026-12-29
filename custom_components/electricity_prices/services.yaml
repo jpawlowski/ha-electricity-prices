@@ -1403,6 +1403,33 @@ plan_battery:
       selector:
         boolean:
 
+find_wind_and_sun_block:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          filter:
+            - integration: electricity_prices
+    duration:
+      required: true
+      selector:
+        duration:
+    search_start:
+      required: false
+      example: "2026-04-11T06:00:00+02:00"
+      selector:
+        datetime:
+    search_end:
+      required: false
+      example: "2026-04-12T00:00:00+02:00"
+      selector:
+        datetime:
+    must_finish_by:
+      required: false
+      example: "2026-04-12T07:00:00+02:00"
+      selector:
+        datetime:
 plan_charging:
   fields:
     device_id:

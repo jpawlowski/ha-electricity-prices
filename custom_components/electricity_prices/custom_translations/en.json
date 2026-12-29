@@ -677,6 +677,11 @@
       "long_description": "The predicted prices after the published ones are in the forecast attribute. They are an estimate and no price levels, ratings or periods are worked out from them",
       "usage_tips": "Use the actions with include_forecast to plan beyond tomorrow"
     },
+    "wind_sun_share": {
+      "description": "How much of the expected consumption wind and sun cover",
+      "long_description": "The share is the forecast of generation from wind and photovoltaics divided by the forecast of consumption in your country. It can be above 100 %. It says nothing about CO2, imports or the local grid",
+      "usage_tips": "For a fixed price: run appliances in the best stretch the sensor names"
+    },
     "lowest_feed_in_price_today": {
       "description": "The lowest feed-in price for today per kWh",
       "long_description": "Shows the lowest feed-in price for the current day",

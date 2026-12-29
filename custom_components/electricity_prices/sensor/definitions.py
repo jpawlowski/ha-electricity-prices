@@ -41,6 +41,7 @@ from custom_components.electricity_prices.sensor.attribute_sets import (
     TODAY_TOMORROW_VOLATILITY,
     TREND_CHANGE,
     VOLATILITY,
+    WIND_SUN,
     WINDOW_STATISTICS,
     outlook_attributes,
     rank_attributes,
@@ -48,7 +49,15 @@ from custom_components.electricity_prices.sensor.attribute_sets import (
 )
 from custom_components.electricity_prices.utils.attribute_specs import ElectricityPricesAttribute
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntityDescription, SensorStateClass
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfArea, UnitOfElectricCurrent, UnitOfEnergy, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    EntityCategory,
+    UnitOfArea,
+    UnitOfElectricCurrent,
+    UnitOfEnergy,
+    UnitOfRatio,
+    UnitOfTime,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1647,6 +1656,20 @@ FORECAST_SENSORS = (
 )
 FORECAST_SENSOR_KEYS = frozenset(description.key for description in FORECAST_SENSORS)
 
+# How much of the consumption wind and sun are expected to cover. It only exists for a home that has it on
+WIND_SUN_SENSORS = (
+    ElectricityPricesSensorDescription(
+        key="wind_sun_share",
+        translation_key="wind_sun_share",
+        attributes=WIND_SUN,
+        fallback_icon="mdi:wind-power",
+        native_unit_of_measurement=UnitOfRatio.PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    ),
+)
+WIND_SUN_SENSOR_KEYS = frozenset(description.key for description in WIND_SUN_SENSORS)
+
 TIME_TRAVEL_SENSORS = (
     ElectricityPricesSensorDescription(
         key="entry_mode",
@@ -1707,6 +1730,7 @@ TIME_TRAVEL_SENSORS = (
 ENTITY_DESCRIPTIONS = (
     *FEED_IN_SENSORS,
     *FORECAST_SENSORS,
+    *WIND_SUN_SENSORS,
     *INTERVAL_PRICE_SENSORS,
     *INTERVAL_LEVEL_SENSORS,
     *INTERVAL_RATING_SENSORS,
