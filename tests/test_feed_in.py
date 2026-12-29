@@ -1,18 +1,27 @@
 """What a household gets for feeding into the grid, from the model to entities and actions."""
 
 from datetime import datetime, timedelta
+import re
+from types import MappingProxyType
 from typing import Any
 from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
 import pytest
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import (
+    CONF_HOME_ID,
+    CONF_VIRTUAL_TIME_OFFSET_DAYS,
+    DOMAIN,
+    SUBENTRY_TYPE_HOME,
+)
 from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponent,
     ElectricityPricesFeedInModel,
 )
-from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry
+from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
@@ -175,9 +184,22 @@ async def test_an_unfilled_fixed_payment_is_no_exchange_price(hass: HomeAssistan
 @pytest.mark.integration
 @AT_NOON
 async def test_one_change_is_one_reload(
-    hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Every coordinator listens for changes, but only the entry decides which entities exist."""
+    """Every coordinator listens for changes, that of a view too, but only the entry decides which entities exist."""
+    aioclient_mock.get(re.compile("https://www.smard.de/.*"), json={"timestamps": []})
+    view = {CONF_HOME_ID: "DE-LU", CONF_VIRTUAL_TIME_OFFSET_DAYS: -1}
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType(view),
+            subentry_type=SUBENTRY_TYPE_TIME_TRAVEL,
+            title="Yesterday",
+            unique_id="yesterday",
+        ),
+    )
+    await hass.async_block_till_done()
+    assert len(list(entry.runtime_data.homes_and_views())) == 2
     schedule = Mock(wraps=hass.config_entries.async_schedule_reload)
     monkeypatch.setattr(hass.config_entries, "async_schedule_reload", schedule)
 
@@ -185,7 +207,9 @@ async def test_one_change_is_one_reload(
     assert schedule.call_count == 1
     await _save(hass, entry, enabled=True, components=[{"kind": "bonus", "value": 1}])
     assert schedule.call_count == 1, "another amount needs none"
-    assert float(_states(hass, entry)["feed_in_price"]) == 6.0
+    state = hass.states.get("sensor.germany_and_luxembourg_feed_in_price")
+    assert state is not None
+    assert float(state.state) == 6.0
 
 
 @pytest.mark.integration
