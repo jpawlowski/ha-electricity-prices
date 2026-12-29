@@ -368,6 +368,10 @@ async def test_setup_asks_for_a_token_and_a_zone(hass: HomeAssistant, aioclient_
     hass.config.country = "ES"
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    assert result["step_id"] == "zones"
+    [key] = result["data_schema"].schema
+    assert key.description == {"suggested_value": ["ES"]}
+    result = await flow.async_configure(result["flow_id"], {"homes": ["ES"]})
     result = await flow.async_configure(result["flow_id"], {"service_1": "entsoe"})
     assert result["step_id"] == "service_entsoe"
     assert result["description_placeholders"]["entsoe_mail"] == "transparency@entsoe.eu"
@@ -380,10 +384,6 @@ async def test_setup_asks_for_a_token_and_a_zone(hass: HomeAssistant, aioclient_
     start = TODAY - timedelta(days=6)
     aioclient_mock.get(API, text=document(series({1: 100.0}, start=start)))
     result = await flow.async_configure(result["flow_id"], {"security_token": TOKEN})
-    assert result["step_id"] == "zones"
-    [key] = result["data_schema"].schema
-    assert key.description == {"suggested_value": ["ES"]}
-    result = await flow.async_configure(result["flow_id"], {"homes": ["ES"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
 

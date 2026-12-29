@@ -24,7 +24,6 @@ from custom_components.electricity_prices.api.provider import (
     ElectricityPricesProvider,
 )
 from custom_components.electricity_prices.api.redaction import partial_redact
-from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
 
 from .client import TIBBER_REDACT_KEYS, ElectricityPricesTibberClient, calculate_day_before_yesterday_midnight
 
@@ -79,7 +78,6 @@ class ElectricityPricesTibberProvider(ElectricityPricesProvider):
     setup_placeholders: ClassVar[Mapping[str, str]] = {"tibber_url": "https://developer.tibber.com"}
     home_details = frozenset(_DETAIL_PATHS)
     redact_keys = TIBBER_REDACT_KEYS
-    profile = ElectricityPricesSourceProfile(supplier="Tibber")
 
     @override
     @classmethod

@@ -19,7 +19,6 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesInterval,
     ElectricityPricesPriceBasis,
     ElectricityPricesProvider,
-    ElectricityPricesSourceProfile,
 )
 from custom_components.electricity_prices.const import DOMAIN
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry, ConfigEntryState
@@ -40,7 +39,6 @@ class ElectricityPricesExampleProvider(ElectricityPricesProvider):
     url = "https://example.com"
     offers_zones = True
     home_details = frozenset({"price_area_code"})
-    profile = ElectricityPricesSourceProfile(zones=frozenset({"DK1"}))
 
     @override
     @classmethod
@@ -91,7 +89,6 @@ async def _set_up_example(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.MENU
     assert result["menu_options"] == [
-        "advisor",
         "tibber",
         "octopus_germany",
         "exchange",

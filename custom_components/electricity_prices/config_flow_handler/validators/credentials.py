@@ -70,7 +70,7 @@ async def async_check_service(
             user_agent=build_user_agent(await async_get_integration(hass, DOMAIN)),
             now=dt_util.now,
         )
-        zone = next(zone for code, zone in ZONES.items() if code in service.profile.zones)
+        zone = next(zone for code, zone in ZONES.items() if code in service.zones)
         now = dt_util.now()
         return await client.async_get_prices(zone, now, now + timedelta(minutes=15))
 

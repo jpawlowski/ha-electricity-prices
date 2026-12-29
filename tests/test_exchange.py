@@ -22,7 +22,6 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesExchangeService,
     ElectricityPricesHome,
     ElectricityPricesInterval,
-    ElectricityPricesSourceProfile,
 )
 from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone
 from custom_components.electricity_prices.api.zones import ZONES
@@ -56,7 +55,7 @@ class _Service(ElectricityPricesExchangeService):
     """A service that answers what a test puts into it: prices per day, or an error."""
 
     name = "Invented"
-    profile = ElectricityPricesSourceProfile(zones=frozenset({"DE-LU", "AT"}))
+    zones = frozenset({"DE-LU", "AT"})
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self.days: dict[date, list[float] | None] = {}
@@ -115,7 +114,7 @@ class _Token(_Service):
 class _Elsewhere(_Service):
     key = "elsewhere"
     name = "Elsewhere"
-    profile = ElectricityPricesSourceProfile(zones=frozenset({"FR"}))
+    zones = frozenset({"FR"})
 
 
 class _FirstByDay(_First):
@@ -663,3 +662,40 @@ async def test_a_shared_failure_only_reaches_who_lacks_a_day(source: _Source) ->
     assert isinstance(older, ElectricityPricesApiClientUnreachableError)
     assert not isinstance(today, BaseException)
     assert len(today) == QUARTERS
+
+
+@pytest.mark.parametrize(
+    ("zones", "services", "preselected"),
+    [
+        pytest.param(["X"], {"a": (False, True), "b": (True, False)}, ["b"], id="an-account-before-forbidding-terms"),
+        pytest.param(["X"], {"a": (False, True)}, ["a"], id="forbidding-terms-if-nothing-else-has-the-zone"),
+        pytest.param(["X"], {"a": (True, False), "b": (False, False)}, ["b"], id="no-account-first"),
+    ],
+)
+def test_what_is_preselected(zones: list[str], services: dict[str, tuple[bool, bool]], preselected: list[str]) -> None:
+    """Each service is (needs an account, its terms forbid the use)."""
+
+    class Provider(ElectricityPricesExchangeProvider):
+        pass
+
+    Provider.services = {
+        key: type(
+            key,
+            (_Service,),
+            {
+                "key": key,
+                "zones": frozenset(zones),
+                "credentials": (ElectricityPricesCredentialField(key="x"),) if account else (),
+                "terms_forbid_use": forbidden,
+            },
+        )
+        for key, (account, forbidden) in services.items()
+    }
+
+    assert Provider.preselect(zones) == preselected
+
+
+def test_no_zone_is_at_nord_pool_alone() -> None:
+    """So Nord Pool is never the only choice, and never preselected."""
+    for zone in ZONES:
+        assert ElectricityPricesExchangeProvider.preselect([zone]) != ["nord_pool"], zone

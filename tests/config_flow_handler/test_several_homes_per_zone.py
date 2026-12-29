@@ -60,8 +60,8 @@ async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     result = await flow.async_configure(result["flow_id"], {"homes": zones})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = result["result"]

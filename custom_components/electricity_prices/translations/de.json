@@ -5,189 +5,14 @@
         "title": "Preisquelle wählen",
         "description": "Woher sollen die Preise kommen?",
         "menu_options": {
-          "advisor": "Hilf mir beim Auswählen",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "exchange": "Börsenpreise"
-        }
-      },
-      "advisor": {
-        "title": "Welche Preisquelle passt zu dir?",
-        "description": "Vier kurze Fragen, dann bekommst du eine Empfehlung.",
-        "data": {
-          "country": "Land",
-          "supplier": "Stromanbieter",
-          "pricing": "Wie entsteht dein Strompreis?",
-          "new_account": "Ich würde mich auf einer weiteren Website anmelden"
-        },
-        "data_description": {
-          "country": "Wo das Zuhause mit dem Stromvertrag ist.",
-          "supplier": "Die Firma, von der deine Stromrechnung kommt.",
-          "pricing": "Das steht in deinem Vertrag oder auf deiner Rechnung.",
-          "new_account": "Manche Quellen verlangen ein eigenes kostenloses Konto oder einen Zugangsschlüssel. Die Anmeldung bei deinem Stromanbieter ist damit nicht gemeint."
-        },
-        "submit": "Empfehlung anzeigen"
-      },
-      "solar": {
-        "title": "Speist du ins Netz ein?",
-        "description": "Zum Beispiel aus einer Solaranlage.",
-        "data": {
-          "feed_in": "Was bekommst du dafür?"
-        },
-        "data_description": {
-          "feed_in": "Das steht in deinem Einspeisevertrag."
-        },
-        "submit": "Empfehlung anzeigen"
-      },
-      "finished_tibber": {
-        "title": "Empfehlung: Tibber",
-        "description": "**Warum:** Tibber ist dein Stromanbieter und nennt in deinem Land den ganzen Preis pro kWh.\n\n**Vorteile**\n- Der Preis, den du zahlst, mit allen Steuern und Entgelten: Du trägst nichts ein\n- Tibbers eigene Preisniveaus\n- Auch vergangene Tage sind abrufbar\n\n**Nachteile**\n- Nur für Tibber-Kunden\n- Du brauchst einen Zugriffstoken von der Tibber-Entwicklerseite",
-        "menu_options": {
-          "tibber": "Tibber einrichten (Empfehlung)",
-          "exchange": "Börsenpreise einrichten",
-          "advisor": "Fragen noch einmal beantworten"
         },
         "menu_option_descriptions": {
-          "exchange": "Nur Börsenpreise, deine Entgelte trägst du selbst ein"
-        }
-      },
-      "partial_tibber": {
-        "title": "Empfehlung: Tibber",
-        "description": "**Warum:** Tibber ist dein Stromanbieter.\n\n**Vorteile**\n- Börsenpreis mit Tibbers Anteil und Mehrwertsteuer, aus deinem eigenen Vertrag\n- Tibbers eigene Preisniveaus\n- Auch vergangene Tage sind abrufbar\n\n**Nachteile**\n- In deinem Land können Netzentgelt und Stromsteuer fehlen, die oft der Netzbetreiber selbst abrechnet. Trage sie unter **Preisbestandteile** ein und vergleiche mit deiner Rechnung\n- Nur für Tibber-Kunden\n- Du brauchst einen Zugriffstoken von der Tibber-Entwicklerseite",
-        "menu_options": {
-          "tibber": "Tibber einrichten (Empfehlung)",
-          "exchange": "Börsenpreise einrichten",
-          "advisor": "Fragen noch einmal beantworten"
-        },
-        "menu_option_descriptions": {
-          "exchange": "Nur Börsenpreise, deine Entgelte trägst du selbst ein"
-        }
-      },
-      "finished_octopus_germany": {
-        "title": "Empfehlung: Octopus Energy Germany",
-        "description": "**Warum:** Octopus Energy ist dein Stromanbieter, und seine Quelle nennt den ganzen Preis pro kWh.\n\n**Vorteile**\n- Der Preis deines Tarifs mit allen Steuern und Entgelten: Du trägst nichts ein\n- Feste, zeitabhängige und dynamische Tarife\n\n**Nachteile**\n- ⚠️ Neu: Mit einem echten Konto wurde nur ein fester Tarif getestet, noch kein zeitabhängiger oder dynamischer. Vergleiche die Preise mit deinem Vertrag\n- Home Assistant speichert dein Passwort, und Octopus hat angekündigt, diese Art der Anmeldung abzuschalten\n- Beim dynamischen Tarif gibt es keine Preise vergangener Tage\n- Nur für Octopus-Kunden",
-        "menu_options": {
-          "octopus_germany": "Octopus Energy Germany einrichten (Empfehlung)",
-          "exchange": "Börsenpreise einrichten",
-          "advisor": "Fragen noch einmal beantworten"
-        },
-        "menu_option_descriptions": {
-          "exchange": "Nur Börsenpreise, deine Entgelte trägst du selbst ein"
-        }
-      },
-      "exchange_energy_charts": {
-        "title": "Empfehlung: Energy-Charts",
-        "description": "**Warum:** Dein Vertrag richtet sich nach der Strombörse, oder du weißt es noch nicht. Preiszonen hier: **{zones}**. Ist deine nicht dabei, wähle im nächsten Schritt einen anderen Dienst.\n\n**Vorteile**\n- Kein Konto\n- Auch vergangene Tage sind abrufbar\n\n**Nachteile**\n- Nur Börsenpreise: Trage unter **Preisbestandteile** ein, was Anbieter und Netz aufschlagen, sonst sind die Preise zu niedrig\n\nStellt sich dein Preis als fest heraus, trage ihn dort als **Festpreis statt Börsenpreis** ein.\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "fixed_energy_charts": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis eines Festpreisvertrags bei deinem Anbieter kennt keine Quelle. Bei einem Preis für den ganzen Tag und ohne Vergütung nach Börsenpreis **gibt es nichts zu planen**: Die Integration bringt dir wenig.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von Energy-Charts (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nBekommst du fürs Einspeisen einen festen Betrag, trage ihn unter **Einspeisepreis** als **Feste Vergütung** ein. Ohne Vergütung kann der Einspeisepreis ausgeschaltet bleiben: Was du selbst verbrauchst oder speicherst, spart den vollen Preis.\n\n**Vorteile**\n- Die Sensoren zeigen den Preis, den du zahlst\n- Kein Konto\n\n**Nachteile**\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "time_of_day_energy_charts": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis deines Vertrags bei deinem Anbieter kennt keine Quelle. Nach seinen Zeitfenstern lässt sich trotzdem planen.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von Energy-Charts (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nÄndert sich dein Preis im Laufe des Tages, lege je Zeitfenster einen Eintrag an, etwa einen für den Hoch- und einen für den Niedertarif.\n\nBekommst du fürs Einspeisen einen festen Betrag, trage ihn unter **Einspeisepreis** als **Feste Vergütung** ein. Ohne Vergütung kann der Einspeisepreis ausgeschaltet bleiben: Was du selbst verbrauchst oder speicherst, spart den vollen Preis.\n\n**Vorteile**\n- Bestpreis- und Spitzenpreis-Phasen folgen deinen Zeitfenstern\n- Kein Konto\n\n**Nachteile**\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "feed_in_energy_charts": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis deines Vertrags bei deinem Anbieter kennt keine Quelle. Weil sich deine Einspeisevergütung nach der Börse richtet, gibt es etwas zu planen: wann du verbrauchst, speicherst oder einspeist.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von Energy-Charts (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nÄndert sich dein Preis im Laufe des Tages, lege je Zeitfenster einen Eintrag an, etwa einen für den Hoch- und einen für den Niedertarif.\n\nSchalte unter **Einspeisepreis** **Ich speise Strom ins Netz ein** ein. Ausgangspunkt ist der Börsenpreis; trage ein, was dein Vertrag aufschlägt oder abzieht.\n\n**Vorteile**\n- Einspeisepreis und Preisdifferenz für deine Automationen\n- Kein Konto\n\n**Nachteile**\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "exchange_entsoe": {
-        "title": "Empfehlung: ENTSO-E",
-        "description": "**Warum:** Dein Vertrag richtet sich nach der Strombörse, oder du weißt es noch nicht. Preiszonen hier: **{zones}**.\n\n**Vorteile**\n- Fast ganz Europa, aus der offiziellen Veröffentlichung der Netzbetreiber\n- Auch vergangene Tage sind abrufbar\n\n**Nachteile**\n- Du brauchst ein kostenloses Konto und einen Token, das kann bis zu drei Arbeitstage dauern\n- Nur Börsenpreise: Trage unter **Preisbestandteile** ein, was Anbieter und Netz aufschlagen, sonst sind die Preise zu niedrig\n- ⚠️ Neu und noch nicht mit einem echten Token getestet\n\nStellt sich dein Preis als fest heraus, trage ihn dort als **Festpreis statt Börsenpreis** ein.\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "fixed_entsoe": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis eines Festpreisvertrags bei deinem Anbieter kennt keine Quelle. Bei einem Preis für den ganzen Tag und ohne Vergütung nach Börsenpreis **gibt es nichts zu planen**: Die Integration bringt dir wenig.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von ENTSO-E (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nBekommst du fürs Einspeisen einen festen Betrag, trage ihn unter **Einspeisepreis** als **Feste Vergütung** ein. Ohne Vergütung kann der Einspeisepreis ausgeschaltet bleiben: Was du selbst verbrauchst oder speicherst, spart den vollen Preis.\n\n**Vorteile**\n- Die Sensoren zeigen den Preis, den du zahlst\n\n**Nachteile**\n- Du brauchst ein kostenloses Konto und einen Token, das kann bis zu drei Arbeitstage dauern\n- ⚠️ Neu und noch nicht mit einem echten Token getestet\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "time_of_day_entsoe": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis deines Vertrags bei deinem Anbieter kennt keine Quelle. Nach seinen Zeitfenstern lässt sich trotzdem planen.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von ENTSO-E (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nÄndert sich dein Preis im Laufe des Tages, lege je Zeitfenster einen Eintrag an, etwa einen für den Hoch- und einen für den Niedertarif.\n\nBekommst du fürs Einspeisen einen festen Betrag, trage ihn unter **Einspeisepreis** als **Feste Vergütung** ein. Ohne Vergütung kann der Einspeisepreis ausgeschaltet bleiben: Was du selbst verbrauchst oder speicherst, spart den vollen Preis.\n\n**Vorteile**\n- Bestpreis- und Spitzenpreis-Phasen folgen deinen Zeitfenstern\n\n**Nachteile**\n- Du brauchst ein kostenloses Konto und einen Token, das kann bis zu drei Arbeitstage dauern\n- ⚠️ Neu und noch nicht mit einem echten Token getestet\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "feed_in_entsoe": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis deines Vertrags bei deinem Anbieter kennt keine Quelle. Weil sich deine Einspeisevergütung nach der Börse richtet, gibt es etwas zu planen: wann du verbrauchst, speicherst oder einspeist.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von ENTSO-E (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nÄndert sich dein Preis im Laufe des Tages, lege je Zeitfenster einen Eintrag an, etwa einen für den Hoch- und einen für den Niedertarif.\n\nSchalte unter **Einspeisepreis** **Ich speise Strom ins Netz ein** ein. Ausgangspunkt ist der Börsenpreis; trage ein, was dein Vertrag aufschlägt oder abzieht.\n\n**Vorteile**\n- Einspeisepreis und Preisdifferenz für deine Automationen\n\n**Nachteile**\n- Du brauchst ein kostenloses Konto und einen Token, das kann bis zu drei Arbeitstage dauern\n- ⚠️ Neu und noch nicht mit einem echten Token getestet\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "exchange_nord_pool": {
-        "title": "Empfehlung: Nord Pool",
-        "description": "**Warum:** Dein Vertrag richtet sich nach der Strombörse, oder du weißt es noch nicht, du willst dich nirgends anmelden, und ohne Anmeldung passt keine andere Quelle. Preiszonen hier: **{zones}**.\n\n**Vorteile**\n- Kein Konto\n\n**Nachteile**\n- ⚠️ **Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Die Einrichtung lässt dich das bestätigen\n- Neu und noch nicht mit dem Dienst getestet\n- Ältere Tage können fehlen\n- Nur Börsenpreise: Trage unter **Preisbestandteile** ein, was Anbieter und Netz aufschlagen, sonst sind die Preise zu niedrig\n\nStellt sich dein Preis als fest heraus, trage ihn dort als **Festpreis statt Börsenpreis** ein.\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "fixed_nord_pool": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis eines Festpreisvertrags bei deinem Anbieter kennt keine Quelle. Bei einem Preis für den ganzen Tag und ohne Vergütung nach Börsenpreis **gibt es nichts zu planen**: Die Integration bringt dir wenig.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von Nord Pool (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nBekommst du fürs Einspeisen einen festen Betrag, trage ihn unter **Einspeisepreis** als **Feste Vergütung** ein. Ohne Vergütung kann der Einspeisepreis ausgeschaltet bleiben: Was du selbst verbrauchst oder speicherst, spart den vollen Preis.\n\n**Vorteile**\n- Die Sensoren zeigen den Preis, den du zahlst\n- Kein Konto\n\n**Nachteile**\n- ⚠️ **Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Die Einrichtung lässt dich das bestätigen\n- Neu und noch nicht mit dem Dienst getestet\n- Ältere Tage können fehlen\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "time_of_day_nord_pool": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis deines Vertrags bei deinem Anbieter kennt keine Quelle. Nach seinen Zeitfenstern lässt sich trotzdem planen.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von Nord Pool (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nÄndert sich dein Preis im Laufe des Tages, lege je Zeitfenster einen Eintrag an, etwa einen für den Hoch- und einen für den Niedertarif.\n\nBekommst du fürs Einspeisen einen festen Betrag, trage ihn unter **Einspeisepreis** als **Feste Vergütung** ein. Ohne Vergütung kann der Einspeisepreis ausgeschaltet bleiben: Was du selbst verbrauchst oder speicherst, spart den vollen Preis.\n\n**Vorteile**\n- Bestpreis- und Spitzenpreis-Phasen folgen deinen Zeitfenstern\n- Kein Konto\n\n**Nachteile**\n- ⚠️ **Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Die Einrichtung lässt dich das bestätigen\n- Neu und noch nicht mit dem Dienst getestet\n- Ältere Tage können fehlen\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "feed_in_nord_pool": {
-        "title": "Keine Quelle kennt deinen Preis",
-        "description": "Den Preis deines Vertrags bei deinem Anbieter kennt keine Quelle. Weil sich deine Einspeisevergütung nach der Börse richtet, gibt es etwas zu planen: wann du verbrauchst, speicherst oder einspeist.\n\n**Was geht:** Nimm die Börsenpreise deiner Zone von Nord Pool (hier: **{zones}**) und trage deinen eigenen Preis unter **Preisbestandteile** als **Festpreis statt Börsenpreis** ein. Schalte **Mehrwertsteuer aufschlagen** aus, wenn sie schon enthalten ist.\n\nÄndert sich dein Preis im Laufe des Tages, lege je Zeitfenster einen Eintrag an, etwa einen für den Hoch- und einen für den Niedertarif.\n\nSchalte unter **Einspeisepreis** **Ich speise Strom ins Netz ein** ein. Ausgangspunkt ist der Börsenpreis; trage ein, was dein Vertrag aufschlägt oder abzieht.\n\n**Vorteile**\n- Einspeisepreis und Preisdifferenz für deine Automationen\n- Kein Konto\n\n**Nachteile**\n- ⚠️ **Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Die Einrichtung lässt dich das bestätigen\n- Neu und noch nicht mit dem Dienst getestet\n- Ältere Tage können fehlen\n- Deinen eigenen Preis hältst du selbst aktuell\n\nVorausgewählt: {services}, in dieser Reihenfolge. Im nächsten Schritt kannst du das ändern.",
-        "menu_options": {
-          "exchange": "Börsenpreise einrichten (Empfehlung)",
-          "advisor": "Fragen noch einmal beantworten"
-        }
-      },
-      "needs_account": {
-        "title": "Nicht ohne Anmeldung",
-        "description": "Ohne Anmeldung auf einer weiteren Website passt für dein Land keine Quelle. Was passen würde, braucht ein kostenloses Konto.",
-        "menu_options": {
-          "exchange": "Börsenpreise doch einrichten",
-          "advisor": "Fragen noch einmal beantworten"
-        },
-        "menu_option_descriptions": {
-          "exchange": "Nur Börsenpreise, und du brauchst einen Token, was drei Arbeitstage dauern kann"
-        }
-      },
-      "no_data": {
-        "title": "Keine Quelle für dieses Land",
-        "description": "Keine Preisquelle dieser Integration hat Preise für dein Land, es gibt also nichts einzurichten. Ist dein Stromanbieter einer mit eigener Quelle, wähle ihn in der Liste aller Quellen.",
-        "menu_options": {
-          "user": "Alle Preisquellen anzeigen",
-          "advisor": "Fragen noch einmal beantworten"
+          "tibber": "Wenn Tibber dein Stromanbieter ist: Tibber liefert den fertigen Preis deines Vertrags.",
+          "octopus_germany": "Wenn Octopus in Deutschland dein Stromanbieter ist: Octopus liefert den fertigen Preis deines Tarifs.",
+          "exchange": "Für jeden anderen Vertrag, der sich nach der Strombörse richtet: Entgelte und Steuern trägst du selbst ein. In vielen Ländern ohne Konto."
         }
       },
       "tibber": {
@@ -236,7 +61,7 @@
       },
       "octopus_germany": {
         "title": "Bei Octopus Energy Germany anmelden",
-        "description": "Für Kunden von Octopus Energy in Deutschland mit festem, zeitabhängigem oder dynamischem Stromtarif. Gib die Zugangsdaten der Octopus-App oder -Website ein.\n\n⚠️ **Diese Quelle ist neu.** Ein fester Tarif wurde mit einem echten Konto getestet, zeitabhängige und dynamische noch nicht. Vergleiche die Preise mit deinem Vertrag. Octopus hat angekündigt, diese Art der Anmeldung irgendwann abzuschalten.",
+        "description": "Für Kunden von Octopus Energy in Deutschland mit festem, zeitabhängigem oder dynamischem Stromtarif. Gib die Zugangsdaten der Octopus-App oder -Website ein.\n\nZeitabhängige und dynamische Tarife wurden noch nicht mit einem echten Konto ausprobiert. Octopus hat angekündigt, diese Art der Anmeldung irgendwann abzuschalten.",
         "data": {
           "email": "E-Mail",
           "password": "Passwort"
@@ -282,7 +107,7 @@
         "data_description": {
           "homes": "Die Zone, in der dein Zuhause liegt. Sie bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen."
         },
-        "submit": "Hinzufügen"
+        "submit": "Weiter"
       },
       "reauth_entsoe": {
         "title": "ENTSO-E akzeptiert den Token nicht",
@@ -308,7 +133,7 @@
       },
       "exchange": {
         "title": "Börsenpreise",
-        "description": "Für Verträge, die sich nach der Strombörse richten. Alle diese Dienste veröffentlichen das Ergebnis derselben Auktion für den Folgetag, deshalb kann einer für den anderen einspringen: Gefragt wird der erste, der nächste erst, wenn dieser ausfällt oder Preise fehlen.\n\n- **Energy-Charts:** kein Konto, mit SMARD als zweitem Weg\n- **ENTSO-E:** fast ganz Europa, mit kostenlosem Token\n- **Nord Pool:** kein Konto, aber die Nutzungsbedingungen der Website erlauben keinen automatischen Abruf\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig.",
+        "description": "Der Preis ist bei jedem Dienst derselbe: Alle veröffentlichen das Ergebnis derselben Auktion für den Folgetag. {note}\n\n{services}{lacking}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig. Bei einem Preis, der den ganzen Tag gleich ist, gibt es nichts zu planen.",
         "data": {
           "service_1": "Erster Dienst",
           "service_2": "Zweiter Dienst (optional)",
@@ -382,7 +207,8 @@
       "no_home_selected": "Wähle mindestens ein Zuhause aus.",
       "not_confirmed": "Setze den Haken, um fortzufahren, oder schließe den Dialog und beginne ohne Nord Pool.",
       "duplicate_service": "Wähle jeden Dienst nur einmal.",
-      "zone_not_covered": "Keiner der gewählten Dienste hat die Preiszone von: {homes}."
+      "zone_not_covered": "Keiner der gewählten Dienste hat die Preiszone von: {homes}.",
+      "no_zone_selected": "Wähle mindestens eine Preiszone aus."
     },
     "abort": {
       "already_configured": "Dieses {provider}-Konto ist bereits verbunden. Um ein weiteres Zuhause daraus hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",
@@ -7777,27 +7603,6 @@
         "energy": "Energie (der Preis der Quelle oder der Festpreis an seiner Stelle)"
       }
     },
-    "advisor_supplier": {
-      "options": {
-        "other": "Ein anderer"
-      }
-    },
-    "contract_pricing": {
-      "options": {
-        "exchange": "Er richtet sich nach der Strombörse: Er ändert sich jede Stunde oder Viertelstunde",
-        "fixed": "Er ist den ganzen Tag gleich",
-        "time_of_day": "Er ist fest, hängt aber von der Uhrzeit ab, etwa Hoch- und Niedertarif",
-        "unknown": "Weiß ich nicht"
-      }
-    },
-    "feed_in_payment": {
-      "options": {
-        "none": "Ich speise nicht ein",
-        "unpaid": "Ich speise ein, bekomme aber nichts dafür",
-        "exchange": "Die Vergütung richtet sich nach der Strombörse",
-        "fixed": "Eine feste Vergütung"
-      }
-    },
     "source_change": {
       "options": {
         "missing_entities": "**Entitäten ohne Daten:** {new_provider} liefert keine Daten für diese Entitäten. Sie bleiben mit ihrem Verlauf erhalten, sind aber nicht verfügbar: {entities}.",
@@ -7817,7 +7622,21 @@
     },
     "exchange_zone": {
       "options": {
-        "lacking": "nicht bei {services}"
+        "lacking": "nicht bei {services}",
+        "missing": "{service} hat nicht: {zones}."
+      }
+    },
+    "exchange_service_info": {
+      "options": {
+        "energy_charts": "**Energy-Charts:** kein Konto, mit SMARD als zweitem Weg",
+        "entsoe": "**ENTSO-E:** fast ganz Europa, mit kostenlosem Token",
+        "nord_pool": "**Nord Pool:** kein Konto, aber die Nutzungsbedingungen der Website erlauben keinen automatischen Abruf"
+      }
+    },
+    "exchange_note": {
+      "options": {
+        "several": "Deshalb kann einer für den anderen einspringen: Gefragt wird der erste, der nächste erst, wenn dieser ausfällt oder Preise fehlen.",
+        "only_one": "Für deine Preiszone gibt es nur einen Dienst."
       }
     }
   }

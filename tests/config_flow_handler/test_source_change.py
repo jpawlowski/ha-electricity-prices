@@ -87,12 +87,12 @@ async def exchange(hass: HomeAssistant, init_integration: MockConfigEntry) -> As
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     assert result["step_id"] == "zones"
     [key] = result["data_schema"].schema
     assert key.description == {"suggested_value": []}
     assert "Change price source" in result["description_placeholders"]["move_hint"]
     result = await flow.async_configure(result["flow_id"], {"homes": []})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     created = result["result"]
