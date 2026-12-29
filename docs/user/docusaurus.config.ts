@@ -4,7 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'Electricity Prices & Planning',
-  tagline: 'Plan your electricity use around Tibber prices in Home Assistant',
+  tagline: 'Run appliances when electricity is cheap, with quarter-hourly prices in Home Assistant',
   favicon: 'img/icon.svg',
 
   future: {
@@ -216,7 +216,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Not affiliated with Tibber AS. Community-maintained integration. Built with Docusaurus.`,
+      copyright: `Community-maintained integration, not affiliated with any supplier or service it uses. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.github,

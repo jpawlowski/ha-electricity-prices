@@ -15,7 +15,7 @@
     </defs>
 
     <!-- Centered content group -->
-    <g transform="translate(53, 0)">
+    <g transform="translate(163, 0)">
         <g transform="translate(5, 20) scale(0.38)">
             <!-- Lightning bolt -->
             <path d="M 100 20 L 70 90 L 100 85 L 80 150 L 140 80 L 110 85 Z"
@@ -47,32 +47,5 @@
               font-size="24"
               font-weight="700"
               fill="#777777">&amp; Planning</text>
-
-        <!-- Vertical Divider -->
-        <line x1="298" y1="25" x2="298" y2="75"
-              stroke="#999999"
-              stroke-width="2"/>
-
-        <!-- "for" text -->
-        <text x="318" y="55"
-              font-family="Arial, sans-serif"
-              font-size="14"
-              font-weight="normal"
-              fill="#777777">for</text>
-
-        <!-- Tibber Logo (right side - simplified) -->
-        <g transform="translate(363, 50)">
-            <!-- Lightning bolt symbol -->
-            <path d="M 0 -30 L -15 5 L 0 0 L -8 25 L 18 -5 L 5 0 Z"
-                  fill="#00D4FF"
-                  stroke="none"/>
-        </g>
-
-        <!-- Tibber Text -->
-        <text x="393" y="58"
-              font-family="Arial, sans-serif"
-              font-size="28"
-              font-weight="bold"
-              fill="#777777">Tibber</text>
     </g>
 </svg>
