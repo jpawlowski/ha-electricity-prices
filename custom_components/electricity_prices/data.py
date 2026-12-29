@@ -24,7 +24,7 @@ class ElectricityPricesHomeData:
     interval_pool: ElectricityPricesIntervalPool
     # Its subentry, which its devices and entities belong to
     subentry_id: str
-    # What a reload has to follow when it changes, as it was at setup (see _setup_config in __init__.py).
+    # What a reload has to follow when it changes, as it was at setup (see _home_setup_config in __init__.py).
     # Home Assistant mutates ConfigSubentry in place, so comparing against it would never detect a change.
     config: dict[str, Any] = field(default_factory=dict)
 

@@ -16,11 +16,12 @@ See definitions.py for complete sensor catalog.
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE
+from custom_components.electricity_prices.entity_utils.feed_in import unavailable_feed_in_keys
 from custom_components.electricity_prices.utils.providers import unavailable_home_details
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
 
 from .core import ElectricityPricesSensor
-from .definitions import ENTITY_DESCRIPTIONS, PRICE_DEPENDENT_DIAGNOSTIC_KEYS
+from .definitions import ENTITY_DESCRIPTIONS, FEED_IN_SENSOR_KEYS, PRICE_DEPENDENT_DIAGNOSTIC_KEYS
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
@@ -31,7 +32,7 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
+    hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
@@ -42,12 +43,17 @@ async def async_setup_entry(
         coordinator = home.coordinator
         display_mode = coordinator.home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE)
 
+        no_feed_in = unavailable_feed_in_keys(hass, coordinator, Platform.SENSOR, FEED_IN_SENSOR_KEYS)
+
         # current_interval_price already shows major units if the user configured them
         descriptions = [
             description
             for description in ENTITY_DESCRIPTIONS
-            if not (description.key == "current_interval_price_base" and display_mode == DISPLAY_MODE_BASE)
-            and description.key not in unavailable
+            if not (
+                description.key in ("current_interval_price_base", "feed_in_price_base")
+                and display_mode == DISPLAY_MODE_BASE
+            )
+            and description.key not in unavailable | no_feed_in
         ]
         if coordinator.headless:
             # A headless view keeps its diagnostic sensors - they are what makes its

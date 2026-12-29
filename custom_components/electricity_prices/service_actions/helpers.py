@@ -367,12 +367,37 @@ def raise_token_rejected(hass: HomeAssistant, entry: ConfigEntry, err: Exception
     ) from err
 
 
+PRICE_TYPE_CONSUMPTION = "consumption"
+PRICE_TYPE_FEED_IN = "feed_in"
+PRICE_TYPES = (PRICE_TYPE_CONSUMPTION, PRICE_TYPE_FEED_IN)
+
+
+def validate_price_type(
+    coordinator: ElectricityPricesDataUpdateCoordinator, price_type: str, *price_levels: str | None
+) -> None:
+    """
+    Check that the home has the price an action asks for.
+
+    Raises:
+        ServiceValidationError: If the home has no feed-in price, or a price level is to filter one. Levels compare what
+            the household pays with its average, which says nothing about a price around zero.
+
+    """
+    if price_type != PRICE_TYPE_FEED_IN:
+        return
+    if coordinator.home_config.feed_in_model is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_feed_in_price")
+    if any(price_levels):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="feed_in_without_levels")
+
+
 async def async_fetch_service_intervals(
     coordinator: ElectricityPricesDataUpdateCoordinator,
     *,
     start_time: datetime,
     end_time: datetime,
     service_label: str,
+    price_type: str = PRICE_TYPE_CONSUMPTION,
 ) -> tuple[list[dict[str, Any]], bool]:
     """
     Fetch price intervals for a service request resiliently.
@@ -394,6 +419,7 @@ async def async_fetch_service_intervals(
         start_time: Start of range (inclusive, timezone-aware).
         end_time: End of range (exclusive, timezone-aware).
         service_label: Human-readable service name for logging.
+        price_type: Which price `total` is to hold, see `validate_price_type()`.
 
     Returns:
         Tuple of (intervals, fetch_ok):
@@ -430,6 +456,12 @@ async def async_fetch_service_intervals(
             err,
         )
         return [], False
+    if price_type == PRICE_TYPE_FEED_IN:
+        intervals = [
+            {"startsAt": interval["startsAt"], "total": interval["feed_in"]}
+            for interval in intervals
+            if interval.get("feed_in") is not None
+        ]
     return intervals, True
 
 

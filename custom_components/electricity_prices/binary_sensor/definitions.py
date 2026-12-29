@@ -75,6 +75,9 @@ TOMORROW_DATA = (attribute("intervals_available", history=True), attribute("data
 # Diagnostic binary sensors that are built from prices and therefore wait for the subscription to start
 PRICE_DEPENDENT_DIAGNOSTIC_KEYS = frozenset({"tomorrow_data_available"})
 
+# They only exist for a home that feeds into the grid
+FEED_IN_BINARY_SENSOR_KEYS = frozenset({"feed_in_costs_money", "consumption_earns_money"})
+
 ENTITY_DESCRIPTIONS = (
     ElectricityPricesBinarySensorDescription(
         key="peak_price_period",
@@ -106,6 +109,16 @@ ENTITY_DESCRIPTIONS = (
         translation_key="in_flat_price_phase",
         attributes=PHASE_BOUNDS,
         fallback_icon="mdi:trending-neutral",
+    ),
+    ElectricityPricesBinarySensorDescription(
+        key="feed_in_costs_money",
+        translation_key="feed_in_costs_money",
+        fallback_icon="mdi:cash-minus",
+    ),
+    ElectricityPricesBinarySensorDescription(
+        key="consumption_earns_money",
+        translation_key="consumption_earns_money",
+        fallback_icon="mdi:cash-plus",
     ),
     ElectricityPricesBinarySensorDescription(
         key="connection",

@@ -646,6 +646,56 @@
       "description": "Next rolling hour's average price rank across today and tomorrow combined (0% = cheapest hour of the two-day window)",
       "long_description": "Shows where the 5-interval rolling average centered on the next interval sits in the combined today+tomorrow price ranking (up to 192 slots). Falls back to today-only when tomorrow's data isn't available. Attributes: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Broadest hourly look-ahead: 'If next_hour_price_rank_today_tomorrow < 10, the upcoming hour is among the cheapest of the two-day window'."
+    },
+    "feed_in_price": {
+      "description": "What you get right now per kWh you feed into the grid",
+      "long_description": "Works out from the exchange price or your fixed payment and the components in the settings of the home. A negative value means that you pay for feeding in",
+      "usage_tips": "Compare it with the price you pay to decide between using, storing and feeding in"
+    },
+    "feed_in_price_base": {
+      "description": "The feed-in price in the base currency per kWh",
+      "long_description": "The same value as the feed-in price, always in the base currency, for the energy dashboard of Home Assistant",
+      "usage_tips": "Select it in the energy dashboard as the current price of the energy returned to the grid"
+    },
+    "next_feed_in_price": {
+      "description": "What you get per kWh in the next quarter hour",
+      "long_description": "The feed-in price of the next 15-minute interval",
+      "usage_tips": "Use it to prepare for a change, for example before the price turns negative"
+    },
+    "feed_in_difference": {
+      "description": "How much more a kWh from the grid costs than one you feed in brings",
+      "long_description": "The price you pay minus the feed-in price, right now. This is what you save per kWh when you use your own electricity instead of feeding it in",
+      "usage_tips": "A battery pays off when the difference between the hours is larger than its losses"
+    },
+    "lowest_feed_in_price_today": {
+      "description": "The lowest feed-in price for today per kWh",
+      "long_description": "Shows the lowest feed-in price for the current day",
+      "usage_tips": "Below zero, there are times when feeding in costs money"
+    },
+    "highest_feed_in_price_today": {
+      "description": "The highest feed-in price for today per kWh",
+      "long_description": "Shows the highest feed-in price for the current day",
+      "usage_tips": "Use it to decide whether to keep stored energy for a better time"
+    },
+    "average_feed_in_price_today": {
+      "description": "The average feed-in price for today per kWh",
+      "long_description": "Shows the mean feed-in price for the current day, over all hours and not only those with sun",
+      "usage_tips": "Compare days with each other"
+    },
+    "lowest_feed_in_price_tomorrow": {
+      "description": "The lowest feed-in price for tomorrow per kWh",
+      "long_description": "Shows the lowest feed-in price for tomorrow",
+      "usage_tips": "Below zero, there are times when feeding in costs money"
+    },
+    "highest_feed_in_price_tomorrow": {
+      "description": "The highest feed-in price for tomorrow per kWh",
+      "long_description": "Shows the highest feed-in price for tomorrow",
+      "usage_tips": "Use it to decide whether to keep stored energy for a better time"
+    },
+    "average_feed_in_price_tomorrow": {
+      "description": "The average feed-in price for tomorrow per kWh",
+      "long_description": "Shows the mean feed-in price for tomorrow, over all hours and not only those with sun",
+      "usage_tips": "Compare days with each other"
     }
   },
   "binary_sensor": {
@@ -693,6 +743,16 @@
       "description": "Whether realtime consumption monitoring is active",
       "long_description": "Indicates if realtime electricity consumption monitoring is enabled and active for your {provider} home. This requires compatible metering hardware (e.g., {provider} Pulse) and an active subscription.",
       "usage_tips": "Use this to verify that realtime consumption data is available. Enable notifications if this changes to 'off' unexpectedly, indicating potential hardware or connectivity issues."
+    },
+    "feed_in_costs_money": {
+      "description": "Whether you pay for feeding into the grid right now",
+      "long_description": "On while the feed-in price is below zero",
+      "usage_tips": "Charge a battery or use the energy yourself instead of feeding it in"
+    },
+    "consumption_earns_money": {
+      "description": "Whether you are paid for using electricity from the grid right now",
+      "long_description": "On while the price you pay is below zero, with all its components",
+      "usage_tips": "Reduce your own generation and use energy from the grid"
     }
   },
   "number": {

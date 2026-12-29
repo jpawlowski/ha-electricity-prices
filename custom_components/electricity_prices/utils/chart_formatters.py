@@ -100,7 +100,7 @@ def aggregate_to_hourly(
             "total": aggregate([interval["total"] for interval in hour_intervals]),
         }
 
-        for field in ("energy", "tax"):
+        for field in ("energy", "tax", "feed_in"):
             values = [interval[field] for interval in hour_intervals if interval.get(field) is not None]
             if values:
                 data_point[field] = aggregate(values)

@@ -27,6 +27,8 @@ from homeassistant.helpers import config_validation as cv
 from .helpers import (
     INTERVAL_MINUTES,
     PRICE_LEVEL_ORDER,
+    PRICE_TYPE_CONSUMPTION,
+    PRICE_TYPES,
     VALID_SEARCH_SCOPES,
     apply_must_finish_by,
     async_fetch_service_intervals,
@@ -43,6 +45,7 @@ from .helpers import (
     smooth_service_intervals,
     validate_power_profile_length,
     validate_price_level_range,
+    validate_price_type,
     validate_search_params,
 )
 from .relaxation import (
@@ -101,6 +104,7 @@ _COMMON_BLOCK_SCHEMA = {
         probatio.All(probatio.Coerce(int), probatio.Range(min=-10080, max=10080)),
     ),
     probatio.Optional("search_scope"): probatio.In(VALID_SEARCH_SCOPES),
+    probatio.Optional("price_type", default=PRICE_TYPE_CONSUMPTION): probatio.In(PRICE_TYPES),
     probatio.Optional("max_price_level"): probatio.In([lvl.lower() for lvl in PRICE_LEVEL_ORDER]),
     probatio.Optional("min_price_level"): probatio.In([lvl.lower() for lvl in PRICE_LEVEL_ORDER]),
     probatio.Optional("include_comparison_details", default=False): cv.boolean,
@@ -279,7 +283,10 @@ async def _handle_find_block(
     entry = target.entry
     coordinator = target.coordinator
     coordinator_data = target.data
-    rating_lookup = build_rating_lookup(coordinator_data)
+    price_type: str = data.get("price_type", PRICE_TYPE_CONSUMPTION)
+    validate_price_type(coordinator, price_type, min_price_level, max_price_level)
+    # Ratings are those of the price to pay
+    rating_lookup = build_rating_lookup(coordinator_data) if price_type == PRICE_TYPE_CONSUMPTION else {}
 
     home_id = coordinator.home_config.home_id
 
@@ -330,6 +337,7 @@ async def _handle_find_block(
         start_time=search_start,
         end_time=search_end,
         service_label=service_label,
+        price_type=price_type,
     )
 
     # Determine currency and unit
@@ -344,6 +352,7 @@ async def _handle_find_block(
             "success": False,
             "reason": "price_data_unavailable",
             "home_id": home_id,
+            "price_type": price_type,
             "search_start": search_start.isoformat(),
             "search_end": search_end.isoformat(),
             "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
@@ -435,6 +444,7 @@ async def _handle_find_block(
         response: dict[str, Any] = {
             "success": True,
             "home_id": home_id,
+            "price_type": price_type,
             "search_start": search_start.isoformat(),
             "search_end": search_end.isoformat(),
             "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
@@ -478,6 +488,7 @@ async def _handle_find_block(
         now=now,
         interval_count=len(result["intervals"]),
         service_label=service_label,
+        price_type=price_type,
     )
     start_now = (
         compare_with_start_now(result["intervals"], start_now_intervals, loads=loads, unit_factor=unit_factor)
@@ -506,6 +517,7 @@ async def _handle_find_block(
     response = {
         "success": True,
         "home_id": home_id,
+        "price_type": price_type,
         "search_start": search_start.isoformat(),
         "search_end": search_end.isoformat(),
         "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,

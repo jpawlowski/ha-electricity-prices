@@ -68,7 +68,7 @@ response_variable: chart_data
 | `day`            | Days to include: yesterday, today, tomorrow | `["today", "tomorrow"]` |
 | `output_format`  | `array_of_objects` or `array_of_arrays`     | `array_of_objects`      |
 | `resolution`     | `interval` (15-min) or `hourly` (clock hour) | `interval`              |
-| `price_source`   | Primary price series: `total`, `energy`, or `tax` | `total`           |
+| `price_source`   | Primary price series: `total`, `energy`, `tax`, or [`feed_in`](feed-in-price.md) | `total`           |
 | `subunit_currency` | Override display mode: `true` for subunit (ct/øre), `false` for base (€/kr) | Integration setting |
 | `round_decimals` | Decimal places (0-10)                       | 2 (subunit) or 4 (base) |
 

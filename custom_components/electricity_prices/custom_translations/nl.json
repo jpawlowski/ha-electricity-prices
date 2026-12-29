@@ -646,6 +646,56 @@
       "description": "Volgend voortschrijdend uurgemiddelde prijsrang over vandaag+morgen samen (0% = goedkoopste uur van het twee-dagenvenster)",
       "long_description": "Toont waar het voortschrijdend gemiddelde van 5 intervallen gecentreerd op het volgende interval staat in de gecombineerde ranglijst vandaag+morgen (tot 192 slots). Valt terug op alleen vandaag. Attributen: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Breedste uurvooruitblik: 'Als next_hour_price_rank_today_tomorrow < 10, is het komende uur één van de goedkoopste van het twee-dagenvenster'."
+    },
+    "feed_in_price": {
+      "description": "Wat je nu krijgt per kWh die je teruglevert",
+      "long_description": "Volgt uit de beursprijs of je vaste vergoeding en de onderdelen in de instellingen van de woning. Een negatieve waarde betekent dat je betaalt voor terugleveren",
+      "usage_tips": "Vergelijk die met de prijs die je betaalt om te kiezen tussen gebruiken, opslaan en terugleveren"
+    },
+    "feed_in_price_base": {
+      "description": "De terugleverprijs in de hoofdvaluta per kWh",
+      "long_description": "Dezelfde waarde als de terugleverprijs, altijd in de hoofdvaluta, voor het energiedashboard van Home Assistant",
+      "usage_tips": "Selecteer die in het energiedashboard als huidige prijs van de teruggeleverde energie"
+    },
+    "next_feed_in_price": {
+      "description": "Wat je in het volgende kwartier per kWh krijgt",
+      "long_description": "De terugleverprijs van het volgende interval van 15 minuten",
+      "usage_tips": "Gebruik die om je voor te bereiden op een verandering, bijvoorbeeld voordat de prijs negatief wordt"
+    },
+    "feed_in_difference": {
+      "description": "Hoeveel meer een kWh uit het net kost dan een teruggeleverde oplevert",
+      "long_description": "De prijs die je betaalt min de terugleverprijs, op dit moment. Zoveel bespaar je per kWh als je je eigen stroom gebruikt in plaats van terug te leveren",
+      "usage_tips": "Een batterij loont als het verschil tussen de uren groter is dan de verliezen"
+    },
+    "lowest_feed_in_price_today": {
+      "description": "De laagste terugleverprijs voor vandaag per kWh",
+      "long_description": "Toont de laagste terugleverprijs voor vandaag",
+      "usage_tips": "Onder nul zijn er momenten waarop terugleveren geld kost"
+    },
+    "highest_feed_in_price_today": {
+      "description": "De hoogste terugleverprijs voor vandaag per kWh",
+      "long_description": "Toont de hoogste terugleverprijs voor vandaag",
+      "usage_tips": "Gebruik die om te bepalen of je opgeslagen energie voor een beter moment bewaart"
+    },
+    "average_feed_in_price_today": {
+      "description": "De gemiddelde terugleverprijs voor vandaag per kWh",
+      "long_description": "Toont de gemiddelde terugleverprijs voor vandaag, over alle uren en niet alleen die met zon",
+      "usage_tips": "Vergelijk dagen met elkaar"
+    },
+    "lowest_feed_in_price_tomorrow": {
+      "description": "De laagste terugleverprijs voor morgen per kWh",
+      "long_description": "Toont de laagste terugleverprijs voor morgen",
+      "usage_tips": "Onder nul zijn er momenten waarop terugleveren geld kost"
+    },
+    "highest_feed_in_price_tomorrow": {
+      "description": "De hoogste terugleverprijs voor morgen per kWh",
+      "long_description": "Toont de hoogste terugleverprijs voor morgen",
+      "usage_tips": "Gebruik die om te bepalen of je opgeslagen energie voor een beter moment bewaart"
+    },
+    "average_feed_in_price_tomorrow": {
+      "description": "De gemiddelde terugleverprijs voor morgen per kWh",
+      "long_description": "Toont de gemiddelde terugleverprijs voor morgen, over alle uren en niet alleen die met zon",
+      "usage_tips": "Vergelijk dagen met elkaar"
     }
   },
   "binary_sensor": {
@@ -693,6 +743,16 @@
       "description": "Of realtime verbruiksmonitoring actief is",
       "long_description": "Geeft aan of realtime elektriciteitsverbruikmonitoring is ingeschakeld en actief voor je {provider}-woning. Dit vereist compatibele meethardware (bijv. {provider} Pulse) en een actief abonnement.",
       "usage_tips": "Gebruik dit om te verifiëren dat realtimeverbruiksgegevens beschikbaar zijn. Schakel meldingen in als dit onverwacht verandert naar 'uit', wat wijst op mogelijke hardware- of verbindingsproblemen."
+    },
+    "feed_in_costs_money": {
+      "description": "Of je nu betaalt voor terugleveren",
+      "long_description": "Aan zolang de terugleverprijs onder nul is",
+      "usage_tips": "Laad een batterij op of gebruik de energie zelf in plaats van terug te leveren"
+    },
+    "consumption_earns_money": {
+      "description": "Of je nu geld krijgt voor stroom uit het net",
+      "long_description": "Aan zolang de prijs die je betaalt, met alle onderdelen, onder nul is",
+      "usage_tips": "Beperk je eigen opwek en gebruik energie uit het net"
     }
   },
   "number": {

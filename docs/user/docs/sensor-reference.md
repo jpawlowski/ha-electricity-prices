@@ -46,6 +46,22 @@ explanations of each sensor's purpose, attributes, and automation examples.
 | <span id="ref-next_interval_price" class="entity-anchor"></span>`next_interval_price` | Next Electricity Price | Nächster Strompreis | Neste strømpris | Volgende Elektriciteitsprijs | Nästa elpris | ✅ |
 | <span id="ref-previous_interval_price" class="entity-anchor"></span>`previous_interval_price` | Previous Electricity Price | Vorheriger Strompreis | Forrige strømpris | Vorige Elektriciteitsprijs | Föregående elpris | ❌ |
 
+### Feed-In Price
+
+
+| Entity ID suffix | 🇬🇧 English | 🇩🇪 Deutsch | 🇳🇴 Norsk | 🇳🇱 Nederlands | 🇸🇪 Svenska | Default |
+|---|---|---|---|---|---|---|
+| <span id="ref-feed_in_price" class="entity-anchor"></span>`feed_in_price` | Feed-In Price | Einspeisepreis | Innmatingspris | Terugleverprijs | Inmatningspris | ✅ |
+| <span id="ref-feed_in_price_base" class="entity-anchor"></span>`feed_in_price_base` | Feed-In Price (Energy Dashboard) | Einspeisepreis (Energie-Dashboard) | Innmatingspris (energidashbord) | Terugleverprijs (energiedashboard) | Inmatningspris (energipanel) | ❌ |
+| <span id="ref-next_feed_in_price" class="entity-anchor"></span>`next_feed_in_price` | Next Feed-In Price | Nächster Einspeisepreis | Neste innmatingspris | Volgende terugleverprijs | Nästa inmatningspris | ✅ |
+| <span id="ref-feed_in_difference" class="entity-anchor"></span>`feed_in_difference` | Price Difference to Feed-In | Preisunterschied zur Einspeisung | Prisforskjell til innmating | Prijsverschil met terugleveren | Prisskillnad mot inmatning | ✅ |
+| <span id="ref-lowest_feed_in_price_today" class="entity-anchor"></span>`lowest_feed_in_price_today` | Today's Lowest Feed-In Price | Heutiger niedrigster Einspeisepreis | Dagens laveste innmatingspris | Laagste terugleverprijs vandaag | Dagens lägsta inmatningspris | ✅ |
+| <span id="ref-highest_feed_in_price_today" class="entity-anchor"></span>`highest_feed_in_price_today` | Today's Highest Feed-In Price | Heutiger höchster Einspeisepreis | Dagens høyeste innmatingspris | Hoogste terugleverprijs vandaag | Dagens högsta inmatningspris | ✅ |
+| <span id="ref-average_feed_in_price_today" class="entity-anchor"></span>`average_feed_in_price_today` | ⌀ Feed-In Price Today | ⌀ Einspeisepreis heute | ⌀ Innmatingspris i dag | ⌀ Terugleverprijs vandaag | ⌀ Inmatningspris idag | ✅ |
+| <span id="ref-lowest_feed_in_price_tomorrow" class="entity-anchor"></span>`lowest_feed_in_price_tomorrow` | Tomorrow's Lowest Feed-In Price | Morgiger niedrigster Einspeisepreis | Morgendagens laveste innmatingspris | Laagste terugleverprijs morgen | Morgondagens lägsta inmatningspris | ✅ |
+| <span id="ref-highest_feed_in_price_tomorrow" class="entity-anchor"></span>`highest_feed_in_price_tomorrow` | Tomorrow's Highest Feed-In Price | Morgiger höchster Einspeisepreis | Morgendagens høyeste innmatingspris | Hoogste terugleverprijs morgen | Morgondagens högsta inmatningspris | ✅ |
+| <span id="ref-average_feed_in_price_tomorrow" class="entity-anchor"></span>`average_feed_in_price_tomorrow` | ⌀ Feed-In Price Tomorrow | ⌀ Einspeisepreis morgen | ⌀ Innmatingspris i morgen | ⌀ Terugleverprijs morgen | ⌀ Inmatningspris imorgon | ✅ |
+
 ### Hourly Average Sensors
 
 
@@ -255,6 +271,8 @@ explanations of each sensor's purpose, attributes, and automation examples.
 |---|---|---|---|---|---|---|
 | <span id="ref-best_price_period" class="entity-anchor" data-refs="period-calculation#what-are-price-periods,sensors-overview#best-price-period-peak-price-period"></span>`best_price_period` | Best Price Period | Bestpreis-Zeitraum | Lavpris-periode | Beste Prijs Periode | Bästa Prisperiod | ✅ |
 | <span id="ref-peak_price_period" class="entity-anchor" data-refs="period-calculation#what-are-price-periods,sensors-overview#best-price-period-peak-price-period"></span>`peak_price_period` | Peak Price Period | Spitzenpreis-Zeitraum | Toppris-periode | Piekprijs Periode | Topprisperiod | ✅ |
+| <span id="ref-feed_in_costs_money" class="entity-anchor"></span>`feed_in_costs_money` | Feed-In Costs Money | Einspeisung kostet Geld | Innmating koster penger | Terugleveren kost geld | Inmatning kostar pengar | ✅ |
+| <span id="ref-consumption_earns_money" class="entity-anchor"></span>`consumption_earns_money` | Consumption Earns Money | Verbrauch bringt Geld | Forbruk gir penger | Verbruik levert geld op | Förbrukning ger pengar | ✅ |
 | <span id="ref-connection" class="entity-anchor"></span>`connection` | Tibber API Connection | Tibber-API-Verbindung | Tibber API-tilkobling | Tibber API Verbinding | Tibber API-anslutning | ✅ |
 | <span id="ref-tomorrow_data_available" class="entity-anchor"></span>`tomorrow_data_available` | Tomorrow's Data Available | Morgige Daten verfügbar | Morgendagens data tilgjengelig | Morgen Gegevens Beschikbaar | Morgondagens data tillgänglig | ✅ |
 | <span id="ref-has_ventilation_system" class="entity-anchor"></span>`has_ventilation_system` | Has Ventilation System | Hat Lüftungsanlage | Har ventilasjonsanlegg | Heeft Ventilatiesysteem | Har ventilationssystem | ❌ |

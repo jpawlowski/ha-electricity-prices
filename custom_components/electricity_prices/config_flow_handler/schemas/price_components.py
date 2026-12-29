@@ -8,6 +8,7 @@ import probatio
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.logic.price.components import (
     EXCHANGE_KINDS,
+    FEED_IN_KINDS,
     PERCENT_KINDS,
     ElectricityPricesComponentKind,
 )
@@ -31,20 +32,24 @@ from homeassistant.helpers.selector import (
 
 CONF_COMPONENTS = "components"
 
+PRICE_KINDS = "price_component_kind"
+FEED_IN_KINDS_LABELS = "feed_in_component_kind"
+"""The selectors with the names of the kinds."""
+
 
 def _label(texts: Mapping[str, str], selector: str, option: str) -> str:
     """Return the translated text of an option."""
     return texts.get(f"component.{DOMAIN}.selector.{selector}.options.{option}", option)
 
 
-def kind_label(texts: Mapping[str, str], kind: str) -> str:
-    """Return the translated name of a kind of component."""
-    return _label(texts, "price_component_kind", kind)
+def kind_label(texts: Mapping[str, str], kind: str, kinds: str = PRICE_KINDS) -> str:
+    """Return the translated name of a kind of component, which differs between a price to pay and one to get."""
+    return _label(texts, kinds, kind)
 
 
-def automatic_name(component: Mapping[str, Any], texts: Mapping[str, str]) -> str:
+def automatic_name(component: Mapping[str, Any], texts: Mapping[str, str], kinds: str = PRICE_KINDS) -> str:
     """Return a name that says what an entry is and when it applies: the list shows nothing else but the value."""
-    parts = [kind_label(texts, component["kind"]), *(component.get("windows") or ())]
+    parts = [kind_label(texts, component["kind"], kinds), *(component.get("windows") or ())]
     for key, first, count in (("weekdays", 0, 7), ("months", 1, 12)):
         parts += _spans({int(value) for value in component.get(key) or ()}, first, count, texts, key)
     parts += [f"{component.get('valid_from') or ''} – {component.get('valid_to') or ''}".strip()] * any(
@@ -84,7 +89,7 @@ def get_price_components_schema(
     entered: list[dict[str, Any]], *, has_exchange_price: bool, texts: Mapping[str, str]
 ) -> probatio.Schema:
     """
-    Return the form.
+    Return the form for what the household pays.
 
     Args:
         entered: The components in the units of the form, see `to_form()`.
@@ -93,48 +98,85 @@ def get_price_components_schema(
 
     """
     kinds = [kind for kind in ElectricityPricesComponentKind if has_exchange_price or kind not in EXCHANGE_KINDS]
-    number = NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
-    fields: dict[str, tuple[Selector, bool]] = {
-        "kind": (_select(kinds, "price_component_kind", texts), True),
-        "name": (TextSelector(), False),
-        "value": (number, False),
-        "threshold": (number, False),
-        "vat": (BooleanSelector(), False),
-        "windows": (TextSelector(TextSelectorConfig(multiple=True)), False),
-        "weekdays": (_select(map(str, range(7)), "weekdays", texts, multiple=True), False),
-        "months": (_select(map(str, range(1, 13)), "months", texts, multiple=True), False),
-        "valid_from": (DateSelector(), False),
-        "valid_to": (DateSelector(), False),
-    }
-    if not has_exchange_price:
-        del fields["threshold"]
-    specified = {
-        key: ObjectSelectorField(selector=selector, required=required) for key, (selector, required) in fields.items()
-    }
-    # Without it, the switch of a new entry shows off, while a missing value counts as on
-    specified["vat"]["default"] = True
     return probatio.Schema(
         {
-            probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): ObjectSelector(
-                ObjectSelectorConfig(
-                    fields=specified,
-                    multiple=True,
-                    label_field="name",
-                    description_field="value",
-                    translation_key="price_component",
-                )
+            probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): _component_list(
+                kinds, PRICE_KINDS, texts, with_threshold=has_exchange_price
             )
         }
     )
 
 
-def to_form(stored: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str]) -> list[dict[str, Any]]:
+def get_feed_in_schema(
+    stored: Mapping[str, Any], entered: list[dict[str, Any]], *, has_exchange_price: bool, texts: Mapping[str, str]
+) -> probatio.Schema:
+    """
+    Return the form for what the household gets for feeding into the grid.
+
+    Args:
+        stored: The settings of the feed-in price.
+        entered: Its components in the units of the form.
+        has_exchange_price: Whether the source tells the price at the exchange.
+        texts: The `selector` translations of the integration.
+
+    """
+    kinds = [kind for kind in FEED_IN_KINDS if has_exchange_price or kind != ElectricityPricesComponentKind.MARKUP]
+    switches = ("stops_when_negative", "never_negative") if has_exchange_price else ("never_negative",)
+    return probatio.Schema(
+        {
+            probatio.Required("enabled", default=bool(stored.get("enabled"))): BooleanSelector(),
+            probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): _component_list(
+                kinds, FEED_IN_KINDS_LABELS, texts, with_threshold=False
+            ),
+            **{probatio.Required(key, default=bool(stored.get(key))): BooleanSelector() for key in switches},
+        }
+    )
+
+
+def _component_list(
+    kinds: Iterable[str], kinds_labels: str, texts: Mapping[str, str], *, with_threshold: bool
+) -> ObjectSelector:
+    """Return the list of components."""
+    number = NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
+    selectors: dict[str, Selector] = {
+        "kind": _select(kinds, kinds_labels, texts),
+        "name": TextSelector(),
+        "value": number,
+        **({"threshold": number} if with_threshold else {}),
+        "vat": BooleanSelector(),
+        "windows": TextSelector(TextSelectorConfig(multiple=True)),
+        "weekdays": _select(map(str, range(7)), "weekdays", texts, multiple=True),
+        "months": _select(map(str, range(1, 13)), "months", texts, multiple=True),
+        "valid_from": DateSelector(),
+        "valid_to": DateSelector(),
+    }
+    fields = {key: ObjectSelectorField(selector=item, required=key == "kind") for key, item in selectors.items()}
+    # Without it, the switch of a new entry shows off, while a missing value counts as on
+    fields["vat"]["default"] = True
+    return ObjectSelector(
+        ObjectSelectorConfig(
+            fields=fields,
+            multiple=True,
+            label_field="name",
+            description_field="value",
+            translation_key="price_component",
+        )
+    )
+
+
+def to_form(
+    stored: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str], kinds: str = PRICE_KINDS
+) -> list[dict[str, Any]]:
     """Return stored components with their amounts in the display unit, each with a name."""
-    return [{"name": automatic_name(part, texts), **_convert(part, display_factor)} for part in stored]
+    return [{"name": automatic_name(part, texts, kinds), **_convert(part, display_factor)} for part in stored]
 
 
 def from_form(
-    entered: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str], shown: Collection[str]
+    entered: Iterable[Mapping[str, Any]],
+    display_factor: int,
+    texts: Mapping[str, str],
+    stored: Iterable[Mapping[str, Any]],
+    kinds: str = PRICE_KINDS,
 ) -> list[dict[str, Any]]:
     """
     Return entered components with their amounts in the base unit of the currency, without what was left empty.
@@ -145,15 +187,17 @@ def from_form(
         entered: The components as the form returns them.
         display_factor: How many display units one base unit has.
         texts: The `selector` translations of the integration.
-        shown: The automatic names the form was opened with.
+        stored: The components the form was opened with, whose automatic names it returns.
+        kinds: The selector with the names of the kinds.
 
     """
+    shown = {automatic_name(component, texts, kinds) for component in stored}
     result = []
     for component in entered:
         kept = {key: value for key, value in component.items() if value not in (None, "", [])}
         if "windows" in kept:
             kept["windows"] = [text for text in kept["windows"] if text.strip()]
-        if kept.get("name") in {*shown, automatic_name(kept, texts)}:
+        if kept.get("name") in {*shown, automatic_name(kept, texts, kinds)}:
             del kept["name"]
         result.append(_convert({"vat": True, **kept}, 1 / display_factor))
     return result

@@ -200,6 +200,7 @@ Most Tibber integrations give you a single price sensor. This one gives you a **
 - **Intelligent caching** — Multi-layer caching minimizes API calls, survives HA restarts, auto-invalidates at midnight
 - **Self-healing price data** — Missing intervals are detected and fetched automatically
 - **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
+- **Feed-in prices** — What you get for solar energy next to what you pay, with your payment, deductions and rules for negative prices
 - **Exchange prices with your fees** — Energy-Charts for 15 European price zones, with markup, surcharges, VAT and grid fees by time of day
 - **Official Tibber API** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
 

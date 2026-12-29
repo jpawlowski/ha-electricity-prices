@@ -328,17 +328,22 @@ async def _async_create_home_data(
         coordinator=coordinator,
         interval_pool=pool,
         subentry_id=subentry_id,
-        config=_setup_config(view) if view else {"title": home_config.title},
+        config=_view_setup_config(view) if view else _home_setup_config(home_config),
     )
 
 
-def _setup_config(subentry: ConfigSubentry) -> dict[str, Any]:
-    """
-    Return a copy of what coordinators, devices and entities of a home or a view are built from.
+def _view_setup_config(view: ConfigSubentry) -> dict[str, Any]:
+    """Return a copy of what the coordinator, device and entities of a time-travel view are built from."""
+    return {"title": view.title, **view.data}
 
-    The settings of a home are left out: its coordinator applies them without a reload.
+
+def _home_setup_config(home_config: ElectricityPricesHomeConfig) -> dict[str, Any]:
     """
-    return {"title": subentry.title, **(subentry.data if is_time_travel_subentry(subentry) else {})}
+    Return what the device and entities of a home are built from.
+
+    Its other settings are left out: its coordinator applies them without a reload.
+    """
+    return {"title": home_config.title, "has_feed_in": home_config.feed_in_model is not None}
 
 
 async def _async_remove_storage(hass: HomeAssistant, entry_id: str, subentry_id: str) -> None:
@@ -358,16 +363,18 @@ async def _async_handle_subentry_change(
     Adding, removing, renaming or reconfiguring one changes which coordinators,
     devices and entities must exist, which can only be applied by a full setup.
     The settings of a home are handled in-place by the coordinator and must not
-    reload, so this compares what setup built from against how it is now.
+    reload, except turning the feed-in price on or off. So this compares what setup
+    built from against how it is now.
     """
     if entry.runtime_data is None:
         return
 
+    current = {home.subentry_id: _home_setup_config(home) for home in iter_home_configs(entry)}
     # A view without its home is not set up, so it must not count as a change every time
-    current = {
-        subentry_id: _setup_config(subentry)
+    current |= {
+        subentry_id: _view_setup_config(subentry)
         for subentry_id, subentry in entry.subentries.items()
-        if not is_time_travel_subentry(subentry) or home_config_of_view(entry, subentry)
+        if is_time_travel_subentry(subentry) and home_config_of_view(entry, subentry)
     }
     active = {home.subentry_id: home.config for home in entry.runtime_data.homes_and_views()}
 

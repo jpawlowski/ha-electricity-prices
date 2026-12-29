@@ -49,6 +49,9 @@ EXCHANGE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY})
 SINGLE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY, KIND.VAT})
 """Kinds of which only one applies at a time; the amounts of the others add up."""
 
+FEED_IN_KINDS = (KIND.FIXED_ENERGY, KIND.MARKUP, KIND.BONUS, KIND.MARGIN, KIND.GRID_FEE, KIND.OTHER, KIND.VAT)
+"""Kinds a feed-in price can have. A bonus raises it, and what lowers it is entered as a positive amount."""
+
 
 @dataclass(frozen=True, slots=True)
 class ElectricityPricesDailyWindow:
@@ -225,7 +228,7 @@ class ElectricityPricesPriceModel:
             exchange_price: The net price at the exchange, or None where the source does not tell it.
 
         """
-        applying = self._applying(moment)
+        applying = _applying(self.counted, moment)
         vat = 1 + sum(part.value or 0 for part in applying if part.kind == KIND.VAT) / 100
         result: list[tuple[ElectricityPricesComponent | None, float]] = [
             (None, source_price if KIND.VAT in self.included else source_price * vat)
@@ -256,13 +259,60 @@ class ElectricityPricesPriceModel:
         """Return the price at a moment, see `parts()`."""
         return round(sum(amount for _, amount in self.parts(moment, source_price, exchange_price)), PRICE_DECIMALS)
 
-    def _applying(self, moment: datetime) -> list[ElectricityPricesComponent]:
-        """Return the components that count at a moment: of each kind, the most specific ones."""
-        applying = [part for part in self.counted if part.applies_at(moment)]
-        ranks = {part.kind: 0 for part in applying}
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ElectricityPricesFeedInModel:
+    """
+    What the household gets for a kilowatt hour it feeds into the grid. A negative price means that it pays.
+
+    Attributes:
+        components: What the user entered, with kinds from `FEED_IN_KINDS`.
+        stops_when_negative: Whether nothing is paid while the exchange price is negative (Germany: § 51 EEG).
+        never_negative: Whether the household never pays for feeding in.
+
+    """
+
+    components: tuple[ElectricityPricesComponent, ...] = ()
+    stops_when_negative: bool = False
+    never_negative: bool = False
+
+    def price(self, moment: datetime, exchange_price: float | None) -> float | None:
+        """
+        Return the price at a moment, or None if nothing says what is paid.
+
+        Args:
+            moment: The moment, in the time of the home.
+            exchange_price: The net price at the exchange, or None where the source does not tell it.
+
+        """
+        applying = _applying(self.components, moment)
+        vat = 1 + sum(part.value or 0 for part in applying if part.kind == KIND.VAT) / 100
+        fixed = next((part for part in applying if part.kind == KIND.FIXED_ENERGY), None)
+        if fixed is None and exchange_price is None:
+            return None
+        if self.stops_when_negative and exchange_price is not None and exchange_price < 0:
+            return 0.0
+
+        price = 0.0 if fixed else (exchange_price or 0.0) * vat
         for part in applying:
-            ranks[part.kind] = max(ranks[part.kind], part.rank)
-        return [part for part in applying if part.rank == ranks[part.kind]]
+            value = part.value or 0.0
+            amount = value * vat if part.vat else value
+            if part.kind == KIND.MARKUP:
+                price += (exchange_price or 0.0) * value / 100 * vat
+            elif part.kind in (KIND.FIXED_ENERGY, KIND.BONUS):
+                price += amount
+            elif part.kind != KIND.VAT:
+                price -= amount
+        return round(max(0.0, price) if self.never_negative else price, PRICE_DECIMALS)
+
+
+def _applying(components: Iterable[ElectricityPricesComponent], moment: datetime) -> list[ElectricityPricesComponent]:
+    """Return the components that count at a moment: of each kind, the most specific ones."""
+    applying = [part for part in components if part.value is not None and part.applies_at(moment)]
+    ranks = {part.kind: 0 for part in applying}
+    for part in applying:
+        ranks[part.kind] = max(ranks[part.kind], part.rank)
+    return [part for part in applying if part.rank == ranks[part.kind]]
 
 
 def find_overlap(

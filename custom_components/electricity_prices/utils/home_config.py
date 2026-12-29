@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.const import (
+    CONF_FEED_IN,
     CONF_HOME,
     CONF_HOME_ID,
     CONF_OPTIONS,
@@ -13,6 +14,7 @@ from custom_components.electricity_prices.const import (
 )
 from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponent,
+    ElectricityPricesFeedInModel,
     ElectricityPricesPriceModel,
 )
 from homeassistant.util import dt as dt_util
@@ -95,6 +97,18 @@ class ElectricityPricesHomeConfig:
         return ElectricityPricesPriceModel(
             components=tuple(map(ElectricityPricesComponent.from_dict, self.options.get(CONF_PRICE_COMPONENTS) or ())),
             included=frozenset(self.price_basis.includes),
+        )
+
+    @property
+    def feed_in_model(self) -> ElectricityPricesFeedInModel | None:
+        """Return what the household gets for feeding into the grid, or None if it does not."""
+        options = self.options.get(CONF_FEED_IN) or {}
+        if not options.get("enabled"):
+            return None
+        return ElectricityPricesFeedInModel(
+            components=tuple(map(ElectricityPricesComponent.from_dict, options.get("components") or ())),
+            stops_when_negative=bool(options.get("stops_when_negative")),
+            never_negative=bool(options.get("never_negative")),
         )
 
     @property

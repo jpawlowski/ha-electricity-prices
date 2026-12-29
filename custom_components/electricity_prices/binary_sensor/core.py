@@ -111,6 +111,8 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             "in_rising_price_phase": lambda: self._in_phase_state("rising"),
             "in_falling_price_phase": lambda: self._in_phase_state("falling"),
             "in_flat_price_phase": lambda: self._in_phase_state("flat"),
+            "feed_in_costs_money": partial(self._is_below_zero, "feed_in"),
+            "consumption_earns_money": partial(self._is_below_zero, "total"),
             "connection": lambda: get_connection_state(self.coordinator),
             "tomorrow_data_available": self._tomorrow_data_available_state,
             "has_ventilation_system": partial(self._home_detail_state, "has_ventilation_system"),
@@ -165,6 +167,11 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
         if current_type is None:
             return None
         return current_type == phase_type
+
+    def _is_below_zero(self, field: str) -> bool | None:
+        """Return whether a price of the current interval is negative, or None without one."""
+        price = (self.coordinator.get_current_interval() or {}).get(field)
+        return None if price is None else price < 0
 
     def _tomorrow_data_available_state(self) -> bool | None:
         """Return True if tomorrow's data is fully available, False if not, None if unknown."""

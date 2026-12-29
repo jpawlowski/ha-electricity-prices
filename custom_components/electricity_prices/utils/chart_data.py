@@ -286,7 +286,7 @@ CHARTDATA_SERVICE_SCHEMA: Final = probatio.Schema(
         probatio.Optional("include_level", default=False): bool,
         probatio.Optional("include_rating_level", default=False): bool,
         probatio.Optional("include_average", default=False): bool,
-        probatio.Optional("price_source", default="total"): probatio.In(["total", "energy", "tax"]),
+        probatio.Optional("price_source", default="total"): probatio.In(["total", "energy", "tax", "feed_in"]),
         probatio.Optional("include_energy", default=False): bool,
         probatio.Optional("include_tax", default=False): bool,
         probatio.Optional("level_filter"): probatio.All(

@@ -35,35 +35,9 @@ After updating the integration, the `energy_price` and `tax` attributes will app
 
 ## Use Cases
 
-### Solar Feed-In & Net Metering (Saldering)
+### Solar Feed-In
 
-In countries like the Netherlands, solar feed-in compensation is based on the **raw energy/spot price**, not the total consumer price. The `energy_price` attribute gives you exactly this value — no more reverse-engineering from the total price with fragile template calculations.
-
-<details>
-<summary>Show YAML: Solar Feed-In and Net Metering</summary>
-
-```yaml
-# Example: Decide whether to export solar power or consume it
-# Compare energy price (what you'd earn by exporting) vs. total price (what you'd pay)
-automation:
-    - alias: "Solar: Export or Consume"
-      trigger:
-          - platform: numeric_state
-            entity_id: sensor.solar_production_power
-            above: 2000  # Producing more than 2 kW
-      condition:
-          - condition: template
-            value_template: >
-                {% set energy = state_attr('sensor.<home_name>_current_electricity_price', 'energy_price') %}
-                {% set total = states('sensor.<home_name>_current_electricity_price') | float %}
-                {# Export when energy price is high relative to total — you earn more #}
-                {{ energy is not none and energy > (total * 0.4) }}
-      action:
-          - service: switch.turn_off
-            entity_id: switch.battery_charging  # Don't charge battery, export instead
-```
-
-</details>
+What you get for feeding into the grid has a [price of its own](feed-in-price.md), with entities for the current price and its difference to what you pay.
 
 ### Price Composition Analysis
 

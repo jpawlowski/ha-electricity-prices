@@ -69,3 +69,10 @@ def get_component_template(country: str | None, included: Collection[str]) -> li
     if vat := _VAT.get(country or ""):
         result.append({"kind": Kind.VAT.value, "value": vat})
     return result
+
+
+def get_feed_in_template(country: str | None, *, has_exchange_price: bool) -> list[dict[str, Any]]:
+    """Return the usual feed-in payment: a fixed one where that is the rule, else the bare exchange price."""
+    if has_exchange_price and country != "DE":
+        return []
+    return [{"kind": Kind.FIXED_ENERGY.value, "vat": False}]

@@ -30,6 +30,7 @@ const sidebars: SidebarsConfig = {
           items: [
             'config-general',
             'price-components',
+            'feed-in-price',
             'config-currency',
             'config-price-rating',
             'config-price-level',

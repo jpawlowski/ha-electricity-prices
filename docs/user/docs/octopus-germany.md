@@ -22,7 +22,7 @@ This integration is not an official product of Octopus Energy and is not endorse
 | **Time of use**, such as Octopus Go or Heat | The price of each time window |
 | **Dynamic** | A price for every quarter hour of today, and of tomorrow once Octopus has it |
 
-Gas, feed-in tariffs and the monthly base fee are not covered.
+Gas and the monthly base fee are not covered. For feeding in, enter your payment as a [feed-in price](feed-in-price.md).
 
 ## Setup
 

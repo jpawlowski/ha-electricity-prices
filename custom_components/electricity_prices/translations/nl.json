@@ -174,6 +174,7 @@
           "title": "Instellingen",
           "menu_options": {
             "price_components": "🧾 Prijsonderdelen",
+            "feed_in": "☀️ Terugleverprijs",
             "general_settings": "⚙️ Algemene Instellingen",
             "display_settings": "💱 Valuta Weergave",
             "current_interval_price_rating": "📊 Prijsbeoordeling",
@@ -414,7 +415,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Standaardwaarden Herstellen",
-          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n• Prijsonderdelen\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
+          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n• Prijsonderdelen en terugleverprijs\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
           "data": {
             "confirm_reset": "Ja, reset alles naar standaardwaarden"
           },
@@ -442,6 +443,23 @@
           },
           "data_description": {
             "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd."
+          },
+          "submit": "↩ Opslaan en terug"
+        },
+        "feed_in": {
+          "title": "☀️ Terugleverprijs",
+          "description": "**Wat je krijgt voor een kilowattuur die je teruglevert**, in {unit}. Uitgangspunt is de beursprijs, een vaste vergoeding komt ervoor in de plaats. Voeg toe wat het bedrag verder verandert.\n\nMet de opgeslagen instellingen is dat nu: {example}",
+          "data": {
+            "enabled": "Ik lever stroom terug aan het net",
+            "components": "Onderdelen",
+            "stops_when_negative": "Geen vergoeding bij een negatieve beursprijs",
+            "never_negative": "Ik betaal nooit voor terugleveren"
+          },
+          "data_description": {
+            "enabled": "Zet dit aan om de sensoren voor de terugleverprijs te krijgen.",
+            "components": "Een regel zonder waarde doet niets. Voer aftrekposten in als positieve bedragen. Beperk een regel tot tijden of datums als het bedrag verandert.",
+            "stops_when_negative": "Voor contracten en wetten die dan niets betalen, bijvoorbeeld § 51 EEG voor nieuwere installaties in Duitsland.",
+            "never_negative": "De prijs zakt dan niet onder nul."
           },
           "submit": "↩ Opslaan en terug"
         }
@@ -472,7 +490,9 @@
         "invalid_window": "Voer elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
         "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
         "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
-        "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen."
+        "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen.",
+        "missing_fixed_price": "{provider} geeft de beursprijs niet door. Voeg een vaste vergoeding met een waarde toe of zet de terugleverprijs uit.",
+        "empty_fixed_price": "Voer de waarde van de vaste vergoeding in, of verwijder de regel als je de beursprijs krijgt."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -4914,6 +4934,146 @@
             "name": "Gebruikstips"
           }
         }
+      },
+      "feed_in_price": {
+        "name": "Terugleverprijs",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "feed_in_price_base": {
+        "name": "Terugleverprijs (energiedashboard)",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "next_feed_in_price": {
+        "name": "Volgende terugleverprijs",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "feed_in_difference": {
+        "name": "Prijsverschil met terugleveren",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "lowest_feed_in_price_today": {
+        "name": "Laagste terugleverprijs vandaag",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "highest_feed_in_price_today": {
+        "name": "Hoogste terugleverprijs vandaag",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "average_feed_in_price_today": {
+        "name": "⌀ Terugleverprijs vandaag",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "lowest_feed_in_price_tomorrow": {
+        "name": "Laagste terugleverprijs morgen",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "highest_feed_in_price_tomorrow": {
+        "name": "Hoogste terugleverprijs morgen",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "average_feed_in_price_tomorrow": {
+        "name": "⌀ Terugleverprijs morgen",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -5292,6 +5452,34 @@
       },
       "realtime_consumption_enabled": {
         "name": "Realtime Verbruik Ingeschakeld",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "feed_in_costs_money": {
+        "name": "Terugleveren kost geld",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          }
+        }
+      },
+      "consumption_earns_money": {
+        "name": "Verbruik levert geld op",
         "state_attributes": {
           "timestamp": {
             "name": "Tijdstempel"
@@ -5704,6 +5892,12 @@
     },
     "no_prices_yet": {
       "message": "Er zijn nog geen prijzen voor dit huis. Probeer het over een paar minuten opnieuw."
+    },
+    "no_feed_in_price": {
+      "message": "Deze woning heeft geen terugleverprijs. Zet die aan in de instellingen van de woning onder Terugleverprijs."
+    },
+    "feed_in_without_levels": {
+      "message": "Prijsniveaus bestaan alleen voor de prijs die je betaalt. Laat ze weg als je op de terugleverprijs zoekt."
     }
   },
   "services": {
@@ -5989,6 +6183,10 @@
           "name": "Duur",
           "description": "Lengte van het gewenste aaneengesloten venster. Automatisch afgerond naar het volgende kwartier. Maximum: 12 uur."
         },
+        "price_type": {
+          "name": "Prijs",
+          "description": "Of er wordt gezocht op de prijs die je betaalt of op die je krijgt voor terugleveren. Een filter op prijsniveau werkt alleen met de prijs die je betaalt."
+        },
         "search_start": {
           "name": "Zoekstart",
           "description": "Begin van het zoekbereik als exacte datum en tijd. Hoogste prioriteit — overschrijft alle andere startopties. Standaard is nu als niet opgegeven."
@@ -6112,6 +6310,10 @@
         "duration": {
           "name": "Duur",
           "description": "Lengte van het gewenste aaneengesloten venster. Automatisch afgerond naar het volgende kwartier. Maximum: 12 uur."
+        },
+        "price_type": {
+          "name": "Prijs",
+          "description": "Of er wordt gezocht op de prijs die je betaalt of op die je krijgt voor terugleveren. Een filter op prijsniveau werkt alleen met de prijs die je betaalt."
         },
         "search_start": {
           "name": "Zoekstart",
@@ -6237,6 +6439,10 @@
           "name": "Duur",
           "description": "Benodigde goedkope totale tijd. Automatisch afgerond naar het volgende kwartier. Maximum: 24 uur."
         },
+        "price_type": {
+          "name": "Prijs",
+          "description": "Of er wordt gezocht op de prijs die je betaalt of op die je krijgt voor terugleveren. Een filter op prijsniveau werkt alleen met de prijs die je betaalt."
+        },
         "search_start": {
           "name": "Zoekstart",
           "description": "Begin van het zoekbereik als exacte datum en tijd. Hoogste prioriteit — overschrijft alle andere startopties. Standaard is nu als niet opgegeven."
@@ -6360,6 +6566,10 @@
         "duration": {
           "name": "Duur",
           "description": "Te vinden dure totale tijd. Automatisch afgerond naar het volgende kwartier. Maximum: 24 uur."
+        },
+        "price_type": {
+          "name": "Prijs",
+          "description": "Of er wordt gezocht op de prijs die je betaalt of op die je krijgt voor terugleveren. Een filter op prijsniveau werkt alleen met de prijs die je betaalt."
         },
         "search_start": {
           "name": "Zoekstart",
@@ -6841,7 +7051,8 @@
       "options": {
         "total": "Totaal (incl. belastingen & kosten)",
         "energy": "Alleen energieprijs",
-        "tax": "Alleen belastingen & kosten"
+        "tax": "Alleen belastingen & kosten",
+        "feed_in": "Terugleverprijs"
       }
     },
     "metadata": {
@@ -7014,6 +7225,23 @@
       "options": {
         "nothing": "niets behalve de beursprijs",
         "unconfirmed": "(niet gecontroleerd voor jouw land, vergelijk het met je rekening)"
+      }
+    },
+    "feed_in_component_kind": {
+      "options": {
+        "fixed_energy": "Vaste vergoeding",
+        "markup": "Percentage over de beursprijs",
+        "bonus": "Bonus",
+        "margin": "Aftrek door de leverancier",
+        "grid_fee": "Netkosten voor terugleveren",
+        "other": "Overige aftrek",
+        "vat": "Btw die je krijgt"
+      }
+    },
+    "price_type": {
+      "options": {
+        "consumption": "Wat ik betaal",
+        "feed_in": "Wat ik krijg voor terugleveren"
       }
     }
   }
