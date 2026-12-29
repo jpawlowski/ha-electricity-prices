@@ -75,7 +75,7 @@
       },
       "finished_octopus_germany": {
         "title": "Anbefaling: Octopus Energy Germany",
-        "description": "**Hvorfor:** Octopus Energy er leverandøren din, og kilden deres oppgir hele prisen per kWh.\n\n**Fordeler**\n- Prisen i avtalen med alle avgifter: ingenting å legge inn\n- Faste, tidsavhengige og dynamiske avtaler\n\n**Ulemper**\n- ⚠️ Ny, og ikke testet med en ekte konto ennå. Sammenlign prisene med avtalen din\n- Home Assistant lagrer passordet ditt, og Octopus har varslet at denne typen innlogging skal slutte\n- Med dynamisk avtale finnes det ingen priser for tidligere dager\n- Bare for Octopus-kunder",
+        "description": "**Hvorfor:** Octopus Energy er leverandøren din, og kilden deres oppgir hele prisen per kWh.\n\n**Fordeler**\n- Prisen i avtalen med alle avgifter: ingenting å legge inn\n- Faste, tidsavhengige og dynamiske avtaler\n\n**Ulemper**\n- ⚠️ Ny: Med en ekte konto er bare en fast avtale testet, ikke tidsavhengige og dynamiske. Sammenlign prisene med avtalen din\n- Home Assistant lagrer passordet ditt, og Octopus har varslet at denne typen innlogging skal slutte\n- Med dynamisk avtale finnes det ingen priser for tidligere dager\n- Bare for Octopus-kunder",
         "menu_options": {
           "octopus_germany": "Sett opp Octopus Energy Germany (anbefalt)",
           "energy_charts": "Sett opp Energy-Charts",
@@ -314,7 +314,7 @@
       },
       "octopus_germany": {
         "title": "Logg inn hos Octopus Energy Germany",
-        "description": "For kunder hos Octopus Energy i Tyskland med fast, tidsavhengig eller dynamisk strømavtale. Skriv inn innloggingen til Octopus-appen eller -nettstedet.\n\n⚠️ **Denne kilden er ny.** Den er ennå ikke testet med en ekte konto, så sammenlign prisene med avtalen din. Octopus har varslet at denne typen innlogging forsvinner på et tidspunkt.",
+        "description": "For kunder hos Octopus Energy i Tyskland med fast, tidsavhengig eller dynamisk strømavtale. Skriv inn innloggingen til Octopus-appen eller -nettstedet.\n\n⚠️ **Denne kilden er ny.** En fast avtale er testet med en ekte konto, tidsavhengige og dynamiske er det ikke ennå. Sammenlign prisene med avtalen din. Octopus har varslet at denne typen innlogging forsvinner på et tidspunkt.",
         "data": {
           "email": "E-post",
           "password": "Passord"

@@ -6,8 +6,8 @@ sidebar_label: 🐙 Octopus Energy Germany
 
 If you have an electricity contract with Octopus Energy in Germany, the integration reads the price of your tariff from your account. All taxes and fees are included, so there is nothing to enter by hand.
 
-:::warning New and not tested with a real account
-This source was built from the public description of the Octopus API. Nobody has confirmed the prices with a real contract yet. Compare them with your contract, and [report](https://github.com/jpawlowski/ha-electricity-prices/issues) what does not match.
+:::warning New, and only partly tested with a real account
+This source was built from the public description of the Octopus API. For a **fixed tariff**, the sign-in, the setup and the price were confirmed with a real contract. **Time-of-use and dynamic tariffs** were not. Compare the prices with your contract, and [report](https://github.com/jpawlowski/ha-electricity-prices/issues) what does not match.
 :::
 
 :::info Not affiliated with Octopus Energy
@@ -58,5 +58,5 @@ Octopus states no price level, so the integration works it out from the average 
 
 ## Limitations
 
-- **Dynamic tariff:** Octopus has no prices of past days. The integration collects them from the day you set it up. For about three days there are no price levels, and best and peak price periods can be missing or less exact. A [time-travel view](time-travel.md) only shows days it has collected.
+- **Dynamic tariff:** Octopus has no prices of past days. The integration collects them from the day you set it up. For about three days there are no price levels, and best and peak price periods can be missing or less exact. For the same reason, a [time-travel view](time-travel.md) has no prices with this tariff.
 - Smart charging of Intelligent Octopus is not known to the integration. If Octopus charges your car outside of the cheap window, the price shown is still that of the window.
