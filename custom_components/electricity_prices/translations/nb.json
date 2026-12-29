@@ -10,7 +10,7 @@
           "exchange": "Børspriser"
         },
         "menu_option_descriptions": {
-          "tibber": "Hvis Tibber er strømleverandøren din: Tibber oppgir den ferdige prisen i avtalen din.",
+          "tibber": "Hvis Tibber er strømleverandøren din: Tibber oppgir prisen i avtalen din. I noen land kommer nettleien i tillegg.",
           "octopus_germany": "Hvis Octopus er strømleverandøren din i Tyskland: Octopus oppgir den ferdige prisen i avtalen din.",
           "exchange": "For alle andre avtaler som følger strømbørsen: avgifter og nettleie legger du inn selv. I mange land trenger du ingen konto."
         }

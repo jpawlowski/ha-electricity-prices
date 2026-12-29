@@ -10,7 +10,7 @@
           "exchange": "Börspriser"
         },
         "menu_option_descriptions": {
-          "tibber": "Om Tibber är din elleverantör: Tibber anger det färdiga priset i ditt avtal.",
+          "tibber": "Om Tibber är din elleverantör: Tibber anger priset i ditt avtal. I vissa länder tillkommer nätavgiften.",
           "octopus_germany": "Om Octopus är din elleverantör i Tyskland: Octopus anger det färdiga priset i ditt avtal.",
           "exchange": "För alla andra avtal som följer elbörsen: avgifter och skatter anger du själv. I många länder behöver du inget konto."
         }

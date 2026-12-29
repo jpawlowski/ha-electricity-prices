@@ -10,7 +10,7 @@
           "exchange": "Börsenpreise"
         },
         "menu_option_descriptions": {
-          "tibber": "Wenn Tibber dein Stromanbieter ist: Tibber liefert den fertigen Preis deines Vertrags.",
+          "tibber": "Wenn Tibber dein Stromanbieter ist: Tibber liefert den Preis deines Vertrags. In manchen Ländern kommt das Netzentgelt hinzu.",
           "octopus_germany": "Wenn Octopus in Deutschland dein Stromanbieter ist: Octopus liefert den fertigen Preis deines Tarifs.",
           "exchange": "Für jeden anderen Vertrag, der sich nach der Strombörse richtet: Entgelte und Steuern trägst du selbst ein. In vielen Ländern ohne Konto."
         }

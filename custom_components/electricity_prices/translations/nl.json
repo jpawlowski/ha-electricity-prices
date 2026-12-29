@@ -10,7 +10,7 @@
           "exchange": "Beursprijzen"
         },
         "menu_option_descriptions": {
-          "tibber": "Als Tibber je stroomleverancier is: Tibber geeft de complete prijs van je contract.",
+          "tibber": "Als Tibber je stroomleverancier is: Tibber geeft de prijs van je contract. In sommige landen komen de netkosten er nog bij.",
           "octopus_germany": "Als Octopus je stroomleverancier in Duitsland is: Octopus geeft de complete prijs van je tarief.",
           "exchange": "Voor elk ander contract dat de stroombeurs volgt: je heffingen en belastingen vul je zelf in. In veel landen heb je geen account nodig."
         }

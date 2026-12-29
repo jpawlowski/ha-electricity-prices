@@ -10,7 +10,7 @@
           "exchange": "Exchange prices"
         },
         "menu_option_descriptions": {
-          "tibber": "If Tibber is your supplier: Tibber states the finished price of your contract.",
+          "tibber": "If Tibber is your supplier: Tibber states the price of your contract. In some countries, the grid fee is extra.",
           "octopus_germany": "If Octopus is your supplier in Germany: Octopus states the finished price of your tariff.",
           "exchange": "For any other contract that follows the electricity exchange: you enter your fees and taxes yourself. No account needed in many countries."
         }
