@@ -23,6 +23,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_chart_data_export_schema,
     get_display_settings_schema,
     get_feed_in_schema,
+    get_home_name_schema,
     get_home_schema,
     get_options_init_schema,
     get_peak_price_schema,
@@ -108,17 +109,22 @@ from custom_components.electricity_prices.logic.price.templates import get_compo
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.currency import get_home_currency
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig, iter_home_configs
+from custom_components.electricity_prices.utils.home_config import (
+    ElectricityPricesHomeConfig,
+    iter_home_configs,
+    new_home_key,
+)
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.const import CONF_NAME
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.selector import SelectOptionDict
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .homes import get_home_error, home_option, home_subentry_data
+from .homes import get_home_error, home_option, home_subentry_data, home_title
 from .source_change import (
     ElectricityPricesSourceTarget,
     async_change_source,
@@ -132,7 +138,7 @@ from .source_change import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from custom_components.electricity_prices.api import ElectricityPricesAccount
+    from custom_components.electricity_prices.api import ElectricityPricesAccount, ElectricityPricesHome
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -145,6 +151,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         super().__init__()
         self._options: dict[str, Any] = {}
         self._account: ElectricityPricesAccount | None = None
+        # The zone chosen for a further home, while the user names it
+        self._zone: ElectricityPricesHome | None = None
         self._targets: dict[str, ElectricityPricesSourceTarget] = {}
         self._target: ElectricityPricesSourceTarget | None = None
 
@@ -401,7 +409,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         return translations
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Offer the homes of the account that are not set up yet."""
+        """Offer the homes of the account that are not set up yet, or every price zone."""
         entry = self._get_entry()
         provider = get_provider(entry)
         placeholders = {"provider": provider.name}
@@ -412,7 +420,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             self._account = account
 
         configured = {home_config.home_id for home_config in iter_home_configs(entry)}
-        homes = [home for home in self._account.homes if home.id not in configured]
+        # A price zone can be there any number of times, a home of an account once
+        homes = [home for home in self._account.homes if provider.offers_zones or home.id not in configured]
         if not homes:
             return self.async_abort(reason="already_configured", description_placeholders=placeholders)
 
@@ -424,11 +433,11 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             if error := get_home_error(home):
                 errors = {CONF_HOME_ID: error}
                 placeholders["homes"] = home.name or home.id
+            elif provider.offers_zones and (home.id in configured or home_title(home) in self._home_titles()):
+                self._zone = home
+                return await self.async_step_name()
             else:
-                subentry = home_subentry_data(home)
-                return self.async_create_entry(
-                    title=subentry["title"], data=subentry["data"], unique_id=subentry["unique_id"]
-                )
+                return self._create_home(home)
 
         return self.async_show_form(
             step_id="zone" if provider.offers_zones else "user",
@@ -438,6 +447,37 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         )
 
     async_step_zone = async_step_user
+
+    async def async_step_name(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Name a further home in a price zone, to tell it from the other one."""
+        zone = self._zone
+        assert zone is not None
+        titles = self._home_titles()
+        suggestion = home_title(zone)
+        number = 1
+        while suggestion in titles:
+            number += 1
+            suggestion = f"{home_title(zone)} {number}"
+
+        if user_input is not None:
+            return self._create_home(zone, title=user_input[CONF_NAME].strip() or suggestion)
+
+        return self.async_show_form(
+            step_id="name",
+            data_schema=get_home_name_schema(suggestion),
+            description_placeholders={"zone": home_title(zone)},
+        )
+
+    def _home_titles(self) -> set[str]:
+        """Return what the homes of every price source are called."""
+        return {
+            home.title for entry in self.hass.config_entries.async_entries(DOMAIN) for home in iter_home_configs(entry)
+        }
+
+    def _create_home(self, home: ElectricityPricesHome, *, title: str | None = None) -> SubentryFlowResult:
+        """Add the home to the entry."""
+        subentry = home_subentry_data(home, title=title, key=new_home_key(self._get_entry(), home.id))
+        return self.async_create_entry(title=subentry["title"], data=subentry["data"], unique_id=subentry["unique_id"])
 
     async def async_step_reconfigure(self, _user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Show the menu with the settings of the home."""
@@ -549,7 +589,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 # Force save the new options
                 self._save_options_if_changed()
 
-                ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_config.home_id, None)).info(
+                ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_config.key, None)).info(
                     "Factory reset performed - all settings restored to defaults"
                 )
 

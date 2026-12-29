@@ -19,7 +19,7 @@ from custom_components.electricity_prices.api import HOME_DETAILS, ElectricityPr
 from custom_components.electricity_prices.const import (
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_HOME,
-    CONF_HOME_ID,
+    CONF_HOME_KEY,
     CONF_OPTIONS,
     DOMAIN,
     LOGGER,
@@ -33,7 +33,9 @@ from custom_components.electricity_prices.utils.currency import get_home_currenc
 from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
     home_config_of_view,
+    home_reference,
     iter_home_configs,
+    new_home_key,
 )
 from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.registry_move import ElectricityPricesUndoSteps, move_registry_entries
@@ -55,7 +57,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ElectricityPricesSourceTarget:
-    """A home of another source that no home of Home Assistant uses yet."""
+    """A price zone of another source, or a home of one that Home Assistant does not use yet."""
 
     entry: ConfigEntry
     home: ElectricityPricesHome
@@ -123,7 +125,8 @@ async def async_list_targets(
         if account is None:
             failure = (provider.name, error or "unknown")
             continue
-        used = {home.home_id for home in iter_home_configs(other)}
+        # Another home in a zone that is in use is a further home; a home of an account is there once
+        used = set() if provider.offers_zones else {home.home_id for home in iter_home_configs(other)}
         targets += [
             ElectricityPricesSourceTarget(entry=other, home=home) for home in account.homes if home.id not in used
         ]
@@ -271,11 +274,12 @@ async def async_change_source(
         # The display unit that suits the old currency need not suit the new one
         options[CONF_CURRENCY_DISPLAY_MODE] = get_default_currency_display(target.currency)
 
+    key = new_home_key(target.entry, target.home.id)
     new_subentries = [
-        _home_subentry(target, title=old_home.title, options=options, subentry_id=subentry_id),
-        *(_view_subentry(view, old_config.home_id, target.home.id) for view in _views_of(entry, subentry_id)),
+        _home_subentry(target, title=old_home.title, options=options, subentry_id=subentry_id, key=key),
+        *(_view_subentry(view, old_config.key, target.home.id, key) for view in _views_of(entry, subentry_id)),
     ]
-    prefixes = (old_config.unique_id, f"{target.entry.unique_id}_{target.home.id}")
+    prefixes = (old_config.unique_id, f"{target.entry.unique_id}_{key}")
     log = entry_log(entry, LOGGER)
     undo = ElectricityPricesUndoSteps()
 
@@ -374,10 +378,11 @@ def _home_subentry(
     title: str,
     options: Mapping[str, Any],
     subentry_id: str | None = None,
+    key: str | None = None,
 ) -> ConfigSubentry:
     """Return the subentry of the target's home, with the settings of the home that moves there."""
     data = {
-        CONF_HOME_ID: target.home.id,
+        **home_reference(target.home.id, key or target.home.id),
         CONF_HOME: target.home.as_dict(include_raw=False),
         CONF_OPTIONS: dict(options),
     }
@@ -386,18 +391,19 @@ def _home_subentry(
         data=MappingProxyType(data),
         subentry_type="home",
         title=title,
-        unique_id=target.home.id,
+        unique_id=key or target.home.id,
         **ids,
     )
 
 
-def _view_subentry(view: ConfigSubentry, old_home_id: str, home_id: str) -> ConfigSubentry:
+def _view_subentry(view: ConfigSubentry, old_key: str, home_id: str, key: str) -> ConfigSubentry:
     """Return a time-travel view for the new home, under the same ID."""
     unique_id = view.unique_id
     if unique_id is not None:
-        unique_id = home_id + unique_id.removeprefix(old_home_id)
+        unique_id = key + unique_id.removeprefix(old_key)
+    data = {name: value for name, value in view.data.items() if name != CONF_HOME_KEY}
     return ConfigSubentry(
-        data=MappingProxyType({**view.data, CONF_HOME_ID: home_id}),
+        data=MappingProxyType(data | home_reference(home_id, key)),
         subentry_id=view.subentry_id,
         subentry_type=view.subentry_type,
         title=view.title,

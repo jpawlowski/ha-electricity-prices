@@ -430,7 +430,7 @@
       "no_homes": "This {provider} account has no homes.",
       "reconfigure_successful": "The integration uses the new access data.",
       "no_credentials": "{provider} needs no access data, so there is nothing to change here. The settings of a home open with the gear icon next to it.",
-      "source_already_configured": "{provider} is already set up. To add another price zone, open the integration and select **Add home**."
+      "source_already_configured": "{provider} is already set up. To add another home or price zone, open the integration and select **Add home**."
     }
   },
   "common": {
@@ -731,12 +731,23 @@
         },
         "zone": {
           "title": "Add a price zone",
-          "description": "Select another price zone. It gets its own device, entities and settings.",
+          "description": "Select a price zone. Every home gets its own device, entities and settings, also when one is in the zone already.",
           "data": {
             "home_id": "Price zone"
           },
           "data_description": {
             "home_id": "The zone the home is in."
+          },
+          "submit": "Add"
+        },
+        "name": {
+          "title": "Name the home",
+          "description": "Give this home in **{zone}** a name of its own, to tell it from your others. Its device is called that, and its entities are named after it. Enter its price components afterwards under its gear icon.",
+          "data": {
+            "name": "Name"
+          },
+          "data_description": {
+            "name": "What the home is called, for example Holiday house."
           },
           "submit": "Add"
         },
@@ -783,7 +794,7 @@
             "source_home": "New price source"
           },
           "data_description": {
-            "source_home": "Homes and price zones of the price sources you have added that no home uses yet."
+            "source_home": "Price zones of the price sources you have added, and their homes that you do not use yet. A zone can have several homes."
           },
           "submit": "Next"
         },

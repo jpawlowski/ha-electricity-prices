@@ -10,12 +10,12 @@ from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.const import CONF_HOME_ID, DOMAIN, LOGGER, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import DOMAIN, LOGGER, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.time_travel import entry_log, iter_time_travel_subentries
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .home_config import home_config_of_view
+from .home_config import ElectricityPricesHomeConfig, home_config_of_view
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -179,7 +179,7 @@ def _gather(hass: HomeAssistant, keeper: ConfigEntry, subentry_id: str) -> None:
         if (home := home_config_of_view(keeper, view)) and home.subentry_id == subentry_id
     }
     ids = {subentry_id} | views
-    prefix = f"{keeper.unique_id}_{keeper.subentries[subentry_id].data[CONF_HOME_ID]}"
+    prefix = ElectricityPricesHomeConfig(keeper, keeper.subentries[subentry_id]).unique_id
     others = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry is not keeper]
     entity_registry = er.async_get(hass)
     device_registry = dr.async_get(hass)

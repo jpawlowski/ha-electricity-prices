@@ -430,7 +430,7 @@
       "no_homes": "Denne {provider}-kontoen har ingen hjem.",
       "reconfigure_successful": "Integrasjonen bruker de nye tilgangsdataene.",
       "no_credentials": "{provider} trenger ingen tilgangsdata, så det er ingenting å endre her. Innstillingene til et hjem åpner du med tannhjulet ved siden av.",
-      "source_already_configured": "{provider} er allerede satt opp. For å legge til et annet prisområde åpner du integrasjonen og velger **Legg til hjem**."
+      "source_already_configured": "{provider} er allerede satt opp. For å legge til et hjem eller prisområde til åpner du integrasjonen og velger **Legg til hjem**."
     }
   },
   "common": {
@@ -731,12 +731,23 @@
         },
         "zone": {
           "title": "Legg til et prisområde",
-          "description": "Velg et annet prisområde. Det får sin egen enhet, egne entiteter og egne innstillinger.",
+          "description": "Velg et prisområde. Hvert hjem får sin egen enhet, egne entiteter og egne innstillinger, også når det allerede finnes et hjem i området.",
           "data": {
             "home_id": "Prisområde"
           },
           "data_description": {
             "home_id": "Området hjemmet ligger i."
+          },
+          "submit": "Legg til"
+        },
+        "name": {
+          "title": "Gi hjemmet et navn",
+          "description": "Gi dette hjemmet i **{zone}** et eget navn, så du kan skille det fra de andre. Enheten får navnet, og entitetene oppkalles etter det. Priskomponentene legger du inn etterpå via tannhjulet.",
+          "data": {
+            "name": "Navn"
+          },
+          "data_description": {
+            "name": "Hva hjemmet skal hete, for eksempel Hytta."
           },
           "submit": "Legg til"
         },
@@ -783,7 +794,7 @@
             "source_home": "Ny priskilde"
           },
           "data_description": {
-            "source_home": "Hjem og prisområder hos priskildene du har lagt til, som ingen hjem bruker ennå."
+            "source_home": "Prisområder hos priskildene du har lagt til, og hjemmene deres som du ikke bruker ennå. Et område kan ha flere hjem."
           },
           "submit": "Neste"
         },

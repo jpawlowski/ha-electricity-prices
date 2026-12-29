@@ -75,7 +75,8 @@ config entry = account at one price source (credentials)
 ```
 
 `entry.runtime_data` (`data.py`) holds both as `homes` and `views`, by subentry ID. Settings and identity of a home are
-read through `ElectricityPricesHomeConfig` (`utils/home_config.py`) only. Why:
+read through `ElectricityPricesHomeConfig` (`utils/home_config.py`) only. Its `home_id` is the ID at the source and is
+not unique for price zones; its `key` is ([decision](decisions/20261229-several-homes-per-price-zone.md)). Why:
 [the decision record](decisions/20261216-account-entry-home-subentry.md).
 
 ## Data flow

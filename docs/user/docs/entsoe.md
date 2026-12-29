@@ -48,7 +48,7 @@ It has not been tested with a real token yet. Compare the first prices with thos
 5. Select your price zone
 6. Enter your [price components](price-components.md). **Until then, all prices are too low**
 
-To add another zone later, select **Add home** on the page of the integration.
+To add another zone or another home later, select **Add home** on the page of the integration.
 
 ## Data updates
 
@@ -60,6 +60,6 @@ Tomorrow's prices are published around 13:00. The integration looks for them fro
 
 ## Limitations
 
-- One home per price zone.
+- Several homes can be in one price zone, see [Several homes in one zone](energy-charts.md#several-homes-in-one-zone).
 - In Ireland and Portugal, the price of the last hour of a day (23:00 to midnight) comes with the auction of the next day. Until about 13:00, today ends an hour early, and so does tomorrow after that. This affects the average, the lowest and the highest price of the day.
 - When the Transparency Platform is down, the integration uses the prices it already has. There is no second source that stands in.

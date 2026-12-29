@@ -430,7 +430,7 @@
       "no_homes": "Det här {provider}-kontot har inga hem.",
       "reconfigure_successful": "Integrationen använder de nya åtkomstuppgifterna.",
       "no_credentials": "{provider} behöver inga åtkomstuppgifter, så här finns inget att ändra. Inställningarna för ett hem öppnar du med kugghjulet bredvid.",
-      "source_already_configured": "{provider} är redan konfigurerat. Om du vill lägga till ett annat elområde öppnar du integrationen och väljer **Lägg till hem**."
+      "source_already_configured": "{provider} är redan konfigurerat. Om du vill lägga till ett hem eller elområde till öppnar du integrationen och väljer **Lägg till hem**."
     }
   },
   "common": {
@@ -731,12 +731,23 @@
         },
         "zone": {
           "title": "Lägg till ett elområde",
-          "description": "Välj ett annat elområde. Det får en egen enhet, egna entiteter och egna inställningar.",
+          "description": "Välj ett elområde. Varje hem får en egen enhet, egna entiteter och egna inställningar, även när det redan finns ett hem i området.",
           "data": {
             "home_id": "Elområde"
           },
           "data_description": {
             "home_id": "Området där hemmet ligger."
+          },
+          "submit": "Lägg till"
+        },
+        "name": {
+          "title": "Namnge hemmet",
+          "description": "Ge det här hemmet i **{zone}** ett eget namn, så att du kan skilja det från dina andra. Enheten får namnet, och entiteterna namnges efter det. Priskomponenterna anger du efteråt via kugghjulet.",
+          "data": {
+            "name": "Namn"
+          },
+          "data_description": {
+            "name": "Vad hemmet ska heta, till exempel Fritidshuset."
           },
           "submit": "Lägg till"
         },
@@ -783,7 +794,7 @@
             "source_home": "Ny priskälla"
           },
           "data_description": {
-            "source_home": "Hem och elområden hos de priskällor du har lagt till som inget hem använder ännu."
+            "source_home": "Elområden hos de priskällor du har lagt till, och deras hem som du inte använder ännu. Ett område kan ha flera hem."
           },
           "submit": "Nästa"
         },

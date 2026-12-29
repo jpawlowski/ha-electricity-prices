@@ -218,7 +218,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         self.home_config = home_config
         self._home_id = home_config.home_id
-        self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, view))
+        self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(home_config.key, view))
 
         # Use the interval pool serving this coordinator. Time-travel subentries get
         # their own pool so their historical window is not garbage-collected by the

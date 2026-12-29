@@ -1,6 +1,6 @@
 # Time travel
 
-A time-travel view is a config subentry beside that of its home, named by `home_id`, that reports the home as it was at a point in the
+A time-travel view is a config subentry beside that of its home, named by the home's key (`home_config.key`), that reports the home as it was at a point in the
 past. This page covers how it is wired; what users see is in the user guide. Why it is built this way:
 [the decision record](decisions/20261123-time-travel-moved-clock.md).
 
@@ -74,11 +74,11 @@ so enrichment and the period calculation never see the withheld day.
 
 ## Scoping
 
-| Thing             | Home                                         | View                                              |
-| ----------------- | -------------------------------------------- | ------------------------------------------------- |
-| Device identifier | `{entry.unique_id}_{home_id}`                | `{entry.unique_id}_{home_id}_{subentry_id}`       |
-| Entity unique ID  | `{entry.unique_id}_{home_id}_{key}`          | `{entry.unique_id}_{home_id}_{subentry_id}_{key}` |
-| Stored files      | `{entry_id}_{subentry_id}`, that of the home | `{entry_id}_{subentry_id}`, that of the view      |
+| Thing             | Home                                         | View                                               |
+| ----------------- | -------------------------------------------- | -------------------------------------------------- |
+| Device identifier | `{entry.unique_id}_{home_key}`               | `{entry.unique_id}_{home_key}_{subentry_id}`       |
+| Entity unique ID  | `{entry.unique_id}_{home_key}_{key}`         | `{entry.unique_id}_{home_key}_{subentry_id}_{key}` |
+| Stored files      | `{entry_id}_{subentry_id}`, that of the home | `{entry_id}_{subentry_id}`, that of the view       |
 
 `{entry.unique_id}` is `{provider}_{account_id}`. Entities are added with `async_add_entities(...,
 config_subentry_id=...)`, which files their device under the subentry.

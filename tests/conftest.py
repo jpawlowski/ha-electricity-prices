@@ -18,14 +18,13 @@ from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
     CONF_HOME,
-    CONF_HOME_ID,
     CONF_OPTIONS,
     CONF_PROVIDER,
     DOMAIN,
     SUBENTRY_TYPE_HOME,
     get_default_options,
 )
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig, home_reference
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryDataWithId
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
@@ -156,6 +155,7 @@ def home_subentry(
     *,
     subentry_id: str = TEST_HOME_SUBENTRY_ID,
     home_id: str = TEST_HOME_ID,
+    key: str | None = None,
     title: str = TEST_HOME_TITLE,
     home: Mapping[str, Any] | None = None,
     options: Mapping[str, Any] | None = None,
@@ -164,10 +164,10 @@ def home_subentry(
     return ConfigSubentryDataWithId(
         subentry_id=subentry_id,
         subentry_type=SUBENTRY_TYPE_HOME,
-        unique_id=home_id,
+        unique_id=key or home_id,
         title=title,
         data={
-            CONF_HOME_ID: home_id,
+            **home_reference(home_id, key or home_id),
             CONF_HOME: parse_home({**TEST_HOME, "id": home_id}).as_dict(include_raw=False) | dict(home or {}),
             CONF_OPTIONS: dict(get_default_options("EUR") if options is None else options),
         },
