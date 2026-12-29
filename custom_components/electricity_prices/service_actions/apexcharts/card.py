@@ -16,6 +16,7 @@ from custom_components.electricity_prices.const import (
 from custom_components.electricity_prices.entity_utils.device import entity_unique_id
 from custom_components.electricity_prices.service_actions.helpers import resolve_service_target
 from custom_components.electricity_prices.utils.chart_formatters import get_level_translation
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_registry import async_entries_for_config_entry, async_get as async_get_entity_registry
@@ -182,7 +183,9 @@ async def async_build_apexcharts_card(
     if day in ("yesterday", "today", "tomorrow"):
         chart_title = f"{chart_title} - {label('selector', 'day', 'options', day)}"
 
-    price_unit = get_display_unit_string(target.coordinator.home_config, target.data.get("currency", "EUR"))
+    price_unit = get_display_unit_string(
+        target.coordinator.home_config, get_home_currency(target.entry, target.coordinator.home_config)
+    )
     metadata = home.entry("chart_metadata")
     metadata_entity = metadata.entity_id if metadata and view.scaled_by_metadata else None
     price_axis: dict[str, Any] = {"id": "price"}

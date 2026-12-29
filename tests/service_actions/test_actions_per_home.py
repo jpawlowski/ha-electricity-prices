@@ -114,11 +114,16 @@ async def test_refreshing_only_some_homes_is_no_success(hass: HomeAssistant, two
 
 @pytest.mark.integration
 async def test_a_home_without_prices_gives_an_answer(hass: HomeAssistant, two_homes: MockConfigEntry) -> None:
-    """Its first update may have failed while the other home runs."""
+    """Its first update may have failed while the other home runs; a card still shows the home's own currency."""
     two_homes.runtime_data.homes[CABIN].coordinator.data = None
+    cabin = two_homes.subentries[CABIN]
+    home = {**cabin.data["home"], "currency": "NOK"}
+    hass.config_entries.async_update_subentry(two_homes, cabin, data={**cabin.data, "home": home})
     device_id = _device_id(hass, two_homes, CABIN)
 
     with pytest.raises(ServiceValidationError) as raised:
         await _call(hass, "get_chartdata", {"device_id": device_id})
     assert raised.value.translation_key == "no_prices_yet"
-    assert (await _call(hass, "get_apexcharts_yaml", {"device_id": device_id}))["type"] == "custom:apexcharts-card"
+    card = await _call(hass, "get_apexcharts_yaml", {"device_id": device_id})
+    assert "øre/kWh" in str(card)
+    assert "ct/kWh" not in str(card)

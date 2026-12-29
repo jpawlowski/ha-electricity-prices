@@ -363,11 +363,18 @@ def test_only_stored_subentries_of_the_entry_are_found(tmp_path: Path) -> None:
 @pytest.mark.integration
 @pytest.mark.parametrize("change", ["added", "removed"])
 async def test_a_home_changed_during_setup_is_not_missed(
-    hass: HomeAssistant, config_entry: MockConfigEntry, tibber_viewer: dict[str, Any], mock_api: AsyncMock, change: str
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    tibber_viewer: dict[str, Any],
+    mock_api: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+    change: str,
 ) -> None:
     """Fetching takes a while, and the user can go on adding or removing homes meanwhile."""
     entry = _with_cabin(config_entry, tibber_viewer)
     entry.add_to_hass(hass)
+    view = _view("home-2")
+    hass.config_entries.async_add_subentry(entry, ConfigSubentry(**{**view, "data": MappingProxyType(view["data"])}))
     third = home_subentry(subentry_id="01JTESTHOME3", home_id="home-3", title="Boat")
     tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-3"})
     answer = mock_api.side_effect
@@ -390,8 +397,9 @@ async def test_a_home_changed_during_setup_is_not_missed(
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
-    assert set(entry.runtime_data.homes) == set(entry.subentries)
-    assert len(entry.subentries) == (3 if change == "added" else 1)
+    assert set(entry.runtime_data.homes) | set(entry.runtime_data.views) == set(entry.subentries)
+    assert len(entry.subentries) == (4 if change == "added" else 1)
+    assert [record.getMessage() for record in caplog.records if record.levelname == "ERROR"] == []
     await hass.config_entries.async_unload(entry.entry_id)
 
 

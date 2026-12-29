@@ -211,10 +211,13 @@ async def async_setup_entry(
     for view in views.values():
         await view.coordinator.async_refresh()
 
-    # Home Assistant refuses devices and entities for a home or view that was removed meanwhile
-    for running in (homes, views):
-        for subentry_id in running.keys() - entry.subentries.keys():
-            await running.pop(subentry_id).coordinator.async_shutdown()
+    # Home Assistant refuses devices and entities for a home or view that was removed meanwhile,
+    # and the device of a view needs that of its home
+    for subentry_id in homes.keys() - entry.subentries.keys():
+        await homes.pop(subentry_id).coordinator.async_shutdown()
+    for subentry_id, view in list(views.items()):
+        if subentry_id not in entry.subentries or view.coordinator.home_config.subentry_id not in homes:
+            await views.pop(subentry_id).coordinator.async_shutdown()
 
     # View devices link to the home device by its ID, so it must exist before any
     # platform builds their DeviceInfo.
