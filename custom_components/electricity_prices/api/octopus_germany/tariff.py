@@ -179,29 +179,46 @@ def _grid_fee_difference(fees: Sequence[ElectricityPricesOctopusGridFee], moment
     return active.cents - standard.pop() if active else 0
 
 
+def days_that_tell(
+    agreements: list[ElectricityPricesOctopusAgreement], now: datetime
+) -> tuple[datetime, datetime] | None:
+    """
+    Return the two days whose prices say whether a market location has one price, or None without any contract.
+
+    Today and tomorrow, or the first two days of the next contract where none applies yet.
+    """
+    if any(agreement.covers(now) for agreement in agreements):
+        moment = now
+    else:
+        later = [a.start for a in agreements if not a.revoked and a.start and a.start > now]
+        if not later:
+            return None
+        moment = min(later)
+    first = datetime.combine(day_of(moment), time(), TIME_ZONE)
+    return first, first + timedelta(days=2)
+
+
 def price_varies(
     agreements: list[ElectricityPricesOctopusAgreement],
     fees: Mapping[date, Sequence[ElectricityPricesOctopusGridFee]] | None,
     now: datetime,
 ) -> bool | None:
     """
-    Return whether the price can differ within today and tomorrow, or None if nothing says.
+    Return whether the price can differ within the days that tell, or None if nothing says.
 
     Args:
         agreements: The contracts of a market location.
-        fees: The grid fees by time of day of today and tomorrow, None if they are not known.
+        fees: The grid fees by time of day of the days that tell, None if they are not known.
         now: The moment.
 
     """
-    today = datetime.combine(day_of(now), time(), TIME_ZONE)
-    end = today + timedelta(days=2)
-    if not any(agreement.covers(now) for agreement in agreements):
+    if (days := days_that_tell(agreements, now)) is None:
         return None
-    if any(agreement.overlaps(now, end) and agreement.varies_by_time for agreement in agreements):
+    moment, end = days
+    if any(agreement.overlaps(max(moment, now), end) and agreement.varies_by_time for agreement in agreements):
         return True
     if fees is None:
         return None
-    moment = today
     while moment < end:
         if _grid_fee_difference(fees.get(day_of(moment), ()), moment):
             return True

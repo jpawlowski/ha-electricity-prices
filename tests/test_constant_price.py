@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -9,6 +10,12 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.electricity_prices.api import (
+    ElectricityPricesApiClientTransientError,
+    ElectricityPricesContract,
+    ElectricityPricesPriceBasis,
+)
+from custom_components.electricity_prices.api.octopus_germany.provider import ElectricityPricesOctopusGermanyProvider
 from custom_components.electricity_prices.api.octopus_germany.tariff import (
     ElectricityPricesOctopusAgreement,
     parse_grid_fees,
@@ -16,12 +23,16 @@ from custom_components.electricity_prices.api.octopus_germany.tariff import (
 )
 from custom_components.electricity_prices.config_flow_handler.entity_check import check_relevant_entities_enabled
 from custom_components.electricity_prices.const import CONF_OPTIONS, CONF_PRICE_COMPONENTS, DOMAIN
-from custom_components.electricity_prices.entity_utils.constant_price import KEYS_WITHOUT_MEANING, MARKER
+from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
+from custom_components.electricity_prices.entity_utils.constant_price import KEYS_WITHOUT_MEANING, MARKER, price_varies
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.setup import async_setup_component
 
 from .test_octopus_germany import (
+    CREDENTIALS,
     GO,
     QUARTER,
     TODAY,
@@ -144,9 +155,7 @@ async def test_a_new_tariff_enables_them_again_but_not_what_the_user_disabled(
     assert {"current_interval_price_level", "next_avg_1h", "best_price_period"} <= enabled
     assert registry.async_get(mine).disabled_by is er.RegistryEntryDisabler.USER
     assert "current_interval_price_rating" not in enabled
-    assert not [
-        entity for entity in _marked(hass, fixed_home) if entity.disabled_by is not None and entity.entity_id != mine
-    ]
+    assert not _marked(hass, fixed_home)
 
 
 @pytest.mark.integration
@@ -315,7 +324,9 @@ def _tariff(*nodes: dict[str, Any]) -> list[ElectricityPricesOctopusAgreement]:
             False,
             id="by-time-of-day-next-month",
         ),
-        pytest.param([agreement(FIXED, "2027-02-01T00:00:00+01:00")], {}, None, id="not-started"),
+        pytest.param([agreement(FIXED, "2027-02-01T00:00:00+01:00")], {}, False, id="fixed-not-started"),
+        pytest.param([agreement(GO, "2027-02-01T00:00:00+01:00")], {}, True, id="by-time-of-day-not-started"),
+        pytest.param([], {}, None, id="no-contract"),
     ],
 )
 def test_what_octopus_says_about_its_tariffs(
@@ -323,3 +334,98 @@ def test_what_octopus_says_about_its_tariffs(
 ) -> None:
     """One rate without a window and no grid fee by time of day is one price."""
     assert tariff_varies(_tariff(*agreements), fees, TODAY + timedelta(hours=14)) is expected
+
+
+@pytest.mark.integration
+async def test_a_home_added_before_its_fixed_tariff_begins_starts_short(
+    hass: HomeAssistant, server: OctopusServer, freezer: FrozenDateTimeFactory
+) -> None:
+    """The price entities are created when the contract starts, from what was known before."""
+    server.accounts["A-1"] = [place(malo(agreement(FIXED, "2026-12-30T00:00:00+01:00")))]
+    entry = await _add_home(hass)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+    freezer.move_to("2026-12-30T00:05:00+01:00")
+    server.now = TOMORROW + timedelta(minutes=5)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _marked(hass, entry)
+    assert "next_avg_3h" not in _enabled(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+def _stub(prices: dict[int, list[float]], *, view: str | None = None, varies: bool | None = None) -> Any:
+    """Return what `price_varies` reads of a coordinator: quarter hours per day offset."""
+    time = ElectricityPricesTimeService()
+    midnight = time.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    intervals = [
+        {"startsAt": midnight + timedelta(days=offset) + index * QUARTER, "total": total}
+        for offset, totals in sorted(prices.items())
+        for index, total in enumerate(totals)
+    ]
+    return SimpleNamespace(
+        view=view,
+        time=time,
+        data={"priceInfo": intervals},
+        contract=None if varies is None else ElectricityPricesContract(varies=varies),
+        home_config=SimpleNamespace(price_basis=ElectricityPricesPriceBasis(), price_model=SimpleNamespace(counted=())),
+    )
+
+
+THREE_DAYS = {-2: [0.3] * 96, -1: [0.3] * 96, 0: [0.3] * 96}
+
+
+@pytest.mark.unit
+def test_a_view_is_judged_by_the_prices_it_shows() -> None:
+    """The contract is that of today, the view may show another time."""
+    past = {**THREE_DAYS, 0: [0.3] * 95 + [0.4]}
+
+    assert price_varies(_stub(past, varies=False)) is False
+    assert price_varies(_stub(past, view="a-week-ago", varies=False)) is True
+
+
+@pytest.mark.unit
+def test_a_day_with_quarter_hours_missing_is_not_a_whole_one() -> None:
+    """Three whole days tell, an hour short of that does not."""
+    assert price_varies(_stub(THREE_DAYS)) is False
+    assert price_varies(_stub({**THREE_DAYS, -1: [0.3] * 92})) is None
+
+
+@pytest.mark.integration
+async def test_the_dashboard_does_not_ask_to_enable_what_was_disabled_on_purpose(
+    hass: HomeAssistant, fixed_home: ConfigEntry
+) -> None:
+    """Those views have nothing to show."""
+    assert await async_setup_component(hass, "persistent_notification", {})
+    result = await hass.services.async_call(DOMAIN, "get_dashboard_yaml", {}, blocking=True, return_response=True)
+    assert result is not None
+
+    marked = {entity.entity_id for entity in _marked(hass, fixed_home)}
+    assert not marked & set(result.get("missing_entities", []))
+    assert not marked & set(result.get("optional_entities", []))
+
+
+@pytest.mark.integration
+async def test_the_sign_in_asks_for_no_grid_fees(hass: HomeAssistant, server: OctopusServer) -> None:
+    """Which homes will be chosen is not known there, and nothing may delay it."""
+    server.accounts["A-1"] = [place(malo(agreement(FIXED)), malo(agreement(FIXED), number="10000000002"))]
+
+    result = await _sign_in(hass)
+
+    assert result["step_id"] == "homes"
+    assert "GridFees" not in server.calls
+
+
+@pytest.mark.unit
+async def test_a_grid_operator_in_an_unknown_form_is_an_unreadable_answer(
+    hass: HomeAssistant, server: OctopusServer
+) -> None:
+    """It must not come out as a fault of the integration."""
+    server.accounts["A-1"] = [place({**malo(agreement(FIXED)), "dno": "9900001"})]
+    provider = ElectricityPricesOctopusGermanyProvider(
+        CREDENTIALS, session=async_get_clientsession(hass), user_agent="Test/1.0", now=lambda: server.now
+    )
+
+    with pytest.raises(ElectricityPricesApiClientTransientError):
+        await provider.async_get_account()

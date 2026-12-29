@@ -42,6 +42,10 @@ class ElectricityPricesPriceSource(Protocol):
         """Check the credentials and return what they give access to."""
         ...
 
+    async def async_price_varies(self, home: ElectricityPricesHome) -> bool | None:
+        """Return whether the price of the home can change, as `ElectricityPricesProvider.async_price_varies()` does."""
+        ...
+
     async def async_get_prices(
         self, home: ElectricityPricesHome, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:
@@ -139,6 +143,14 @@ class ElectricityPricesProvider(ABC):
     @abstractmethod
     async def async_get_account(self) -> ElectricityPricesAccount:
         """Check the credentials and return what they give access to."""
+
+    async def async_price_varies(self, home: ElectricityPricesHome) -> bool | None:
+        """
+        Return whether the price of a home can change within the days that are known, None if the source cannot say.
+
+        Asked only for a home that is in use, never while signing in, so a source may look further here.
+        """
+        return home.contract.varies if home.contract else None
 
     @abstractmethod
     async def async_get_prices(

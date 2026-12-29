@@ -261,7 +261,10 @@ async def test_a_presentation_change_reloads_and_keeps_the_storage(change: str) 
     "custom_components.electricity_prices.entity_utils.device.dr.async_get_device_id_by_identifier",
     return_value="home-device-id",
 )
-async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mock, hass: HomeAssistant) -> None:
+@patch("custom_components.electricity_prices.entity.base.price_varies", return_value=None)
+async def test_headless_view_gets_diagnostic_sensors_only(
+    price_varies: Mock, home_device_lookup: Mock, hass: HomeAssistant
+) -> None:
     """
     Test a headless view creates no price entities.
 

@@ -15,7 +15,8 @@ and keeps what it disabled.
 ## Decision
 
 The entities are created and disabled by default, never left out, so that the user can turn any of them on. They are
-enabled again once the price certainly varies. Where a source cannot say what kind of contract it is, the prices do:
+enabled again once the price certainly varies. Where a source cannot say what kind of contract it is, and for a
+time-travel view, the prices do:
 three days of one price are constant, one differing quarter hour is not, and less than that changes nothing. What was disabled for this
 reason carries an option in the entity registry, written when the entity is created.
 

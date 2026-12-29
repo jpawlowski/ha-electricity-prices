@@ -27,6 +27,7 @@ import probatio
 import yaml
 
 from custom_components.electricity_prices.const import DOMAIN, TRANSLATION_LANGUAGES
+from custom_components.electricity_prices.entity_utils.constant_price import MARKER
 from custom_components.electricity_prices.utils.providers import get_provider, source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.exceptions import ServiceValidationError
@@ -349,12 +350,20 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
     views = [await resolver.resolve(view) for view in template["views"]]
 
     response: dict[str, Any] = {"views": views}
+    # What was disabled because the price is constant has nothing to show, so nobody is asked to enable it
+    on_purpose = {
+        key
+        for key, entity in home_entries.items()
+        if entity.disabled_by is not None and entity.options.get(DOMAIN, {}).get(MARKER)
+    }
     # Disabled sensors by entity ID, so they can be found and enabled; removed ones (gone from the
     # registry, back after reloading the integration) by their key, as they have no ID to find
     lists = {
-        "missing_entities": [registry_entries[key][0] for key in resolver.missing_entities if key in registry_entries],
+        "missing_entities": [
+            registry_entries[key][0] for key in resolver.missing_entities - on_purpose if key in registry_entries
+        ],
         "removed_entities": [key for key in resolver.missing_entities if key not in registry_entries],
-        "optional_entities": [registry_entries.get(key, (key,))[0] for key in resolver.optional_entities],
+        "optional_entities": [registry_entries.get(key, (key,))[0] for key in resolver.optional_entities - on_purpose],
     }
     response.update({name: sorted(items) for name, items in lists.items() if items})
     if resolver.missing_cards:

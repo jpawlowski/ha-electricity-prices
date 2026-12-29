@@ -4,7 +4,7 @@ import asyncio
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar, override
 
@@ -30,8 +30,15 @@ from custom_components.electricity_prices.api.source_profile import (
 )
 
 from .client import ElectricityPricesOctopusGermanyClient
-from .grid_fees import ElectricityPricesOctopusGridFees, GridFees
-from .tariff import QUARTER_HOUR, TIME_ZONE, ElectricityPricesOctopusAgreement, day_of, price_varies, quarter_hours
+from .grid_fees import ElectricityPricesOctopusGridFees
+from .tariff import (
+    QUARTER_HOUR,
+    TIME_ZONE,
+    ElectricityPricesOctopusAgreement,
+    days_that_tell,
+    price_varies,
+    quarter_hours,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -105,27 +112,9 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
                     if known is not location:
                         # The same meter under two accounts
                         locations[location["maloNumber"]] = max(known, location, key=partial(_relevance, self._now()))
-        varies = {number: await self._async_varies(location) for number, location in locations.items()}
-        with _readable():
             return ElectricityPricesAccount(
-                id=str(viewer["id"]), name=self._email, homes=_homes(list(locations.values()), self._now(), varies)
+                id=str(viewer["id"]), name=self._email, homes=_homes(list(locations.values()), self._now())
             )
-
-    async def _async_varies(self, location: _Location) -> bool | None:
-        """Return whether the price of a market location can change within the days that are known."""
-        now = self._now()
-        fees: dict[date, GridFees] | None = {}
-        if operator := (location.get("dno") or {}).get("code"):
-            today = datetime.combine(day_of(now), time(), TIME_ZONE)
-            try:
-                fees = await self._grid_fees.async_get(
-                    (location["accountNumber"], operator), today, today + timedelta(days=2)
-                )
-            except ElectricityPricesApiClientTransientError:
-                fees = None
-        with _readable():
-            agreements = [ElectricityPricesOctopusAgreement(node) for node in location["agreements"]]
-            return price_varies(agreements, fees, now)
 
     @override
     async def async_get_prices(
@@ -152,6 +141,27 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
         return [
             ElectricityPricesInterval(start=moment, end=moment + QUARTER_HOUR, total=price) for moment, price in prices
         ]
+
+    @override
+    async def async_price_varies(self, home: ElectricityPricesHome) -> bool | None:
+        """Return what the tariff says, and where it has one price, what the grid fees by time of day add."""
+        if home.contract is None or home.contract.varies:
+            return home.contract.varies if home.contract else None
+        now = self._now()
+        try:
+            with _readable():
+                account_number = home.raw["accountNumber"]
+                operator = (home.raw.get("dno") or {}).get("code")
+                agreements = [ElectricityPricesOctopusAgreement(node) for node in home.raw["agreements"]]
+                days = days_that_tell(agreements, now)
+            if days is None:
+                return None
+            fees = await self._grid_fees.async_get((account_number, operator), *days) if operator else {}
+            with _readable():
+                return price_varies(agreements, fees, now)
+        except ElectricityPricesApiClientError:
+            # Unknown is a fine answer: the prices then decide
+            return None
 
     async def _async_get_answer(self, account_number: str) -> dict[str, Any]:
         """Return an account, from the last answer while that is fresh."""
@@ -195,9 +205,7 @@ def _locations(account_number: str, answer: Mapping[str, Any]) -> list[_Location
     return list(result.values())
 
 
-def _homes(
-    locations: list[_Location], now: datetime, varies: Mapping[str, bool | None]
-) -> tuple[ElectricityPricesHome, ...]:
+def _homes(locations: list[_Location], now: datetime) -> tuple[ElectricityPricesHome, ...]:
     """Return the market locations as homes; those at one address are told apart by the end of their number."""
     addresses = {location["maloNumber"]: _address_line(location.get("address")) for location in locations}
     shared = Counter(addresses.values())
@@ -211,15 +219,12 @@ def _homes(
                 address,
                 now,
                 name=f"{address} (…{number[-4:]})" if address and shared[address] > 1 else address,
-                varies=varies[number],
             )
         )
     return tuple(homes)
 
 
-def _home(
-    location: _Location, address: str | None, now: datetime, *, name: str | None, varies: bool | None
-) -> ElectricityPricesHome:
+def _home(location: _Location, address: str | None, now: datetime, *, name: str | None) -> ElectricityPricesHome:
     """Translate one market location."""
     agreements = [ElectricityPricesOctopusAgreement(node) for node in location["agreements"]]
     details = {
@@ -233,7 +238,7 @@ def _home(
             None,
         ),
     }
-    contract = _contract(agreements, now, varies)
+    contract = _contract(agreements, now)
     return ElectricityPricesHome(
         id=location["maloNumber"],
         name=name,
@@ -255,9 +260,7 @@ def _home(
     )
 
 
-def _contract(
-    agreements: list[ElectricityPricesOctopusAgreement], now: datetime, varies: bool | None
-) -> ElectricityPricesContract | None:
+def _contract(agreements: list[ElectricityPricesOctopusAgreement], now: datetime) -> ElectricityPricesContract | None:
     """
     Return the agreements as one contract, from the first start to the last end; None without any.
 
@@ -272,7 +275,8 @@ def _contract(
         start=start,
         end=None if None in ends else max(filter(None, ends)),
         state=ElectricityPricesContractState.RUNNING if start <= now else ElectricityPricesContractState.UNKNOWN,
-        varies=varies,
+        # What the tariff alone says; `async_price_varies` completes it for a home that is used
+        varies=price_varies(agreements, None, now),
     )
 
 

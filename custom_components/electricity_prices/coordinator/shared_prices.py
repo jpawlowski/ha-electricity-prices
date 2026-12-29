@@ -94,6 +94,10 @@ class ElectricityPricesSharedPrices:
         """
         return await self._provider.async_get_account()
 
+    async def async_price_varies(self, home: ElectricityPricesHome) -> bool | None:
+        """Return what the source says of the home."""
+        return await self._provider.async_price_varies(home)
+
     async def async_get_prices(
         self, home: ElectricityPricesHome, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:

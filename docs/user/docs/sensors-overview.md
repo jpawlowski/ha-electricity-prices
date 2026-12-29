@@ -22,7 +22,7 @@ A home has more than 100 sensors, organized by purpose. This page gives a quick 
 | **Diagnostic** | Chart metadata, data export | [below](#diagnostic-sensors) |
 
 :::info One price all day
-A home whose price is the same all day, such as with a [fixed tariff at Octopus](octopus-germany.md#fewer-entities-with-one-price), starts with most of these entities disabled. Where the source cannot say what kind of contract you have, such as Tibber, that is so when all prices known at the setup are the same; the first differing one enables them. The current price, the one for the Energy dashboard, tomorrow's average and what tells about the source and your home stay enabled; you can enable the rest under **Settings > Devices & services > Entities**. A home set up before keeps its entities.
+A home whose price is the same all day, such as with a [fixed tariff at Octopus](octopus-germany.md#fewer-entities-with-one-price), starts with most of these entities disabled. Where the source cannot say what kind of contract you have, such as Tibber, that is so when three whole days have the same price at the setup; the first differing one enables them. The current price, the one for the Energy dashboard, tomorrow's average and what tells about the source and your home stay enabled; you can enable the rest under **Settings > Devices & services > Entities**. A home set up before keeps its entities.
 :::
 
 ---
