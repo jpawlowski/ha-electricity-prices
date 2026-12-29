@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 CONF_CONFIRM = "confirm"
 # Form key of the homes selected during setup; each becomes a subentry
 CONF_HOMES = "homes"
+CONF_SOURCE_HOME = "source_home"
 
 # Form keys of the questions that lead to a price source
 CONF_COUNTRY = "country"
@@ -111,6 +112,17 @@ def get_home_schema(home_options: list[SelectOptionDict]) -> probatio.Schema:
         {
             probatio.Required(CONF_HOME_ID): SelectSelector(
                 SelectSelectorConfig(options=home_options, mode=SelectSelectorMode.DROPDOWN)
+            )
+        }
+    )
+
+
+def get_source_home_schema(options: list[SelectOptionDict]) -> probatio.Schema:
+    """Return a form to select the home of another source to move to."""
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_SOURCE_HOME): SelectSelector(
+                SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
             )
         }
     )

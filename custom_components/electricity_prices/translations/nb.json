@@ -292,7 +292,7 @@
       },
       "homes": {
         "title": "Velg hjem",
-        "description": "{provider} har disse hjemmene på kontoen din. Hvert hjem får sin egen enhet, egne entiteter og egne innstillinger.",
+        "description": "{provider} har disse hjemmene på kontoen din. Hvert hjem får sin egen enhet, egne entiteter og egne innstillinger.{move_hint}",
         "data": {
           "homes": "Hjem"
         },
@@ -380,7 +380,7 @@
       },
       "zones": {
         "title": "Velg prisområdet ditt",
-        "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.",
+        "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.{move_hint}",
         "data": {
           "homes": "Prisområder"
         },
@@ -487,6 +487,7 @@
             "peak_price": "🔴 Toppprisperiode",
             "price_trend": "📈 Pristrend",
             "chart_data_export": "📊 Diagramdata-eksportsensor",
+            "change_source": "🔁 Bytt priskilde",
             "reset_to_defaults": "🔄 Tilbakestill til standard",
             "finish": "⬅️ Tilbake"
           }
@@ -769,6 +770,22 @@
             "never_negative": "Da faller ikke prisen under null."
           },
           "submit": "↩ Lagre og gå tilbake"
+        },
+        "change_source": {
+          "title": "🔁 Bytt priskilde",
+          "description": "Velg hvilket hjem hos en annen priskilde dette hjemmet skal flytte til. Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.",
+          "data": {
+            "source_home": "Ny priskilde"
+          },
+          "data_description": {
+            "source_home": "Hjem og prisområder hos priskildene du har lagt til, som ingen hjem bruker ennå."
+          },
+          "submit": "Neste"
+        },
+        "change_source_confirm": {
+          "title": "🔁 Bytt priskilde",
+          "description": "**{home}** flytter fra {provider} til {new_provider}.\n\nInnstillinger, priskomponenter, entitets-ID-er, navn, områder og historikk beholdes, og tidsreisevisningene også.\n\nEn handling som angir kontoen med `entry_id`, trenger deretter ID-en til {new_provider}. Så lenge begge kontoene er satt opp, trenger også `electricity_prices.refresh_user_data` `entry_id` der den før kunne utelates.\n\n{changes}",
+          "submit": "Bytt priskilde"
         }
       },
       "error": {
@@ -799,7 +816,9 @@
         "missing_threshold": "Strømstøtten trenger børsprisen den starter over.",
         "overlapping_components": "To oppføringer med samme type gjelder samtidig, men bare én av dem kan gjøre det. Gi dem tider eller datoer som ikke overlapper.",
         "missing_fixed_price": "{provider} oppgir ikke børsprisen. Legg til en fast betaling med en verdi, eller slå av innmatingsprisen.",
-        "empty_fixed_price": "Skriv inn verdien av den faste betalingen, eller slett oppføringen hvis du får børsprisen."
+        "empty_fixed_price": "Skriv inn verdien av den faste betalingen, eller slett oppføringen hvis du får børsprisen.",
+        "no_prices": "{new_provider} har ingen pris for nåværende tidspunkt. Prøv igjen senere.",
+        "connection": "{new_provider} kan ikke nås. Prøv igjen senere."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -810,7 +829,13 @@
         "unknown": "Uventet feil",
         "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
         "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
-        "finished": "Konfigurasjon fullført."
+        "finished": "Konfigurasjon fullført.",
+        "no_other_source": "Det finnes ikke noe hjem eller prisområde å flytte til. Legg først til den andre priskilden med **Legg til integrasjon**, velg ikke noe hjem der, og åpne denne siden på nytt.",
+        "source_changed": "✅ Hjemmet henter nå prisene fra {new_provider}.",
+        "source_change_failed": "Priskilden kunne ikke byttes. Hjemmet bruker fortsatt {provider}; loggen forklarer hvorfor.",
+        "source_unavailable": "{provider} er satt opp, men ikke tilgjengelig akkurat nå. Sjekk under Enheter og tjenester, og prøv deretter igjen.",
+        "source_change_not_now": "Byttet kan ikke starte akkurat nå: en av de to priskildene er ikke lastet inn. Sjekk begge under Enheter og tjenester, og prøv deretter igjen. Ingenting er endret.",
+        "source_change_interrupted": "{new_provider} har allerede en kopi av dette hjemmet fra et bytte som ble avbrutt. Start Home Assistant på nytt, det fullfører byttet, og prøv deretter igjen."
       }
     },
     "time_travel": {
@@ -7584,6 +7609,16 @@
         "unpaid": "Jeg mater inn, men får ikke betalt",
         "exchange": "Betalingen følger strømbørsen",
         "fixed": "En fast betaling"
+      }
+    },
+    "source_change": {
+      "options": {
+        "missing_entities": "**Entiteter uten data:** {new_provider} har ingen data for disse entitetene. De beholdes med historikken, men er utilgjengelige: {entities}.",
+        "price_parts": "**Kontroller priskomponentene dine.** Prisen fra {new_provider} inneholder: {new_parts}. Prisen fra {provider} inneholder: {old_parts}.",
+        "no_exchange_price": "**Ingen børspris lenger.** {new_provider} oppgir ikke børsprisen. Prosenter av den, påslag, strømstøtte og fast energipris teller ikke lenger, og en innmatingspris uten fast betaling har ingen verdi.",
+        "currency": "**Valutaen endres fra {old_currency} til {new_currency}.** Beløpene du har angitt beholder tallene sine og gjelder nå i {new_currency}, visningsenheten tilbakestilles til den vanlige, og Home Assistant kan spørre hva som skal skje med statistikken så langt.",
+        "empty_entry": "{entry} forblir satt opp uten hjem. Slett oppføringen under Enheter og tjenester hvis du ikke trenger den lenger.",
+        "move_hint": "For å flytte et hjem du allerede har hit, velg ingenting og deretter **Bytt priskilde** i innstillingene for det hjemmet."
       }
     }
   }

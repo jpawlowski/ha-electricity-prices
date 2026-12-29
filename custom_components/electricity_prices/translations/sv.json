@@ -292,7 +292,7 @@
       },
       "homes": {
         "title": "Välj hem",
-        "description": "{provider} har de här hemmen på ditt konto. Varje hem får en egen enhet, egna entiteter och egna inställningar.",
+        "description": "{provider} har de här hemmen på ditt konto. Varje hem får en egen enhet, egna entiteter och egna inställningar.{move_hint}",
         "data": {
           "homes": "Hem"
         },
@@ -380,7 +380,7 @@
       },
       "zones": {
         "title": "Välj ditt elområde",
-        "description": "Alla i ett elområde har samma börspris. För områden utanför euron räknas priserna om med Europeiska centralbankens kurs.",
+        "description": "Alla i ett elområde har samma börspris. För områden utanför euron räknas priserna om med Europeiska centralbankens kurs.{move_hint}",
         "data": {
           "homes": "Elområden"
         },
@@ -487,6 +487,7 @@
             "peak_price": "🔴 Topprisperiod",
             "price_trend": "📈 Pristrend",
             "chart_data_export": "📊 Diagramdataexport-sensor",
+            "change_source": "🔁 Byt priskälla",
             "reset_to_defaults": "🔄 Återställ till standard",
             "finish": "⬅️ Tillbaka"
           }
@@ -769,6 +770,22 @@
             "never_negative": "Priset faller då inte under noll."
           },
           "submit": "↩ Spara och gå tillbaka"
+        },
+        "change_source": {
+          "title": "🔁 Byt priskälla",
+          "description": "Välj vilket hem hos en annan priskälla det här hemmet ska flytta till. Inställningar, priskomponenter, entitets-ID:n, namn och historik behålls.",
+          "data": {
+            "source_home": "Ny priskälla"
+          },
+          "data_description": {
+            "source_home": "Hem och elområden hos de priskällor du har lagt till som inget hem använder ännu."
+          },
+          "submit": "Nästa"
+        },
+        "change_source_confirm": {
+          "title": "🔁 Byt priskälla",
+          "description": "**{home}** flyttar från {provider} till {new_provider}.\n\nInställningar, priskomponenter, entitets-ID:n, namn, områden och historik behålls, liksom tidsresevyerna.\n\nEn åtgärd som anger kontot med `entry_id` behöver därefter ID:t för {new_provider}. Så länge båda kontona är konfigurerade behöver även `electricity_prices.refresh_user_data` `entry_id` där det tidigare kunde utelämnas.\n\n{changes}",
+          "submit": "Byt priskälla"
         }
       },
       "error": {
@@ -799,7 +816,9 @@
         "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
         "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar.",
         "missing_fixed_price": "{provider} anger inte börspriset. Lägg till en fast ersättning med ett värde eller stäng av inmatningspriset.",
-        "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset."
+        "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset.",
+        "no_prices": "{new_provider} har inget pris för den aktuella tidpunkten. Försök igen senare.",
+        "connection": "{new_provider} går inte att nå. Försök igen senare."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -810,7 +829,13 @@
         "unknown": "Oväntat fel",
         "reset_cancelled": "Återställning avbruten. Inga ändringar gjordes i din konfiguration.",
         "reset_successful": "✅ Alla inställningar har återställts till fabriksstandard. Din konfiguration är nu som en ny installation.",
-        "finished": "Konfiguration slutförd."
+        "finished": "Konfiguration slutförd.",
+        "no_other_source": "Det finns inget hem eller elområde att flytta till. Lägg först till den andra priskällan med **Lägg till integration**, välj inget hem där och öppna sedan den här sidan igen.",
+        "source_changed": "✅ Hemmet hämtar nu sina priser från {new_provider}.",
+        "source_change_failed": "Priskällan kunde inte bytas. Hemmet använder fortfarande {provider}; loggen säger varför.",
+        "source_unavailable": "{provider} är konfigurerad men inte tillgänglig just nu. Kontrollera under Enheter och tjänster och försök sedan igen.",
+        "source_change_not_now": "Bytet kan inte börja just nu: en av de två priskällorna är inte inläst. Kontrollera båda under Enheter och tjänster och försök sedan igen. Inget har ändrats.",
+        "source_change_interrupted": "{new_provider} har redan en kopia av det här hemmet från ett byte som avbröts. Starta om Home Assistant, vilket slutför bytet, och försök sedan igen."
       }
     },
     "time_travel": {
@@ -7584,6 +7609,16 @@
         "unpaid": "Jag matar in men får inget betalt",
         "exchange": "Ersättningen följer elbörsen",
         "fixed": "En fast ersättning"
+      }
+    },
+    "source_change": {
+      "options": {
+        "missing_entities": "**Entiteter utan data:** {new_provider} har inga data för de här entiteterna. De finns kvar med sin historik, men är otillgängliga: {entities}.",
+        "price_parts": "**Kontrollera dina priskomponenter.** Priset från {new_provider} innehåller: {new_parts}. Priset från {provider} innehåller: {old_parts}.",
+        "no_exchange_price": "**Inget börspris längre.** {new_provider} anger inte börspriset. Procentsatser av det, påslag, statligt stöd och ett fast energipris räknas inte längre, och ett inmatningspris utan fast ersättning har inget värde.",
+        "currency": "**Valutan ändras från {old_currency} till {new_currency}.** Angivna belopp behåller sina siffror och gäller nu i {new_currency}, visningsenheten återställs till den vanliga, och Home Assistant kan fråga vad som ska hända med statistiken hittills.",
+        "empty_entry": "{entry} är fortfarande konfigurerad utan hem. Ta bort den under Enheter och tjänster om du inte längre behöver den.",
+        "move_hint": "För att flytta hit ett hem du redan har, välj inget och sedan **Byt priskälla** i inställningarna för det hemmet."
       }
     }
   }

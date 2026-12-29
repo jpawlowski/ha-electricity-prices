@@ -30,3 +30,6 @@ paths:
   holds only what applies to the whole integration. New credentials must belong to the account the entry is connected to.
   Source: docs/development/decisions/20261216-account-entry-home-subentry.md
 - Callers import from the `schemas` and `validators` packages, so export a new function in their `__init__.py`.
+- **A home changes its price source through `config_flow_handler/source_change.py`**, and `utils/registry_move.py`
+  moves its devices and registry entries; whatever else belongs to a home or a view has to move there too.
+  Source: docs/development/decisions/20261229-move-home-between-sources.md

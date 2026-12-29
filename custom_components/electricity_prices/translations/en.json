@@ -292,7 +292,7 @@
       },
       "homes": {
         "title": "Select homes",
-        "description": "{provider} has these homes for your account. Each one gets its own device, entities and settings.",
+        "description": "{provider} has these homes for your account. Each one gets its own device, entities and settings.{move_hint}",
         "data": {
           "homes": "Homes"
         },
@@ -380,7 +380,7 @@
       },
       "zones": {
         "title": "Select your price zone",
-        "description": "Everybody in a price zone has the same exchange price. For zones outside the euro, prices are converted with the rate of the European Central Bank.",
+        "description": "Everybody in a price zone has the same exchange price. For zones outside the euro, prices are converted with the rate of the European Central Bank.{move_hint}",
         "data": {
           "homes": "Price zones"
         },
@@ -487,6 +487,7 @@
             "peak_price": "🔴 Peak Price Period",
             "price_trend": "📈 Price Trend",
             "chart_data_export": "📊 Chart Data Export Sensor",
+            "change_source": "🔁 Change Price Source",
             "reset_to_defaults": "🔄 Reset to Defaults",
             "finish": "⬅️ Back"
           }
@@ -769,6 +770,22 @@
             "never_negative": "Keeps the price from falling below zero."
           },
           "submit": "↩ Save & Back"
+        },
+        "change_source": {
+          "title": "🔁 Change price source",
+          "description": "Choose which home of another price source this home moves to. Its settings, price components, entity IDs, names and history stay.",
+          "data": {
+            "source_home": "New price source"
+          },
+          "data_description": {
+            "source_home": "Homes and price zones of the price sources you have added that no home uses yet."
+          },
+          "submit": "Next"
+        },
+        "change_source_confirm": {
+          "title": "🔁 Change price source",
+          "description": "**{home}** moves from {provider} to {new_provider}.\n\nIts settings, price components, entity IDs, names, areas and history stay, and so do its time-travel views.\n\nAn action that names the account with `entry_id` needs the one of {new_provider} afterwards. While both accounts are set up, `electricity_prices.refresh_user_data` also needs `entry_id` where it could be left out before.\n\n{changes}",
+          "submit": "Change price source"
         }
       },
       "error": {
@@ -799,7 +816,9 @@
         "missing_threshold": "State support needs the exchange price above which it starts.",
         "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap.",
         "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off.",
-        "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price."
+        "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price.",
+        "no_prices": "{new_provider} has no price for the current time. Try again later.",
+        "connection": "{new_provider} cannot be reached. Try again later."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -810,7 +829,13 @@
         "unknown": "Unexpected error",
         "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
         "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
-        "finished": "Configuration completed."
+        "finished": "Configuration completed.",
+        "no_other_source": "There is no home or price zone to move to. First add the other price source with **Add integration** and select no home there, then open this page again.",
+        "source_changed": "✅ The home now takes its prices from {new_provider}.",
+        "source_change_failed": "The price source could not be changed. The home still uses {provider}; the log says why.",
+        "source_unavailable": "{provider} is set up, but not available right now. Check it under Devices & services, then try again.",
+        "source_change_not_now": "The change cannot start right now: one of the two price sources is not loaded. Check both under Devices & services, then try again. Nothing was changed.",
+        "source_change_interrupted": "{new_provider} already holds a copy of this home from a change that was interrupted. Restart Home Assistant, which finishes it, then try again."
       }
     },
     "time_travel": {
@@ -7584,6 +7609,16 @@
         "unpaid": "I feed in, but get no payment",
         "exchange": "The payment follows the electricity exchange",
         "fixed": "A fixed payment"
+      }
+    },
+    "source_change": {
+      "options": {
+        "missing_entities": "**Entities without data:** {new_provider} has no data for these entities. They stay with their history, but are unavailable: {entities}.",
+        "price_parts": "**Check your price components.** The price of {new_provider} contains: {new_parts}. That of {provider} contains: {old_parts}.",
+        "no_exchange_price": "**No exchange price any more.** {new_provider} does not tell the price at the exchange. Percentages of it, markups, state support and a fixed energy price no longer count, and a feed-in price without a fixed payment has no value.",
+        "currency": "**The currency changes from {old_currency} to {new_currency}.** Amounts you entered keep their numbers and now count in {new_currency}, the display unit is reset to the usual one, and Home Assistant may ask what to do with the statistics recorded so far.",
+        "empty_entry": "{entry} stays set up without a home. Delete it under Devices & services if you no longer need it.",
+        "move_hint": "To move a home you already have here, select nothing, then choose **Change price source** in the settings of that home."
       }
     }
   }
