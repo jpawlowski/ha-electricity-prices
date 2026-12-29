@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, Mock
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -13,6 +14,7 @@ from custom_components.electricity_prices.api import (
 )
 from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
 from custom_components.electricity_prices.coordinator.price_data_manager import ElectricityPricesPriceDataManager
+from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
 from homeassistant.util import dt as dt_util
 
 QUARTER = timedelta(minutes=15)
@@ -95,3 +97,22 @@ async def test_history_nobody_needs_is_not_fetched() -> None:
     source = _Source(_window_start())
     await _pool(source, wanted=False).get_sensor_data(include_tomorrow=False)
     assert len(source.ranges) == 1
+
+
+@pytest.mark.parametrize(("view_starts", "hours"), [("2026-12-29", 23), ("2026-12-01", 24)])
+async def test_the_last_hour_in_portugal_is_fetched_once_it_is_published(
+    monkeypatch: pytest.MonkeyPatch, view_starts: str, hours: int
+) -> None:
+    """It comes with the next auction, which is over long ago in a time-travel view."""
+    lisbon = ZoneInfo("Europe/Lisbon")
+    now = datetime.fromisoformat(view_starts).replace(hour=14, tzinfo=lisbon)
+    source = _Source(now - timedelta(days=10))
+    pool = _pool(source, wanted=False)
+    home = ElectricityPricesHome(id="home1", timezone="Europe/Lisbon", currency="EUR")
+    monkeypatch.setattr(pool, "_home", lambda: home)
+    pool.set_time_service(ElectricityPricesTimeService(now, home_timezone=lisbon))
+
+    await pool.get_sensor_data()
+
+    tomorrow = now.replace(hour=0) + timedelta(days=1)
+    assert source.ranges[-1][1] == tomorrow + timedelta(hours=hours)
