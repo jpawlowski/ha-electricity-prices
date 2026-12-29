@@ -1,7 +1,7 @@
 {
   "config": {
     "step": {
-      "provider": {
+      "user": {
         "title": "Välj priskälla",
         "description": "Var ska priserna komma ifrån?",
         "menu_options": {
@@ -5439,7 +5439,7 @@
         "step": {
           "confirm": {
             "title": "Ta bort {home_name}?",
-            "description": "Hemmet som är konfigurerat i den här integrationen (post-ID: {entry_id}) är inte längre tillgängligt i ditt {provider}-konto. Det händer oftast när:\n- hemmet har tagits bort från ditt {provider}-konto\n- hemmet har flyttats till ett annat {provider}-konto\n- åtkomsten till hemmet har dragits tillbaka\n\nBekräftar du tas posten {home_name} bort från Home Assistant, med dess enheter och entiteter (den inspelade historiken finns kvar). Lägg till hemmet igen om det fortfarande ska övervakas. Kommer det tillbaka till ditt konto (t.ex. för att åtkomsten återställts) försvinner det här meddelandet av sig självt."
+            "description": "Hemmet som är konfigurerat i den här integrationen är inte längre tillgängligt i ditt {provider}-konto. Det händer oftast när:\n- hemmet har tagits bort från ditt {provider}-konto\n- hemmet har flyttats till ett annat {provider}-konto\n- åtkomsten till hemmet har dragits tillbaka\n\nBekräftar du tas {home_name} bort från Home Assistant, med dess tidsresevyer, enheter och entiteter (den inspelade historiken finns kvar). Lägg till hemmet igen om det fortfarande ska övervakas. Kommer det tillbaka till ditt konto (t.ex. för att åtkomsten återställts) försvinner det här meddelandet av sig självt."
           }
         }
       }

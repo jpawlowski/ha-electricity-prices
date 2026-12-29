@@ -38,9 +38,12 @@ def build_chart_response(
 
     Returns:
         (response, None) on success, (None, error_message) when the parameters are invalid, the
-        coordinator data has an unexpected shape, or the response cannot be built.
+        coordinator data has an unexpected shape, or the response cannot be built. (None, None) while
+        the coordinator has no data yet; its next update builds the response.
 
     """
+    if not coordinator.data:
+        return None, None
     try:
         response = build_chartdata_response(coordinator, validate_chartdata_params(params))
     except (HomeAssistantError, probatio.Invalid, KeyError, TypeError, ValueError) as err:

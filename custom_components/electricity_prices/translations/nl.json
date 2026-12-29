@@ -1,7 +1,7 @@
 {
   "config": {
     "step": {
-      "provider": {
+      "user": {
         "title": "Prijsbron kiezen",
         "description": "Waar moeten de prijzen vandaan komen?",
         "menu_options": {
@@ -5439,7 +5439,7 @@
         "step": {
           "confirm": {
             "title": "{home_name} verwijderen?",
-            "description": "De woning die in deze integratie is ingesteld (item-ID: {entry_id}) is niet meer beschikbaar in je {provider}-account. Dat gebeurt meestal als:\n- de woning uit je {provider}-account is verwijderd\n- de woning naar een ander {provider}-account is verplaatst\n- de toegang tot deze woning is ingetrokken\n\nBevestig je, dan wordt het item {home_name} uit Home Assistant verwijderd, met zijn apparaten en entiteiten (de opgeslagen geschiedenis blijft). Voeg de woning opnieuw toe als je hem wilt blijven volgen. Komt hij terug in je account (bijv. omdat de toegang is hersteld), dan verdwijnt deze melding vanzelf."
+            "description": "De woning die in deze integratie is ingesteld is niet meer beschikbaar in je {provider}-account. Dat gebeurt meestal als:\n- de woning uit je {provider}-account is verwijderd\n- de woning naar een ander {provider}-account is verplaatst\n- de toegang tot deze woning is ingetrokken\n\nBevestig je, dan wordt {home_name} uit Home Assistant verwijderd, met zijn tijdreisweergaven, apparaten en entiteiten (de opgeslagen geschiedenis blijft). Voeg de woning opnieuw toe als je hem wilt blijven volgen. Komt hij terug in je account (bijv. omdat de toegang is hersteld), dan verdwijnt deze melding vanzelf."
           }
         }
       }

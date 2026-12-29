@@ -145,3 +145,14 @@ async def test_chart_data_reports_unexpected_data_shape_as_error(hass: HomeAssis
 
     assert response is None
     assert get_chart_data_state(response, message) == "error"
+
+
+async def test_chart_data_waits_for_a_home_without_data(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    """A home whose first update failed is not an error of the chart sensor."""
+    coordinator = _loaded_entry(hass).runtime_data.homes["home"].coordinator
+    coordinator.data = None
+
+    response, error = build_chart_response(coordinator, chart_data_params(hass))
+
+    assert get_chart_data_state(response, error) == "pending"
+    assert "Chart sensor could not build its data" not in caplog.text

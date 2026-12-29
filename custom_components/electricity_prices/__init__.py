@@ -5,17 +5,18 @@ For more details about this integration, please refer to
 https://github.com/jpawlowski/ha-electricity-prices
 """
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.start import async_at_started
-from homeassistant.helpers.storage import Store
+from homeassistant.helpers.storage import STORAGE_DIR, Store
 from homeassistant.loader import async_get_loaded_integration
 
 from .const import (
@@ -35,6 +36,7 @@ from .coordinator.interval_pool import (
     async_remove_pool_storage,
     async_save_pool_state,
 )
+from .coordinator.repairs import async_delete_issues_of_removed_homes
 from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
@@ -182,6 +184,7 @@ async def async_setup_entry(
     integration = async_get_loaded_integration(hass, entry.domain)
 
     provider = _create_entry_provider(hass, entry)
+    await _async_clean_up_removed_homes(hass, entry)
 
     # Each home and each time-travel view gets a coordinator and a pool of its own; a view
     # runs on a shifted clock (see time_travel.py).
@@ -196,17 +199,7 @@ async def async_setup_entry(
     }
     entry.runtime_data = ElectricityPricesData(provider=provider, integration=integration, homes=homes, views=views)
 
-    for home in homes.values():
-        # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
-        if entry.state == ConfigEntryState.SETUP_IN_PROGRESS:
-            await home.coordinator.async_config_entry_first_refresh()
-            # Note: Options update listener is registered in coordinator.__init__
-            # (handles cache invalidation + refresh without full reload)
-        else:
-            await home.coordinator.async_refresh()
-
-        # Which entities exist depends on whether the subscription has started
-        home.coordinator.lock_entity_phase()
+    await _async_first_refresh(list(homes.values()))
 
     # A view must never block setup of the homes: a view of a date the source has no
     # data for is a broken view, not a broken integration.
@@ -229,6 +222,60 @@ async def async_setup_entry(
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     return True
+
+
+async def _async_first_refresh(homes: list[ElectricityPricesHomeData]) -> None:
+    """
+    Fetch the prices of all homes for the first time.
+
+    A home that fails must not take the others down: its entities are unavailable until a later update succeeds.
+
+    Raises:
+        ConfigEntryAuthFailed: If the price source rejects the credentials, which all homes share
+        ConfigEntryNotReady: If every home failed
+
+    """
+    failures: dict[str, ConfigEntryNotReady] = {}
+    for home in homes:
+        try:
+            await home.coordinator.async_config_entry_first_refresh()
+        except ConfigEntryNotReady as err:
+            failures[home.subentry_id] = err
+
+        # Which entities exist depends on whether the subscription has started
+        home.coordinator.lock_entity_phase()
+
+    if failures and len(failures) == len(homes):
+        raise next(iter(failures.values()))
+    for home in homes:
+        if home.subentry_id in failures:
+            home.coordinator.log.for_logger(LOGGER).warning("No prices for this home yet, will retry")
+
+
+async def _async_clean_up_removed_homes(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """
+    Remove what homes that are gone left behind.
+
+    Home Assistant knows no dependency between subentries, so the time-travel views of a home stay when it is
+    removed. Doing this during setup also covers a home that was removed while the entry was not loaded.
+    """
+    for view in list(iter_time_travel_subentries(entry)):
+        if home_config_of_view(entry, view) is None:
+            entry_log(entry, LOGGER).info("Removing time-travel view %s, its home is gone", view.subentry_id)
+            hass.config_entries.async_remove_subentry(entry, view.subentry_id)
+
+    async_delete_issues_of_removed_homes(hass, entry)
+    for subentry_id in await hass.async_add_executor_job(_stored_subentry_ids, hass, entry.entry_id):
+        if subentry_id not in entry.subentries:
+            await _async_remove_storage(hass, entry.entry_id, subentry_id)
+
+
+def _stored_subentry_ids(hass: HomeAssistant, entry_id: str) -> set[str]:
+    """Return the subentries of an entry that have stored something. Reads the disk."""
+    prefix = subentry_storage_id(entry_id, "")
+    files = Path(hass.config.path(STORAGE_DIR)).glob(f"{DOMAIN}.*")
+    # Home Assistant keeps an unreadable file under a name with a further dot, for the user to look at
+    return {subentry_id for file in files if (subentry_id := file.name.partition(prefix)[2]) and "." not in subentry_id}
 
 
 async def _async_create_interval_pool(

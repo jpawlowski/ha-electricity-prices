@@ -1,7 +1,7 @@
 {
   "config": {
     "step": {
-      "provider": {
+      "user": {
         "title": "Preisquelle wählen",
         "description": "Woher sollen die Preise kommen?",
         "menu_options": {
@@ -5439,7 +5439,7 @@
         "step": {
           "confirm": {
             "title": "{home_name} entfernen?",
-            "description": "Das in dieser Integration eingerichtete Zuhause (Eintrags-ID: {entry_id}) ist in deinem {provider}-Konto nicht mehr verfügbar. Das passiert meist, wenn:\n- das Zuhause aus deinem {provider}-Konto gelöscht wurde\n- das Zuhause in ein anderes {provider}-Konto verschoben wurde\n- der Zugriff auf dieses Zuhause entzogen wurde\n\nBestätigst du, wird der Eintrag {home_name} aus Home Assistant entfernt, mit seinen Geräten und Entitäten (der aufgezeichnete Verlauf bleibt). Füge das Zuhause neu hinzu, wenn es weiter überwacht werden soll. Kommt es in dein Konto zurück (z. B. weil der Zugriff wiederhergestellt wurde), verschwindet dieser Hinweis von selbst."
+            "description": "Das in dieser Integration eingerichtete Zuhause ist in deinem {provider}-Konto nicht mehr verfügbar. Das passiert meist, wenn:\n- das Zuhause aus deinem {provider}-Konto gelöscht wurde\n- das Zuhause in ein anderes {provider}-Konto verschoben wurde\n- der Zugriff auf dieses Zuhause entzogen wurde\n\nBestätigst du, wird {home_name} aus Home Assistant entfernt, mit seinen Zeitreise-Ansichten, Geräten und Entitäten (der aufgezeichnete Verlauf bleibt). Füge das Zuhause neu hinzu, wenn es weiter überwacht werden soll. Kommt es in dein Konto zurück (z. B. weil der Zugriff wiederhergestellt wurde), verschwindet dieser Hinweis von selbst."
           }
         }
       }

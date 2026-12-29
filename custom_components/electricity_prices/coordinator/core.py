@@ -260,6 +260,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._repair_manager = ElectricityPricesRepairManager(
             hass=hass,
             entry_id=config_entry.entry_id,
+            subentry_id=self.home_config.subentry_id,
             home_name=self.home_config.title,
             provider_name=provider.name,
             log=self._log,
@@ -269,7 +270,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # Push the initial TimeService into every helper (pool, ...)
         self._propagate_time_service(self.time)
 
-        # Register options update listener to invalidate config caches
+        # Fires for every change of the entry, also those of another home
+        self._applied_options = self.home_config.options
         config_entry.async_on_unload(config_entry.add_update_listener(self._handle_options_update))
 
         # True if the entities were created while the subscription had not started (see lock_entity_phase)
@@ -514,7 +516,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return self._period_calculator.has_cached_periods
 
     async def _handle_options_update(self, _hass: HomeAssistant, _config_entry: ElectricityPricesConfigEntry) -> None:
-        """Handle options update by invalidating config caches and re-transforming data."""
+        """Apply changed settings of this home by invalidating config caches and re-transforming data."""
+        if self.home_config.options == self._applied_options:
+            return
+        self._applied_options = self.home_config.options
         self._log.debug("Options update triggered, re-transforming data")
         self._data_transformer.invalidate_config_cache()
         self._period_calculator.invalidate_config_cache()

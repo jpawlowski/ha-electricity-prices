@@ -1,7 +1,7 @@
 {
   "config": {
     "step": {
-      "provider": {
+      "user": {
         "title": "Velg priskilde",
         "description": "Hvor skal prisene komme fra?",
         "menu_options": {
@@ -5439,7 +5439,7 @@
         "step": {
           "confirm": {
             "title": "Fjerne {home_name}?",
-            "description": "Hjemmet som er satt opp i denne integrasjonen (oppførings-ID: {entry_id}), er ikke lenger tilgjengelig i {provider}-kontoen din. Det skjer vanligvis når:\n- hjemmet er slettet fra {provider}-kontoen din\n- hjemmet er flyttet til en annen {provider}-konto\n- tilgangen til hjemmet er trukket tilbake\n\nBekrefter du, fjernes oppføringen {home_name} fra Home Assistant, med enheter og entiteter (den lagrede historikken blir værende). Legg til hjemmet på nytt hvis det fortsatt skal overvåkes. Kommer det tilbake til kontoen din (f.eks. fordi tilgangen er gjenopprettet), forsvinner denne meldingen av seg selv."
+            "description": "Hjemmet som er satt opp i denne integrasjonen, er ikke lenger tilgjengelig i {provider}-kontoen din. Det skjer vanligvis når:\n- hjemmet er slettet fra {provider}-kontoen din\n- hjemmet er flyttet til en annen {provider}-konto\n- tilgangen til hjemmet er trukket tilbake\n\nBekrefter du, fjernes {home_name} fra Home Assistant, med tidsreisevisninger, enheter og entiteter (den lagrede historikken blir værende). Legg til hjemmet på nytt hvis det fortsatt skal overvåkes. Kommer det tilbake til kontoen din (f.eks. fordi tilgangen er gjenopprettet), forsvinner denne meldingen av seg selv."
           }
         }
       }

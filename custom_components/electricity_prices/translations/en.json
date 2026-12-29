@@ -1,7 +1,7 @@
 {
   "config": {
     "step": {
-      "provider": {
+      "user": {
         "title": "Choose price source",
         "description": "Where should the prices come from?",
         "menu_options": {
@@ -5439,7 +5439,7 @@
         "step": {
           "confirm": {
             "title": "Remove {home_name}?",
-            "description": "The home configured in this integration (entry ID: {entry_id}) is no longer available in your {provider} account. This typically happens when:\n- The home was deleted from your {provider} account\n- The home was moved to a different {provider} account\n- Access to this home was revoked\n\nConfirming removes the {home_name} entry from Home Assistant, with its devices and entities (the recorded history stays). Add the home again if it should still be monitored. Should it come back to your account (e.g. access restored), this notice disappears by itself."
+            "description": "The home configured in this integration is no longer available in your {provider} account. This typically happens when:\n- The home was deleted from your {provider} account\n- The home was moved to a different {provider} account\n- Access to this home was revoked\n\nConfirming removes {home_name} from Home Assistant, with its time-travel views, devices and entities (the recorded history stays). Add the home again if it should still be monitored. Should it come back to your account (e.g. access restored), this notice disappears by itself."
           }
         }
       }

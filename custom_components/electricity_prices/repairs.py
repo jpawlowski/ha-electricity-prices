@@ -1,7 +1,7 @@
 """
 Fixes for the integration's repair issues.
 
-- home_not_found: the home is gone from its account. Its fix removes the home's entry, as
+- home_not_found: the home is gone from its account. Its fix removes the home, as
   the notice suggests (should the home come back, the notice goes by itself before that).
 - Notices (migrations.NOTICES): only to read; confirming them deletes them.
 """
@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import probatio
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 
 if TYPE_CHECKING:
@@ -19,21 +20,26 @@ if TYPE_CHECKING:
 
 
 class ElectricityPricesRemoveHomeFlow(RepairsFlow):
-    """Confirm, then remove the config entry of a home that's gone from its account."""
+    """Confirm, then remove a home that's gone from its account."""
 
-    def __init__(self, entry_id: str) -> None:
-        """Remember which entry to remove."""
+    def __init__(self, entry_id: str, subentry_id: str) -> None:
+        """Remember which home to remove."""
         self._entry_id = entry_id
+        self._subentry_id = subentry_id
 
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
         """Start with the confirmation."""
         return await self.async_step_confirm()
 
     async def async_step_confirm(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
-        """Remove the entry once confirmed (HA then deletes the issue)."""
+        """Remove the home once confirmed (HA then deletes the issue); setup removes its time-travel views."""
         if user_input is not None:
-            if self.hass.config_entries.async_get_entry(self._entry_id) is not None:
-                await self.hass.config_entries.async_remove(self._entry_id)
+            entry = self.hass.config_entries.async_get_entry(self._entry_id)
+            if entry is not None and self._subentry_id in entry.subentries:
+                self.hass.config_entries.async_remove_subentry(entry, self._subentry_id)
+                if entry.state is ConfigEntryState.SETUP_RETRY:
+                    # A loaded entry reloads by itself
+                    self.hass.config_entries.async_schedule_reload(self._entry_id)
             return self.async_create_entry(data={})
         issue = ir.async_get(self.hass).async_get_issue(self.handler, self.issue_id)
         return self.async_show_form(
@@ -49,7 +55,6 @@ async def async_create_fix_flow(
     data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
     """Return the fix for an issue: removing a home that's gone, or confirming a notice."""
-    entry_id = data.get("entry_id") if data else None
-    if issue_id.startswith("home_not_found_") and isinstance(entry_id, str):
-        return ElectricityPricesRemoveHomeFlow(entry_id)
+    if issue_id.startswith("home_not_found_") and data:
+        return ElectricityPricesRemoveHomeFlow(str(data["entry_id"]), str(data["subentry_id"]))
     return ConfirmRepairFlow()

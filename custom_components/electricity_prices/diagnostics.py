@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from .data import ElectricityPricesConfigEntry, ElectricityPricesHomeData
 
 
-def _view_diagnostics(subentry_id: str, view: ElectricityPricesHomeData) -> dict[str, Any]:
+def _view_diagnostics(view: ElectricityPricesHomeData) -> dict[str, Any]:
     """
     Describe one time-travel view for the diagnostics download.
 
@@ -36,7 +36,7 @@ def _view_diagnostics(subentry_id: str, view: ElectricityPricesHomeData) -> dict
     price_info = (coordinator.data or {}).get("priceInfo", [])
 
     return {
-        "subentry_id": subentry_id,
+        "subentry_id": view.subentry_id,
         "title": coordinator.view.title if coordinator.view else None,
         "mode": shift.describe(),
         "offset": {
@@ -101,12 +101,6 @@ def _scrub_strings(value: Any, secrets: set[str]) -> Any:
 
 def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str, Any]:
     """Collect the raw diagnostics of a config entry, before redaction."""
-    coordinator = next(iter(entry.runtime_data.homes.values())).coordinator
-    lifecycle = coordinator.lifecycle
-
-    # Get period metadata from coordinator data
-    price_periods = coordinator.data.get("pricePeriods", {}) if coordinator.data else {}
-
     return {
         "entry": {
             "entry_id": entry.entry_id,
@@ -115,8 +109,34 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             "domain": entry.domain,
             "title": entry.title,
             "state": str(entry.state),
-            "home_id": coordinator.home_config.home_id,
         },
+        "homes": [
+            _home_diagnostics(
+                home,
+                [
+                    view
+                    for view in entry.runtime_data.views.values()
+                    if view.coordinator.home_config.subentry_id == home.subentry_id
+                ],
+            )
+            for home in entry.runtime_data.homes.values()
+        ],
+    }
+
+
+def _home_diagnostics(home: ElectricityPricesHomeData, views: list[ElectricityPricesHomeData]) -> dict[str, Any]:
+    """Describe one home with its time-travel views."""
+    coordinator = home.coordinator
+    lifecycle = coordinator.lifecycle
+
+    # Get period metadata from coordinator data
+    price_periods = coordinator.data.get("pricePeriods", {}) if coordinator.data else {}
+
+    return {
+        "subentry_id": home.subentry_id,
+        "title": coordinator.home_config.title,
+        "home_id": coordinator.home_config.home_id,
+        "options": dict(coordinator.home_config.options),
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
             "update_interval": str(coordinator.update_interval),
@@ -145,12 +165,6 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
                 "metadata": price_periods.get("peak_price", {}).get("metadata", {}),
             },
         },
-        "config": {
-            "options": dict(coordinator.home_config.options),
-        },
-        "time_travel_views": [
-            _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.views.items()
-        ],
         "cache_status": {
             "user_data_cached": coordinator.account is not None,
             "has_price_data": coordinator.data is not None and "priceInfo" in (coordinator.data or {}),
@@ -160,4 +174,5 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
         "error": {
             "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
         },
+        "time_travel_views": [_view_diagnostics(view) for view in views],
     }

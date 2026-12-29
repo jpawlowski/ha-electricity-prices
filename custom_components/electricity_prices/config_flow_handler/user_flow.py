@@ -119,14 +119,8 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         return self._show_credentials_form(f"{reason}_{provider.key}", provider, error)
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Start connecting an account."""
-        return await self.async_step_provider()
-
-    async def async_step_provider(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Let the user choose the price source, as soon as there is more than one."""
-        if len(PROVIDERS) > 1:
-            return self.async_show_menu(step_id="provider", menu_options=list(PROVIDERS))
-        return await self._async_step_credentials(next(iter(PROVIDERS.values())))
+        """Let the user choose the price source."""
+        return self.async_show_menu(step_id="user", menu_options=list(PROVIDERS))
 
     async def _async_step_credentials(
         self, provider: type[ElectricityPricesProvider], user_input: dict[str, Any] | None = None

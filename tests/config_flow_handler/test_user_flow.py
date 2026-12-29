@@ -33,8 +33,11 @@ API_ERRORS = [
 
 
 async def _submit_token(hass: HomeAssistant, token: str) -> dict[str, Any]:
-    """Start a flow from the integration page and submit a token."""
+    """Start a flow from the integration page, choose Tibber and submit a token."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    assert next(iter(result["menu_options"])) == "tibber"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "tibber"})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "tibber"
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: token}))

@@ -105,23 +105,26 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         state="loaded",
         data={"provider": "tibber", "account_id": "account-1", "account_name": "login"},
         subentries={},
-        runtime_data=SimpleNamespace(homes={"home1": SimpleNamespace(coordinator=coordinator)}, views={}),
+        runtime_data=SimpleNamespace(
+            homes={"home1": SimpleNamespace(coordinator=coordinator, subentry_id="home1")}, views={}
+        ),
     )
 
     result = await async_get_config_entry_diagnostics(MagicMock(), entry)  # type: ignore[arg-type] - Test stub.
 
-    assert result["coordinator"]["update_timestamps"] == {
+    [home] = result["homes"]
+    assert home["coordinator"]["update_timestamps"] == {
         "price": PRICE_UPDATE.isoformat(),
         "user": USER_UPDATE.isoformat(),
         "last_coordinator_update": TIMER_RUN.isoformat(),
     }
-    assert result["coordinator"]["lifecycle"] == {
+    assert home["coordinator"]["lifecycle"] == {
         "state": "fresh",
         "is_fetching": False,
         "api_calls_today": 3,
         "last_api_call_date": "2026-03-01",
     }
-    assert result["cache_status"] == {
+    assert home["cache_status"] == {
         "user_data_cached": True,
         "has_price_data": True,
         "transformer_cache_valid": True,
