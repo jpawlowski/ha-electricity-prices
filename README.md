@@ -54,7 +54,7 @@ AI tools help build this. Deciding what goes in and keeping it working still tak
 
 <!-- ha-marketplace:exclude-start -->
 
-**Plan your electricity use around quarter-hourly prices, from Tibber or for any contract that follows the electricity exchange.** 100+ sensors with price levels and ratings, best and peak price periods, forecasts, trends and volatility, plus scheduling actions, ready-made blueprints and dashboard cards of its own – all from one integration.
+**Plan your electricity use around quarter-hourly prices, from Tibber, Octopus Energy Germany or for any contract that follows the electricity exchange.** 100+ sensors with price levels and ratings, best and peak price periods, forecasts, trends and volatility, plus scheduling actions, ready-made blueprints and dashboard cards of its own – all from one integration.
 
 <!-- ha-marketplace:exclude-end -->
 
@@ -134,7 +134,7 @@ If you prefer not to use the Marketplace:
 
 Follow the setup wizard:
 
-1. Select **Tibber** as the source of the prices, or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) for another contract that follows the exchange
+1. Select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) for another contract that follows the exchange
 2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
 3. Select your Tibber homes and confirm
 
@@ -303,8 +303,9 @@ automation:
 
 | Name             | Required | Description                                                                     |
 | ---------------- | -------- | ------------------------------------------------------------------------------- |
-| Price source     | Yes      | Where the prices come from: Tibber or Energy-Charts                             |
+| Price source     | Yes      | Where the prices come from: Tibber, Octopus Energy Germany or Energy-Charts     |
 | Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
+| Email, password  | Octopus  | The login of the Octopus app                                                    |
 | Homes            | Yes      | The homes whose prices you want; you can add more later                         |
 
 ### After Setup (Options)

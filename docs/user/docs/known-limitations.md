@@ -4,7 +4,7 @@ comments: false
 
 # Known limitations
 
-These limits come from the price source, from Home Assistant, or from how the integration is built. Each one links to the page that explains it in more detail. Limits that only apply to exchange prices are on the [Energy-Charts page](energy-charts.md#limitations).
+These limits come from the price source, from Home Assistant, or from how the integration is built. Each one links to the page that explains it in more detail. Limits of a single source are on the pages of [Energy-Charts](energy-charts.md#limitations) and [Octopus Energy Germany](octopus-germany.md#limitations).
 
 ## Tomorrow's prices arrive in the afternoon
 

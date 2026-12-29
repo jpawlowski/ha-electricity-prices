@@ -1,0 +1,60 @@
+---
+sidebar_label: 🐙 Octopus Energy Germany
+---
+
+# Octopus Energy Germany
+
+If you have an electricity contract with Octopus Energy in Germany, the integration reads the price of your tariff from your account. All taxes and fees are included, so there is nothing to enter by hand.
+
+:::warning New and not tested with a real account
+This source was built from the public description of the Octopus API. Nobody has confirmed the prices with a real contract yet. Compare them with your contract, and [report](https://github.com/jpawlowski/ha-electricity-prices/issues) what does not match.
+:::
+
+:::info Not affiliated with Octopus Energy
+This integration is not an official product of Octopus Energy and is not endorsed by it.
+:::
+
+## Supported tariffs
+
+| Tariff | Prices |
+|--------|--------|
+| **Fixed price** | The same price all day. Best and peak price periods have little to work with. |
+| **Time of use**, such as Octopus Go or Heat | The price of each time window |
+| **Dynamic** | A price for every quarter hour of today, and of tomorrow once Octopus has it |
+
+Gas, feed-in tariffs and the monthly base fee are not covered.
+
+## Setup
+
+1. Go to **Settings → Devices & Services** and select **+ Add Integration**
+2. Search for **Electricity Prices & Planning**
+3. Select **Octopus Energy Germany** as the source of the prices
+4. Enter the email address and password of the Octopus app or website
+5. Select your homes
+
+Each electricity meter point (Marktlokation) is a home of its own. If you have two at the same address, for example one for a heat pump, the end of the meter point number tells them apart.
+
+### Your login
+
+Home Assistant stores your password, because Octopus asks for it again regularly. It is hidden in diagnostics. To change it, open the **⋮** menu of the account and select **Reconfigure**.
+
+Octopus has marked the login with email and password as outdated and may turn it off. Another way that customers can use is not known yet. If it stops working, this source stops with it until there is an update.
+
+## Grid fees by time of day
+
+If you have **module 3 of § 14a EnWG**, Octopus knows the times and amounts of your grid operator. The integration adds the difference to the standard grid fee, with VAT:
+
+```text
+price of the tariff + (grid fee now − standard grid fee) × (1 + VAT)
+```
+
+Octopus does not say in which quarters of the year the windows apply. If your grid operator only uses them in some quarters, the prices in the others are wrong.
+
+## Price levels
+
+Octopus states no price level, so the integration works it out from the average of the 72 hours before, [the same way as for exchange prices](energy-charts.md#price-levels). With a fixed price, the level is always NORMAL.
+
+## Limitations
+
+- **Dynamic tariff:** Octopus has no prices of past days. The integration collects them from the day you set it up. For about three days there are no price levels, and best and peak price periods can be missing or less exact. A [time-travel view](time-travel.md) only shows days it has collected.
+- Smart charging of Intelligent Octopus is not known to the integration. If Octopus charges your car outside of the cheap window, the price shown is still that of the window.
