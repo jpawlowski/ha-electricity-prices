@@ -34,13 +34,11 @@ const NOW_CARD_DEFAULTS = {
 const CO2_PLATFORM = "co2signal";
 
 // The sensor the editor offers as extra value: the CO2 intensity of Electricity Maps where it is set
-// up, else nothing
+// up, else nothing (its other sensor, the share of fossil fuels, is something else)
 export function suggestedExtraEntity(hass) {
-  const found = Object.values((hass && hass.entities) || {}).filter(
-    (entry) => entry.platform === CO2_PLATFORM && entry.entity_id.startsWith("sensor.")
+  const entry = Object.values((hass && hass.entities) || {}).find(
+    (entry) => entry.platform === CO2_PLATFORM && entry.translation_key === "carbon_intensity"
   );
-  const intensity = found.find((entry) => entry.translation_key === "carbon_intensity");
-  const entry = intensity || found[0];
   return entry ? entry.entity_id : "";
 }
 

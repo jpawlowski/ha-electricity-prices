@@ -990,17 +990,31 @@ export const STYLE = `
   .now-extra-value, .now-extra-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   ha-card.is-now-card:not(.is-tile) .now-extra { position: absolute; top: 10px; left: 10px; max-width: 128px; }
   ha-card.is-now-card.is-tile.has-extra { display: flex; flex-direction: row; align-items: center; }
-  ha-card.is-now-card.is-tile.has-extra > .now-tile { flex: 1 1 0; min-width: 0; }
-  ha-card.is-now-card.is-tile .now-extra { margin-right: 10px; }
+  /* The price never gives way, the extra value does. The line below the price doesn't count towards the
+     width, and the chart button's room is kept once, behind the extra value */
+  ha-card.is-now-card.is-tile.has-extra > .now-tile { flex: 1 1 0; min-width: min-content; }
+  ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile { padding-right: 10px; }
+  ha-card.is-now-card.is-tile.has-extra .now-text { flex: 1 1 0; min-width: min-content; }
+  ha-card.is-now-card.is-tile.has-extra .now-value { overflow: visible; }
+  ha-card.is-now-card.is-tile.has-extra .now-sub { contain: inline-size; }
+  ha-card.is-now-card.is-tile .now-extra { flex: 0 1 auto; min-width: 0; overflow: hidden; margin-right: 10px; }
   ha-card.is-now-card.is-tile.has-chart-button .now-extra { margin-right: 44px; }
   /* A tile of half a phone's width, or a dial that fills its card: the price alone */
   @container card (max-width: 299px) {
     ha-card.is-now-card.is-tile .now-extra { display: none; }
   }
+  /* The chart button takes its room from the extra value */
+  @container card (max-width: 359px) {
+    ha-card.is-now-card.is-tile.has-chart-button .now-extra { display: none; }
+    ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile { padding-right: 44px; }
+  }
   @container card (max-width: 339px) {
     ha-card.is-now-card:not(.is-tile) .now-extra { display: none; }
   }
-  ${NO_CONTAINER_QUERIES} { ha-card.is-now-card .now-extra { display: none; } }
+  ${NO_CONTAINER_QUERIES} {
+    ha-card.is-now-card .now-extra { display: none; }
+    ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile { padding-right: 44px; }
+  }
   .now-verdict { flex: none; width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 10px;
                  font-size: 13px; line-height: 18px; text-align: center; color: var(--secondary-text-color);
                  background: rgba(127, 127, 127, 0.08); }

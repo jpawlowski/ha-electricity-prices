@@ -320,15 +320,24 @@ class ElectricityPricesNowCardEditor extends ElectricityPricesFormEditor {
   }
 
   _setUp() {
-    this.shadowRoot.querySelector(".suggest").addEventListener("click", () => {
-      this._changed({ ...this._config, extra_entity: suggestedExtraEntity(this._hass) });
+    const button = this.shadowRoot.querySelector(".suggest");
+    button.addEventListener("click", () => {
+      this._changed({ ...this._config, extra_entity: button.dataset.entity });
     });
+  }
+
+  // The sensor offered may change while the editor is open: the button follows
+  _hassChanged(hass) {
+    super._hassChanged(hass);
+    this._update();
   }
 
   _update() {
     const button = this.shadowRoot.querySelector(".suggest");
     const id = this._config.extra_entity ? "" : suggestedExtraEntity(this._hass);
     button.hidden = !id;
+    // What the label names is what a click saves
+    button.dataset.entity = id;
     if (!id) return;
     const stateObj = this._hass.states[id];
     const name = (stateObj && stateObj.attributes.friendly_name) || id;

@@ -502,6 +502,60 @@ for (const style of ["tile", "gauge", "clock"]) {
   }
 }
 
+// Only the CO2 intensity is offered: the share of fossil fuels is another thing
+attempt("extra value suggestion without the intensity", () => {
+  const hass = extraHass("231");
+  delete hass.entities["sensor.co2_intensity"];
+  expect("offers no other sensor of co2signal", nowCard.suggestedExtraEntity(hass) === "");
+});
+
+// The button saves what its label names, also after the sensors changed under an open editor
+const editors = await import(pathToFileURL(path.resolve(cardsDir, "editors.js")));
+editors.registerEditors();
+attempt("extra value suggestion button", () => {
+  const editor = new (registry.get("electricity-prices-now-card-editor"))();
+  editor.shadowRoot = new FakeElement("shadow-root");
+  const button = editor.shadowRoot.querySelector(".suggest");
+  let click;
+  button.addEventListener = (_, listener) => (click = listener);
+  const saved = [];
+  editor._changed = (config) => saved.push(config.extra_entity);
+  editor._form = new FakeElement("ha-form");
+  editor._config = { device_id: "home" };
+  editor._hass = extraHass("231");
+  editor._setUp();
+  editor._update();
+  // Another sensor takes the place of the one offered
+  const hass = extraHass("231");
+  delete hass.entities["sensor.co2_intensity"];
+  hass.entities["sensor.other"] = { entity_id: "sensor.other", platform: "co2signal", translation_key: "carbon_intensity" };
+  written.length = 0;
+  editor.hass = hass;
+  expect("the label follows", written.some((text) => text.includes("sensor.other")));
+  click();
+  expect("saves what the label names", saved[0] === button.dataset.entity && saved[0] === "sensor.other");
+});
+written.length = 0;
+
+// In the tile the extra value gives way before the price does, and the chart button's room is kept once
+attempt("extra value leaves the price its room", () => {
+  const element = new (registry.get("electricity-prices-now-card"))();
+  element.setConfig({ device_id: "home", extra_entity: "sensor.co2_intensity" });
+  element.hass = extraHass("231");
+  flush();
+  const style = element.shadowRoot.innerHTML;
+  const rule = (selector) => style.split(`${selector} {`)[1]?.split("}")[0] || "";
+  const tile = rule("ha-card.is-now-card.is-tile.has-extra > .now-tile");
+  expect("the price keeps its width", tile.includes("min-width: min-content"));
+  const withButton = "ha-card.is-now-card.is-tile.has-extra.has-chart-button > .now-tile";
+  expect("the button's room is not kept twice", rule(withButton).includes("padding-right: 10px"));
+  // Where the value is left out, the tile keeps the button's room itself again
+  expect("the room comes back", style.includes(`${withButton} { padding-right: 44px; }`));
+  expect("the line below the price fills the tile", rule("ha-card.is-now-card.is-tile.has-extra .now-text").includes("flex: 1 1 0"));
+  expect("the value shrinks", rule("ha-card.is-now-card.is-tile .now-extra").includes("flex: 0 1 auto"));
+});
+written.length = 0;
+
 attempt("extra value suggestion", () => {
   const { suggestedExtraEntity } = nowCard;
   expect("suggests the CO2 intensity", suggestedExtraEntity(extraHass("231")) === "sensor.co2_intensity");
