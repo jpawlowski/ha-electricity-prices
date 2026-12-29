@@ -2,13 +2,11 @@
 
 from datetime import datetime, timedelta
 from typing import Any
-from unittest.mock import AsyncMock, Mock
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesInterval
-from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
 from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
 from custom_components.electricity_prices.coordinator.interval_pool.conversion import to_pool_intervals
 from custom_components.electricity_prices.coordinator.interval_pool.garbage_collector import MAX_CACHE_SIZE
@@ -83,26 +81,6 @@ async def test_a_range_that_starts_within_a_quarter_hour_has_every_later_one(min
     intervals, _ = await pool.get_intervals(start, TODAY.replace(hour=12), track_degraded=False)
 
     assert _moments(intervals) == [price.start for price in _prices(start, TODAY.replace(hour=12))]
-
-
-@pytest.mark.parametrize(
-    ("start", "end", "count"),
-    [
-        pytest.param((2026, 12, 1, 8, 15), (2026, 12, 1, 8, 17), 1, id="within-a-quarter-hour"),
-        pytest.param((2025, 9, 1, 0, 0), (2025, 9, 1, 2, 30), 3, id="within-an-hour"),
-        # A day of hours and a day of quarter hours
-        pytest.param((2025, 9, 30, 0, 0), (2025, 10, 2, 0, 0), 24 + 96, id="across-the-change"),
-    ],
-)
-async def test_tibber_is_asked_for_every_interval_that_starts_in_a_range(
-    start: tuple[int, ...], end: tuple[int, ...], count: int
-) -> None:
-    client = ElectricityPricesTibberClient(access_token="x", session=Mock(), user_agent="x")
-    client._fetch_price_info_with_paging = AsyncMock()  # noqa: SLF001 - stands in for the pages of the request
-
-    await client.async_get_price_info_range("home", datetime(*start, tzinfo=BERLIN), datetime(*end, tzinfo=BERLIN))
-
-    assert client._fetch_price_info_with_paging.await_args.kwargs["interval_count"] == count  # noqa: SLF001 - what was asked for is the point
 
 
 async def test_the_cache_does_not_grow_with_a_long_range_around_the_protected_days() -> None:

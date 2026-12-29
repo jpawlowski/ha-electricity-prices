@@ -86,14 +86,14 @@ async def test_each_part_of_a_range_goes_to_its_query(
 
 @pytest.mark.unit
 async def test_prices_carry_their_length_and_level() -> None:
-    """Quarter hours since October 2025, hours before; an interval without a price is left out."""
+    """Always quarter hours, also from before October 2025; an interval without a price is left out."""
     provider, _, older = _provider()
-    hourly, quarter = datetime(2025, 9, 30, 10, 0, tzinfo=UTC), datetime(2025, 10, 2, 10, 0, tzinfo=UTC)
-    older.return_value = [_node(hourly), _node(quarter), _node(quarter + timedelta(minutes=15), None)]
+    before, quarter = datetime(2025, 9, 30, 10, 0, tzinfo=UTC), datetime(2025, 10, 2, 10, 0, tzinfo=UTC)
+    older.return_value = [_node(before), _node(quarter), _node(quarter + timedelta(minutes=15), None)]
 
-    prices = await provider.async_get_prices(HOME, hourly, quarter + timedelta(hours=1))
+    prices = await provider.async_get_prices(HOME, before, quarter + timedelta(hours=1))
 
-    assert [price.end - price.start for price in prices] == [timedelta(hours=1), timedelta(minutes=15)]
+    assert [price.end - price.start for price in prices] == [timedelta(minutes=15)] * 2
     assert (prices[0].total, prices[0].energy, prices[0].tax, prices[0].level) == (0.3, 0.2, 0.1, "CHEAP")
 
 

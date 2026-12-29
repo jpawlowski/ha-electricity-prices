@@ -27,7 +27,6 @@ from custom_components.electricity_prices.api.redaction import partial_redact
 from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
 
 from .client import TIBBER_REDACT_KEYS, ElectricityPricesTibberClient, calculate_day_before_yesterday_midnight
-from .helpers import is_quarter_hourly
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -209,7 +208,7 @@ def _parse_price(node: dict[str, Any]) -> ElectricityPricesInterval | None:
         return None
     return ElectricityPricesInterval(
         start=start,
-        end=start + (timedelta(minutes=15) if is_quarter_hourly(start) else timedelta(hours=1)),
+        end=start + timedelta(minutes=15),
         total=node["total"],
         energy=node.get("energy"),
         tax=node.get("tax"),

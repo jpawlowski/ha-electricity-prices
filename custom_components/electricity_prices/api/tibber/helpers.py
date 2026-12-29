@@ -1,6 +1,5 @@
 """Helper functions for API response processing."""
 
-from datetime import datetime
 import logging
 from typing import TYPE_CHECKING
 
@@ -30,11 +29,6 @@ MALFORMED_ERROR = "Malformed GraphQL error: {error}"
 GRAPHQL_ERROR = "GraphQL error: {message}"
 EMPTY_DATA_ERROR = "Empty data received for {query_type}"
 INVALID_QUERY_ERROR = "Invalid GraphQL query: {message}"
-
-
-def is_quarter_hourly(moment: datetime) -> bool:
-    """Return whether Tibber has quarter hours for a moment; before October 2025 it has only hours."""
-    return moment >= datetime(2025, 10, 1, tzinfo=moment.tzinfo)
 
 
 def parse_retry_after(value: object) -> int | None:
