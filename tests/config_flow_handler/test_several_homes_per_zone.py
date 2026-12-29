@@ -30,7 +30,12 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
 from tests.test_energy_charts import ENERGY_CHARTS, energy_charts_answer
 
-pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
+# Several homes with all their entities are set up more than once, which takes a slow runner over ten seconds
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.freeze_time("2026-12-29T11:05:00+00:00"),
+    pytest.mark.timeout(40),
+]
 
 BERLIN = ZoneInfo("Europe/Berlin")
 # Early enough for a view of a week ago
