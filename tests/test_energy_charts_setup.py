@@ -38,21 +38,16 @@ pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05
 
 
 async def _connect(hass: HomeAssistant) -> dict[str, Any]:
-    """Choose Energy-Charts and confirm its explanation."""
+    """Choose exchange prices and take the preselected Energy-Charts."""
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    assert list(result["menu_options"]) == [
-        "advisor",
-        "tibber",
-        "octopus_germany",
-        "energy_charts",
-        "entsoe",
-        "nord_pool",
-    ]
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
+    assert list(result["menu_options"]) == ["advisor", "tibber", "octopus_germany", "exchange"]
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "energy_charts"
-    return dict(await flow.async_configure(result["flow_id"], {}))
+    assert result["step_id"] == "exchange"
+    [first, *_] = result["data_schema"].schema
+    assert first.description == {"suggested_value": "energy_charts"}
+    return dict(await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"}))
 
 
 @pytest.fixture
@@ -70,7 +65,7 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
     assert zones.description == {"suggested_value": ["DE-LU"]}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Energy-Charts"
+    assert result["title"] == "Exchange prices"
     await hass.async_block_till_done()
     created = result["result"]
     assert created.state is ConfigEntryState.LOADED
@@ -191,7 +186,7 @@ async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: Confi
         ("VAT", 19),
     ]
     assert result["description_placeholders"]["example"].splitlines() == [
-        "- Energy-Charts: 5.95 ct/kWh",
+        "- Exchange prices: 5.95 ct/kWh",
         "- My supplier: 5.95 ct/kWh",
         "- Grid fee: 23.8 ct/kWh",
         "- **= 35.7 ct/kWh**",
@@ -327,7 +322,8 @@ async def test_a_reset_keeps_the_price_components(hass: HomeAssistant, entry: Co
 
 async def test_the_source_is_set_up_only_once(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """There is no second account; another zone is another home."""
-    result = await _connect(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "source_already_configured"
 
@@ -343,14 +339,15 @@ async def test_the_source_is_set_up_only_once(hass: HomeAssistant, entry: Config
     assert [home.title for home in entry.subentries.values()] == ["Germany and Luxembourg", "Austria"]
 
 
-async def test_there_are_no_credentials_to_replace(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """Home Assistant offers "Reconfigure" for every entry."""
+async def test_reconfigure_offers_the_services(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """With the ones in use filled in."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
     )
 
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "no_credentials"
+    assert result["step_id"] == "reconfigure_exchange"
+    [first, *_] = result["data_schema"].schema
+    assert first.description == {"suggested_value": "energy_charts"}
 
 
 async def test_the_history_covers_72_hours_when_summer_time_begins(entry: ConfigEntry) -> None:

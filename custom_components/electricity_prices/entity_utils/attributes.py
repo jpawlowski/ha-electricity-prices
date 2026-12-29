@@ -79,7 +79,7 @@ def add_description_attributes(
         if usage_tips:
             desc_attrs["usage_tips"] = usage_tips
 
-    provider = home_config.provider.name
+    provider = home_config.source_name(language)
     desc_attrs = {key: text.replace("{provider}", provider) for key, text in desc_attrs.items()}
 
     # Add descriptions at appropriate position

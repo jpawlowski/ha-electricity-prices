@@ -26,7 +26,7 @@ from custom_components.electricity_prices.logic.price.components import (
 )
 from homeassistant.util import dt as dt_util, ulid as ulid_util
 
-from .providers import get_provider
+from .providers import get_provider, source_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -88,6 +88,15 @@ class ElectricityPricesHomeConfig:
     def provider(self) -> type[ElectricityPricesProvider]:
         """Return the price source of the home."""
         return get_provider(self._entry)
+
+    @property
+    def data_credit(self) -> str:
+        """Return who the attribution has to name for the prices of the home."""
+        return self.provider.credit(self._entry.data)
+
+    def source_name(self, language: str) -> str:
+        """Return what users call the price source of the home."""
+        return source_name(self.provider, language)
 
     @property
     def time_zone(self) -> tzinfo:

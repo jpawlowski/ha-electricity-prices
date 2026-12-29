@@ -12,6 +12,7 @@ Included attributes (update only on state change):
 - updates_today: Number of API calls made today
 - last_turnover: When the last midnight turnover occurred
 - last_error: Details of the last error (if any)
+- price_service: Which service delivered the prices of today, where the source asks several
 
 Pool statistics (sensor_intervals_count, cache_fill_percent, etc.) are
 intentionally NOT included here because they change independently of
@@ -21,6 +22,9 @@ exposed as a separate sensor if needed.
 """
 
 from typing import TYPE_CHECKING, Any
+
+from custom_components.electricity_prices.api import EXCHANGE_SERVICES
+from custom_components.electricity_prices.coordinator.helpers import get_intervals_for_day_offsets
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
@@ -73,4 +77,16 @@ def build_lifecycle_attributes(
     if coordinator.last_exception:
         attributes["last_error"] = str(coordinator.last_exception)
 
+    # === Source of Today's Prices ===
+    # Only for a source that asks several services
+    if price_services := _price_services(coordinator):
+        attributes["price_service"] = ", ".join(price_services)
+
     return attributes
+
+
+def _price_services(coordinator: ElectricityPricesDataUpdateCoordinator) -> list[str]:
+    """Return the names of the services that delivered today's prices."""
+    today = get_intervals_for_day_offsets(coordinator.data, [0], time=coordinator.time)
+    keys = dict.fromkeys(interval["delivered_by"] for interval in today if interval.get("delivered_by"))
+    return [EXCHANGE_SERVICES[key].name for key in keys if key in EXCHANGE_SERVICES]

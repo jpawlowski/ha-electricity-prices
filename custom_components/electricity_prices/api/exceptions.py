@@ -1,8 +1,23 @@
 """Exceptions every price source raises, whatever its API calls them."""
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .interval import ElectricityPricesInterval
+
 
 class ElectricityPricesApiClientError(Exception):
-    """Exception to indicate a general API error, such as an invalid argument."""
+    """
+    Exception to indicate a general API error, such as an invalid argument.
+
+    Attributes:
+        delivered: The prices of the request that did arrive, where the source answered but lacks a part because of
+            this error. None where it answered nothing. Whoever fetches keeps them and raises the error on, so that
+            nothing is asked for twice and the caller still learns that something is missing.
+
+    """
+
+    delivered: list[ElectricityPricesInterval] | None = None
 
 
 class ElectricityPricesApiClientTransientError(ElectricityPricesApiClientError):
@@ -47,3 +62,15 @@ class ElectricityPricesApiClientPermissionError(ElectricityPricesApiClientTransi
     """Exception to indicate insufficient permissions."""
 
     INSUFFICIENT_PERMISSIONS = "Access forbidden - insufficient permissions for this operation"
+
+
+def with_delivered[_E: ElectricityPricesApiClientError](
+    error: _E, delivered: list[ElectricityPricesInterval] | None
+) -> _E:
+    """Return a copy of an error that carries what arrived; the original may be kept and raised again."""
+    # Not copy(): it calls the class with the message, which a rate limit takes for the seconds to wait
+    result = type(error).__new__(type(error))
+    result.__dict__.update(error.__dict__)
+    result.args = error.args
+    result.delivered = delivered
+    return result

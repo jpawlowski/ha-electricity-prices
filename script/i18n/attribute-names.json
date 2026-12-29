@@ -610,6 +610,13 @@
       "Senaste dygnsskiftet"
     ],
     "last_error": ["Last error", "Letzter Fehler", "Siste feil", "Laatste fout", "Senaste fel"],
+    "price_service": [
+      "Source of today's prices",
+      "Quelle der heutigen Preise",
+      "Kilde for dagens priser",
+      "Bron van de prijzen van vandaag",
+      "Källa för dagens priser"
+    ],
     "error": ["Error", "Fehler", "Feil", "Fout", "Fel"],
     "yaxis_min": [
       "Chart axis minimum",

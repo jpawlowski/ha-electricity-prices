@@ -1,10 +1,12 @@
 """Offering the homes of an account and turning the chosen ones into subentries, for setup and for adding one later."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+from custom_components.electricity_prices.api import ElectricityPricesExchangeProvider
 from custom_components.electricity_prices.const import (
     CONF_HOME,
     CONF_OPTIONS,
+    DOMAIN,
     SUBENTRY_TYPE_HOME,
     get_default_currency_for_country,
     get_default_options,
@@ -18,10 +20,14 @@ from custom_components.electricity_prices.logic.subscription import (
 from custom_components.electricity_prices.utils.home_config import home_reference
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.helpers.selector import SelectOptionDict
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.api import ElectricityPricesHome
+    from collections.abc import Mapping, Sequence
+
+    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
+    from homeassistant.core import HomeAssistant
 
 
 def home_title(home: ElectricityPricesHome) -> str:
@@ -53,14 +59,37 @@ def home_subentry_data(
     )
 
 
-def home_option(home: ElectricityPricesHome) -> SelectOptionDict:
-    """Return a home as an option to select, with a note when its contract is not running."""
+def home_option(home: ElectricityPricesHome, note: str = "") -> SelectOptionDict:
+    """Return a home as an option to select, with a note when its contract is not running, and one of the caller."""
     notes = {
         None: " ⚠️ (No active contract)",
         PHASE_ENDED: " ⚠️ (Contract expired)",
         PHASE_PENDING: " ⚠️ (Contract starts soon)",
     }
-    return SelectOptionDict(value=home.id, label=f"{home.name or home.id}{notes.get(_get_phase(home), '')}")
+    return SelectOptionDict(value=home.id, label=f"{home.name or home.id}{notes.get(_get_phase(home), '')}{note}")
+
+
+async def async_home_options(
+    hass: HomeAssistant,
+    provider: type[ElectricityPricesProvider],
+    data: Mapping[str, Any],
+    homes: Sequence[ElectricityPricesHome],
+) -> list[SelectOptionDict]:
+    """Return the homes as options; a price zone says which of the chosen services do not have it."""
+    if not issubclass(provider, ElectricityPricesExchangeProvider):
+        return [home_option(home) for home in homes]
+    texts = await async_get_translations(hass, hass.config.language, "selector", {DOMAIN})
+    note = texts[f"component.{DOMAIN}.selector.exchange_zone.options.lacking"]
+    services = provider.chosen(data)
+    return [
+        home_option(
+            home,
+            f" – {note.format(services=', '.join(lacking))}"
+            if (lacking := provider.lacking(services, home.id))
+            else "",
+        )
+        for home in homes
+    ]
 
 
 def get_home_error(home: ElectricityPricesHome) -> str | None:

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.util import dt as dt_util
 
+from .api import CONF_SERVICES
 from .api.redaction import REDACT_KEYS, REDACTED
 from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_FORECAST_SERVER, CONF_HOME_ID
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
@@ -63,6 +64,15 @@ def _view_diagnostics(view: ElectricityPricesHomeData) -> dict[str, Any]:
     }
 
 
+def _delivered_by(data: dict[str, Any] | None) -> dict[str, list[str]]:
+    """Return which services delivered the prices of each day, for a source that asks several."""
+    days: dict[str, set[str]] = {}
+    for interval in (data or {}).get("priceInfo", []):
+        if (service := interval.get("delivered_by")) and (start := _interval_start(interval)):
+            days.setdefault(start[:10], set()).add(service)
+    return {day: sorted(services) for day, services in days.items()}
+
+
 def _interval_start(interval: dict[str, Any]) -> str | None:
     """Return an interval's start as an ISO string, whatever type it carries."""
     starts_at = interval.get("startsAt")
@@ -111,6 +121,7 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             "title": entry.title,
             "state": str(entry.state),
         },
+        "services": entry.data.get(CONF_SERVICES),
         "homes": [
             _home_diagnostics(
                 home,
@@ -156,6 +167,7 @@ def _home_diagnostics(home: ElectricityPricesHomeData, views: list[ElectricityPr
                 "last_api_call_date": lifecycle.api_call_date.isoformat() if lifecycle.api_call_date else None,
             },
         },
+        "delivered_by": _delivered_by(coordinator.data),
         "periods": {
             "best_price": {
                 "count": len(price_periods.get("best_price", {}).get("periods", [])),

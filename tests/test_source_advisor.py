@@ -10,6 +10,7 @@ import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api import (
+    EXCHANGE_SERVICES,
     PROVIDERS,
     ElectricityPricesAdvice,
     ElectricityPricesAdviceCase as Case,
@@ -42,6 +43,8 @@ def _advise(
 ) -> ElectricityPricesAdvice:
     return advise(
         providers or PROVIDERS,
+        EXCHANGE_SERVICES,
+        exchange="exchange",
         country=country,
         supplier=supplier,
         pricing=pricing,
@@ -52,126 +55,156 @@ def _advise(
 
 CASES = [
     pytest.param(
-        ("DE", "tibber"),
-        Case.FINISHED,
-        "tibber",
-        ("energy_charts", "entsoe", "nord_pool"),
-        id="tibber-customer-germany",
+        ("DE", "tibber"), Case.FINISHED, "tibber", ("exchange",), ("energy_charts",), id="tibber-customer-germany"
     ),
     pytest.param(
-        ("NO", "tibber"), Case.PARTIAL, "tibber", ("entsoe", "energy_charts", "nord_pool"), id="tibber-customer-norway"
+        ("NO", "tibber"),
+        Case.PARTIAL,
+        "tibber",
+        ("exchange",),
+        ("entsoe", "energy_charts"),
+        id="tibber-customer-norway",
     ),
     pytest.param(
         ("DE", "tibber", Pricing.EXCHANGE, False),
         Case.FINISHED,
         "tibber",
-        ("energy_charts", "nord_pool", "entsoe"),
+        ("exchange",),
+        ("energy_charts",),
         id="own-supplier-needs-no-further-account",
     ),
     pytest.param(
         ("DE", "octopus_germany", Pricing.FIXED),
         Case.FINISHED,
         "octopus_germany",
-        ("energy_charts", "entsoe", "nord_pool"),
+        ("exchange",),
+        ("energy_charts",),
         id="octopus-customer-germany",
     ),
     pytest.param(
-        ("AT", "octopus_germany"),
-        Case.EXCHANGE,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
-        id="octopus-customer-elsewhere",
+        ("AT", "octopus_germany"), Case.EXCHANGE, "exchange", (), ("energy_charts",), id="octopus-customer-elsewhere"
     ),
-    pytest.param(("DE", None), Case.EXCHANGE, "energy_charts", ("entsoe", "nord_pool"), id="another-supplier-germany"),
+    pytest.param(("DE", None), Case.EXCHANGE, "exchange", (), ("energy_charts",), id="another-supplier-germany"),
+    pytest.param(("LU", None), Case.EXCHANGE, "exchange", (), ("energy_charts",), id="luxembourg-shares-the-zone"),
     pytest.param(
-        ("LU", None), Case.EXCHANGE, "energy_charts", ("entsoe", "nord_pool"), id="luxembourg-shares-the-zone"
+        ("DE", None, Pricing.UNKNOWN), Case.EXCHANGE, "exchange", (), ("energy_charts",), id="pricing-unknown"
     ),
-    pytest.param(
-        ("DE", None, Pricing.UNKNOWN), Case.EXCHANGE, "energy_charts", ("entsoe", "nord_pool"), id="pricing-unknown"
-    ),
-    pytest.param(("ES", None), Case.EXCHANGE, "entsoe", (), id="spain"),
-    pytest.param(("NO", None), Case.EXCHANGE, "entsoe", ("energy_charts", "nord_pool"), id="norway-with-five-zones"),
+    pytest.param(("ES", None), Case.EXCHANGE, "exchange", (), ("entsoe",), id="spain"),
+    pytest.param(("NO", None), Case.EXCHANGE, "exchange", (), ("entsoe", "energy_charts"), id="norway-with-five-zones"),
     pytest.param(
         ("NO", None, Pricing.EXCHANGE, False),
         Case.EXCHANGE,
-        "energy_charts",
-        ("nord_pool", "entsoe"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="norway-without-account-has-only-one-zone",
     ),
-    pytest.param(("IE", None), Case.EXCHANGE, "entsoe", (), id="ireland"),
-    pytest.param(("ES", None, Pricing.EXCHANGE, False), Case.NEEDS_ACCOUNT, None, ("entsoe",), id="no-account"),
-    pytest.param(("DE", None, Pricing.FIXED), Case.FIXED, "energy_charts", ("entsoe", "nord_pool"), id="fixed-price"),
+    pytest.param(("IE", None), Case.EXCHANGE, "exchange", (), ("entsoe",), id="ireland"),
     pytest.param(
-        ("DE", None, Pricing.TIME_OF_DAY), Case.TIME_OF_DAY, "energy_charts", ("entsoe", "nord_pool"), id="high-low"
+        ("ES", None, Pricing.EXCHANGE, False), Case.NEEDS_ACCOUNT, None, ("exchange",), ("entsoe",), id="no-account"
+    ),
+    pytest.param(("DE", None, Pricing.FIXED), Case.FIXED, "exchange", (), ("energy_charts",), id="fixed-price"),
+    pytest.param(
+        ("DE", None, Pricing.TIME_OF_DAY), Case.TIME_OF_DAY, "exchange", (), ("energy_charts",), id="high-low"
     ),
     pytest.param(
         ("DE", None, Pricing.FIXED, True, FeedIn.EXCHANGE),
         Case.FEED_IN,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="fixed-price-feed-in-at-the-exchange",
     ),
     pytest.param(
         ("DE", None, Pricing.TIME_OF_DAY, True, FeedIn.EXCHANGE),
         Case.FEED_IN,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="high-low-feed-in-at-the-exchange",
     ),
     pytest.param(
         ("DE", None, Pricing.TIME_OF_DAY, True, FeedIn.FIXED),
         Case.TIME_OF_DAY,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="high-low-fixed-payment",
     ),
     pytest.param(
         ("DE", None, Pricing.FIXED, True, FeedIn.FIXED),
         Case.FIXED,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="nothing-to-plan",
     ),
     pytest.param(
         ("DE", None, Pricing.EXCHANGE, True, FeedIn.FIXED),
         Case.EXCHANGE,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="payment-changes-nothing-at-the-exchange",
     ),
-    pytest.param(("FI", None), Case.EXCHANGE, "entsoe", ("nord_pool",), id="finland"),
+    pytest.param(("FI", None), Case.EXCHANGE, "exchange", (), ("entsoe",), id="finland"),
     pytest.param(
-        ("FI", None, Pricing.EXCHANGE, False), Case.EXCHANGE, "nord_pool", ("entsoe",), id="finland-without-account"
+        ("FI", None, Pricing.EXCHANGE, False),
+        Case.EXCHANGE,
+        "exchange",
+        (),
+        ("nord_pool",),
+        id="finland-without-account",
     ),
     pytest.param(
-        ("EE", None, Pricing.EXCHANGE, False), Case.EXCHANGE, "nord_pool", ("entsoe",), id="estonia-without-account"
+        ("EE", None, Pricing.EXCHANGE, False),
+        Case.EXCHANGE,
+        "exchange",
+        (),
+        ("nord_pool",),
+        id="estonia-without-account",
     ),
     pytest.param(
-        ("FI", None, Pricing.FIXED, False), Case.FIXED, "nord_pool", ("entsoe",), id="finland-fixed-without-account"
+        ("FI", None, Pricing.FIXED, False),
+        Case.FIXED,
+        "exchange",
+        (),
+        ("nord_pool",),
+        id="finland-fixed-without-account",
     ),
     pytest.param(
         ("DE", None, Pricing.TIME_OF_DAY, True, FeedIn.UNPAID),
         Case.TIME_OF_DAY,
-        "energy_charts",
-        ("entsoe", "nord_pool"),
+        "exchange",
+        (),
+        ("energy_charts",),
         id="unpaid-feed-in-counts-like-none",
     ),
-    pytest.param(("US", None), Case.NO_DATA, None, (), id="country-without-source"),
-    pytest.param(("GB", "octopus_germany"), Case.NO_DATA, None, (), id="octopus-customer-without-data"),
+    pytest.param(("US", None), Case.NO_DATA, None, (), (), id="country-without-source"),
+    pytest.param(("GB", "octopus_germany"), Case.NO_DATA, None, (), (), id="octopus-customer-without-data"),
 ]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(("answers", "case", "recommended", "alternatives"), CASES)
+@pytest.mark.parametrize(("answers", "case", "recommended", "alternatives", "services"), CASES)
 def test_the_advice(
-    answers: tuple[Any, ...], case: Case, recommended: str | None, alternatives: tuple[str, ...]
+    answers: tuple[Any, ...],
+    case: Case,
+    recommended: str | None,
+    alternatives: tuple[str, ...],
+    services: tuple[str, ...],
 ) -> None:
-    """One household, one recommendation, and the others that would do."""
+    """One household, one recommendation, and for exchange prices which services in which order."""
     defaults = (Pricing.EXCHANGE, True, FeedIn.NONE)
     country, supplier, pricing, new_account, feed_in = (*answers, *defaults[len(answers) - 2 :])
     advice = _advise(country, supplier, pricing, new_account=new_account, feed_in=feed_in)
 
-    assert (advice.case, advice.recommended, advice.alternatives) == (case, recommended, alternatives)
+    assert (advice.case, advice.recommended, advice.alternatives, advice.services) == (
+        case,
+        recommended,
+        alternatives,
+        services,
+    )
 
 
 @pytest.mark.unit
@@ -183,29 +216,36 @@ def test_the_zones_of_the_recommendation_are_those_of_the_country() -> None:
 
 
 @pytest.mark.unit
-def test_a_source_against_the_terms_of_its_service_is_never_first_while_another_fits() -> None:
-    """It is recommended only where every other source would need an account that is not wanted."""
+def test_a_service_against_the_terms_of_its_website_only_where_nothing_else_fits() -> None:
+    """It is chosen only where every other service would need an account that is not wanted, and never as a stand-in."""
     against_terms = {
         key
-        for key, provider in PROVIDERS.items()
-        if ElectricityPricesReservation.TERMS in provider.profile.reservations
+        for key, service in EXCHANGE_SERVICES.items()
+        if ElectricityPricesReservation.TERMS in service.profile.reservations
     }
     assert against_terms == {"nord_pool"}
 
     for advice in _reachable():
-        if advice.recommended in against_terms:
-            assert all(PROVIDERS[each].credentials for each in advice.alternatives), advice
-    assert _advise("FI").recommended != "nord_pool"
-    assert _advise("FI", new_account=False).recommended == "nord_pool"
+        assert not against_terms & set(advice.services[1:]), advice
+        if set(advice.services[:1]) & against_terms:
+            others = [
+                key
+                for key, service in EXCHANGE_SERVICES.items()
+                if key not in against_terms and set(advice.zones) & service.profile.zones
+            ]
+            assert all(EXCHANGE_SERVICES[key].credentials for key in others), advice
+    assert _advise("FI").services == ("entsoe",)
+    assert _advise("FI", new_account=False).services == ("nord_pool",)
 
 
 @pytest.mark.unit
 def test_every_source_says_what_it_covers() -> None:
     """A source without this never shows up in the help, or everywhere."""
+    for key, service in EXCHANGE_SERVICES.items():
+        assert service.profile.zones, key
+        assert service.profile.zones <= ZONES.keys(), key
     for key, provider in PROVIDERS.items():
-        profile = provider.profile
-        assert profile.supplier or profile.zones, key
-        assert profile.zones <= ZONES.keys(), key
+        assert provider.profile.supplier or provider.profile.zones, key
 
 
 def _reachable() -> list[ElectricityPricesAdvice]:
@@ -231,7 +271,8 @@ def test_every_possible_advice_has_texts(language: str) -> None:
     steps = json.loads((TRANSLATIONS / f"{language}.json").read_text())["config"]["step"]
     missing = set()
     for advice in _reachable():
-        step_id = f"{advice.case}_{advice.recommended}" if advice.recommended else str(advice.case)
+        name = advice.services[0] if advice.recommended == "exchange" else advice.recommended
+        step_id = f"{advice.case}_{name}" if name else str(advice.case)
         step = steps.get(step_id, {})
         missing |= {f"{step_id}.{each}" for each in ("title", "description") if not step.get(each)}
         options = [advice.recommended, *advice.alternatives] if advice.recommended else list(advice.alternatives)
@@ -243,6 +284,11 @@ def test_every_possible_advice_has_texts(language: str) -> None:
             if each not in step.get("menu_option_descriptions", {})
         }
     assert not missing
+
+
+def _preselected(result: dict[str, Any]) -> list[str]:
+    """Return the services the form of the setup starts with, in their order."""
+    return [value for key in result["data_schema"].schema if (value := (key.description or {}).get("suggested_value"))]
 
 
 async def _ask(
@@ -274,7 +320,7 @@ async def test_a_tibber_customer_gets_to_an_entry(hass: HomeAssistant) -> None:
     result = await _ask(hass, "tibber")
     assert result["type"] is FlowResultType.MENU
     assert result["step_id"] == "finished_tibber"
-    assert result["menu_options"] == ["tibber", "energy_charts", "entsoe", "nord_pool", "advisor"]
+    assert result["menu_options"] == ["tibber", "exchange", "advisor"]
 
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "tibber"})
     result = await flow.async_configure(result["flow_id"], {"access_token": "token"})
@@ -298,13 +344,14 @@ async def test_a_fixed_price_gets_exchange_prices(hass: HomeAssistant, aioclient
     assert result["step_id"] == "solar"
     result = await flow.async_configure(result["flow_id"], {"feed_in": "none"})
     assert result["step_id"] == "fixed_energy_charts"
-    assert result["description_placeholders"] == {"zones": "DE-LU"}
+    assert result["description_placeholders"] == {"zones": "DE-LU", "services": "Energy-Charts"}
 
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
-    result = await flow.async_configure(result["flow_id"], {})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    assert _preselected(result) == ["energy_charts"]
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     result = await flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Energy-Charts"
+    assert result["title"] == "Exchange prices"
 
 
 @pytest.mark.integration
@@ -339,7 +386,7 @@ async def test_without_an_account_it_says_what_one_would_give(
 
     result = await _ask(hass, "other", new_account=False)
     assert result["step_id"] == "needs_account"
-    assert result["menu_options"] == ["entsoe", "advisor"]
+    assert result["menu_options"] == ["exchange", "advisor"]
 
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "advisor"})
     assert result["step_id"] == "advisor"
@@ -350,11 +397,13 @@ async def test_without_an_account_it_says_what_one_would_give(
     )
     assert result["step_id"] == "exchange_entsoe"
 
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "entsoe"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    assert _preselected(result) == ["entsoe"]
+    result = await flow.async_configure(result["flow_id"], {"service_1": "entsoe"})
     result = await flow.async_configure(result["flow_id"], {"security_token": TOKEN})
     result = await flow.async_configure(result["flow_id"], {"homes": ["ES"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"]["provider"] == "entsoe"
+    assert result["data"]["services"] == ["entsoe"]
 
 
 @pytest.mark.integration
@@ -366,16 +415,18 @@ async def test_nord_pool_reached_from_the_help_still_asks_for_the_confirmation(h
 
     result = await _ask(hass, "other", new_account=False)
     assert result["step_id"] == "exchange_nord_pool"
-    assert result["menu_options"] == ["nord_pool", "entsoe", "advisor"]
+    assert result["menu_options"] == ["exchange", "advisor"]
 
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "nord_pool"})
-    assert result["step_id"] == "nord_pool"
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    assert _preselected(result) == ["nord_pool"]
+    result = await flow.async_configure(result["flow_id"], {"service_1": "nord_pool"})
+    assert result["step_id"] == "service_nord_pool"
     result = await flow.async_configure(result["flow_id"], {"confirm": False})
     assert result["errors"] == {"base": "not_confirmed"}
     result = await flow.async_configure(result["flow_id"], {"confirm": True})
     result = await flow.async_configure(result["flow_id"], {"homes": ["FI"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"]["provider"] == "nord_pool"
+    assert result["data"]["services"] == ["nord_pool"]
 
 
 @pytest.mark.integration
@@ -390,8 +441,8 @@ async def test_the_zone_of_the_country_that_was_answered_is_suggested(
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "advisor"})
     answers = {"country": country, "supplier": "other", "pricing": "exchange", "new_account": False}
     result = await flow.async_configure(result["flow_id"], answers)
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "energy_charts"})
-    result = await flow.async_configure(result["flow_id"], {})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
 
     [zones] = result["data_schema"].schema
     assert zones.description == {"suggested_value": [zone]}
@@ -407,4 +458,18 @@ async def test_a_country_without_data_says_so(hass: HomeAssistant, mock_setup_en
     assert result["step_id"] == "no_data"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "user"})
     assert result["step_id"] == "user"
+    mock_setup_entry.assert_not_called()
+
+
+@pytest.mark.integration
+async def test_norway_starts_with_two_services(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
+    """ENTSO-E has all five zones, and Energy-Charts stands in for the one it has without an account."""
+    hass.config.country = "NO"
+    result = await _ask(hass, "other")
+    assert result["step_id"] == "exchange_entsoe"
+    assert result["description_placeholders"]["services"] == "ENTSO-E, Energy-Charts"
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+
+    assert _preselected(result) == ["entsoe", "energy_charts"]
     mock_setup_entry.assert_not_called()

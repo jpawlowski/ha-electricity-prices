@@ -241,7 +241,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._midnight_handler = ElectricityPricesMidnightHandler()
         self._price_data_manager = ElectricityPricesPriceDataManager(
             provider=provider,
-            provider_name=home_config.provider.name,
+            provider_name=home_config.source_name(hass.config.language or "en"),
             store=self._store,
             log=self._log,
             user_update_interval=timedelta(days=1),
@@ -267,7 +267,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             entry_id=config_entry.entry_id,
             subentry_id=self.home_config.subentry_id,
             home_name=self.home_config.title,
-            provider_name=home_config.provider.name,
+            provider_name=home_config.source_name(hass.config.language or "en"),
             log=self._log,
             enabled=not self.is_time_travel,
         )

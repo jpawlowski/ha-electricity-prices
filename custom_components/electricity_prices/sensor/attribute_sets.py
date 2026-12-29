@@ -234,6 +234,7 @@ DATA_LIFECYCLE = (
     attribute("updates_today", history=True),
     attribute("last_turnover"),
     attribute("last_error"),
+    attribute("price_service", history=True),
 )
 CHART_METADATA = (
     attribute("yaxis_min"),

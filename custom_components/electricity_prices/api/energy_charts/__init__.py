@@ -1,5 +1,5 @@
 """Day-ahead exchange prices from Energy-Charts, with SMARD as a second way to the same auction results."""
 
-from .provider import ElectricityPricesEnergyChartsProvider
+from .service import ElectricityPricesEnergyChartsService
 
-__all__ = ["ElectricityPricesEnergyChartsProvider"]
+__all__ = ["ElectricityPricesEnergyChartsService"]

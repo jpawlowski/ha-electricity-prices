@@ -27,9 +27,10 @@ custom_components/electricity_prices/
 ├── api/                     # Price sources: provider.py (the interface), account.py, interval.py, exceptions.py
 │   ├── tibber/              # One folder per source (see PROVIDERS.md)
 │   ├── octopus_germany/     # Tariffs of Octopus Energy Germany
-│   ├── energy_charts/       # Exchange prices from Energy-Charts and SMARD
-│   ├── entsoe/              # Exchange prices from ENTSO-E
-│   ├── nord_pool/           # Exchange prices from Nord Pool
+│   ├── exchange/            # The source "Exchange prices": asks services that stand in for one another
+│   ├── energy_charts/       # Service: exchange prices from Energy-Charts and SMARD
+│   ├── entsoe/              # Service: exchange prices from ENTSO-E
+│   ├── nord_pool/           # Service: exchange prices from Nord Pool
 │   └── epex_predictor/      # Price forecasts, behind forecast.py
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
@@ -100,7 +101,9 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
 2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. The account (homes, contract, currency) is
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
    for intervals it does not hold yet. For a source with price zones, the pools of an entry ask through
-   `coordinator/shared_prices.py`, so a zone is fetched once for all homes and views in it.
+   `coordinator/shared_prices.py`, so a zone is fetched once for all homes and views in it. For exchange prices,
+   `api/exchange/` then asks the chosen services in their order, one whole delivery day from one of them, and notes on
+   every interval which delivered it (`delivered_by`).
 3. **Complete.** `coordinator/price_completion.py` adds the price components of the home (`logic/price/components.py`) that the
    source does not contain, the feed-in price (`feed_in`) for a home that has one, and the price level (`logic/price/level.py`) unless the source's own still holds.
 4. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through

@@ -20,13 +20,15 @@ from homeassistant.helpers.selector import (
 )
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.api import ElectricityPricesProvider
+    from custom_components.electricity_prices.api import ElectricityPricesExchangeService, ElectricityPricesProvider
 
 # Form key of the box a price source can ask the user to tick; never stored
 CONF_CONFIRM = "confirm"
 # Form key of the homes selected during setup; each becomes a subentry
 CONF_HOMES = "homes"
 CONF_SOURCE_HOME = "source_home"
+# Form keys of the services of exchange prices, in the order they are asked
+CONF_SERVICE_SLOT = "service_{}"
 
 # Form keys of the questions that lead to a price source
 CONF_COUNTRY = "country"
@@ -68,13 +70,46 @@ def get_advisor_schema(suppliers: list[SelectOptionDict]) -> probatio.Schema:
     )
 
 
-def get_credentials_schema(provider: type[ElectricityPricesProvider], *, confirm: bool = False) -> probatio.Schema:
-    """Return a form with the credentials of a price source, and a box to tick if asked for."""
+def get_services_schema(services: list[str]) -> probatio.Schema:
+    """
+    Return a form to choose services of exchange prices and their order: the first field is asked first.
+
+    Args:
+        services: The keys of the services there are.
+
+    """
+    selector = SelectSelector(
+        SelectSelectorConfig(options=services, translation_key="exchange_service", mode=SelectSelectorMode.DROPDOWN)
+    )
+    return probatio.Schema(
+        {
+            (probatio.Required if slot == 1 else probatio.Optional)(CONF_SERVICE_SLOT.format(slot)): selector
+            for slot in range(1, len(services) + 1)
+        }
+    )
+
+
+def get_credentials_schema(
+    source: type[ElectricityPricesProvider | ElectricityPricesExchangeService],
+    *,
+    confirm: bool = False,
+    optional: bool = False,
+) -> probatio.Schema:
+    """
+    Return a form with the credentials of a price source or a service, and a box to tick if asked for.
+
+    Args:
+        source: The source or service.
+        confirm: Whether to ask for the tick.
+        optional: Whether a field may stay empty, to keep what is there.
+
+    """
+    marker = probatio.Optional if optional else probatio.Required
     fields: dict[probatio.Marker, TextSelector | BooleanSelector] = {
-        probatio.Required(field.key): TextSelector(
+        marker(field.key): TextSelector(
             TextSelectorConfig(type=TextSelectorType.PASSWORD if field.secret else TextSelectorType.TEXT)
         )
-        for field in provider.credentials
+        for field in source.credentials
     }
     if confirm:
         fields[probatio.Required(CONF_CONFIRM, default=False)] = BooleanSelector()

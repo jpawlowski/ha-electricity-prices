@@ -19,8 +19,8 @@ from .advice import (
     ElectricityPricesPricing,
     advise,
 )
-from .energy_charts import ElectricityPricesEnergyChartsProvider
-from .entsoe import ElectricityPricesEntsoeProvider
+from .energy_charts import ElectricityPricesEnergyChartsService
+from .entsoe import ElectricityPricesEntsoeService
 from .epex_predictor import ElectricityPricesEpexPredictorSource
 from .exceptions import (
     ElectricityPricesApiClientAuthenticationError,
@@ -30,10 +30,13 @@ from .exceptions import (
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
+    with_delivered,
 )
+from .exchange import CONF_SERVICES, ElectricityPricesExchangeProvider
+from .exchange_service import ElectricityPricesExchangeService
 from .forecast import ElectricityPricesForecastSource, normalize_server_url
 from .interval import ElectricityPricesInterval
-from .nord_pool import ElectricityPricesNordPoolProvider
+from .nord_pool import ElectricityPricesNordPoolService
 from .octopus_germany import ElectricityPricesOctopusGermanyProvider
 from .price_basis import ElectricityPricesPriceBasis, ElectricityPricesPricePart
 from .provider import ElectricityPricesCredentialField, ElectricityPricesPriceSource, ElectricityPricesProvider
@@ -45,17 +48,20 @@ PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
     for provider in (
         ElectricityPricesTibberProvider,
         ElectricityPricesOctopusGermanyProvider,
-        ElectricityPricesEnergyChartsProvider,
-        ElectricityPricesEntsoeProvider,
-        ElectricityPricesNordPoolProvider,
+        ElectricityPricesExchangeProvider,
     )
 }
 """Every price source by its key, in the order the setup offers them. A new source is added here."""
+
+EXCHANGE_SERVICES = ElectricityPricesExchangeProvider.services
+"""The services of exchange prices by their key, in the order the setup offers them."""
 
 FORECAST_SOURCE: type[ElectricityPricesForecastSource] = ElectricityPricesEpexPredictorSource
 """The source of price forecasts. A second one needs a choice in the settings of a home."""
 
 __all__ = [
+    "CONF_SERVICES",
+    "EXCHANGE_SERVICES",
     "FORECAST_SOURCE",
     "HOME_DETAILS",
     "PROVIDERS",
@@ -72,14 +78,16 @@ __all__ = [
     "ElectricityPricesContract",
     "ElectricityPricesContractState",
     "ElectricityPricesCredentialField",
-    "ElectricityPricesEnergyChartsProvider",
-    "ElectricityPricesEntsoeProvider",
+    "ElectricityPricesEnergyChartsService",
+    "ElectricityPricesEntsoeService",
     "ElectricityPricesEpexPredictorSource",
+    "ElectricityPricesExchangeProvider",
+    "ElectricityPricesExchangeService",
     "ElectricityPricesFeedIn",
     "ElectricityPricesForecastSource",
     "ElectricityPricesHome",
     "ElectricityPricesInterval",
-    "ElectricityPricesNordPoolProvider",
+    "ElectricityPricesNordPoolService",
     "ElectricityPricesOctopusGermanyProvider",
     "ElectricityPricesPriceBasis",
     "ElectricityPricesPricePart",
@@ -91,4 +99,5 @@ __all__ = [
     "ElectricityPricesTibberProvider",
     "advise",
     "normalize_server_url",
+    "with_delivered",
 ]

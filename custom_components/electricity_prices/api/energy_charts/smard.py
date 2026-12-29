@@ -31,6 +31,8 @@ async def async_get_smard_prices(
     session: aiohttp.ClientSession, user_agent: str, zone: ElectricityPricesZone, start: datetime, end: datetime
 ) -> list[SpotPrice]:
     """Return the prices of a zone from start (inclusive) to end (exclusive)."""
+    # Two times of one zone are compared by the clock on the wall, which repeats an hour in autumn
+    start, end = start.astimezone(UTC), end.astimezone(UTC)
     change = datetime.combine(QUARTER_HOURLY_SINCE, time(), ZoneInfo(zone.timezone))
     result: list[SpotPrice] = []
     for resolution, length, first, last in (

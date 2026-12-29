@@ -41,6 +41,8 @@ def to_pool_intervals(intervals: list[ElectricityPricesInterval], timezone: str 
             }
             if interval.level is not None:
                 stored["level"] = interval.level
+            if interval.delivered_by is not None:
+                stored["delivered_by"] = interval.delivered_by
             result.append(stored)
             start = start + QUARTER_HOUR if split else end
     return result

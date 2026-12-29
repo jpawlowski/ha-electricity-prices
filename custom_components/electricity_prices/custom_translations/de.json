@@ -872,5 +872,8 @@
     "year": "{count} Jahr",
     "years": "{count} Jahren"
   },
-  "attribution": "Daten bereitgestellt von {provider}"
+  "attribution": "Daten bereitgestellt von {provider}",
+  "sources": {
+    "exchange": "Börsenpreise"
+  }
 }

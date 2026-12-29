@@ -13,6 +13,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
 )
+from custom_components.electricity_prices.coordinator.shared_prices import MARKET_TIMEZONE, PUBLISHED_BY
 from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
@@ -316,7 +317,15 @@ class ElectricityPricesIntervalPool:
                 #
                 # With what the ranges before the failure brought
                 available_intervals = self._answer(cached_intervals, fetched)
-                if self._covers_current_interval(available_intervals):
+                current = self._covers_current_interval(available_intervals)
+                # An answer that only lacks older days, or a tomorrow that is not due, is no outage
+                if current and err.delivered is not None and not self._lacks_due_prices(available_intervals, end_time):
+                    self._log.debug("The price source lacks days the sensors can do without: %s", err)
+                    api_fetch_failed = not fetched
+                    fallback_intervals = available_intervals
+                    self._last_fetch_degraded = False
+                    self._last_fetch_error = None
+                elif current:
                     self._log.log(
                         logging.INFO
                         if isinstance(err, ElectricityPricesApiClientUnreachableError)
@@ -693,6 +702,18 @@ class ElectricityPricesIntervalPool:
 
         """
         return self._get_sensor_interval_stats()["has_gaps"]
+
+    def _lacks_due_prices(self, intervals: list[dict[str, Any]], end_time: datetime) -> bool:
+        """Return whether today, or a tomorrow that must be published by now, is missing before the end of a request."""
+        now = self._time_service.now() if self._time_service else dt_util.now()
+        _, end_of_today, end_of_tomorrow = self._sensor_window()
+        market = now.astimezone(MARKET_TIMEZONE)
+        due = end_of_tomorrow if market.time() >= PUBLISHED_BY else end_of_today
+        until = min(end_time, due, key=datetime.timestamp)
+        today = end_of_today - timedelta(days=1)
+        return until.timestamp() > today.timestamp() and bool(
+            self._fetcher.check_coverage(intervals, today.isoformat(), until.isoformat())
+        )
 
     def _covers_current_interval(self, intervals: list[dict[str, Any]]) -> bool:
         """

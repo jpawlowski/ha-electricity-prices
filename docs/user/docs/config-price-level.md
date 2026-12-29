@@ -8,7 +8,7 @@ sidebar_label: 🏷️ Price Level
 
 ---
 
-Each interval has a price level, from Tibber or [calculated](energy-charts.md#price-levels): VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, or VERY_EXPENSIVE. In practice, a single interval can jump to a different level briefly before jumping back — creating isolated "noise" intervals that make sensors flicker.
+Each interval has a price level, from Tibber or [calculated](exchange-prices.md#price-levels): VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, or VERY_EXPENSIVE. In practice, a single interval can jump to a different level briefly before jumping back — creating isolated "noise" intervals that make sensors flicker.
 
 Gap tolerance smooths this out.
 

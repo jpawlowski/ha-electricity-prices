@@ -12,7 +12,7 @@ Open them at **Settings → Devices & Services → Electricity Prices**, then th
 
 | Source | Includes | Usually missing |
 |--------|----------|-----------------|
-| [Energy-Charts](energy-charts.md), [ENTSO-E](entsoe.md), [Nord Pool](nord-pool.md) | Only the exchange price | Everything else, also VAT |
+| [Exchange prices](exchange-prices.md) | Only the exchange price | Everything else, also VAT |
 | [Octopus Energy Germany](octopus-germany.md) | Everything per kWh | Nothing |
 | Tibber in Germany | Everything per kWh, also the grid fee | Nothing |
 | Tibber in the Netherlands | Everything per kWh | Nothing; the grid is paid by connection |
@@ -145,7 +145,7 @@ Both end at a monthly amount of energy. The integration does not know what you u
 
 ## Price levels
 
-Once you add components or turn on billing by the hour, the integration works out the [price levels](energy-charts.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
+Once you add components or turn on billing by the hour, the integration works out the [price levels](exchange-prices.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
 
 ## Limitations
 

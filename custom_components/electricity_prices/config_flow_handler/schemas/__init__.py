@@ -7,6 +7,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas.config imp
     CONF_HOMES,
     CONF_NEW_ACCOUNT,
     CONF_PRICING,
+    CONF_SERVICE_SLOT,
     CONF_SOURCE_HOME,
     CONF_SUPPLIER,
     OTHER_SUPPLIER,
@@ -16,6 +17,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas.config imp
     get_home_name_schema,
     get_home_schema,
     get_homes_schema,
+    get_services_schema,
     get_source_home_schema,
 )
 from custom_components.electricity_prices.config_flow_handler.schemas.options import (
@@ -55,6 +57,7 @@ __all__ = [
     "CONF_HOMES",
     "CONF_NEW_ACCOUNT",
     "CONF_PRICING",
+    "CONF_SERVICE_SLOT",
     "CONF_SOURCE_HOME",
     "CONF_SUPPLIER",
     "FEED_IN_KINDS_LABELS",
@@ -80,6 +83,7 @@ __all__ = [
     "get_price_rating_schema",
     "get_price_trend_schema",
     "get_reset_to_defaults_schema",
+    "get_services_schema",
     "get_source_home_schema",
     "get_volatility_schema",
     "kind_label",

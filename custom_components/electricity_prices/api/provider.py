@@ -67,8 +67,8 @@ class ElectricityPricesProvider(ABC):
         market_timezone: For a source with zones whose server counts days in one time zone for all of them, its name.
             None where a day is that of the zone.
         states_levels: Whether its prices come with a level. Otherwise the integration works it out.
-        requires_confirmation: Whether the setup only goes on once the user ticks a box, under the text of its step. The
-            tick is not stored.
+        rejected_listener: For a source with several services: called with the name of one and whether it rejects its
+            credentials without the source asking for new ones.
         data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
         profile: What decides whom the source suits, for the help in the setup.
@@ -84,10 +84,25 @@ class ElectricityPricesProvider(ABC):
     offers_zones: ClassVar[bool] = False
     market_timezone: ClassVar[str | None] = None
     states_levels: ClassVar[bool] = True
-    requires_confirmation: ClassVar[bool] = False
     data_credit: ClassVar[str | None] = None
     redact_keys: ClassVar[frozenset[str]] = frozenset()
     profile: ClassVar[ElectricityPricesSourceProfile]
+    rejected_listener: Callable[[str, bool], None] | None = None
+
+    @classmethod
+    def config_from(cls, data: Mapping[str, Any]) -> dict[str, Any]:
+        """Return what `__init__` takes of the data of a config entry."""
+        return {field.key: data[field.key] for field in cls.credentials}
+
+    @classmethod
+    def lacks_credentials(cls, data: Mapping[str, Any]) -> bool:
+        """Return whether the data of a config entry lacks a credential."""
+        return not all(data.get(field.key) for field in cls.credentials)
+
+    @classmethod
+    def credit(cls, data: Mapping[str, Any]) -> str:
+        """Return who the attribution has to name for an entry with this data."""
+        return cls.data_credit or cls.name
 
     @classmethod
     @abstractmethod

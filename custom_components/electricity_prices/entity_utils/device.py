@@ -142,7 +142,7 @@ def build_device_info(
         entry_type=DeviceEntryType.SERVICE,
         identifiers={(DOMAIN, device_identifier(coordinator, view))},
         name=view.title if view is not None else home_config.title,
-        manufacturer=provider.name,
+        manufacturer=home_config.source_name(language),
         model=model,
         model_id=_view_model_id(view) if view is not None else LIVE_MODEL_ID,
         serial_number=home_config.home_id,

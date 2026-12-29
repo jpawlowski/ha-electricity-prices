@@ -872,5 +872,8 @@
     "year": "{count} jaar",
     "years": "{count} jaar"
   },
-  "attribution": "Gegevens geleverd door {provider}"
+  "attribution": "Gegevens geleverd door {provider}",
+  "sources": {
+    "exchange": "Beursprijzen"
+  }
 }

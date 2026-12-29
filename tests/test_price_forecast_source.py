@@ -262,9 +262,7 @@ def test_days_of_a_kind_that_was_not_seen() -> None:
         pytest.param("tibber", {"country": "NO", "currency": "NOK", "details": {}}, None, id="not covered"),
         pytest.param("tibber", {"currency": "CHF"}, None, id="other currency"),
         pytest.param("octopus_germany", {}, None, id="no exchange price"),
-        pytest.param(
-            "energy_charts", {"details": {"price_area_code": "DK2"}, "country": "DK", "currency": "DKK"}, "DK2"
-        ),
+        pytest.param("exchange", {"details": {"price_area_code": "DK2"}, "country": "DK", "currency": "DKK"}, "DK2"),
     ],
 )
 def test_which_homes_have_a_forecast(provider: str, home: dict[str, Any], zone: str | None) -> None:

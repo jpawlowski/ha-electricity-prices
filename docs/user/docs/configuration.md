@@ -11,7 +11,7 @@ After [installing](installation.md) the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. **Select where the prices come from**: Tibber, [Octopus Energy Germany](octopus-germany.md), or [Energy-Charts](energy-charts.md), [ENTSO-E](entsoe.md) or [Nord Pool](nord-pool.md) for any other contract that follows the electricity exchange. The next steps are those for Tibber.
+4. **Select where the prices come from**: Tibber, [Octopus Energy Germany](octopus-germany.md), or [exchange prices](exchange-prices.md) for any other contract that follows the electricity exchange. The next steps are those for Tibber.
 5. **Enter your API token** from [developer.tibber.com](https://developer.tibber.com/settings/access-token)
 6. **Select your homes** — those with a running or upcoming contract are already selected
 7. Select **Add homes** — the integration starts fetching price data
@@ -28,7 +28,7 @@ You connect a Tibber account once. To add another home of the same account later
 
 For a home that belongs to a different Tibber account, select **Add service** on the same page and enter that account's token.
 
-With a price zone instead of an account, **Add home** offers every zone, also one that a home is in already. See [Several homes in one zone](energy-charts.md#several-homes-in-one-zone).
+With a price zone instead of an account, **Add home** offers every zone, also one that a home is in already. See [Several homes in one zone](exchange-prices.md#several-homes-in-one-zone).
 
 ### Replacing the API Token
 
@@ -36,7 +36,7 @@ Open the **⋮** menu of the account and select **Reconfigure**. The new token h
 
 ## Changing the Price Source of a Home
 
-A home can move to another price source, for example when you change your supplier or want to be independent of it. Its settings, price components, entity IDs, names, areas and history stay, and so do its [time-travel views](time-travel.md). Automations and dashboards keep working with it, with two exceptions: an action that names the account with `entry_id` needs the new one, and entities the new source has no data for are unavailable. As long as the old account stays set up, `electricity_prices.refresh_user_data` needs `entry_id`, which it can do without while there is only one account.
+A home can move to another price source, for example when you change your supplier or want to be independent of it. Changing the [services of exchange prices](exchange-prices.md#setup) is no such move: select **Reconfigure** on the entry, and nothing about your homes changes. Its settings, price components, entity IDs, names, areas and history stay, and so do its [time-travel views](time-travel.md). Automations and dashboards keep working with it, with two exceptions: an action that names the account with `entry_id` needs the new one, and entities the new source has no data for are unavailable. As long as the old account stays set up, `electricity_prices.refresh_user_data` needs `entry_id`, which it can do without while there is only one account.
 
 1. Add the new source: **Settings → Devices & Services → + Add Integration → Electricity Prices & Planning**. When you are asked for homes or price zones, select **none**. Skip this step if the source is already added.
 2. Open the settings of the home that shall move and choose **🔁 Change Price Source**

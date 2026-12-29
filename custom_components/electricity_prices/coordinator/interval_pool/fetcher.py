@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
+from custom_components.electricity_prices.api import ElectricityPricesApiClientError
 from custom_components.electricity_prices.coordinator.shared_prices import ElectricityPricesReusedPrices
 from homeassistant.util import dt as dt_util
 
@@ -298,6 +299,7 @@ class ElectricityPricesIntervalPoolFetcher:
 
         # What earlier answers brought, to skip a range one of them already filled
         fetched: list[dict[str, Any]] = []
+        incomplete: ElectricityPricesApiClientError | None = None
 
         for idx, (missing_start_iso, missing_end_iso) in enumerate(missing_ranges, start=1):
             # Check if a previous fetch already covered this range
@@ -324,7 +326,13 @@ class ElectricityPricesIntervalPoolFetcher:
             missing_end_dt = datetime.fromisoformat(missing_end_iso)
 
             # Everything the source sent is cached, also what lies outside the range
-            answer = await self._provider.async_get_prices(home, missing_start_dt, missing_end_dt)
+            try:
+                answer = await self._provider.async_get_prices(home, missing_start_dt, missing_end_dt)
+            except ElectricityPricesApiClientError as error:
+                if error.delivered is None:
+                    raise
+                # The source answered with a part missing: keep the rest, ask for the other ranges, then pass it on
+                incomplete, answer = error, error.delivered
             if on_request and not isinstance(answer, ElectricityPricesReusedPrices):
                 on_request()
             fetched_intervals = to_pool_intervals(answer, home.timezone)
@@ -342,4 +350,6 @@ class ElectricityPricesIntervalPoolFetcher:
             if on_intervals_fetched:
                 on_intervals_fetched(fetched_intervals, fetch_time_iso)
 
+        if incomplete:
+            raise incomplete
         return all_fetched_intervals
