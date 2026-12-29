@@ -75,7 +75,7 @@
       },
       "finished_octopus_germany": {
         "title": "Recommendation: Octopus Energy Germany",
-        "description": "**Why:** Octopus Energy is your supplier, and its source states the whole price per kWh.\n\n**Advantages**\n- The price of your tariff with all taxes and fees: nothing to enter\n- Fixed, time-of-use and dynamic tariffs\n\n**Disadvantages**\n- ⚠️ New, and not tested with a real account yet. Compare the prices with your contract\n- Home Assistant stores your password, and Octopus has announced that this kind of login will end\n- With a dynamic tariff there are no prices of past days\n- For Octopus customers only",
+        "description": "**Why:** Octopus Energy is your supplier, and its source states the whole price per kWh.\n\n**Advantages**\n- The price of your tariff with all taxes and fees: nothing to enter\n- Fixed, time-of-use and dynamic tariffs\n\n**Disadvantages**\n- ⚠️ New: tested with a real account for a fixed tariff only, not for time-of-use and dynamic ones. Compare the prices with your contract\n- Home Assistant stores your password, and Octopus has announced that this kind of login will end\n- With a dynamic tariff there are no prices of past days\n- For Octopus customers only",
         "menu_options": {
           "octopus_germany": "Set up Octopus Energy Germany (recommended)",
           "energy_charts": "Set up Energy-Charts",
@@ -314,7 +314,7 @@
       },
       "octopus_germany": {
         "title": "Sign in to Octopus Energy Germany",
-        "description": "For customers of Octopus Energy in Germany, with a fixed, time-of-use or dynamic electricity tariff. Enter the login of the Octopus app or website.\n\n⚠️ **This source is new.** It has not been tested with a real account yet, so compare the prices with your contract. Octopus has announced that this kind of login will end at some point.",
+        "description": "For customers of Octopus Energy in Germany, with a fixed, time-of-use or dynamic electricity tariff. Enter the login of the Octopus app or website.\n\n⚠️ **This source is new.** A fixed tariff was tested with a real account, time-of-use and dynamic ones were not. Compare the prices with your contract. Octopus has announced that this kind of login will end at some point.",
         "data": {
           "email": "Email",
           "password": "Password"

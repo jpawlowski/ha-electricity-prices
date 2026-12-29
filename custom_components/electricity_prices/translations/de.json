@@ -75,7 +75,7 @@
       },
       "finished_octopus_germany": {
         "title": "Empfehlung: Octopus Energy Germany",
-        "description": "**Warum:** Octopus Energy ist dein Stromanbieter, und seine Quelle nennt den ganzen Preis pro kWh.\n\n**Vorteile**\n- Der Preis deines Tarifs mit allen Steuern und Entgelten: Du trägst nichts ein\n- Feste, zeitabhängige und dynamische Tarife\n\n**Nachteile**\n- ⚠️ Neu und noch nicht mit einem echten Konto getestet. Vergleiche die Preise mit deinem Vertrag\n- Home Assistant speichert dein Passwort, und Octopus hat angekündigt, diese Art der Anmeldung abzuschalten\n- Beim dynamischen Tarif gibt es keine Preise vergangener Tage\n- Nur für Octopus-Kunden",
+        "description": "**Warum:** Octopus Energy ist dein Stromanbieter, und seine Quelle nennt den ganzen Preis pro kWh.\n\n**Vorteile**\n- Der Preis deines Tarifs mit allen Steuern und Entgelten: Du trägst nichts ein\n- Feste, zeitabhängige und dynamische Tarife\n\n**Nachteile**\n- ⚠️ Neu: Mit einem echten Konto wurde nur ein fester Tarif getestet, noch kein zeitabhängiger oder dynamischer. Vergleiche die Preise mit deinem Vertrag\n- Home Assistant speichert dein Passwort, und Octopus hat angekündigt, diese Art der Anmeldung abzuschalten\n- Beim dynamischen Tarif gibt es keine Preise vergangener Tage\n- Nur für Octopus-Kunden",
         "menu_options": {
           "octopus_germany": "Octopus Energy Germany einrichten (Empfehlung)",
           "energy_charts": "Energy-Charts einrichten",
@@ -314,7 +314,7 @@
       },
       "octopus_germany": {
         "title": "Bei Octopus Energy Germany anmelden",
-        "description": "Für Kunden von Octopus Energy in Deutschland mit festem, zeitabhängigem oder dynamischem Stromtarif. Gib die Zugangsdaten der Octopus-App oder -Website ein.\n\n⚠️ **Diese Quelle ist neu.** Sie wurde noch nicht mit einem echten Konto getestet, vergleiche die Preise also mit deinem Vertrag. Octopus hat angekündigt, diese Art der Anmeldung irgendwann abzuschalten.",
+        "description": "Für Kunden von Octopus Energy in Deutschland mit festem, zeitabhängigem oder dynamischem Stromtarif. Gib die Zugangsdaten der Octopus-App oder -Website ein.\n\n⚠️ **Diese Quelle ist neu.** Ein fester Tarif wurde mit einem echten Konto getestet, zeitabhängige und dynamische noch nicht. Vergleiche die Preise mit deinem Vertrag. Octopus hat angekündigt, diese Art der Anmeldung irgendwann abzuschalten.",
         "data": {
           "email": "E-Mail",
           "password": "Passwort"

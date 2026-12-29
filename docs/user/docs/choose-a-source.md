@@ -15,7 +15,7 @@ The price source is where the prices come from. In the setup, **Help me choose**
 | **Account or token** | Tibber access token | Octopus login | None | Free token, up to three working days | None |
 | **Price** | Whole price in Germany and the Netherlands; elsewhere parts may be missing | Whole price | Exchange price, you add your fees | Exchange price, you add your fees | Exchange price, you add your fees |
 | **Past days** | Yes | Not with a dynamic tariff | Yes | Yes | Older days may be missing |
-| **Keep in mind** | | New, not tested with a real account | | New, not tested with a real token | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
+| **Keep in mind** | | New, tested with a real account for a fixed tariff only | | New, not tested with a real token | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
 
 ## Which one to take
 

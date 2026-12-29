@@ -75,7 +75,7 @@
       },
       "finished_octopus_germany": {
         "title": "Aanbeveling: Octopus Energy Germany",
-        "description": "**Waarom:** Octopus Energy is je leverancier, en zijn bron noemt de hele prijs per kWh.\n\n**Voordelen**\n- De prijs van je tarief met alle belastingen en heffingen: niets in te vullen\n- Vaste, tijdafhankelijke en dynamische tarieven\n\n**Nadelen**\n- ⚠️ Nieuw, en nog niet met een echt account getest. Vergelijk de prijzen met je contract\n- Home Assistant bewaart je wachtwoord, en Octopus heeft aangekondigd deze manier van inloggen te beëindigen\n- Bij een dynamisch tarief zijn er geen prijzen van eerdere dagen\n- Alleen voor klanten van Octopus",
+        "description": "**Waarom:** Octopus Energy is je leverancier, en zijn bron noemt de hele prijs per kWh.\n\n**Voordelen**\n- De prijs van je tarief met alle belastingen en heffingen: niets in te vullen\n- Vaste, tijdafhankelijke en dynamische tarieven\n\n**Nadelen**\n- ⚠️ Nieuw: met een echt account is alleen een vast tarief getest, nog geen tijdsafhankelijk of dynamisch. Vergelijk de prijzen met je contract\n- Home Assistant bewaart je wachtwoord, en Octopus heeft aangekondigd deze manier van inloggen te beëindigen\n- Bij een dynamisch tarief zijn er geen prijzen van eerdere dagen\n- Alleen voor klanten van Octopus",
         "menu_options": {
           "octopus_germany": "Octopus Energy Germany instellen (aanbevolen)",
           "energy_charts": "Energy-Charts instellen",
@@ -314,7 +314,7 @@
       },
       "octopus_germany": {
         "title": "Aanmelden bij Octopus Energy Germany",
-        "description": "Voor klanten van Octopus Energy in Duitsland met een vast, tijdsafhankelijk of dynamisch stroomcontract. Voer de inloggegevens van de Octopus-app of -website in.\n\n⚠️ **Deze bron is nieuw.** Ze is nog niet met een echt account getest, dus vergelijk de prijzen met je contract. Octopus heeft aangekondigd dat deze manier van aanmelden op een gegeven moment verdwijnt.",
+        "description": "Voor klanten van Octopus Energy in Duitsland met een vast, tijdsafhankelijk of dynamisch stroomcontract. Voer de inloggegevens van de Octopus-app of -website in.\n\n⚠️ **Deze bron is nieuw.** Een vast tarief is met een echt account getest, tijdsafhankelijke en dynamische nog niet. Vergelijk de prijzen met je contract. Octopus heeft aangekondigd dat deze manier van aanmelden op een gegeven moment verdwijnt.",
         "data": {
           "email": "E-mail",
           "password": "Wachtwoord"
