@@ -70,10 +70,6 @@ template:
 
 Every parameter of the action works here, for example `subunit_currency: true` for ct/kWh or `resolution: hourly`. With more than one home, add `device_id` to pick the home. Point the project at this sensor instead of **Chart Data Export**.
 
-:::caution Deprecated: `chart_export` in `configuration.yaml`
-Earlier versions renamed the fields with a `chart_export` block under `electricity_prices` in `configuration.yaml`. It still works, but a future release stops reading it, and Home Assistant shows a repair notice while it is there. Move to a template sensor as above, then remove the block.
-:::
-
 ## Known Projects
 
 The table lists projects whose documented data format matches what the sensor provides. Third-party projects change over time, so check their README for current options.

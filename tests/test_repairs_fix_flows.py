@@ -112,7 +112,7 @@ async def test_notices_are_confirmed_without_side_effects(
     """A notice only needs confirming; HA deletes it then and leaves the entry alone."""
     entry = MockConfigEntry(domain=DOMAIN, entry_id="abc", subentries_data=HOMES)
     entry.add_to_hass(hass)
-    issue_id = "period_day_price_unit_abc"
+    issue_id = "currency_display_mode_changed_abc"
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -120,7 +120,7 @@ async def test_notices_are_confirmed_without_side_effects(
         data={"entry_id": "abc"},
         is_fixable=True,
         severity=ir.IssueSeverity.WARNING,
-        translation_key="period_day_price_unit",
+        translation_key="currency_display_mode_changed",
     )
 
     result = await flow_manager.async_init(DOMAIN, context={"issue_id": issue_id})

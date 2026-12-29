@@ -584,13 +584,13 @@
     },
     "chart_data_export": {
       "description": "Data export for dashboard integrations",
-      "long_description": "This binary sensor calls the get_chartdata service with your configured YAML parameters and exposes the result as entity attributes. The state is 'on' when the service call succeeds and data is available, 'off' when the call fails or no configuration is set. Perfect for dashboard integrations that need to read price data from entity attributes.",
-      "usage_tips": "Configure the YAML parameters in the integration options to match your get_chartdata service call. The sensor will automatically refresh when price data updates (typically after midnight and when tomorrow's data arrives). Access the service response data directly from the entity's attributes - the structure matches exactly what get_chartdata returns."
+      "long_description": "This sensor exposes the prices of today and tomorrow (yesterday and today until tomorrow's are published) as entity attributes, as the get_chartdata action returns them. The state is 'ready' when data is available, 'error' when it could not be built, and 'pending' before the first prices arrive. Made for dashboard cards that read price data from entity attributes.",
+      "usage_tips": "Reads the same data as the get_chartdata action with its default settings. For other settings, call the action itself, for example from a template sensor. The sensor refreshes when price data updates (typically after midnight and when tomorrow's data arrives)."
     },
     "chart_metadata": {
       "description": "Lightweight metadata for chart configuration",
       "long_description": "Provides essential chart configuration values as sensor attributes. Useful for any chart card that needs Y-axis bounds. The sensor calls get_chartdata with metadata-only mode (no data processing) and extracts: yaxis_min, yaxis_max (suggested Y-axis range for optimal scaling). The state reflects the service call result: 'ready' when successful, 'error' on failure, 'pending' during initialization.",
-      "usage_tips": "Configure via configuration.yaml under electricity_prices.chart_metadata_config (optional: day, subunit_currency, resolution). The sensor automatically refreshes when price data updates. Access metadata from attributes: yaxis_min, yaxis_max. Use with config-template-card or any tool that reads entity attributes - perfect for dynamic chart configuration without manual calculations."
+      "usage_tips": "The sensor needs no configuration and refreshes when price data updates. Access metadata from attributes: yaxis_min, yaxis_max. Use with config-template-card or any tool that reads entity attributes - perfect for dynamic chart configuration without manual calculations."
     },
     "current_interval_price_rank_today": {
       "description": "Where the current interval's price sits in today's ranking — its percentile rank (0% = cheapest moment)",

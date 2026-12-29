@@ -53,9 +53,6 @@ LOGGER = logging.getLogger(__package__)
 # Integration version from manifest.json (used for DeviceInfo sw_version)
 INTEGRATION_VERSION: str = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["version"]
 
-# Data storage keys
-DATA_CHART_CONFIG = "chart_config"  # Key for chart export config in hass.data
-
 # Config entry data flag: set when user switches currency display mode.
 # Configuration keys
 CONF_EXTENDED_DESCRIPTIONS = "extended_descriptions"
@@ -124,10 +121,6 @@ SUBENTRY_TYPE_HOME = "home"
 # Integration name should match manifest.json
 DEFAULT_NAME = "Electricity Prices & Planning"
 DEFAULT_EXTENDED_DESCRIPTIONS = False
-DEFAULT_VIRTUAL_TIME_OFFSET_DAYS = 0  # No time offset (live mode)
-DEFAULT_VIRTUAL_TIME_OFFSET_HOURS = 0
-DEFAULT_VIRTUAL_TIME_OFFSET_MINUTES = 0
-DEFAULT_VIRTUAL_TIME_OFFSET_YEARS = -1  # Yearly mode: same date one year ago
 DEFAULT_HEADLESS = False  # Time-travel views expose their full entity set by default
 DEFAULT_REALISTIC_TOMORROW = True  # Reproduce "tomorrow arrives at 13:00" in historical views
 DEFAULT_TOMORROW_ARRIVAL_HOUR = 13  # Day-ahead prices are published around 13:00 local time
@@ -404,14 +397,11 @@ def get_default_currency_display(currency_code: str | None) -> str:
 
 def get_default_options(currency_code: str | None) -> dict[str, Any]:
     """
-    Get complete default options for a new config entry.
-
-    This ensures new config entries have explicitly set defaults based on their currency,
-    distinguishing them from legacy config entries that need migration.
+    Get the complete default settings of a new home, based on its currency.
 
     Options structure has been flattened for single-section steps:
     - Flat values: extended_descriptions, average_sensor_display, currency_display_mode,
-      price_rating_thresholds, volatility_thresholds, price_trend_thresholds, time offsets
+      price_rating_thresholds, volatility_thresholds, price_trend_thresholds
     - Nested sections (multi-section steps only): period_settings, flexibility_settings,
       relaxation_and_target_periods
 
@@ -427,9 +417,6 @@ def get_default_options(currency_code: str | None) -> dict[str, Any]:
         CONF_EXTENDED_DESCRIPTIONS: DEFAULT_EXTENDED_DESCRIPTIONS,
         CONF_AVERAGE_SENSOR_DISPLAY: DEFAULT_AVERAGE_SENSOR_DISPLAY,
         CONF_CURRENCY_DISPLAY_MODE: get_default_currency_display(currency_code),
-        CONF_VIRTUAL_TIME_OFFSET_DAYS: DEFAULT_VIRTUAL_TIME_OFFSET_DAYS,
-        CONF_VIRTUAL_TIME_OFFSET_HOURS: DEFAULT_VIRTUAL_TIME_OFFSET_HOURS,
-        CONF_VIRTUAL_TIME_OFFSET_MINUTES: DEFAULT_VIRTUAL_TIME_OFFSET_MINUTES,
         # Price rating settings (flat - single-section step)
         CONF_PRICE_RATING_THRESHOLD_LOW: DEFAULT_PRICE_RATING_THRESHOLD_LOW,
         CONF_PRICE_RATING_THRESHOLD_HIGH: DEFAULT_PRICE_RATING_THRESHOLD_HIGH,
@@ -598,7 +585,6 @@ PEAK_PRICE_MIN_LEVEL_OPTIONS = [
 # These describe which filter relaxation was applied to find a period
 RELAXATION_NONE = "none"  # No relaxation, normal filters
 RELAXATION_LEVEL_ANY = "level_any"  # Level filter disabled
-RELAXATION_ALL_FILTERS_OFF = "all_filters_off"  # All filters disabled (deprecated, same as level_any)
 
 # Level groups: "cheap" and "expensive" in the everyday sense (both strengths)
 CHEAP_PRICE_LEVELS = frozenset({PRICE_LEVEL_VERY_CHEAP, PRICE_LEVEL_CHEAP})

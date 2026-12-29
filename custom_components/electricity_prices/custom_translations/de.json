@@ -584,13 +584,13 @@
     },
     "chart_data_export": {
       "description": "Datenexport für Dashboard-Integrationen",
-      "long_description": "Dieser Sensor ruft den get_chartdata-Service mit deiner konfigurierten YAML-Konfiguration auf und stellt das Ergebnis als Entity-Attribute bereit. Der Status zeigt 'ready' wenn Daten verfügbar sind, 'error' bei Fehlern, oder 'pending' vor dem ersten Aufruf. Perfekt für Dashboard-Integrationen, die Preisdaten aus Entity-Attributen lesen.",
-      "usage_tips": "Konfiguriere die YAML-Parameter in den Integrationsoptionen entsprechend deinem get_chartdata-Service-Aufruf. Der Sensor aktualisiert automatisch bei Preisdaten-Updates (typischerweise nach Mitternacht und wenn morgige Daten eintreffen). Greife auf die Service-Response-Daten direkt über die Entity-Attribute zu - die Struktur entspricht exakt dem, was get_chartdata zurückgibt."
+      "long_description": "Dieser Sensor stellt die Preise von heute und morgen (gestern und heute, solange die für morgen fehlen) als Entity-Attribute bereit, so wie die Aktion get_chartdata sie zurückgibt. Der Status ist 'ready', wenn Daten verfügbar sind, 'error', wenn sie nicht erstellt werden konnten, und 'pending', bevor die ersten Preise da sind. Gedacht für Dashboard-Karten, die Preisdaten aus Entity-Attributen lesen.",
+      "usage_tips": "Liefert dieselben Daten wie die Aktion get_chartdata mit ihren Standardeinstellungen. Für andere Einstellungen rufst du die Aktion selbst auf, zum Beispiel aus einem Template-Sensor. Der Sensor aktualisiert sich bei neuen Preisdaten (typischerweise nach Mitternacht und wenn die Daten für morgen eintreffen)."
     },
     "chart_metadata": {
       "description": "Leichtgewichtige Metadaten für Diagrammkonfiguration",
       "long_description": "Liefert wesentliche Diagrammkonfigurationswerte als Sensor-Attribute. Nützlich für jede Diagrammkarte, die Y-Achsen-Grenzen benötigt. Der Sensor ruft get_chartdata im Nur-Metadaten-Modus auf (keine Datenverarbeitung) und extrahiert: yaxis_min, yaxis_max (vorgeschlagener Y-Achsenbereich für optimale Skalierung). Der Status spiegelt das Service-Call-Ergebnis wider: 'ready' bei Erfolg, 'error' bei Fehler, 'pending' während der Initialisierung.",
-      "usage_tips": "Konfiguriere über configuration.yaml unter electricity_prices.chart_metadata_config (optional: day, subunit_currency, resolution). Der Sensor aktualisiert sich automatisch bei Preisdatenänderungen. Greife auf Metadaten aus Attributen zu: yaxis_min, yaxis_max. Verwende mit config-template-card oder jedem Tool, das Entity-Attribute liest - perfekt für dynamische Diagrammkonfiguration ohne manuelle Berechnungen."
+      "usage_tips": "Der Sensor braucht keine Konfiguration und aktualisiert sich bei neuen Preisdaten. Greife auf Metadaten aus Attributen zu: yaxis_min, yaxis_max. Verwende mit config-template-card oder jedem Tool, das Entity-Attribute liest - perfekt für dynamische Diagrammkonfiguration ohne manuelle Berechnungen."
     },
     "current_interval_price_rank_today": {
       "description": "Position des aktuellen Intervallpreises in der heutigen Rangliste — Perzentilrang (0 % = günstigster Moment)",

@@ -288,14 +288,12 @@ If you're still using the `sensor.<home_name>_chart_data_export` sensor, conside
 
 **Benefits:**
 
--   No HA restart required for configuration changes
 -   More flexible filtering and formatting options
 -   Better performance (on-demand instead of polling)
 -   Future-proof (active development)
 
 **Migration Steps:**
 
-1. Note your current sensor configuration (the `chart_export` block in `configuration.yaml`, which is deprecated)
-2. Create automation/script that calls `electricity_prices.get_chartdata` with the same parameters
-3. Test the new approach
-4. Disable the old sensor when satisfied
+1. Create an automation, script or template sensor that calls `electricity_prices.get_chartdata`
+2. Test the new approach
+3. Disable the old sensor when satisfied

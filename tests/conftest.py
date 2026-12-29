@@ -13,7 +13,6 @@ from pytest_homeassistant.common import MockConfigEntry, load_json_array_fixture
 from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
 from custom_components.electricity_prices.api.tibber.provider import parse_home
 from custom_components.electricity_prices.api.tibber.queries import ElectricityPricesQueryType
-from custom_components.electricity_prices.config_flow_handler import ElectricityPricesConfigFlowHandler
 from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
@@ -174,8 +173,6 @@ def config_entry() -> MockConfigEntry:
         domain=DOMAIN,
         title=f"Tibber ({TEST_VIEWER['login']})",
         unique_id=f"tibber_{TEST_USER_ID}",
-        version=ElectricityPricesConfigFlowHandler.VERSION,
-        minor_version=ElectricityPricesConfigFlowHandler.MINOR_VERSION,
         data={
             CONF_PROVIDER: "tibber",
             CONF_ACCESS_TOKEN: TEST_TOKEN,

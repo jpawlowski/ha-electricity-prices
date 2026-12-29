@@ -89,7 +89,7 @@
     "override_field_label_enable_min_periods_peak": "Minimum aantal bereiken",
     "override_field_label_min_periods_peak": "Minimale periodes",
     "override_field_label_relaxation_attempts_peak": "Ontspanningspogingen",
-    "chart_data_export_status_enabled": "✅ **Status: sensor is ingeschakeld**\n\nDe sensor **Grafiekdata Export** is actief en levert zijn gegevens als attributen. Standaard exporteert hij vandaag en morgen in intervallen van 15 minuten, alleen prijzen.\n\n**Andere gegevens:** roep de actie `electricity_prices.get_chartdata` aan, die elke parameter per aanroep neemt. Het `chart_export`-blok in `configuration.yaml` is verouderd.",
+    "chart_data_export_status_enabled": "✅ **Status: sensor is ingeschakeld**\n\nDe sensor **Grafiekdata Export** is actief en levert zijn gegevens als attributen. Standaard exporteert hij vandaag en morgen in intervallen van 15 minuten, alleen prijzen.\n\n**Andere gegevens:** roep de actie `electricity_prices.get_chartdata` aan, die elke parameter per aanroep neemt.",
     "chart_data_export_status_disabled": "❌ **Status: sensor is uitgeschakeld**\n\n**Sensor inschakelen:**\n\n1. Open **Instellingen > Apparaten & diensten > Electricity Prices & Planning**\n2. Kies je woning en zoek **Grafiekdata Export** in het diagnosegedeelte\n3. Schakel de sensor in"
   },
   "config_subentries": {
@@ -5444,17 +5444,6 @@
         }
       }
     },
-    "entity_migration": {
-      "title": "Electricity Prices: Actie vereist na update ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Wijzigingen na de update",
-            "description": "**{home_name}:** Deze update bevat wijzigingen die automatisch zijn toegepast.\n\n**Hernoemde entiteiten ({count})**\n\nDe volgende entity-sleutels zijn hernoemd. Je bestaande entity-ID's en automatiseringen blijven intact:\n\n{entity_list}\n\n**Gewijzigde duur-sensorwaarden**\n\nAlle duur-sensoren (resterende tijd, start over, periodeduur, trendwijzigings-aftelling) rapporteren hun statuswaarde nu in **minuten** in plaats van uren. De weergave-eenheid in dashboards blijft standaard uren.\n\nAls je automatiseringen hebt met numerieke vergelijkingen op deze sensoren, werk dan je drempelwaarden bij:\n- Oud: `state < 0.25` (15 minuten als uren)\n- Nieuw: `state < 15` (15 minuten)\n\nBevestig deze melding nadat je je automatiseringen hebt gecontroleerd: die wordt dan definitief verwijderd."
-          }
-        }
-      }
-    },
     "currency_display_mode_changed": {
       "title": "Valutaweergave-eenheid gewijzigd voor {home_name}",
       "fix_flow": {
@@ -5465,43 +5454,6 @@
           }
         }
       }
-    },
-    "period_day_price_unit": {
-      "title": "Electricity Prices: prijsbereik van periodes nu in je weergave-eenheid ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Prijsbereik: nieuwe eenheid",
-            "description": "De sensoren voor periodes met beste prijs en piekprijs van **{home_name}** geven het prijsbereik van de dag (`day_price_min`, `day_price_max`, `day_price_span`) nu in dezelfde eenheid als `price_mean`, je weergave-eenheid. Omdat prijzen voor deze woning in de hoofdvaluta worden getoond, staat er nu bijv. **0,10** in plaats van **10** (eerder ct/øre).\n\nPas automatiseringen en templates aan die deze attributen met vaste getallen vergelijken en bevestig daarna deze melding: die wordt dan definitief verwijderd."
-          }
-        }
-      }
-    },
-    "period_flex_base": {
-      "title": "Electricity Prices: periodes met beste prijs en piekprijs gebruiken een nieuwe flexibiliteitsschaal ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Flexibiliteit van periodes: nieuwe schaal",
-            "description": "De flexibiliteit van de periodes met beste prijs en piekprijs van **{home_name}** is nu een aandeel van het verschil tussen de dagelijkse minimumprijs (of maximumprijs) en het daggemiddelde, niet meer van de prijs zelf. Periodes blijven daardoor altijd onder (beste prijs) of boven (piekprijs) het gemiddelde. Met dezelfde instellingen zijn periodes met piekprijs meestal korter, en periodes met beste prijs op dagen met weinig prijsschommeling ook; relaxatie grijpt vaker in.\n\nControleer je flexibiliteitsinstellingen en automatiseringen die afhangen van hoe lang deze periodes duren, en bevestig daarna deze melding: die wordt dan definitief verwijderd."
-          }
-        }
-      }
-    },
-    "attribute_percent_renamed": {
-      "title": "Electricity Prices: attribuutnamen die op % eindigen zijn hernoemd ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Attributen hernoemd: % wordt _percent",
-            "description": "Attribuutnamen van **{home_name}** die op `_%` eindigden, eindigen nu op `_percent`, omdat vertaalde attribuutnamen geen `%` mogen bevatten. Betreft: rating_difference_%, diff_% (beoordelingssensoren), price_coefficient_variation_%, day_volatility_%, period_price_diff_from_daily_min_%, period_price_diff_from_daily_max_%, relaxation_threshold_original_%, relaxation_threshold_applied_%, price_typical_spread_%, trend_diff_%, threshold_rising_%, threshold_rising_strongly_%, threshold_falling_%, threshold_falling_strongly_%, de uurvarianten zoals trend_3h_%, trajectory_4h_% en second_half_4h_diff_from_current_% en ook first_half_*. Voorbeeld: `rating_difference_%` heet nu `rating_difference_percent`.\n\nControleer templates, automatiseringen en dashboards die deze attributen lezen en bevestig daarna deze melding: ze wordt definitief verwijderd."
-          }
-        }
-      }
-    },
-    "deprecated_yaml_chart_export": {
-      "title": "De chart_export-configuratie in configuration.yaml verdwijnt",
-      "description": "Je configuration.yaml bevat onder `electricity_prices` een `chart_export`-blok. Dat werkt voorlopig nog, maar een toekomstige release leest het niet meer.\n\nDezelfde gegevens krijg je door de actie `electricity_prices.get_chartdata` met dezelfde parameters aan te roepen, bijvoorbeeld vanuit een template-sensor of een kaart die acties ondersteunt. De actie neemt de parameters bij elke aanroep, dus een wijziging vraagt geen herstart.\n\nZodra je bent overgestapt, verwijder je het `chart_export`-blok en start je Home Assistant opnieuw. Dan verdwijnt deze melding."
     }
   },
   "exceptions": {

@@ -221,7 +221,6 @@ def _with_cabin(entry: MockConfigEntry, viewer: dict[str, Any]) -> MockConfigEnt
         domain=DOMAIN,
         title=entry.title,
         unique_id=entry.unique_id,
-        minor_version=entry.minor_version,
         data=dict(entry.data),
         subentries_data=[home_subentry(), home_subentry(subentry_id=CABIN, home_id="home-2", title="Cabin")],
     )

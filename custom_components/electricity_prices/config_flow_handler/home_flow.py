@@ -423,7 +423,6 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             # Check if user confirmed the reset
             if user_input.get("confirm_reset", False):
                 # Completely replace options with fresh defaults (factory reset)
-                # This discards ALL old data including legacy structures
                 self._options = get_default_options(get_home_currency(self._get_entry(), self._home_config))
 
                 # Force save the new options
@@ -494,7 +493,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                     issue_id,
                     config_entry_id=self._get_entry().entry_id,
                     config_subentry_id=self._home_config.subentry_id,
-                    is_fixable=True,  # A notice to confirm (see migrations.NOTICES)
+                    is_fixable=True,  # A notice to confirm (see repairs.py)
                     is_persistent=False,
                     severity=ir.IssueSeverity.WARNING,
                     translation_key="currency_display_mode_changed",

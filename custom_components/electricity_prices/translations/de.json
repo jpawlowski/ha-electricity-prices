@@ -89,7 +89,7 @@
     "override_field_label_enable_min_periods_peak": "Mindestzahl erreichen",
     "override_field_label_min_periods_peak": "Mindestperioden",
     "override_field_label_relaxation_attempts_peak": "Lockerungsversuche",
-    "chart_data_export_status_enabled": "✅ **Status: Sensor ist aktiviert**\n\nDer Sensor **Diagramm-Datenexport** ist aktiv und stellt seine Daten als Attribute bereit. Standardmäßig exportiert er heute und morgen in 15-Minuten-Intervallen, nur Preise.\n\n**Andere Daten:** Rufe die Aktion `electricity_prices.get_chartdata` auf, die jeden Parameter pro Aufruf nimmt. Der `chart_export`-Block in der `configuration.yaml` ist abgekündigt.",
+    "chart_data_export_status_enabled": "✅ **Status: Sensor ist aktiviert**\n\nDer Sensor **Diagramm-Datenexport** ist aktiv und stellt seine Daten als Attribute bereit. Standardmäßig exportiert er heute und morgen in 15-Minuten-Intervallen, nur Preise.\n\n**Andere Daten:** Rufe die Aktion `electricity_prices.get_chartdata` auf, die jeden Parameter pro Aufruf nimmt.",
     "chart_data_export_status_disabled": "❌ **Status: Sensor ist deaktiviert**\n\n**Sensor aktivieren:**\n\n1. Öffne **Einstellungen > Geräte & Dienste > Electricity Prices & Planning**\n2. Wähle dein Zuhause und suche **Diagramm-Datenexport** im Diagnosebereich\n3. Aktiviere den Sensor"
   },
   "config_subentries": {
@@ -5444,17 +5444,6 @@
         }
       }
     },
-    "entity_migration": {
-      "title": "Electricity Prices: Aktion nach Update erforderlich ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Änderungen nach dem Update",
-            "description": "**{home_name}:** Dieses Update enthält Breaking Changes, die automatisch angewendet wurden.\n\n**Umbenannte Entitäten ({count})**\n\nDie folgenden Entity-Keys wurden umbenannt. Deine bestehenden Entity-IDs und Automationen bleiben erhalten:\n\n{entity_list}\n\n**Geänderte Dauer-Sensorwerte**\n\nAlle Dauer-Sensoren (verbleibende Zeit, startet in, Periodendauer, Trendänderungs-Countdown) geben ihren Zustandswert jetzt in **Minuten** statt Stunden an. Die Anzeigeeinheit in Dashboards bleibt standardmäßig Stunden.\n\nWenn du Automationen mit numerischen Vergleichen auf diesen Sensoren hast, aktualisiere deine Schwellwerte:\n- Alt: `state < 0.25` (15 Minuten als Stunden)\n- Neu: `state < 15` (15 Minuten)\n\nBestätige diesen Hinweis, nachdem du deine Automationen überprüft hast: Er wird dann endgültig entfernt."
-          }
-        }
-      }
-    },
     "currency_display_mode_changed": {
       "title": "Währungsanzeigeeinheit für {home_name} geändert",
       "fix_flow": {
@@ -5465,43 +5454,6 @@
           }
         }
       }
-    },
-    "period_day_price_unit": {
-      "title": "Electricity Prices: Preisspanne der Zeiträume jetzt in deiner Anzeigeeinheit ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Preisspanne: neue Einheit",
-            "description": "Die Sensoren für Bestpreis- und Spitzenpreis-Zeiträume von **{home_name}** geben die Preisspanne des Tages (`day_price_min`, `day_price_max`, `day_price_span`) jetzt in derselben Einheit wie `price_mean` an, deiner Anzeigeeinheit. Da die Preise für dieses Zuhause in der Hauptwährung angezeigt werden, stehen dort jetzt z. B. **0,10** statt **10** (vorher ct/øre).\n\nPasse Automationen und Templates an, die diese Attribute mit festen Zahlen vergleichen, und bestätige danach diesen Hinweis: Er wird dann endgültig entfernt."
-          }
-        }
-      }
-    },
-    "period_flex_base": {
-      "title": "Electricity Prices: Bestpreis- und Spitzenpreis-Zeiträume nutzen eine neue Flexibilitäts-Skala ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Flexibilität der Zeiträume: neue Skala",
-            "description": "Die Flexibilität der Bestpreis- und Spitzenpreis-Zeiträume von **{home_name}** ist jetzt ein Anteil des Abstands zwischen Tagesminimum (bzw. Tageshöchstpreis) und Tagesdurchschnitt, nicht mehr des Preises selbst. Zeiträume bleiben damit immer unter (Bestpreis) bzw. über (Spitzenpreis) dem Durchschnitt. Mit denselben Einstellungen sind Spitzenpreis-Zeiträume meist kürzer, Bestpreis-Zeiträume an Tagen mit wenig Preisschwankung ebenfalls; die Lockerung greift öfter.\n\nPrüfe deine Flexibilitäts-Einstellungen und Automationen, die von der Länge dieser Zeiträume abhängen, und bestätige danach diesen Hinweis: Er wird dann endgültig entfernt."
-          }
-        }
-      }
-    },
-    "attribute_percent_renamed": {
-      "title": "Electricity Prices: Attributnamen mit % wurden umbenannt ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Attribute umbenannt: % wird zu _percent",
-            "description": "Attributnamen von **{home_name}**, die auf `_%` enden, enden jetzt auf `_percent`, weil übersetzte Attributnamen kein `%` enthalten dürfen. Betroffen: rating_difference_%, diff_% (Bewertungssensoren), price_coefficient_variation_%, day_volatility_%, period_price_diff_from_daily_min_%, period_price_diff_from_daily_max_%, relaxation_threshold_original_%, relaxation_threshold_applied_%, price_typical_spread_%, trend_diff_%, threshold_rising_%, threshold_rising_strongly_%, threshold_falling_%, threshold_falling_strongly_%, die Stunden-Varianten wie trend_3h_%, trajectory_4h_% und second_half_4h_diff_from_current_% sowie ebenso first_half_*. Beispiel: `rating_difference_%` heißt jetzt `rating_difference_percent`.\n\nPrüfe Templates, Automatisierungen und Dashboards, die diese Attribute lesen, und bestätige dann diesen Hinweis: Er wird endgültig entfernt."
-          }
-        }
-      }
-    },
-    "deprecated_yaml_chart_export": {
-      "title": "Die chart_export-Konfiguration in der configuration.yaml fällt weg",
-      "description": "Deine configuration.yaml enthält unter `electricity_prices` einen `chart_export`-Block. Er funktioniert vorerst weiter, ein künftiges Release liest ihn aber nicht mehr.\n\nDieselben Daten bekommst du, wenn du die Aktion `electricity_prices.get_chartdata` mit denselben Parametern aufrufst, zum Beispiel aus einem Template-Sensor oder einer Karte, die Aktionen unterstützt. Sie nimmt die Parameter bei jedem Aufruf, eine Änderung braucht also keinen Neustart.\n\nSobald du umgestellt hast, entferne den `chart_export`-Block und starte Home Assistant neu. Dann verschwindet dieser Hinweis."
     }
   },
   "exceptions": {

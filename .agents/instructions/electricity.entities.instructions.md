@@ -1,6 +1,6 @@
 ---
 name: "Electricity Entities"
-description: "Attribute declarations, recorder exclusions, timestamp, sensor calculators, rolling hour, key renames"
+description: "Attribute declarations, recorder exclusions, timestamp, sensor calculators, rolling hour, unique IDs"
 applyTo: "custom_components/electricity_prices/sensor/**, custom_components/electricity_prices/binary_sensor/**, custom_components/electricity_prices/number/**, custom_components/electricity_prices/switch/**, custom_components/electricity_prices/entity/**, custom_components/electricity_prices/entity_utils/**, custom_components/electricity_prices/utils/attribute_specs.py"
 paths:
   - "custom_components/electricity_prices/sensor/**"
@@ -59,9 +59,8 @@ the sensor platform is built: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
   rely on the scheme.
 - **The `connection` binary sensor stays available and sets `force_update`.** It reports the connection itself, so it
   must not go unavailable with the data, and every repeated state belongs in its history.
-- **Rename an entity key through `ENTITY_KEY_RENAMES` in `migrations.py`.** It moves the unique ID
-  and keeps the entity ID, history and customisations; a bare rename orphans the old entity. It matches unique IDs
-  that start with `{entry_id}_`, which none does any more: adapt it to `home_config.unique_id` with the first rename.
+- **An entity key is part of the unique ID.** Until 2.0.0 is out, rename it freely; after that, a bare rename orphans
+  the old entity with its history, so it needs a migration (`haci-breaking-changes`).
 - **Build a unique ID with `entity_unique_id()` and add entities with `config_subentry_id=home.subentry_id`.** The ID
   starts with source, account and home, never with the entry ID; without the subentry, the device lands on the account.
   Source: docs/development/decisions/20261216-account-entry-home-subentry.md

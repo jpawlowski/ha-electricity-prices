@@ -89,7 +89,7 @@
     "override_field_label_enable_min_periods_peak": "Oppnå minimum antall",
     "override_field_label_min_periods_peak": "Minimumperioder",
     "override_field_label_relaxation_attempts_peak": "Avslapningsforsøk",
-    "chart_data_export_status_enabled": "✅ **Status: Sensoren er aktivert**\n\nSensoren **Diagramdataeksport** er aktiv og gir dataene sine som attributter. Som standard eksporterer den i dag og i morgen i 15-minuttersintervaller, bare priser.\n\n**Andre data:** kall handlingen `electricity_prices.get_chartdata`, som tar alle parametere ved hvert kall. `chart_export`-blokken i `configuration.yaml` er avviklet.",
+    "chart_data_export_status_enabled": "✅ **Status: Sensoren er aktivert**\n\nSensoren **Diagramdataeksport** er aktiv og gir dataene sine som attributter. Som standard eksporterer den i dag og i morgen i 15-minuttersintervaller, bare priser.\n\n**Andre data:** kall handlingen `electricity_prices.get_chartdata`, som tar alle parametere ved hvert kall.",
     "chart_data_export_status_disabled": "❌ **Status: Sensoren er deaktivert**\n\n**Aktiver sensoren:**\n\n1. Åpne **Innstillinger > Enheter og tjenester > Electricity Prices & Planning**\n2. Velg hjemmet ditt og finn **Diagramdataeksport** i diagnosedelen\n3. Aktiver sensoren"
   },
   "config_subentries": {
@@ -5444,17 +5444,6 @@
         }
       }
     },
-    "entity_migration": {
-      "title": "Electricity Prices: Handling kreves etter oppdatering ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Endringer etter oppdateringen",
-            "description": "**{home_name}:** Denne oppdateringen inkluderer endringer som ble brukt automatisk.\n\n**Omdøpte entiteter ({count})**\n\nFølgende entity-nøkler ble omdøpt. Dine eksisterende entity-ID-er og automatiseringer forblir intakte:\n\n{entity_list}\n\n**Endrede varighetssensorverdier**\n\nAlle varighetssensorer (gjenværende tid, starter om, periodevarighet, trendendrings-nedtelling) rapporterer nå tilstandsverdien i **minutter** i stedet for timer. Visningsenheten i dashboards forblir timer som standard.\n\nHvis du har automatiseringer med numeriske sammenligninger på disse sensorene, oppdater tersklene:\n- Gammelt: `state < 0.25` (15 minutter som timer)\n- Nytt: `state < 15` (15 minutter)\n\nBekreft dette varselet etter å ha gjennomgått automatiseringene dine: det fjernes da for godt."
-          }
-        }
-      }
-    },
     "currency_display_mode_changed": {
       "title": "Valutavisningsenhet endret for {home_name}",
       "fix_flow": {
@@ -5465,43 +5454,6 @@
           }
         }
       }
-    },
-    "period_day_price_unit": {
-      "title": "Electricity Prices: prisspennet for periodene er nå i visningsenheten din ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Prisspenn: ny enhet",
-            "description": "Sensorene for perioder med beste pris og topppris for **{home_name}** oppgir nå dagens prisspenn (`day_price_min`, `day_price_max`, `day_price_span`) i samme enhet som `price_mean`, visningsenheten din. Siden prisene for dette hjemmet vises i hovedvalutaen, står det nå f.eks. **0,10** i stedet for **10** (før øre/cent).\n\nOppdater automasjoner og maler som sammenligner disse attributtene med faste tall, og bekreft deretter denne meldingen: den fjernes da for godt."
-          }
-        }
-      }
-    },
-    "period_flex_base": {
-      "title": "Electricity Prices: perioder med beste pris og topppris bruker en ny fleksibilitetsskala ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Fleksibilitet for perioder: ny skala",
-            "description": "Fleksibiliteten for periodene med beste pris og topppris for **{home_name}** er nå en andel av avstanden mellom dagens minimumspris (eller maksimumspris) og dagens gjennomsnitt, ikke lenger av selve prisen. Periodene holder seg dermed alltid under (beste pris) eller over (topppris) gjennomsnittet. Med de samme innstillingene blir periodene med topppris som regel kortere, og det samme gjelder perioder med beste pris på dager med lite prisvariasjon; lemping slår oftere inn.\n\nSjekk fleksibilitetsinnstillingene dine og automasjoner som avhenger av hvor lenge disse periodene varer, og bekreft deretter denne meldingen: den fjernes da for godt."
-          }
-        }
-      }
-    },
-    "attribute_percent_renamed": {
-      "title": "Electricity Prices: attributtnavn som slutter på % er omdøpt ({home_name})",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Attributter omdøpt: % blir _percent",
-            "description": "Attributtnavn for **{home_name}** som endte på `_%`, ender nå på `_percent`, fordi oversatte attributtnavn ikke kan inneholde `%`. Berørt: rating_difference_%, diff_% (vurderingssensorer), price_coefficient_variation_%, day_volatility_%, period_price_diff_from_daily_min_%, period_price_diff_from_daily_max_%, relaxation_threshold_original_%, relaxation_threshold_applied_%, price_typical_spread_%, trend_diff_%, threshold_rising_%, threshold_rising_strongly_%, threshold_falling_%, threshold_falling_strongly_%, timevariantene som trend_3h_%, trajectory_4h_% og second_half_4h_diff_from_current_% og tilsvarende first_half_*. Eksempel: `rating_difference_%` heter nå `rating_difference_percent`.\n\nSjekk maler, automasjoner og dashbord som leser disse attributtene, og bekreft deretter dette varselet: Det fjernes for godt."
-          }
-        }
-      }
-    },
-    "deprecated_yaml_chart_export": {
-      "title": "chart_export-konfigurasjonen i configuration.yaml forsvinner",
-      "description": "configuration.yaml har en `chart_export`-blokk under `electricity_prices`. Den virker fortsatt, men en fremtidig versjon slutter å lese den.\n\nDu får de samme dataene ved å kalle handlingen `electricity_prices.get_chartdata` med de samme parameterne, for eksempel fra en malsensor eller et kort som støtter handlinger. Den tar parameterne ved hvert kall, så endringer krever ingen omstart.\n\nNår du har byttet, fjerner du `chart_export`-blokken og starter Home Assistant på nytt. Da forsvinner dette varselet."
     }
   },
   "exceptions": {

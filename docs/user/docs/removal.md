@@ -27,15 +27,13 @@ Deleting the account also removes, for every home in it:
 
 To remove only one home, open the ⋮ menu next to that home and select **Delete**. The rest of the account stays.
 
-A notice about an earlier update, such as renamed entities, is not tied to the home and can stay under **Settings** > **Repairs**. Open it and confirm it to remove it.
-
 ## Clean up what refers to the integration
 
 Home Assistant does not change your own configuration when you delete the integration. Check these places yourself:
 
 - **Dashboards.** The integration loads its [dashboard cards](dashboard-cards.md) into Home Assistant on its own, so there is no dashboard resource to remove. After the integration is gone and Home Assistant has restarted, a card of this integration that is still on a dashboard shows an error. Remove those cards, and any other cards or views that show the integration's entities, such as ones you built from the [dashboard examples](dashboard-examples.md) or [chart examples](chart-examples.md).
 - **Automations, scripts and templates.** Anything that uses the integration's entities or calls one of its `electricity_prices.*` [actions](actions.md) stops working. Edit or delete them under **Settings** > **Automations & scenes**, and remove template sensors that read from them.
-- **`configuration.yaml`.** If you added a `electricity_prices:` block, for example with `chart_export`, delete it. As long as it is there, Home Assistant keeps loading the integration, even with no home left. Also delete the `custom_components.electricity_prices` lines under `logger:` if you added them for [debug logging](troubleshooting.md#debug-logging).
+- **`configuration.yaml`.** Delete the `custom_components.electricity_prices` lines under `logger:` if you added them for [debug logging](troubleshooting.md#debug-logging).
 
 Restart Home Assistant after editing `configuration.yaml`.
 

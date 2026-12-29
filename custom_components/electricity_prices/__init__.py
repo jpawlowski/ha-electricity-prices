@@ -8,12 +8,10 @@ https://github.com/jpawlowski/ha-electricity-prices
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import probatio
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import STORAGE_DIR, Store
@@ -25,7 +23,6 @@ from .const import (
     CONF_VIRTUAL_TIME_OFFSET_MINUTES,
     CONF_VIRTUAL_TIME_OFFSET_MODE,
     CONF_VIRTUAL_TIME_OFFSET_YEARS,
-    DATA_CHART_CONFIG,
     DOMAIN,
     LOGGER,
 )
@@ -39,7 +36,6 @@ from .coordinator.interval_pool import (
 from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
-from .migrations import async_migrate_entry_version, check_entity_migrations
 from .service_actions import async_setup_services
 from .time_travel import (
     build_log_prefix,
@@ -59,13 +55,11 @@ if TYPE_CHECKING:
 
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .api import ElectricityPricesProvider
     from .data import ElectricityPricesConfigEntry
     from .utils.home_config import ElectricityPricesHomeConfig
-
-CHART_EXPORT_DOCS_URL = "https://jpawlowski.github.io/ha-electricity-prices/user/chart-third-party#adapting-the-format"
-DEPRECATED_YAML_ISSUE_ID = "deprecated_yaml_chart_export"
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -74,71 +68,17 @@ PLATFORMS: list[Platform] = [
     Platform.SWITCH,
 ]
 
-# Configuration schema for configuration.yaml
-CONFIG_SCHEMA = probatio.Schema(
-    {
-        DOMAIN: probatio.Schema(
-            {
-                probatio.Optional("chart_export"): probatio.Schema(
-                    {
-                        probatio.Optional("day"): probatio.All(cv.ensure_list, [str]),
-                        probatio.Optional("resolution"): str,
-                        probatio.Optional("output_format"): str,
-                        probatio.Optional("subunit_currency"): bool,
-                        probatio.Optional("round_decimals"): probatio.All(int, probatio.Range(min=0, max=10)),
-                        probatio.Optional("include_level"): bool,
-                        probatio.Optional("include_rating_level"): bool,
-                        probatio.Optional("include_average"): bool,
-                        probatio.Optional("level_filter"): probatio.All(cv.ensure_list, [str]),
-                        probatio.Optional("rating_level_filter"): probatio.All(cv.ensure_list, [str]),
-                        probatio.Optional("period_filter"): str,
-                        probatio.Optional("insert_nulls"): str,
-                        probatio.Optional("add_trailing_null"): bool,
-                        probatio.Optional("array_fields"): str,
-                        probatio.Optional("start_time_field"): str,
-                        probatio.Optional("end_time_field"): str,
-                        probatio.Optional("price_field"): str,
-                        probatio.Optional("level_field"): str,
-                        probatio.Optional("rating_level_field"): str,
-                        probatio.Optional("average_field"): str,
-                        probatio.Optional("data_key"): str,
-                    }
-                ),
-            }
-        ),
-    },
-    extra=probatio.ALLOW_EXTRA,
-)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
-    """Set up the Electricity Prices component from configuration.yaml."""
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the dashboard cards, the service actions and the selected blueprints."""
     await async_register_frontend(hass)
     async_setup_services(hass)
     if await async_install_selected(hass):
         async_at_started(hass, async_reload_automations)
 
-    chart_config = config.get(DOMAIN, {}).get("chart_export", {})
-    hass.data[DOMAIN] = {DATA_CHART_CONFIG: chart_config}
-    if chart_config:
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            DEPRECATED_YAML_ISSUE_ID,
-            is_fixable=False,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key=DEPRECATED_YAML_ISSUE_ID,
-            learn_more_url=CHART_EXPORT_DOCS_URL,
-        )
-    else:
-        ir.async_delete_issue(hass, DOMAIN, DEPRECATED_YAML_ISSUE_ID)
-
     return True
-
-
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate a config entry from an older version (see migrations.py)."""
-    return async_migrate_entry_version(hass, entry)
 
 
 def _create_entry_provider(hass: HomeAssistant, entry: ConfigEntry) -> ElectricityPricesProvider:
@@ -173,9 +113,6 @@ async def async_setup_entry(
 ) -> bool:
     """Set up this integration using UI."""
     LOGGER.debug("[electricity_prices] async_setup_entry called for entry_id=%s", entry.entry_id)
-
-    # Check for entity migrations (renames, breaking changes) and create repairs
-    check_entity_migrations(hass, entry)
 
     # Entities read their descriptions and the attribution synchronously from this cache
     await async_load_translations(hass, hass.config.language or "en")
