@@ -740,7 +740,7 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af"

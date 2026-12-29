@@ -740,7 +740,7 @@
         },
         "price_components": {
           "title": "🧾 Preisbestandteile",
-          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
           "data": {
             "components": "Bestandteile",
             "hourly_billing": "Mein Vertrag rechnet stündlich ab"
