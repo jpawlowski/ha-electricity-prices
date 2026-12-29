@@ -60,6 +60,10 @@ If you prefer not to use the Marketplace:
 
 ## After Installation
 
+:::tip Coming from Tibber Prices & Planning?
+Do not set up your home again. The setup can take it over with its settings, entities and history: [Moving from Tibber Prices](move-from-tibber-prices.md).
+:::
+
 Once installed and restarted, add the integration:
 
 1. Go to **Settings → Devices & Services**
