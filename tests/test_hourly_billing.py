@@ -93,6 +93,25 @@ def test_an_hour_that_lacks_a_quarter_has_no_price() -> None:
     assert "feed_in" not in first
 
 
+def test_prices_from_when_the_auction_had_hours() -> None:
+    """One interval is the whole hour there."""
+    start = datetime(2025, 9, 20, 10, tzinfo=BERLIN)
+    old = [
+        {"startsAt": (start + timedelta(hours=hour)).isoformat(), "total": 0.1 + hour, "energy": None, "tax": None}
+        for hour in range(2)
+    ]
+
+    assert [each["total"] for each in _complete(old, hourly=True)] == [0.1, 1.1]
+
+
+def test_an_energy_price_that_lacks_a_quarter_is_left_out() -> None:
+    """The one of the quarter hour does not go with the mean of the rest."""
+    intervals = _intervals()
+    intervals[3]["energy"] = None
+
+    assert all("energy" not in each and each["total"] == 0.12 for each in _complete(intervals, hourly=True))
+
+
 def test_the_hour_that_is_there_twice() -> None:
     """When the clock goes back, two hours have the same local time."""
     first = datetime(2026, 10, 25, 0, tzinfo=UTC)

@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Any
 from custom_components.electricity_prices.logic.price.level import calculate_levels
 from custom_components.electricity_prices.utils.average import clock_hour_key
 
+from .interval_pool.conversion import RESOLUTION_CHANGE_DATETIME
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import tzinfo
@@ -40,11 +42,17 @@ def average_hours(prices: Mapping[datetime, Mapping[str, Any]]) -> dict[datetime
         for key in AVERAGED_KEYS:
             if (value := price.get(key)) is not None:
                 hours[clock_hour_key(start)][key].append(value)
-    return {
-        hour: {key: round(fmean(each), 6) for key, each in values.items() if len(each) == QUARTERS_PER_HOUR}
-        for hour, values in hours.items()
-        if len(values["total"]) == QUARTERS_PER_HOUR
-    }
+    result = {}
+    for hour, values in hours.items():
+        known = len(values["total"])
+        if known == _intervals_of(hour, known):
+            result[hour] = {key: round(fmean(each), 6) for key, each in values.items() if len(each) == known}
+    return result
+
+
+def _intervals_of(hour: datetime, known: int) -> int:
+    """Return how many intervals make up a clock hour: one where prices were hourly, which the pool keeps as it is."""
+    return 1 if hour < RESOLUTION_CHANGE_DATETIME and known == 1 else QUARTERS_PER_HOUR
 
 
 def complete_prices(
@@ -99,7 +107,11 @@ def complete_prices(
         mean = means.get(clock_hour_key(start))
         if hourly and mean is None:
             continue
-        base = {**source, **(mean or {})} if hourly else source
+        base = (
+            {key: value for key, value in source.items() if key not in AVERAGED_KEYS} | mean
+            if hourly and mean
+            else source
+        )
         result = {
             key: value for key, value in interval.items() if key not in {*SOURCE_KEYS, "source", "feed_in"}
         } | base

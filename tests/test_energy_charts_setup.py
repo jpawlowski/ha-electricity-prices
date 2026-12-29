@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 import re
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -267,6 +267,28 @@ async def test_a_contract_that_bills_by_the_hour(
     requests = aioclient_mock.call_count
     await hass.services.async_call(DOMAIN, "get_price", unpublished, blocking=True, return_response=True)
     assert aioclient_mock.call_count - requests == hourly, "billing by the hour needs no further request"
+
+
+async def test_billing_by_the_hour_with_a_quarter_missing(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The hour has no price then, and its quarters are back as soon as the switch is off."""
+    pool = entry.runtime_data.homes[next(iter(entry.subentries))].coordinator.interval_pool
+    cached = pool.get_cached_sensor_data
+
+    def without_a_quarter() -> list[dict[str, Any]]:
+        return [each for each in cached() if not each["startsAt"].startswith("2026-12-29T12:45")]
+
+    with patch.object(pool, "get_cached_sensor_data", without_a_quarter):
+        for hourly, expected in ((True, "unknown"), (False, "5.0")):
+            result = await _open_components(hass, entry)
+            await hass.config_entries.subentries.async_configure(
+                result["flow_id"], {"components": [], "hourly_billing": hourly}
+            )
+            await hass.async_block_till_done()
+            state = hass.states.get(PRICE)
+            assert state is not None
+            assert state.state == expected
 
 
 async def test_a_mistake_keeps_the_form_open(hass: HomeAssistant, entry: ConfigEntry) -> None:
