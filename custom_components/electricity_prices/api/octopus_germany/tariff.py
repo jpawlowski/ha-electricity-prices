@@ -62,6 +62,18 @@ class ElectricityPricesOctopusAgreement:
         code = str((node.get("product") or {}).get("code") or "")
         self.dynamic = bool(self._forecast) or self.forecast_failed or "DYNAMIC" in code.upper()
 
+    @property
+    def varies_by_time(self) -> bool:
+        """Return whether the price differs by the time of day or with the exchange."""
+        return (
+            self.dynamic
+            or len(self._rates) != 1
+            or any(
+                rule["activeFromTime"] != rule["activeToTime"]
+                for rule in self._rates[0].get("timeslotActivationRules") or []
+            )
+        )
+
     def covers(self, moment: datetime) -> bool:
         """Return whether the contract applies at a moment."""
         return (
@@ -165,6 +177,53 @@ def _grid_fee_difference(fees: Sequence[ElectricityPricesOctopusGridFee], moment
     local = moment.astimezone(TIME_ZONE).time()
     active = next((fee for fee in valid if not fee.all_day and in_window(local, fee.start, fee.end)), None)
     return active.cents - standard.pop() if active else 0
+
+
+def days_that_tell(
+    agreements: list[ElectricityPricesOctopusAgreement], now: datetime
+) -> tuple[datetime, datetime] | None:
+    """
+    Return the two days whose prices say whether a market location has one price, or None without any contract.
+
+    Today and tomorrow, or the first two days of the next contract where none applies yet.
+    """
+    if any(agreement.covers(now) for agreement in agreements):
+        moment = now
+    else:
+        later = [a.start for a in agreements if not a.revoked and a.start and a.start > now]
+        if not later:
+            return None
+        moment = min(later)
+    first = datetime.combine(day_of(moment), time(), TIME_ZONE)
+    return first, first + timedelta(days=2)
+
+
+def price_varies(
+    agreements: list[ElectricityPricesOctopusAgreement],
+    fees: Mapping[date, Sequence[ElectricityPricesOctopusGridFee]] | None,
+    now: datetime,
+) -> bool | None:
+    """
+    Return whether the price can differ within the days that tell, or None if nothing says.
+
+    Args:
+        agreements: The contracts of a market location.
+        fees: The grid fees by time of day of the days that tell, None if they are not known.
+        now: The moment.
+
+    """
+    if (days := days_that_tell(agreements, now)) is None:
+        return None
+    moment, end = days
+    if any(agreement.overlaps(max(moment, now), end) and agreement.varies_by_time for agreement in agreements):
+        return True
+    if fees is None:
+        return None
+    while moment < end:
+        if _grid_fee_difference(fees.get(day_of(moment), ()), moment):
+            return True
+        moment += QUARTER_HOUR
+    return False
 
 
 def parse_grid_fees(nodes: Iterable[Mapping[str, Any]]) -> list[ElectricityPricesOctopusGridFee]:

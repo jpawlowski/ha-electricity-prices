@@ -24,6 +24,7 @@ Note: Price data is NOT cached in this module - IntervalPool is the single
 source of truth. This module only caches the account for the daily refresh cycle.
 """
 
+from dataclasses import replace
 from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -210,6 +211,16 @@ class ElectricityPricesPriceDataManager:
         self._last_user_update = None
         self._last_user_check = None
 
+    async def _async_fetch_account(self) -> ElectricityPricesAccount:
+        """Return the account, with what the source says about the price of this home."""
+        account = await self._provider.async_get_account()
+        home = account.home(self.home_id)
+        if home is None or home.contract is None:
+            return account
+        varies = await self._provider.async_price_varies(home)
+        completed = replace(home, contract=replace(home.contract, varies=varies))
+        return replace(account, homes=tuple(completed if each is home else each for each in account.homes))
+
     async def refresh_user_data(self, current_time: datetime) -> ElectricityPricesAccount:
         """
         Fetch user data now, whatever its age, and cache it.
@@ -221,7 +232,7 @@ class ElectricityPricesPriceDataManager:
             ElectricityPricesApiClientError: If the user data cannot be fetched.
 
         """
-        self._account = await self._provider.async_get_account()
+        self._account = await self._async_fetch_account()
         self._last_user_update = current_time
         return self._account
 
@@ -345,7 +356,7 @@ class ElectricityPricesPriceDataManager:
             ended = phase == PHASE_ENDED
             try:
                 self._log.debug("Updating user data")
-                account = await self._provider.async_get_account()
+                account = await self._async_fetch_account()
 
                 # Validate before caching
                 valid = self._validate_user_data(account)
@@ -399,7 +410,7 @@ class ElectricityPricesPriceDataManager:
 
         self._log.info("User data not cached or outdated, fetching before price data")
         try:
-            account = await self._provider.async_get_account()
+            account = await self._async_fetch_account()
         except ElectricityPricesApiClientTransientError as ex:
             return self._keep_cached_user_data(ex)
 

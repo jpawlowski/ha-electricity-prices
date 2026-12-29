@@ -22,6 +22,14 @@ This integration is not an official product of Octopus Energy and is not endorse
 
 Gas and the monthly base fee are not covered. For feeding in, enter your payment as a [feed-in price](feed-in-price.md).
 
+## Fewer entities with one price
+
+With a fixed tariff and no grid fee by time of day, the price is the same all day. A home added then starts with most entities disabled, because they would only ever show that one price: averages, lowest and highest prices, price levels, trends, price phases and best and peak price periods. Enabled stay **Current Electricity Price** (`current_interval_price`), the one for the Energy dashboard, **⌀ Price Tomorrow** (`average_price_tomorrow`), which shows a new price before it starts, and what tells about the source, your contract and your home.
+
+The rest is enabled once your price can vary, for example after a switch to Octopus Go, except what you disabled yourself. You can enable any of them under **Settings > Devices & services > Entities**.
+
+A home you set up before keeps its entities as they are. Removing it and adding it again brings them back unchanged for 30 days, as Home Assistant remembers removed entities that long, so disable what you do not need by hand.
+
 ## Setup
 
 1. Go to **Settings → Devices & Services** and select **+ Add Integration**

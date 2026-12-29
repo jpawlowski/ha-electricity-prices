@@ -27,7 +27,14 @@ from custom_components.electricity_prices.api.provider import (
 
 from .client import ElectricityPricesOctopusGermanyClient
 from .grid_fees import ElectricityPricesOctopusGridFees
-from .tariff import QUARTER_HOUR, TIME_ZONE, ElectricityPricesOctopusAgreement, quarter_hours
+from .tariff import (
+    QUARTER_HOUR,
+    TIME_ZONE,
+    ElectricityPricesOctopusAgreement,
+    days_that_tell,
+    price_varies,
+    quarter_hours,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -123,6 +130,27 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
         return [
             ElectricityPricesInterval(start=moment, end=moment + QUARTER_HOUR, total=price) for moment, price in prices
         ]
+
+    @override
+    async def async_price_varies(self, home: ElectricityPricesHome) -> bool | None:
+        """Return what the tariff says, and where it has one price, what the grid fees by time of day add."""
+        if home.contract is None or home.contract.varies:
+            return home.contract.varies if home.contract else None
+        now = self._now()
+        try:
+            with _readable():
+                account_number = home.raw["accountNumber"]
+                operator = (home.raw.get("dno") or {}).get("code")
+                agreements = [ElectricityPricesOctopusAgreement(node) for node in home.raw["agreements"]]
+                days = days_that_tell(agreements, now)
+            if days is None:
+                return None
+            fees = await self._grid_fees.async_get((account_number, operator), *days) if operator else {}
+            with _readable():
+                return price_varies(agreements, fees, now)
+        except ElectricityPricesApiClientError:
+            # Unknown is a fine answer: the prices then decide
+            return None
 
     async def _async_get_answer(self, account_number: str) -> dict[str, Any]:
         """Return an account, from the last answer while that is fresh."""
@@ -236,6 +264,8 @@ def _contract(agreements: list[ElectricityPricesOctopusAgreement], now: datetime
         start=start,
         end=None if None in ends else max(filter(None, ends)),
         state=ElectricityPricesContractState.RUNNING if start <= now else ElectricityPricesContractState.UNKNOWN,
+        # What the tariff alone says; `async_price_varies` completes it for a home that is used
+        varies=price_varies(agreements, None, now),
     )
 
 

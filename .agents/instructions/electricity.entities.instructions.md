@@ -57,6 +57,10 @@ the sensor platform is built: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 - **Name windows with this integration's vocabulary: `trailing_*` looks back, `leading_*` ahead, `next_*` starts at
   the next interval, always with the span (`trailing_24h_max`).** Users' templates and the attribute name generator
   rely on the scheme.
+- **A new entity that can only ever show what follows from one price goes into `KEYS_WITHOUT_MEANING`
+  (`entity_utils/constant_price.py`)**, so that a home with a constant price starts with it disabled; in doubt it does
+  not. Never rename the registry option `MARKER`: it tells these apart from what is disabled for everybody.
+  Source: docs/development/decisions/20261229-constant-price-entities-disabled.md
 - **The `connection` binary sensor stays available and sets `force_update`.** It reports the connection itself, so it
   must not go unavailable with the data, and every repeated state belongs in its history.
 - **An entity key is part of the unique ID.** Until 2.0.0 is out, rename it freely; after that, a bare rename orphans

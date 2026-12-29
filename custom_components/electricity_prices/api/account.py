@@ -53,12 +53,15 @@ class ElectricityPricesContract:
         start: First moment of the contract, or None if unknown.
         end: First moment after the contract, or None if it is open-ended.
         state: What the source says about it.
+        varies: Whether its price can differ within the days it knows, by the time of day or from one day to the next
+            as the exchange does. None if the source cannot say.
 
     """
 
     start: datetime | None = None
     end: datetime | None = None
     state: ElectricityPricesContractState = ElectricityPricesContractState.UNKNOWN
+    varies: bool | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -98,6 +101,7 @@ class ElectricityPricesHome:
                 "start": self.contract.start.isoformat() if self.contract.start else None,
                 "end": self.contract.end.isoformat() if self.contract.end else None,
                 "state": self.contract.state.value,
+                "varies": self.contract.varies,
             }
         if not include_raw:
             del data["raw"]
@@ -118,6 +122,7 @@ class ElectricityPricesHome:
                 start=parse_moment(contract.get("start")),
                 end=parse_moment(contract.get("end")),
                 state=ElectricityPricesContractState(contract["state"]),
+                varies=contract.get("varies"),
             )
             if contract
             else None,

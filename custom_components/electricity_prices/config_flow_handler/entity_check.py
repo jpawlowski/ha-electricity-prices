@@ -10,6 +10,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.entity_utils.constant_price import MARKER
 from homeassistant.helpers.entity_registry import async_get as async_get_entity_registry
 
 if TYPE_CHECKING:
@@ -154,6 +155,14 @@ def check_relevant_entities_enabled(
         return True, []
 
     entity_registry = async_get_entity_registry(hass)
+
+    # With a constant price these settings have nothing to show, so disabled entities are no oversight
+    if any(
+        entity.disabled_by is not None and entity.options.get(DOMAIN, {}).get(MARKER)
+        for entity in entity_registry.entities.values()
+        if entity.config_subentry_id == subentry_id and entity.platform == DOMAIN
+    ):
+        return True, []
 
     enabled_count = 0
     example_sensors: list[str] = []

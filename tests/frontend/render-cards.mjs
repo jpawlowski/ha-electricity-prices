@@ -264,6 +264,8 @@ const day = (i) => Math.floor(i / 96); // 0 yesterday, 1 today, 2 tomorrow
 const wave = (i) => Math.sin(((i % 96) / 96) * 2 * Math.PI);
 
 const SERIES = {
+  // A fixed tariff: one price, always normal, and the entities that would say nothing are disabled
+  fixed: { total: () => 30, energy: () => 12, feed_in: () => 8, level: () => "normal", fixed: true },
   normal: { total: (i) => 30 + 10 * wave(i), energy: (i) => 12 + 8 * wave(i), feed_in: (i) => 8 + 6 * wave(i) },
   negative: { total: (i) => -5 + 3 * wave(i), energy: (i) => -12 + 8 * wave(i), feed_in: (i) => -8 + 6 * wave(i) },
   constant: { total: () => 30, energy: () => 12, feed_in: () => 7.78 },
@@ -355,6 +357,12 @@ function makeHass(series) {
   add("best_feed_in_period", "binary_sensor.feed_in", "on", { periods: spans });
   add("tomorrow_data_available", "binary_sensor.tomorrow", "on", {});
   add("current_price_trend", "sensor.trend", "rising", { icon: "mdi:trending-up" });
+  if (series.fixed) {
+    for (const id of ["binary_sensor.best", "binary_sensor.peak", "binary_sensor.feed_in", "sensor.trend"]) {
+      delete entities[id];
+      delete states[id];
+    }
+  }
   return {
     language: "en",
     locale: { language: "en" },
@@ -417,12 +425,16 @@ function explore(label, element) {
 
 function search(label) {
   const feedIn = label.endsWith(" feed_in");
+  const fixed = caseName === "fixed" && !feedIn;
   for (const text of written.splice(0)) {
     const visible = text.replace(/<style[\s\S]*?<\/style>/g, "");
     // Words for a price to pay, which mean nothing for what you are paid
     const said = visible.replace(/(id|style|class|fill|stroke|data-[\w-]+)="[^"]*"|var\([^)]*\)*/g, "");
     const buying = feedIn && said.match(/.{0,60}(cheap|expensive|dearer).{0,40}/i);
     if (buying) failures.push(`${label}: buyer's words in …${buying[0]}…`);
+    // With one price there is nothing to wait for and nothing cheap to name
+    const advice = fixed && said.match(/.{0,60}(\bwait\b|cheap from|cheapest from|gets cheaper|cheaper from|in \d[\d.]* (h|hr|min)\b).{0,40}/i);
+    if (advice) failures.push(`${label}: advice to wait in …${advice[0]}…`);
     const found = visible.match(/.{0,60}(?<![\w-])(undefined|null|NaN|Infinity)(?![\w-]).{0,40}/);
     if (found) failures.push(`${label}: "${found[1]}" in …${found[0]}…`);
   }

@@ -37,6 +37,7 @@ from .coordinator.interval_pool import (
 from .coordinator.repairs import async_set_rejected_issue, rejected_issue_id
 from .coordinator.shared_prices import ElectricityPricesSharedPrices
 from .data import ElectricityPricesData, ElectricityPricesHomeData
+from .entity_utils.constant_price import async_enable_for_varying_price
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
 from .logic.price.level import LEVEL_WINDOW
@@ -213,6 +214,13 @@ async def async_setup_entry(
         # Home Assistant unloads no platforms of a setup that failed, and refuses to set up a loaded one again
         await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
         raise
+
+    # A new contract or a new price component can make the price vary at any time
+    for running in entry.runtime_data.homes_and_views():
+        entry.async_on_unload(
+            running.coordinator.async_add_listener(partial(async_enable_for_varying_price, hass, entry))
+        )
+    async_enable_for_varying_price(hass, entry)
 
     return True
 
