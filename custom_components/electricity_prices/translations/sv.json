@@ -7163,7 +7163,7 @@
         },
         "vat": {
           "name": "Lägg till moms",
-          "description": "Stäng av om värdet redan innehåller moms eller om det inte är någon"
+          "description": "Stäng av om värdet redan innehåller moms eller om det inte är någon. Endast för belopp; en procentsats följer det den beräknas på"
         },
         "windows": {
           "name": "Tidsfönster",

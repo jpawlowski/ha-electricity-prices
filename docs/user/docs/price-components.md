@@ -98,7 +98,7 @@ Leave **Based on** empty for the subtotal of everything **above** the entry in t
 
 A percentage refers to the amounts as they count in your price. If VAT is added to those, the percentage has it too.
 
-A percentage can refer to another one: put the second below the first and leave **Based on** empty. VAT is not part of the subtotal; it comes on top of all entries marked for it, wherever it is in the list.
+A percentage can refer to another one: put the second below the first and leave **Based on** empty. Where the VAT entry is in the list makes no difference.
 
 If your source already includes several items, **Energy** is its whole price.
 

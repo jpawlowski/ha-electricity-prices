@@ -7163,7 +7163,7 @@
         },
         "vat": {
           "name": "Mehrwertsteuer aufschlagen",
-          "description": "Schalte es aus, wenn der Wert sie schon enthält oder keine anfällt"
+          "description": "Schalte es aus, wenn der Wert sie schon enthält oder keine anfällt. Nur für Beträge, ein Prozentsatz richtet sich nach dem, worauf er sich bezieht"
         },
         "windows": {
           "name": "Zeitfenster",
