@@ -32,6 +32,7 @@ This is an independent, community-maintained integration. No supplier or service
 | Add grid fee, taxes and margin | [Price components](price-components.md) |
 | Feed solar power into the grid | [Feed-in price](feed-in-price.md) |
 | Use a small battery | [Plan battery action](plan-battery-action.md), [plan charging action](plan-charging-action.md) |
+| Use electricity when there is plenty of it, with a fixed tariff | [Fixed tariff](fixed-tariff.md) |
 | Look beyond tomorrow | [Price forecast](price-forecast.md) |
 | Test an automation against past days | [Time-travel views](time-travel.md) |
 | Look up an entity | [Entity reference](sensor-reference.md), [sensors](sensors-overview.md) |

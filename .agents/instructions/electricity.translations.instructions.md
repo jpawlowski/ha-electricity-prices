@@ -35,8 +35,8 @@ this integration's own rules to `haci.translations`, `blueprint.translations` an
   stale.
 - **Name only the Marketplace and link it with the `marketplace_repository` My link — never HACS or
   `hacs_repository`.** Every supported Home Assistant version has the Marketplace built in.
-- **Keep the "Not affiliated with Tibber" notice and the AI development note in the README outside the
-  `ha-marketplace:exclude` markers.** Store users must see both before they install.
+- **Keep the notice that the integration is not affiliated with any supplier or service it uses, and the AI
+  development note, in the README outside the `ha-marketplace:exclude` markers.** Store users must see both before they install.
 - **In user docs, name an entity by its translated display name and add its `translation_key` on first mention in a
   section: ``**Best Price Period** (`best_price_period`)``.** Users read the UI in their language; the key finds the
   entity in any of them.

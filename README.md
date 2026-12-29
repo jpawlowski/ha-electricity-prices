@@ -68,7 +68,7 @@ AI tools help build this. Deciding what goes in and keeping it working still tak
 | **You need**                  | An [access token](https://developer.tibber.com/settings/access-token)                                  | The login of the Octopus app                                                                      | Nothing, or a free token for ENTSO-E                                                                               |
 | **Price**                     | Finished price in Germany and the Netherlands. Elsewhere you add what is missing, such as the grid fee | Finished price                                                                                    | Exchange price only. You add your fees and taxes                                                                   |
 | **Past prices**               | Yes                                                                                                    | Yes, except with a dynamic tariff                                                                 | Yes                                                                                                                |
-| **Tried with a real account** | Yes                                                                                                    | For a fixed tariff only, not for time-of-use and dynamic                                          | Energy-Charts needs none. ENTSO-E and Nord Pool: not yet                                                           |
+| **Tried with a real account** | Yes                                                                                                    | For a fixed tariff only, not for time-of-use and dynamic                                          | Energy-Charts needs none; its prices were tried through SMARD only. ENTSO-E and Nord Pool: not yet                 |
 
 Exchange prices come from one of three services, and one can stand in for another when it fails:
 
@@ -87,6 +87,10 @@ You get Tibber's finished price and its own five price levels for every quarter 
 ### Octopus Energy customers in Germany
 
 You get the price of your own tariff (fixed, time of use such as Go or Heat, or dynamic), with all taxes and fees. With module 3 of § 14a EnWG, the cheaper and dearer grid fee times are included. Each electricity meter point is a home of its own. The integration does not show your account balance or control Intelligent Octopus. [More about Octopus](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), and a [comparison with the `octopus_germany` integration](https://jpawlowski.github.io/ha-electricity-prices/user/coming-from-octopus-germany).
+
+### With a fixed tariff
+
+You pay the same all day, so there is no money to save by waiting. You can still run things when there is plenty of electricity: take exchange prices and do not enter your fixed price. A low exchange price usually means much wind and sun compared with the demand in your price zone. [Use electricity when there is plenty of it](https://jpawlowski.github.io/ha-electricity-prices/user/fixed-tariff).
 
 <!-- ha-marketplace:exclude-start -->
 

@@ -101,26 +101,13 @@ here and not required; install it into your own agent if you find it useful.
 
 Please read [`AI_POLICY.md`](./AI_POLICY.md) before submitting AI-assisted contributions.
 
-## Code Quality
+## Code quality
 
-This blueprint follows Home Assistant's [integration quality standards](https://contributors.home-assistant.io/core/quality-scale/) as best practices. The code includes:
-
-- ✅ Comprehensive docstrings with links to official documentation
-- ✅ Full type hints for better IDE support
-- ✅ Config flow with reauthentication support
-- ✅ Proper error handling and entity unavailability
-- ✅ Coordinator pattern for efficient data fetching
-
-**Don't worry!** You don't need to maintain all of this. The blueprint gives you a solid, well-documented starting point. Feel free to simplify or adapt anything to your needs - the goal is to help you get started quickly with good patterns, not to overwhelm you with requirements.
+The integration aims for Home Assistant's [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/). Add tests for a change in behavior.
 
 ## Test your code modification
 
-This project comes with a complete development environment in a container, easy to launch
-if you use Visual Studio Code. With this container you will have a standalone
-Home Assistant instance running and already configured with the included
-[`configuration.yaml`](./config/configuration.yaml) file.
-
-You can also run tests using `script/test` to ensure your changes don't break existing functionality.
+The development environment has its own Home Assistant instance, configured with [`configuration.yaml`](./config/configuration.yaml). Run `script/test` to check that existing functions still work.
 
 ## License
 

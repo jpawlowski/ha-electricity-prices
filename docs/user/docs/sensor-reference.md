@@ -10,16 +10,17 @@ comments: false
 
 **Entity ID pattern:** `sensor.<home_name>_<suffix>`
 
-- `<home_name>` is generated from your Tibber home display name (lowercase, spaces replaced with underscores)
+- `<home_name>` is generated from your home's display name (lowercase, spaces replaced with underscores)
 - `<suffix>` is shown in the **Entity ID suffix** column below
+- `(source)` in a name stands for your price source, such as Tibber
 
 **Three ways to find an entity:**
 
 1. **Search above** — Type the entity name in your language to filter the tables below
-2. **Device page** — Go to **Settings → Devices & Services → Electricity Prices** →
+2. **Device page** — Go to **Settings → Devices & Services → Electricity Prices & Planning** →
    click your home device → all entities are listed
 3. **Developer Tools** — Go to **Developer Tools → States** →
-   type `tibber` in the filter
+   type the name of your home in the filter
 
 :::tip
 You can also use your browser's built-in search (**Ctrl+F** / **Cmd+F**) to search the full page text.
@@ -135,8 +136,6 @@ explanations of each sensor's purpose, attributes, and automation examples.
 | <span id="ref-yesterday_price_rating" class="entity-anchor" data-refs="sensors-ratings-levels#available-rating-sensors"></span>`yesterday_price_rating` | Yesterday's Price Rating | Preisbewertung gestern | Prisvurdering i går | Gisteren Prijsbeoordeling | Gårdagens prisbetyg | ❌ |
 | <span id="ref-today_price_rating" class="entity-anchor" data-refs="sensors-ratings-levels#available-rating-sensors"></span>`today_price_rating` | Today's Price Rating | Preisbewertung heute | Prisvurdering i dag | Vandaag Prijsbeoordeling | Dagens prisbetyg | ❌ |
 | <span id="ref-tomorrow_price_rating" class="entity-anchor" data-refs="sensors-ratings-levels#available-rating-sensors"></span>`tomorrow_price_rating` | Tomorrow's Price Rating | Preisbewertung morgen | Prisvurdering i morgen | Morgen Prijsbeoordeling | Morgondagens prisbetyg | ❌ |
-| <span id="ref-daily_rating" class="entity-anchor"></span>`daily_rating` | Daily Price Rating | Tägliche Preisbewertung | Daglig prisvurdering | Dagelijkse Prijsbeoordeling | Dagligt prisbetyg | ✅ |
-| <span id="ref-monthly_rating" class="entity-anchor"></span>`monthly_rating` | Monthly Price Rating | Monatliche Preisbewertung | Månedlig prisvurdering | Maandelijkse Prijsbeoordeling | Månatligt prisbetyg | ✅ |
 
 ### Price Outlook & Trend
 
@@ -277,7 +276,7 @@ explanations of each sensor's purpose, attributes, and automation examples.
 | <span id="ref-peak_price_period" class="entity-anchor" data-refs="period-calculation#what-are-price-periods,sensors-overview#best-price-period-peak-price-period"></span>`peak_price_period` | Peak Price Period | Spitzenpreis-Zeitraum | Toppris-periode | Piekprijs Periode | Topprisperiod | ✅ |
 | <span id="ref-feed_in_costs_money" class="entity-anchor"></span>`feed_in_costs_money` | Feed-In Costs Money | Einspeisung kostet Geld | Innmating koster penger | Terugleveren kost geld | Inmatning kostar pengar | ✅ |
 | <span id="ref-consumption_earns_money" class="entity-anchor"></span>`consumption_earns_money` | Consumption Earns Money | Verbrauch bringt Geld | Forbruk gir penger | Verbruik levert geld op | Förbrukning ger pengar | ✅ |
-| <span id="ref-connection" class="entity-anchor"></span>`connection` | Tibber API Connection | Tibber-API-Verbindung | Tibber API-tilkobling | Tibber API Verbinding | Tibber API-anslutning | ✅ |
+| <span id="ref-connection" class="entity-anchor"></span>`connection` | (source) API Connection | (Quelle)-API-Verbindung | (kilde) API-tilkobling | (bron) API Verbinding | (källa) API-anslutning | ✅ |
 | <span id="ref-tomorrow_data_available" class="entity-anchor"></span>`tomorrow_data_available` | Tomorrow's Data Available | Morgige Daten verfügbar | Morgendagens data tilgjengelig | Morgen Gegevens Beschikbaar | Morgondagens data tillgänglig | ✅ |
 | <span id="ref-has_ventilation_system" class="entity-anchor"></span>`has_ventilation_system` | Has Ventilation System | Hat Lüftungsanlage | Har ventilasjonsanlegg | Heeft Ventilatiesysteem | Har ventilationssystem | ❌ |
 | <span id="ref-realtime_consumption_enabled" class="entity-anchor"></span>`realtime_consumption_enabled` | Realtime Consumption Enabled | Echtzeitverbrauch aktiviert | Sanntidsforbruk aktivert | Realtime Verbruik Ingeschakeld | Realtidsförbrukning aktiverad | ❌ |
