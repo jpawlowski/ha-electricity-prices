@@ -84,6 +84,8 @@ The exchange states no price level, so the integration works it out: it compares
 | **EXPENSIVE** | below 140 % |
 | **VERY_EXPENSIVE** | 140 % and more |
 
+Where that average is close to zero, as in sunny weeks with bare exchange prices, the distance to it counts against half of the spread of those three days instead (90th minus 10th percentile), so that tiny differences don't jump from **VERY_CHEAP** to **VERY_EXPENSIVE**.
+
 The limits were compared with Tibber's levels on two days in November 2026. The levels matched in every quarter hour. The prices of those days never reached the limits at 60 % and 140 %, so those two are not confirmed.
 
 ## Data updates

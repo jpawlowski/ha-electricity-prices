@@ -89,6 +89,68 @@ def test_no_level_without_enough_history() -> None:
     assert calculate_levels(series[:300] + after_gap)[300] is None
 
 
+def _series(prices: list[float]) -> list[tuple[datetime, float]]:
+    """Return a price per quarter hour from the start."""
+    return [(START + i * QUARTER_HOUR, price) for i, price in enumerate(prices)]
+
+
+def _level_after(window: list[float], price: float) -> str | None:
+    """Return the level of `price` after three days of `window`."""
+    return calculate_levels(_series([*window, price]))[-1]
+
+
+@pytest.mark.unit
+def test_usual_prices_keep_the_plain_ratio() -> None:
+    """Where the average is larger than half the spread, only the ratio to the average counts."""
+    window = [0.20, 0.40] * 144  # average 0.30, half the spread 0.10
+    assert [_level_after(window, price) for price in (0.15, 0.24, 0.30, 0.36, 0.45)] == [
+        "VERY_CHEAP",
+        "CHEAP",
+        "NORMAL",
+        "EXPENSIVE",
+        "VERY_EXPENSIVE",
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("low", "high"),
+    [
+        (-0.09, 0.11),  # average 0.01
+        (-0.10, 0.10),  # average exactly zero
+        (-0.12, 0.08),  # average -0.02
+    ],
+    ids=["near_zero", "zero", "negative"],
+)
+def test_average_near_zero_measures_against_the_spread(low: float, high: float) -> None:
+    """A tiny difference from an average near zero is NORMAL; half the spread makes the steps."""
+    window = [low, high] * 144
+    average = (low + high) / 2
+    steps = (-0.05, -0.02, -0.005, 0.005, 0.02, 0.05)  # half the spread is 0.10
+    assert [_level_after(window, average + step) for step in steps] == [
+        "VERY_CHEAP",
+        "CHEAP",
+        "NORMAL",
+        "NORMAL",
+        "EXPENSIVE",
+        "VERY_EXPENSIVE",
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("price", [0.30, 0.0, -0.05])
+def test_all_prices_equal(price: float) -> None:
+    """One price around the clock is NORMAL, also a price of zero."""
+    assert _level_after([price] * 288, price) == "NORMAL"
+
+
+@pytest.mark.unit
+def test_a_few_outliers_do_not_stretch_the_spread() -> None:
+    """The spread leaves out the dearest and cheapest tenth."""
+    window = [-0.01, 0.01] * 134 + [-5.0, 5.0] * 10
+    assert _level_after(window, 0.005) == "VERY_EXPENSIVE"
+
+
 @pytest.mark.unit
 def test_completing_again_starts_from_the_source() -> None:
     """A changed setting works out the prices from complete intervals; without components, the source is back."""
