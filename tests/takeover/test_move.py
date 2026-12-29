@@ -16,6 +16,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientCommunicationError,
 )
 from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.utils.takeover import (
     async_take_over_into,
     find_old_accounts,
@@ -31,7 +32,7 @@ from homeassistant.config_entries import (
     ConfigEntryDisabler,
     ConfigEntryState,
 )
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, Platform
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -254,16 +255,23 @@ def _failing_disable() -> AbstractContextManager[Any]:
     return patch.object(ConfigEntries, "async_set_disabled_by", disable)
 
 
-def _failing_platforms() -> AbstractContextManager[Any]:
-    """Fail once the entities are there."""
+def _failing_platforms(platform: Platform = Platform.SENSOR) -> AbstractContextManager[Any]:
+    """Fail once the entities of a platform are there."""
     original = ConfigEntries.async_forward_entry_setups
 
     async def forward(entries: ConfigEntries, entry: ConfigEntry, platforms: Any) -> None:
         await original(entries, entry, platforms)
-        if entry.domain == DOMAIN:
+        if entry.domain == DOMAIN and platform in platforms:
             raise HomeAssistantError(entry.entry_id)
 
     return patch.object(ConfigEntries, "async_forward_entry_setups", forward)
+
+
+def _failing_overrides() -> AbstractContextManager[Any]:
+    """Fail when the restored settings are applied, with some platforms loaded and others not."""
+    return patch.object(
+        ElectricityPricesDataUpdateCoordinator, "async_handle_config_override_update", side_effect=HomeAssistantError
+    )
 
 
 _failing_entity = partial(_failing_call, er.EntityRegistry, "async_update_entity_platform")
@@ -275,6 +283,8 @@ FAILURES = [
     pytest.param(partial(_failing_device, 1, OLD_ENTRY_ID), id="first-device"),
     pytest.param(partial(_failing_device, 2, OLD_ENTRY_ID), id="second-device"),
     pytest.param(_failing_disable, id="disabling"),
+    pytest.param(partial(_failing_platforms, Platform.NUMBER), id="setting-platforms"),
+    pytest.param(_failing_overrides, id="restored-settings"),
     pytest.param(_failing_platforms, id="platforms"),
 ]
 

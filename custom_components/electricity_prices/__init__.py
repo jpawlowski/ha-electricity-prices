@@ -233,7 +233,6 @@ async def async_setup_entry(
             # Home Assistant unloads no platforms of a setup that failed, and refuses to set up a loaded one again
             await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
         raise
-        raise
     if takeover.needs_conclusion:
         await async_conclude_takeover(hass, entry)
         takeover.conclude()
