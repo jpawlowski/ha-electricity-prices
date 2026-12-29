@@ -12,7 +12,7 @@ CARDS = Path(__file__).parent.parent / "custom_components" / "electricity_prices
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    "case", ["normal", "negative", "constant", "zero", "gaps", "today_missing", "no_levels", "levels_start"]
+    "case", ["normal", "negative", "constant", "zero", "gaps", "today_missing", "no_levels", "levels_start", "fixed"]
 )
 def test_the_cards_render(case: str) -> None:
     """Run every card against a fake `hass`; the script says which card failed where."""

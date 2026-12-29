@@ -62,6 +62,18 @@ class ElectricityPricesOctopusAgreement:
         code = str((node.get("product") or {}).get("code") or "")
         self.dynamic = bool(self._forecast) or self.forecast_failed or "DYNAMIC" in code.upper()
 
+    @property
+    def varies_by_time(self) -> bool:
+        """Return whether the price differs by the time of day or with the exchange."""
+        return (
+            self.dynamic
+            or len(self._rates) != 1
+            or any(
+                rule["activeFromTime"] != rule["activeToTime"]
+                for rule in self._rates[0].get("timeslotActivationRules") or []
+            )
+        )
+
     def covers(self, moment: datetime) -> bool:
         """Return whether the contract applies at a moment."""
         return (
@@ -165,6 +177,36 @@ def _grid_fee_difference(fees: Sequence[ElectricityPricesOctopusGridFee], moment
     local = moment.astimezone(TIME_ZONE).time()
     active = next((fee for fee in valid if not fee.all_day and in_window(local, fee.start, fee.end)), None)
     return active.cents - standard.pop() if active else 0
+
+
+def price_varies(
+    agreements: list[ElectricityPricesOctopusAgreement],
+    fees: Mapping[date, Sequence[ElectricityPricesOctopusGridFee]] | None,
+    now: datetime,
+) -> bool | None:
+    """
+    Return whether the price can differ within today and tomorrow, or None if nothing says.
+
+    Args:
+        agreements: The contracts of a market location.
+        fees: The grid fees by time of day of today and tomorrow, None if they are not known.
+        now: The moment.
+
+    """
+    today = datetime.combine(day_of(now), time(), TIME_ZONE)
+    end = today + timedelta(days=2)
+    if not any(agreement.covers(now) for agreement in agreements):
+        return None
+    if any(agreement.overlaps(now, end) and agreement.varies_by_time for agreement in agreements):
+        return True
+    if fees is None:
+        return None
+    moment = today
+    while moment < end:
+        if _grid_fee_difference(fees.get(day_of(moment), ()), moment):
+            return True
+        moment += QUARTER_HOUR
+    return False
 
 
 def parse_grid_fees(nodes: Iterable[Mapping[str, Any]]) -> list[ElectricityPricesOctopusGridFee]:

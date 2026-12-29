@@ -3,7 +3,9 @@
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
+from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
+from custom_components.electricity_prices.entity_utils.constant_price import KEYS_WITHOUT_MEANING, MARKER, price_varies
 from custom_components.electricity_prices.entity_utils.device import build_device_info, entity_unique_id
 from custom_components.electricity_prices.utils.attribute_specs import declared_keys, excluded_keys, report_undeclared
 from custom_components.electricity_prices.utils.translations import get_attribution
@@ -13,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.helpers.entity import EntityDescription
+    from homeassistant.helpers.entity_registry import EntityOptionsType
 
 
 class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoordinator]):
@@ -20,6 +23,7 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
 
     _attr_has_entity_name = True
     entity_description: EntityDescription
+    _marked_for_constant_price = False
 
     def __init__(
         self,
@@ -51,6 +55,23 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
 
         # Device info is shared across all platforms - see entity_utils/device.py
         self._attr_device_info = build_device_info(coordinator, coordinator.view)
+
+        # Home Assistant reads this only when it creates the entity, so nothing that exists is ever disabled
+        if (
+            entity_description.key in KEYS_WITHOUT_MEANING
+            and entity_description.entity_registry_enabled_default
+            and price_varies(coordinator) is False
+        ):
+            self._attr_entity_registry_enabled_default = False
+            # Where new entities are disabled anyway, that is the user's wish and stays
+            self._marked_for_constant_price = not coordinator.config_entry.pref_disable_new_entities
+
+    def get_initial_entity_options(self) -> EntityOptionsType | None:
+        """Note in the registry what was disabled for a constant price, to tell it apart from the rest later."""
+        options = super().get_initial_entity_options()
+        if self._marked_for_constant_price:
+            return {**(options or {}), DOMAIN: {MARKER: True}}
+        return options
 
     @cached_property
     def _declared_attribute_keys(self) -> frozenset[str]:

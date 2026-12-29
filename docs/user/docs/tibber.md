@@ -55,6 +55,8 @@ The token is stored in Home Assistant and hidden in diagnostics. To replace it, 
 
 ## Limitations
 
+- **Fixed tariff:** Tibber's API does not say what kind of contract you have, and whether it states the fixed price for customers of a fixed tariff was not tried. If the prices shown are not those of your contract, compare them with the Tibber app. Where all prices known at the setup are the same, the home starts with [fewer entities](sensors-overview.md); one differing price enables the rest.
+
 - Tibber limits how often a token can ask. Other integrations with the same token count too.
 - The integration reads prices and home details, not your consumption or a Tibber Pulse.
 - Before your supplier switch is confirmed, Tibber sends no prices. See [Contract has not started yet](troubleshooting.md#contract-has-not-started-yet-or-has-ended).
