@@ -219,7 +219,7 @@ The number of entries in `power_profile` must exactly match the number of 15-min
 
 ### Outlier Smoothing
 
-Enabled by default. A single extreme price spike (or dip) can pull the "cheapest" window away from a genuinely good period. With `smooth_outliers: true`, outlier intervals are temporarily replaced by the average of their neighbors before the search runs. **The response always shows original (unsmoothed) prices** — smoothing only affects _which_ window is selected.
+Enabled by default. A single extreme price spike (or dip) can pull the "cheapest" window away from a genuinely good period. With `smooth_outliers: true`, outlier intervals are temporarily replaced by the average of their neighbors before the search runs. **The response always shows original (unsmoothed) prices** — smoothing only affects _which_ window is selected. `min_distance_from_avg` counts the real prices too: when the choice made on smoothed prices misses it, the action searches once more on the real prices, before it relaxes anything.
 
 An outlier is a single quarter hour that stands out from the three before and the three after it, up to the highest and lowest price of the day, which are never smoothed. The selected window can contain such a spike, and its real average price can then be higher than that of another window. Without smoothing, the search goes by the real prices alone.
 
