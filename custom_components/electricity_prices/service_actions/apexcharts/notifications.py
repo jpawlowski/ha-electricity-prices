@@ -52,14 +52,16 @@ def missing_cards_notification(language: str, missing_cards: list[str]) -> dict[
     return texts
 
 
-async def async_notify_issues(hass: HomeAssistant, entry_id: str, language: str, *, metadata_disabled: bool) -> None:
+async def async_notify_issues(hass: HomeAssistant, subentry_id: str, language: str, *, metadata_disabled: bool) -> None:
     """Tell the user what the chart lacks: the Chart Metadata sensor, custom cards to install."""
     notices = []
     if metadata_disabled:
-        notices.append((metadata_sensor_notification(language), f"electricity_prices_chart_metadata_{entry_id}"))
+        notices.append((metadata_sensor_notification(language), f"electricity_prices_chart_metadata_{subentry_id}"))
     if not check_custom_cards_installed(hass)["apexcharts-card"]:
         card = f"[apexcharts-card]({CUSTOM_CARDS['apexcharts-card']})"
-        notices.append((missing_cards_notification(language, [card]), f"electricity_prices_missing_cards_{entry_id}"))
+        notices.append(
+            (missing_cards_notification(language, [card]), f"electricity_prices_missing_cards_{subentry_id}")
+        )
     for texts, notification_id in notices:
         await hass.services.async_call(
             "persistent_notification",

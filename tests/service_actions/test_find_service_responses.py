@@ -213,7 +213,7 @@ async def test_block_handler_returns_level_filter_reason(monkeypatch: pytest.Mon
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module,
@@ -266,7 +266,7 @@ async def test_block_handler_fetches_through_the_coordinator(monkeypatch: pytest
     search_start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
     search_end = datetime(2026, 1, 1, 1, 0, tzinfo=UTC)
 
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module, "resolve_search_range", lambda _call_data, _now, _home_tz: (search_start, search_end)
@@ -288,7 +288,7 @@ async def test_hours_handler_returns_insufficient_intervals_reason(monkeypatch: 
     intervals = _make_intervals([10.0, 11.0, 12.0])  # 3 intervals only
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(hours_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(hours_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(hours_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         hours_module,
@@ -319,7 +319,7 @@ async def test_schedule_handler_adds_per_task_comparison_details(monkeypatch: py
     intervals = _make_intervals([5.0, 6.0, 50.0, 60.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(schedule_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(schedule_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(schedule_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         schedule_module,
@@ -359,7 +359,7 @@ async def test_block_handler_preserves_service_search_data(monkeypatch: pytest.M
     deadline = datetime(2026, 1, 1, 8, 0, tzinfo=UTC)
     fixed_start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
 
     def _validate_search_params(call_data: dict[str, Any]) -> None:
@@ -420,7 +420,7 @@ async def test_block_handler_power_profile_blocks_duration_relaxation(monkeypatc
     intervals = _make_intervals([10.0, 10.0, 10.0])  # only 3 available, need 4
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module,
@@ -519,7 +519,7 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
     )
 
     target = ServiceTarget(entry=entry, coordinator=coordinator)
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": target)
 
     # Matches what voluptuous' cv.datetime produces for the naive string
     # "2026-06-29 12:00:00" reported in GH #168 (no tzinfo attached yet).
@@ -557,7 +557,7 @@ async def test_hours_handler_preserves_service_search_data(monkeypatch: pytest.M
     deadline = datetime(2026, 1, 1, 8, 0, tzinfo=UTC)
     fixed_start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 
-    monkeypatch.setattr(hours_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(hours_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(hours_module, "resolve_home_timezone", lambda _coord: "UTC")
 
     def _validate_search_params(call_data: dict[str, Any]) -> None:
@@ -607,7 +607,7 @@ async def test_block_handler_reports_the_currency_of_the_home(monkeypatch: pytes
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals, currency="NOK")
 
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         block_module,

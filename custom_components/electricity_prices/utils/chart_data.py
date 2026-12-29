@@ -265,14 +265,12 @@ def _calculate_metadata(
 
 
 ATTR_DAY: Final = "day"
-ATTR_ENTRY_ID: Final = "entry_id"
-ATTR_VIEW: Final = "view_id"
+ATTR_DEVICE_ID: Final = "device_id"
 
 # Service schema
 CHARTDATA_SERVICE_SCHEMA: Final = probatio.Schema(
     {
-        probatio.Optional(ATTR_ENTRY_ID, default=""): str,
-        probatio.Optional(ATTR_VIEW, default=""): str,
+        probatio.Optional(ATTR_DEVICE_ID, default=""): str,
         probatio.Optional(ATTR_DAY): probatio.All(
             probatio.Coerce(list), [probatio.In(["yesterday", "today", "tomorrow"])]
         ),

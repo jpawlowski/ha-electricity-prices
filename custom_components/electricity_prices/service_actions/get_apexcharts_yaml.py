@@ -26,8 +26,7 @@ APEXCHARTS_YAML_SERVICE_NAME: Final = "get_apexcharts_yaml"
 
 APEXCHARTS_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id", default=""): cv.string,
-        probatio.Optional("view_id", default=""): cv.string,
+        probatio.Optional("device_id", default=""): cv.string,
         probatio.Optional("day"): probatio.In(
             ["yesterday", "today", "tomorrow", "rolling_window", "rolling_window_autozoom", SWITCHABLE]
         ),

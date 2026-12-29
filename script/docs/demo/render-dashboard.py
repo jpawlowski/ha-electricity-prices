@@ -6,7 +6,7 @@ screenshots and the action never drift apart. "tibber-cards" shows the integrati
 one view each (cards.yaml next to this script), for the Dashboard Cards page. Both are regular
 UI dashboards (stored in .storage), created on the first run.
 
-Usage: ./script/docs/demo/render-dashboard.py [--entry-title "Winterfell Castle 1"] [--lang de] [--url http://localhost:8123]
+Usage: ./script/docs/demo/render-dashboard.py [--home Vitahuset] [--lang de] [--url http://localhost:8123]
 
 Token: HA_TOKEN, else the dev token script/ha uses (an instance on this machine only).
 """
@@ -69,20 +69,27 @@ async def authenticate(ws: aiohttp.ClientWebSocketResponse, url: str, token: str
     return HomeAssistant(ws)
 
 
-async def render(url: str, token: str, entry_title: str, language: str | None) -> None:
+async def render(url: str, token: str, home_name: str, language: str | None) -> None:
     """Generate the views for the demo home and save them as the demo dashboard."""
     async with aiohttp.ClientSession() as session, session.ws_connect(f"{url}/api/websocket") as ws:
         ha = await authenticate(ws, url, token)
-        entries = await ha.command("config_entries/get", domain="electricity_prices")
-        entry_id = next((e["entry_id"] for e in entries if e["title"] == entry_title), None)
-        if entry_id is None:
-            sys.exit(f"No electricity_prices config entry titled {entry_title!r} found")
+        devices = await ha.command("config/device_registry/list")
+        device = next(
+            (
+                d
+                for d in devices
+                if d["name"] == home_name and any(domain == "electricity_prices" for domain, _ in d["identifiers"])
+            ),
+            None,
+        )
+        if device is None:
+            sys.exit(f"No electricity_prices home called {home_name!r} found")
 
         result = await ha.command(
             "call_service",
             domain="electricity_prices",
             service="get_dashboard_yaml",
-            service_data={"entry_id": entry_id, **({"language": language} if language else {})},
+            service_data={"device_id": device["id"], **({"language": language} if language else {})},
             return_response=True,
         )
         response = result["response"]
@@ -97,7 +104,7 @@ async def render(url: str, token: str, entry_title: str, language: str | None) -
             domain="electricity_prices",
             service="get_dashboard_yaml",
             service_data={
-                "entry_id": entry_id,
+                "device_id": device["id"],
                 "chart_card": "apexcharts",
                 **({"language": language} if language else {}),
             },
@@ -110,7 +117,11 @@ async def render(url: str, token: str, entry_title: str, language: str | None) -
                 "call_service",
                 domain="electricity_prices",
                 service="get_apexcharts_yaml",
-                service_data={"entry_id": entry_id, **service_data, **({"language": language} if language else {})},
+                service_data={
+                    "device_id": device["id"],
+                    **service_data,
+                    **({"language": language} if language else {}),
+                },
                 return_response=True,
             )
             examples.append(
@@ -134,10 +145,7 @@ async def render(url: str, token: str, entry_title: str, language: str | None) -
         home = {
             e["translation_key"]: e
             for e in registry
-            if e["config_entry_id"] == entry_id
-            and not e.get("config_subentry_id")
-            and e.get("translation_key")
-            and not e.get("disabled_by")
+            if e["device_id"] == device["id"] and e.get("translation_key") and not e.get("disabled_by")
         }
         views = resolve(yaml.safe_load(CARDS_TEMPLATE.read_text(encoding="utf-8"))["views"], home)
         await save(ha, CARDS_DASHBOARD, views)
@@ -171,7 +179,7 @@ def resolve(node: Any, home: dict[str, dict[str, Any]]) -> Any:
 def main() -> None:
     """Read the token and render the dashboard."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--entry-title", default="Winterfell Castle 1")
+    parser.add_argument("--home", default="Vitahuset")
     parser.add_argument("--lang", help="Language of the labels (default: the system language of HA)")
     parser.add_argument("--url", default=default_url())
     args = parser.parse_args()
@@ -180,7 +188,7 @@ def main() -> None:
         token = read_token(args.url)
     except HaError as err:
         sys.exit(str(err))
-    asyncio.run(render(args.url.rstrip("/"), token, args.entry_title, args.lang))
+    asyncio.run(render(args.url.rstrip("/"), token, args.home, args.lang))
 
 
 if __name__ == "__main__":

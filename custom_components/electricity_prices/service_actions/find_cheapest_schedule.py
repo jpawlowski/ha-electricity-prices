@@ -91,8 +91,7 @@ _TASK_SCHEMA = probatio.Schema(
 
 FIND_CHEAPEST_SCHEDULE_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id", default=""): cv.string,
-        probatio.Optional("view_id", default=""): cv.string,
+        probatio.Optional("device_id", default=""): cv.string,
         probatio.Required("tasks"): probatio.All(
             [_TASK_SCHEMA],
             probatio.Length(min=1, max=4),
@@ -395,8 +394,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
     data_dict, resolved_refs = _resolve_schedule_entity_refs(hass, call.data)
 
     tasks_raw: list[dict[str, Any]] = data_dict["tasks"]
-    entry_id: str = data_dict.get("entry_id", "")
-    view_device_id: str = data_dict.get("view_id", "")
+    device_id: str = data_dict.get("device_id", "")
     gap_minutes: int = data_dict.get("gap_minutes", 0)
     use_base_unit: bool = data_dict.get("use_base_unit", False)
     max_price_level: str | None = data_dict.get("max_price_level")
@@ -420,18 +418,13 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
     # Round gap up to nearest quarter interval
     gap_intervals = math.ceil(gap_minutes / INTERVAL_MINUTES) if gap_minutes > 0 else 0
 
-    target = resolve_service_target(hass, entry_id, view_device_id)
+    target = resolve_service_target(hass, device_id)
     entry = target.entry
     coordinator = target.coordinator
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
 
     home_id = coordinator.home_config.home_id
-    if not home_id:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="missing_home_id",
-        )
 
     home_timezone = resolve_home_timezone(coordinator)
     home_tz = ZoneInfo(home_timezone)

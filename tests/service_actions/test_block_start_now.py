@@ -62,7 +62,7 @@ def _install_target(
         data={"priceInfo": intervals},
     )
     target = ServiceTarget(entry=entry, coordinator=coordinator)
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     return requests
 

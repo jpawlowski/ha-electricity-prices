@@ -5509,7 +5509,7 @@
       "message": "No Electricity Prices integration entries found. Please set up the integration first."
     },
     "multiple_entries_no_entry_id": {
-      "message": "Multiple Electricity Prices entries found. Please specify 'entry_id' to select which entry to use."
+      "message": "Several accounts are connected. Select one of them."
     },
     "missing_access_token": {
       "message": "“{title}” lacks the access data for its price source. Enter it again to continue."
@@ -5519,9 +5519,6 @@
     },
     "api_request_failed": {
       "message": "The request to {provider} failed: {error}"
-    },
-    "missing_home_id": {
-      "message": "Home ID not found in the config entry. Please reconfigure the integration."
     },
     "user_data_not_available": {
       "message": "User data is not yet available. Please wait for the first data update to complete."
@@ -5646,15 +5643,6 @@
     "deadline_outside_search_range": {
       "message": "The resolved deadline must be inside the selected search range."
     },
-    "invalid_view_device": {
-      "message": "Unknown device. Select an Electricity Prices device - a time-travel view, or the home itself for live data."
-    },
-    "view_entry_mismatch": {
-      "message": "The selected view belongs to “{view_home}”, but the entry ID names “{entry_home}”. Pick a view of “{entry_home}”, or clear the entry ID - the view already identifies its home."
-    },
-    "view_not_loaded": {
-      "message": "That time-travel view is not currently set up. It may have been removed, or the integration is still loading."
-    },
     "headless_view_has_no_entities": {
       "message": "A headless view has no price entities for a chart card to reference. Use the get_chartdata action, which returns the view's data directly."
     },
@@ -5666,6 +5654,15 @@
     },
     "apexcharts_two_switches": {
       "message": "A chart can switch between periods or between resolutions, not both. Set the day or the resolution to a fixed value."
+    },
+    "several_homes_no_device_id": {
+      "message": "You have several homes: {homes}. Select the device of one of them."
+    },
+    "invalid_device": {
+      "message": "Unknown device. Select the device of an Electricity Prices home or of a time-travel view."
+    },
+    "device_not_set_up": {
+      "message": "The home or time-travel view of this device is not set up right now. It may have been removed, or the integration is still loading."
     }
   },
   "services": {
@@ -5673,13 +5670,9 @@
       "name": "Get Price Data",
       "description": "Fetch price data for a specific time range with automatic routing. A service for development and testing. Automatically uses PRICE_INFO, PRICE_INFO_RANGE, or both based on the time range boundary.",
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "start_time": {
           "name": "Start Time",
@@ -5695,13 +5688,9 @@
       "name": "Get ApexCharts Card YAML",
       "description": "Returns an ApexCharts Card configuration (version 3.0.0 or later) for the prices of a home: an area per price level, the best and peak price periods behind them, and the price with its average, lowest and highest value. It needs no other custom card. Take it as a starting point to adapt; for new dashboards we recommend the integration's own chart card (`get_dashboard_yaml` builds a view with it). To build charts of your own, `get_chartdata` returns the data.",
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "day": {
           "name": "Day",
@@ -5737,13 +5726,9 @@
       "name": "Get dashboard YAML",
       "description": "Returns a dashboard view for one home as a starting point: the price verdict for now, charts, and the course of the day with its parts, today and tomorrow. Copy the response under `views:` into the raw configuration editor of one of your dashboards, then adapt it. Nothing is written to any dashboard, and later updates don't change the copy. The charts come from the integration's own chart card by default, with nothing to install. With ApexCharts as the chart card, they use ApexCharts Card and TabDeck Card from the Marketplace; without them, the response shows a hint in place of the charts and the first tab of each tab group.",
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Show a time-travel view of this home instead of live prices. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "charts": {
           "name": "Charts",
@@ -5797,13 +5782,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "day": {
           "name": "Day",
@@ -5924,8 +5905,8 @@
       "description": "Forces a refresh of the user data (homes, profile information) from the price source. This can be useful after making changes to your account or when troubleshooting connectivity issues.",
       "fields": {
         "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
+          "name": "Account",
+          "description": "The account to refresh. Only needed if you have connected more than one."
         }
       }
     },
@@ -5959,13 +5940,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "duration": {
           "name": "Duration",
@@ -6087,13 +6064,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "duration": {
           "name": "Duration",
@@ -6215,13 +6188,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "duration": {
           "name": "Duration",
@@ -6343,13 +6312,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "duration": {
           "name": "Duration",
@@ -6467,13 +6432,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "tasks": {
           "name": "Tasks",
@@ -6603,13 +6564,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "The config entry ID of the home."
-        },
-        "view_id": {
-          "name": "Time-travel view",
-          "description": "Answer for a time-travel view of this home instead of live, using the view's own clock and price data. Leave empty for live data."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         },
         "max_charge_power_w": {
           "name": "Maximum Charge Power",
@@ -6773,9 +6730,9 @@
       "name": "Debug: Clear Tomorrow Data",
       "description": "DEBUG/TESTING: Removes tomorrow's price data from the interval pool cache. Use this to test the tomorrow data refresh cycle without waiting for the next day. After calling this service, the lifecycle sensor will show 'searching_tomorrow' (after 13:00) and the next Timer #1 cycle will fetch new data from the API.",
       "fields": {
-        "entry_id": {
-          "name": "Entry ID",
-          "description": "Optional config entry ID. If not provided, uses the first available entry."
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
         }
       }
     }

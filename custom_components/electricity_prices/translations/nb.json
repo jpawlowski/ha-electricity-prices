@@ -5509,7 +5509,7 @@
       "message": "Ingen Electricity Prices integrasjonsoppføringer funnet. Vennligst sett opp integrasjonen først."
     },
     "multiple_entries_no_entry_id": {
-      "message": "Flere Electricity Prices oppføringer funnet. Vennligst angi 'entry_id' for å velge hvilken oppføring som skal brukes."
+      "message": "Flere kontoer er tilkoblet. Velg en av dem."
     },
     "missing_access_token": {
       "message": "«{title}» mangler tilgangsdataene til priskilden. Skriv dem inn på nytt for å fortsette."
@@ -5519,9 +5519,6 @@
     },
     "api_request_failed": {
       "message": "Forespørselen til {provider} mislyktes: {error}"
-    },
-    "missing_home_id": {
-      "message": "Hjemme-ID ikke funnet i konfigurasjonsoppføringen. Vennligst rekonfigurer integrasjonen."
     },
     "user_data_not_available": {
       "message": "Brukerdata er ikke tilgjengelig ennå. Vennligst vent til den første dataoppdateringen er fullført."
@@ -5646,15 +5643,6 @@
     "deadline_outside_search_range": {
       "message": "Den oppløste fristen må være innenfor det valgte søkeområdet."
     },
-    "invalid_view_device": {
-      "message": "Ukjent enhet. Velg en Electricity Prices-enhet - en tidsreisevisning, eller hjemmet selv for direktedata."
-    },
-    "view_entry_mismatch": {
-      "message": "Den valgte visningen tilhører «{view_home}», men oppførings-ID-en oppgir «{entry_home}». Velg en visning av «{entry_home}», eller tøm oppførings-ID-en - visningen angir allerede hjemmet sitt."
-    },
-    "view_not_loaded": {
-      "message": "Denne tidsreisevisningen er ikke satt opp for øyeblikket. Den kan ha blitt fjernet, eller integrasjonen laster fortsatt."
-    },
     "headless_view_has_no_entities": {
       "message": "En hodeløs visning har ingen prisentiteter som et diagramkort kan referere til. Bruk handlingen get_chartdata, som returnerer visningens data direkte."
     },
@@ -5666,6 +5654,15 @@
     },
     "apexcharts_two_switches": {
       "message": "Et diagram kan bytte mellom perioder eller mellom oppløsninger, ikke begge. Sett dagen eller oppløsningen til en fast verdi."
+    },
+    "several_homes_no_device_id": {
+      "message": "Du har flere hjem: {homes}. Velg enheten til ett av dem."
+    },
+    "invalid_device": {
+      "message": "Ukjent enhet. Velg enheten til et hjem eller en tidsreisevisning fra Electricity Prices."
+    },
+    "device_not_set_up": {
+      "message": "Hjemmet eller tidsreisevisningen til denne enheten er ikke satt opp akkurat nå. Det kan ha blitt fjernet, eller integrasjonen laster fortsatt."
     }
   },
   "services": {
@@ -5673,13 +5670,9 @@
       "name": "Hent prisdata",
       "description": "Hent prisdata for et spesifikt tidsrom med automatisk ruting. Tjeneste for utvikling og testing. Bruker automatisk PRICE_INFO, PRICE_INFO_RANGE eller begge basert på tidsromgrensen.",
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "start_time": {
           "name": "Starttid",
@@ -5695,13 +5688,9 @@
       "name": "Hent ApexCharts-kort YAML",
       "description": "Returnerer en konfigurasjon for ApexCharts Card (versjon 3.0.0 eller nyere) med prisene for et hjem: et område per prisnivå, beste- og toppprisperiodene bak dem, og prisen med gjennomsnitt, laveste og høyeste verdi. Den trenger ikke noe annet tilpasset kort. Bruk den som et utgangspunkt å tilpasse; for nye dashbord anbefaler vi integrasjonens eget diagramkort (`get_dashboard_yaml` lager en visning med det). For egne diagrammer returnerer `get_chartdata` dataene.",
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "day": {
           "name": "Dag",
@@ -5737,13 +5726,9 @@
       "name": "Hent dashbord-YAML",
       "description": "Gir en dashbordvisning for ett hjem som et utgangspunkt: prisvurderingen for nå, diagrammer og dagsforløpet med tider på døgnet, i dag og i morgen. Kopier svaret under `views:` inn i rå konfigurasjonsredigering for et av dashbordene dine, og tilpass det deretter. Ingenting skrives til noe dashbord, og senere oppdateringer endrer ikke kopien. Diagrammene tegnes som standard av integrasjonens eget diagramkort, uten at noe må installeres. Med ApexCharts som diagramkort bruker de ApexCharts Card og TabDeck Card fra Marketplace; uten dem viser svaret et hint i stedet for diagrammene og bare den første fanen i hver fanegruppe.",
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Vis en tidsreisevisning av dette hjemmet i stedet for live-priser. La stå tomt for live-data."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "charts": {
           "name": "Diagrammer",
@@ -5797,13 +5782,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "day": {
           "name": "Dag",
@@ -5924,8 +5905,8 @@
       "description": "Tvinger en oppdatering av brukerdataene (hjem, profilinformasjon) fra priskilden. Dette kan være nyttig etter å ha gjort endringer i kontoen din eller ved feilsøking av tilkoblingsproblemer.",
       "fields": {
         "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
+          "name": "Konto",
+          "description": "Kontoen som oppdateres. Bare nødvendig hvis du har koblet til mer enn én."
         }
       }
     },
@@ -5959,13 +5940,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "duration": {
           "name": "Varighet",
@@ -6087,13 +6064,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "duration": {
           "name": "Varighet",
@@ -6215,13 +6188,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "duration": {
           "name": "Varighet",
@@ -6343,13 +6312,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "duration": {
           "name": "Varighet",
@@ -6467,13 +6432,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "tasks": {
           "name": "Oppgaver",
@@ -6603,13 +6564,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Konfigurasjonsoppførings-ID-en for hjemmet."
-        },
-        "view_id": {
-          "name": "Tidsreisevisning",
-          "description": "Svar for en tidsreisevisning av dette hjemmet i stedet for direkte, med visningens egen klokke og prisdata. La stå tomt for direktedata."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         },
         "max_charge_power_w": {
           "name": "Maksimal ladeeffekt",
@@ -6773,9 +6730,9 @@
       "name": "Debug: Tøm morgendata",
       "description": "DEBUG/TESTING: Fjerner morgendagens prisdata fra interval pool-cachen. Bruk dette for å teste oppdateringssyklusen for morgendata uten å vente til neste dag. Etter at denne tjenesten er kalt, vil lifecycle-sensoren vise 'searching_tomorrow' (etter kl. 13:00), og neste Timer #1-syklus vil hente nye data fra API-et.",
       "fields": {
-        "entry_id": {
-          "name": "Oppførings-ID",
-          "description": "Valgfri konfigurasjonsoppførings-ID. Hvis den ikke er angitt, brukes den første tilgjengelige oppføringen."
+        "device_id": {
+          "name": "Hjem eller tidsreisevisning",
+          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
         }
       }
     }

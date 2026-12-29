@@ -5509,7 +5509,7 @@
       "message": "Geen Electricity Prices integratie-items gevonden. Stel de integratie eerst in."
     },
     "multiple_entries_no_entry_id": {
-      "message": "Meerdere Electricity Prices items gevonden. Geef 'entry_id' op om het gewenste item te selecteren."
+      "message": "Er zijn meerdere accounts verbonden. Selecteer er een."
     },
     "missing_access_token": {
       "message": "Voor „{title}” ontbreken de toegangsgegevens van de prijsbron. Voer ze opnieuw in om verder te gaan."
@@ -5519,9 +5519,6 @@
     },
     "api_request_failed": {
       "message": "Het verzoek aan {provider} is mislukt: {error}"
-    },
-    "missing_home_id": {
-      "message": "Huis-ID niet gevonden in het configuratie-item. Configureer de integratie opnieuw."
     },
     "user_data_not_available": {
       "message": "Gebruikersgegevens zijn nog niet beschikbaar. Wacht tot de eerste gegevensupdate is voltooid."
@@ -5646,15 +5643,6 @@
     "deadline_outside_search_range": {
       "message": "De afgeleide deadline moet binnen het geselecteerde zoekbereik liggen."
     },
-    "invalid_view_device": {
-      "message": "Onbekend apparaat. Kies een Electricity Prices-apparaat - een tijdreisweergave, of het huis zelf voor live gegevens."
-    },
-    "view_entry_mismatch": {
-      "message": "De gekozen weergave hoort bij “{view_home}”, maar de item-ID noemt “{entry_home}”. Kies een weergave van “{entry_home}”, of maak de item-ID leeg - de weergave benoemt zijn huis al."
-    },
-    "view_not_loaded": {
-      "message": "Die tijdreisweergave is momenteel niet ingesteld. Mogelijk is hij verwijderd, of de integratie is nog aan het laden."
-    },
     "headless_view_has_no_entities": {
       "message": "Een headless weergave heeft geen prijs-entiteiten waarnaar een grafiekkaart kan verwijzen. Gebruik de actie get_chartdata, die de gegevens van de weergave direct teruggeeft."
     },
@@ -5666,6 +5654,15 @@
     },
     "apexcharts_two_switches": {
       "message": "Een grafiek kan wisselen tussen periodes of tussen resoluties, niet allebei. Zet de dag of de resolutie op een vaste waarde."
+    },
+    "several_homes_no_device_id": {
+      "message": "Je hebt meerdere huizen: {homes}. Selecteer het apparaat van een ervan."
+    },
+    "invalid_device": {
+      "message": "Onbekend apparaat. Selecteer het apparaat van een huis of tijdreisweergave van Electricity Prices."
+    },
+    "device_not_set_up": {
+      "message": "Het huis of de tijdreisweergave van dit apparaat is nu niet ingesteld. Mogelijk is het verwijderd, of de integratie is nog aan het laden."
     }
   },
   "services": {
@@ -5673,13 +5670,9 @@
       "name": "Prijsgegevens Ophalen",
       "description": "Haal prijsgegevens op voor een specifiek tijdsbereik met automatische routing. Service voor ontwikkeling en testen. Gebruikt automatisch PRICE_INFO, PRICE_INFO_RANGE of beide op basis van de tijdsbereikgrens.",
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "start_time": {
           "name": "Starttijd",
@@ -5695,13 +5688,9 @@
       "name": "ApexCharts-kaart YAML ophalen",
       "description": "Geeft een configuratie voor ApexCharts Card (versie 3.0.0 of nieuwer) met de prijzen van een woning: een vlak per prijsniveau, daarachter de beste- en piekprijsperiodes, en de prijs met gemiddelde, laagste en hoogste waarde. Er is geen andere aangepaste kaart nodig. Gebruik het als startpunt om aan te passen; voor nieuwe dashboards raden we de eigen grafiekkaart van de integratie aan (`get_dashboard_yaml` bouwt er een weergave mee). Voor eigen grafieken levert `get_chartdata` de data.",
       "fields": {
-        "entry_id": {
-          "name": "Invoer-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "day": {
           "name": "Dag",
@@ -5737,13 +5726,9 @@
       "name": "Dashboard-YAML ophalen",
       "description": "Geeft een dashboardweergave voor één woning als startpunt: het prijsadvies voor nu, grafieken en het dagverloop met dagdelen, vandaag en morgen. Kopieer het antwoord onder `views:` naar de ruwe configuratie-editor van een van je dashboards en pas het daarna aan. Er wordt niets naar een dashboard geschreven, en latere updates veranderen je kopie niet. De grafieken komen standaard van de eigen grafiekkaart van de integratie, zonder dat je iets hoeft te installeren. Met ApexCharts als grafiekkaart gebruiken ze ApexCharts Card en TabDeck Card uit de Marketplace; zonder deze toont het antwoord een hint in plaats van de grafieken en alleen het eerste tabblad van elke tabgroep.",
       "fields": {
-        "entry_id": {
-          "name": "Invoer-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Toon een tijdreisweergave van deze woning in plaats van live prijzen. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "charts": {
           "name": "Grafieken",
@@ -5797,13 +5782,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "day": {
           "name": "Dag",
@@ -5924,8 +5905,8 @@
       "description": "Forceert een vernieuwing van de gebruikersgegevens (huizen, profielinformatie) van de prijsbron. Dit kan handig zijn na het maken van wijzigingen in je account of bij het oplossen van verbindingsproblemen.",
       "fields": {
         "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
+          "name": "Account",
+          "description": "Het account dat wordt bijgewerkt. Alleen nodig als je er meer dan één hebt verbonden."
         }
       }
     },
@@ -5959,13 +5940,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "duration": {
           "name": "Duur",
@@ -6087,13 +6064,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "duration": {
           "name": "Duur",
@@ -6215,13 +6188,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "duration": {
           "name": "Duur",
@@ -6343,13 +6312,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "duration": {
           "name": "Duur",
@@ -6467,13 +6432,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "tasks": {
           "name": "Taken",
@@ -6603,13 +6564,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "De configuratie-item-ID van het huis."
-        },
-        "view_id": {
-          "name": "Tijdreisweergave",
-          "description": "Antwoord voor een tijdreisweergave van dit huis in plaats van live, met de eigen klok en prijsgegevens van de weergave. Laat leeg voor live gegevens."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         },
         "max_charge_power_w": {
           "name": "Maximaal laadvermogen",
@@ -6773,9 +6730,9 @@
       "name": "Debug: Morgengegevens wissen",
       "description": "DEBUG/TESTEN: Verwijdert de prijsgegevens voor morgen uit de interval-poolcache. Gebruik dit om de vernieuwingscyclus voor morgengegevens te testen zonder op de volgende dag te wachten. Na het aanroepen van deze service toont de lifecycle-sensor 'searching_tomorrow' (na 13:00) en haalt de volgende Timer #1-cyclus nieuwe gegevens op via de API.",
       "fields": {
-        "entry_id": {
-          "name": "Item-ID",
-          "description": "Optionele config-item-ID. Als die niet is opgegeven, wordt het eerste beschikbare item gebruikt."
+        "device_id": {
+          "name": "Huis of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
         }
       }
     }

@@ -73,7 +73,7 @@ async def test_plan_charging_returns_schedule_with_soc_progression(monkeypatch: 
     intervals = _make_intervals([0.50, 0.10, 0.11, 0.60, 0.12])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
@@ -121,7 +121,7 @@ async def test_plan_charging_returns_already_at_target(monkeypatch: pytest.Monke
     intervals = _make_intervals([0.10, 0.12, 0.14])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "get_display_unit_string", lambda _entry, _currency: "EUR/kWh")
 
     call = SimpleNamespace(
@@ -174,7 +174,7 @@ async def test_plan_charging_can_meet_deadline_before_peak_period(monkeypatch: p
     }
     fake_target = _build_fake_entry_and_coordinator(intervals, price_periods=price_periods)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
@@ -221,7 +221,7 @@ async def test_plan_charging_max_cycles_does_not_break_deadline(monkeypatch: pyt
     intervals = _make_intervals([0.80, 0.95, 0.95, 0.05])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
@@ -269,7 +269,7 @@ async def test_plan_charging_can_filter_by_profitability(monkeypatch: pytest.Mon
     intervals = _make_intervals([0.05, 0.08, 0.12, 0.15])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
@@ -312,7 +312,7 @@ async def test_plan_charging_respects_min_charge_duration(monkeypatch: pytest.Mo
     intervals = _make_intervals([0.50, 0.10, 0.20, 0.70])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,
@@ -356,7 +356,7 @@ async def test_plan_charging_respects_max_cycles_per_day(monkeypatch: pytest.Mon
     intervals = _make_intervals([0.10, 0.80, 0.11, 0.90, 0.12, 0.95, 0.50, 0.60])
     fake_target = _build_fake_entry_and_coordinator(intervals)
 
-    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _entry_id, _view="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
     monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
     monkeypatch.setattr(
         charging_module,

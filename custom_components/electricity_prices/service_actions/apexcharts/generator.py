@@ -11,8 +11,7 @@ from custom_components.electricity_prices.const import DOMAIN
 class ElectricityPricesChartSource:
     """What every series of one card asks get_chartdata for."""
 
-    entry_id: str
-    view_id: str
+    device_id: str
     days: tuple[str, ...]
     """Empty: get_chartdata's rolling window (yesterday and today, or today and tomorrow)."""
     price_source: str
@@ -29,9 +28,7 @@ def chartdata_generator(
     without one (all prices), it returns the plain series. `band` maps every value to 1
     for an overlay that fills the height of its 0..1 axis.
     """
-    data: dict[str, Any] = {"entry_id": source.entry_id}
-    if source.view_id:
-        data["view_id"] = source.view_id
+    data: dict[str, Any] = {"device_id": source.device_id}
     if source.days:
         data["day"] = list(source.days)
     data |= {

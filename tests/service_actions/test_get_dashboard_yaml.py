@@ -63,7 +63,7 @@ async def _resolve(
     devices = dict.fromkeys(entities, "home_device") if devices is None else devices
     resolver = _Resolver(
         MagicMock(),
-        {"entry_id": "abc", "view_id": ""},
+        {"device_id": "abc"},
         entities,
         _labels("en"),
         cards,
@@ -215,7 +215,7 @@ async def _resolve_charts(charts: set[str], resolutions: set[str], chart_card: s
     entities = _entities()
     resolver = _Resolver(
         MagicMock(),
-        {"entry_id": "abc", "view_id": ""},
+        {"device_id": "abc"},
         entities,
         _labels("en"),
         dict.fromkeys(CUSTOM_CARDS, True),
@@ -344,7 +344,7 @@ async def test_charts_leave_notifying_to_this_action() -> None:
     """Each chart is built without the ApexCharts action's own notifications (one report at the end)."""
     resolver = _Resolver(
         MagicMock(),
-        {"entry_id": "abc", "view_id": ""},
+        {"device_id": "abc"},
         {key: f"sensor.home_{key}" for key in ENTITY_KEYS},
         _labels("en"),
         dict.fromkeys(CUSTOM_CARDS, True),
@@ -385,9 +385,7 @@ async def test_enabled_sensor_without_device_is_not_reported_as_missing() -> Non
 @pytest.mark.unit
 async def test_single_tab_keeps_its_cards_own_visibility() -> None:
     """A tab group reduced to one card: the card shows only where both the tab and the card allow it."""
-    resolver = _Resolver(
-        MagicMock(), {"entry_id": "abc", "view_id": ""}, {}, {}, dict.fromkeys(CUSTOM_CARDS, True), devices={}
-    )
+    resolver = _Resolver(MagicMock(), {"device_id": "abc"}, {}, {}, dict.fromkeys(CUSTOM_CARDS, True), devices={})
     tab_condition = {"condition": "state", "entity": "binary_sensor.tomorrow", "state": "on"}
     card_condition = {"condition": "screen", "media_query": "(min-width: 600px)"}
     card = await resolver.tabdeck(

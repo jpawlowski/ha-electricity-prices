@@ -18,7 +18,6 @@ from custom_components.electricity_prices.entity_utils.device import (
     HEADLESS_VIEW_MODEL_ID,
     LIVE_MODEL_ID,
     VIEW_MODEL_ID,
-    VIEW_MODEL_IDS,
     build_device_info,
     device_identifier,
 )
@@ -31,6 +30,7 @@ from tests.conftest import TEST_HOME_SUBENTRY_ID, TEST_USER_ID, home_subentry, m
 
 HOME_ID = "c70dcbe5-4485-4821-933d-a8a86452737b"
 HOME_DEVICE_ID = "home-device-id"
+INTEGRATION = Path(__file__).parents[1] / "custom_components" / DOMAIN
 HOME_UNIQUE_ID = f"tibber_{TEST_USER_ID}_{HOME_ID}"
 _real_lookup = dr.async_get_device_id_by_identifier
 
@@ -127,7 +127,7 @@ def test_model_id_states_which_timeline_a_device_shows() -> None:
     Scenario: Same coordinator, once without and once with a subentry.
     Expected: The view reads VIEW_MODEL_ID, the home reads LIVE_MODEL_ID.
 
-    This is what the `view_id` device selector in services.yaml filters on - `model` is
+    This is what the device selector of the blueprints filters on - `model` is
     the home type and identical for both, so it cannot tell them apart. If the marker
     stopped being set, the picker would silently offer nothing to choose.
     """
@@ -153,44 +153,47 @@ def test_model_ids_read_as_labels_not_slugs() -> None:
     that filter is the only reason they are untranslated, not a reason to make them
     look internal.
     """
-    for marker in (LIVE_MODEL_ID, *VIEW_MODEL_IDS):
+    for marker in (LIVE_MODEL_ID, VIEW_MODEL_ID, HEADLESS_VIEW_MODEL_ID):
         assert marker == marker.strip()
         assert "_" not in marker, f"{marker!r} reads as a slug"
         assert marker[0].isupper(), f"{marker!r} is not capitalised"
 
 
 @pytest.mark.unit
-def test_services_yaml_view_selector_offers_every_kind_of_view() -> None:
-    """Test the shipped selector filters on exactly the markers the code sets.
+def test_actions_offer_homes_and_views_alike() -> None:
+    """The device selector of every action lists all devices of the integration, homes and views."""
+    services = yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
 
-    The two live in different files and different languages; a typo in either would
-    only surface as an empty picker at runtime. Comparing against the whole set also
-    catches a new view kind whose marker nobody added to the selector - it would
-    silently drop those views out of the picker while everything still looked fine.
-    """
-    services = yaml.safe_load(
-        (Path(__file__).parent.parent / "custom_components/electricity_prices/services.yaml").read_text(
-            encoding="utf-8"
-        )
-    )
-
-    def view_fields(node: dict) -> list[dict]:
+    def device_fields(node: dict) -> list[dict]:
         found = []
         for key, value in (node.get("fields") or {}).items():
             if isinstance(value, dict) and "fields" in value:
-                found.extend(view_fields(value))
-            elif key == "view_id":
+                found.extend(device_fields(value))
+            elif key == "device_id":
                 found.append(value)
         return found
 
-    selectors = [field["selector"]["device"] for service in services.values() for field in view_fields(service)]
+    offered = {name: [field["selector"] for field in device_fields(service)] for name, service in services.items()}
 
-    assert selectors, "no action offers a view selector"
-    expected = [{"integration": DOMAIN, "model_id": model_id} for model_id in VIEW_MODEL_IDS]
-    for selector in selectors:
-        # A list of filters is OR-ed by the picker (same shape core's lcn uses to
-        # offer several models), so every view kind has to appear as its own entry.
-        assert selector["filter"] == expected
+    # Refreshing the user data concerns the account, not one home
+    assert offered.pop("refresh_user_data") == []
+    assert all(selectors == [{"device": {"filter": [{"integration": DOMAIN}]}}] for selectors in offered.values()), (
+        offered
+    )
+
+
+@pytest.mark.unit
+def test_blueprints_offer_homes_only() -> None:
+    """An appliance runs now, so its blueprint filters on the marker of a home, which lives in another file."""
+    selector = f"model_id: {LIVE_MODEL_ID}\n"
+    blueprints = [
+        text
+        for file in (INTEGRATION / "blueprints").rglob("*.yaml")
+        if "home_device:" in (text := file.read_text(encoding="utf-8"))
+    ]
+
+    assert blueprints
+    assert all(selector in text for text in blueprints)
 
 
 @pytest.mark.unit

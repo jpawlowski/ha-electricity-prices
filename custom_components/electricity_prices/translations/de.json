@@ -5509,7 +5509,7 @@
       "message": "Keine Electricity Prices Integrationseinträge gefunden. Bitte richte die Integration zuerst ein."
     },
     "multiple_entries_no_entry_id": {
-      "message": "Mehrere Electricity Prices Einträge gefunden. Bitte gib 'entry_id' an, um den gewünschten Eintrag auszuwählen."
+      "message": "Es sind mehrere Konten verbunden. Wähle eines davon aus."
     },
     "missing_access_token": {
       "message": "Für „{title}“ fehlen die Zugangsdaten der Preisquelle. Gib sie erneut ein, um fortzufahren."
@@ -5519,9 +5519,6 @@
     },
     "api_request_failed": {
       "message": "Die Anfrage an {provider} ist fehlgeschlagen: {error}"
-    },
-    "missing_home_id": {
-      "message": "Home-ID nicht im Konfigurationseintrag gefunden. Bitte konfiguriere die Integration neu."
     },
     "user_data_not_available": {
       "message": "Benutzerdaten sind noch nicht verfügbar. Bitte warte, bis das erste Datenupdate abgeschlossen ist."
@@ -5646,15 +5643,6 @@
     "deadline_outside_search_range": {
       "message": "Der aufgelöste Stichtag muss innerhalb des ausgewählten Suchbereichs liegen."
     },
-    "invalid_view_device": {
-      "message": "Unbekanntes Gerät. Wähle ein Electricity-Prices-Gerät - eine Zeitreise-Ansicht oder das Zuhause selbst für Live-Daten."
-    },
-    "view_entry_mismatch": {
-      "message": "Die gewählte Ansicht gehört zu „{view_home}“, die Eintrag-ID nennt aber „{entry_home}“. Wähle eine Ansicht von „{entry_home}“, oder leere die Eintrag-ID - das Zuhause ergibt sich schon aus der Ansicht."
-    },
-    "view_not_loaded": {
-      "message": "Diese Zeitreise-Ansicht ist derzeit nicht eingerichtet. Möglicherweise wurde sie entfernt, oder die Integration lädt noch."
-    },
     "headless_view_has_no_entities": {
       "message": "Eine Headless-Ansicht hat keine Preis-Entitäten, die eine Diagrammkarte referenzieren könnte. Nutze die Aktion get_chartdata, die die Daten der Ansicht direkt zurückgibt."
     },
@@ -5666,6 +5654,15 @@
     },
     "apexcharts_two_switches": {
       "message": "Ein Diagramm kann zwischen Zeiträumen oder zwischen Auflösungen umschalten, nicht beides. Setze den Tag oder die Auflösung auf einen festen Wert."
+    },
+    "several_homes_no_device_id": {
+      "message": "Du hast mehrere Zuhause: {homes}. Wähle das Gerät von einem davon aus."
+    },
+    "invalid_device": {
+      "message": "Unbekanntes Gerät. Wähle das Gerät eines Zuhauses oder einer Zeitreise-Ansicht von Electricity Prices."
+    },
+    "device_not_set_up": {
+      "message": "Das Zuhause oder die Zeitreise-Ansicht dieses Geräts ist gerade nicht eingerichtet. Möglicherweise wurde es entfernt, oder die Integration lädt noch."
     }
   },
   "services": {
@@ -5673,13 +5670,9 @@
       "name": "Preisdaten abrufen",
       "description": "Preisdaten für einen bestimmten Zeitraum mit automatischem Routing abrufen. Service für Entwicklung und Tests. Verwendet automatisch PRICE_INFO, PRICE_INFO_RANGE oder beide basierend auf der Zeitraumgrenze.",
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "start_time": {
           "name": "Startzeit",
@@ -5695,13 +5688,9 @@
       "name": "ApexCharts-Karten-YAML abrufen",
       "description": "Gibt eine Konfiguration für die ApexCharts Card (ab Version 3.0.0) mit den Preisen eines Zuhauses zurück: eine Fläche je Preisniveau, dahinter die Bestpreis- und Spitzenpreis-Zeiträume, und der Preis mit Durchschnitt, Tiefst- und Höchstwert. Sie braucht keine weitere Custom Card. Nimm sie als Ausgangspunkt zum Anpassen; für neue Dashboards empfehlen wir die eigene Chart-Karte der Integration (`get_dashboard_yaml` baut eine Ansicht damit). Für eigene Diagramme liefert `get_chartdata` die Daten.",
       "fields": {
-        "entry_id": {
-          "name": "Eintrags-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "day": {
           "name": "Tag",
@@ -5737,13 +5726,9 @@
       "name": "Dashboard-YAML abrufen",
       "description": "Liefert eine Dashboard-Ansicht für ein Zuhause als Startpunkt: die Preisempfehlung für jetzt, Charts und den Tagesverlauf mit Tageszeiten, heute und morgen. Kopiere die Antwort unter `views:` in den Rohkonfigurations-Editor eines deiner Dashboards und passe sie dann an. Es wird in kein Dashboard geschrieben, und spätere Updates ändern deine Kopie nicht. Die Charts zeichnet standardmäßig die Chart-Karte der Integration, ohne dass etwas zu installieren ist. Mit ApexCharts als Chart-Karte nutzen sie ApexCharts Card und TabDeck Card aus dem Marketplace; fehlen sie, zeigt die Antwort an Stelle der Charts einen Hinweis und von jeder Tab-Gruppe nur den ersten Tab.",
       "fields": {
-        "entry_id": {
-          "name": "Eintrags-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Zeigt eine Zeitreise-Ansicht dieses Zuhauses statt der Live-Preise. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "charts": {
           "name": "Charts",
@@ -5797,13 +5782,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "day": {
           "name": "Tag",
@@ -5924,8 +5905,8 @@
       "description": "Erzwingt eine Aktualisierung der Benutzerdaten (Häuser, Profilinformationen) von der Preisquelle. Dies kann nützlich sein, nachdem Änderungen an deinem Konto vorgenommen wurden oder bei der Fehlerbehebung von Verbindungsproblemen.",
       "fields": {
         "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
+          "name": "Konto",
+          "description": "Das Konto, das aktualisiert wird. Nur nötig, wenn du mehr als eines verbunden hast."
         }
       }
     },
@@ -5959,13 +5940,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "duration": {
           "name": "Dauer",
@@ -6087,13 +6064,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "duration": {
           "name": "Dauer",
@@ -6215,13 +6188,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "duration": {
           "name": "Dauer",
@@ -6343,13 +6312,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "duration": {
           "name": "Dauer",
@@ -6467,13 +6432,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "tasks": {
           "name": "Aufgaben",
@@ -6603,13 +6564,9 @@
         }
       },
       "fields": {
-        "entry_id": {
-          "name": "Eintrags-ID",
-          "description": "Die Konfigurationseintrag-ID des Zuhauses."
-        },
-        "view_id": {
-          "name": "Zeitreise-Ansicht",
-          "description": "Statt live für eine Zeitreise-Ansicht dieses Zuhauses antworten, mit deren eigener Uhr und Preisdaten. Leer lassen für Live-Daten."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         },
         "max_charge_power_w": {
           "name": "Maximale Ladeleistung",
@@ -6773,9 +6730,9 @@
       "name": "Debug: Morgendaten löschen",
       "description": "DEBUG/TESTING: Entfernt die Preisdaten für morgen aus dem Interval-Pool-Cache. Verwende dies, um den Aktualisierungszyklus für Morgendaten zu testen, ohne auf den nächsten Tag zu warten. Nach dem Aufruf dieses Dienstes zeigt der Lifecycle-Sensor 'searching_tomorrow' (nach 13:00 Uhr) an und der nächste Timer-#1-Zyklus lädt neue Daten von der API.",
       "fields": {
-        "entry_id": {
-          "name": "Eintrag-ID",
-          "description": "Optionale Konfigurationseintrag-ID. Wenn sie nicht angegeben ist, wird der erste verfügbare Eintrag verwendet."
+        "device_id": {
+          "name": "Zuhause oder Zeitreise-Ansicht",
+          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
         }
       }
     }

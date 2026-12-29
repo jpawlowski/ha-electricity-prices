@@ -7,7 +7,7 @@ such as entry validation, data extraction, timezone resolution, and search range
 Functions:
     resolve_service_target: Resolve what a call operates on - a home or one of its
         time-travel views - bundling its clock, coordinator and coordinator data
-    get_entry_and_data: Validate config entry and extract coordinator data
+    resolve_account: Resolve the config entry of an account, for actions that concern all its homes
     resolve_home_timezone: Extract home timezone from coordinator
     localize_to_home_tz: Localize datetime to the home timezone
     calculate_end_of_tomorrow: Calculate end of tomorrow in home timezone
@@ -30,6 +30,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientTransientError,
 )
 from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.entity_utils.device import device_identifier
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
 from custom_components.electricity_prices.logic.time import shift_real_time
 from custom_components.electricity_prices.utils.providers import get_provider
@@ -240,7 +241,7 @@ class ServiceTarget:
     """
 
     entry: Any
-    """The config entry. Always the home's entry, never the view."""
+    """The config entry of the account."""
 
     coordinator: Any
     """The coordinator of the home or of the view."""
@@ -249,6 +250,11 @@ class ServiceTarget:
     def subentry(self) -> Any | None:
         """Return the targeted view's subentry, or None when targeting the home itself."""
         return self.coordinator.view
+
+    def device_id(self, hass: HomeAssistant) -> str:
+        """Return the ID of the target's device, which resolves to this target again."""
+        identifier = (DOMAIN, device_identifier(self.coordinator, self.subentry))
+        return dr.async_get_device_id_by_identifier(hass, identifier, config_entry_id=self.entry.entry_id) or ""
 
     @property
     def data(self) -> dict:
@@ -274,8 +280,8 @@ class ServiceTarget:
         return self.time.now().astimezone(home_tz)
 
 
-def _resolve_entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry:
-    """Resolve a loaded config entry by ID, auto-selecting when exactly one is loaded."""
+def resolve_account(hass: HomeAssistant, entry_id: str) -> ConfigEntry:
+    """Resolve the loaded config entry of an account by ID, auto-selecting when exactly one is loaded."""
     if entry_id:
         return service.async_get_config_entry(hass, DOMAIN, entry_id)
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
@@ -293,132 +299,61 @@ def _resolve_entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry:
     return entries[0]
 
 
-def _only_home(entry: ConfigEntry) -> ElectricityPricesDataUpdateCoordinator:
-    """Return the coordinator of an account's home, as long as there is just one to choose."""
-    homes = list(entry.runtime_data.homes.values())
-    if len(homes) != 1:
-        key = "multiple_entries_no_entry_id" if homes else "no_entries_found"
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key=key)
-    return homes[0].coordinator
+def _only_home(hass: HomeAssistant) -> ServiceTarget:
+    """Return the one home there is, over all accounts, for a call that names no device."""
+    homes = [
+        ServiceTarget(entry=entry, coordinator=home.coordinator)
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+        for home in entry.runtime_data.homes.values()
+    ]
+    if not homes:
+        resolve_account(hass, "")  # Says whether nothing is set up or not loaded
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_entries_found")
+    if len(homes) > 1:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="several_homes_no_device_id",
+            translation_placeholders={"homes": ", ".join(home.coordinator.home_config.title for home in homes)},
+        )
+    return homes[0]
 
 
-def _entry_title(hass: HomeAssistant, entry_id: str) -> str:
-    """Return an entry's display title, falling back to its raw ID.
-
-    Used for error messages only, so an ID that resolves to nothing must not raise -
-    naming it verbatim is still more useful to the reader than omitting it.
-    """
-    entry = hass.config_entries.async_get_entry(entry_id)
-    return entry.title if entry is not None and entry.domain == DOMAIN else entry_id
-
-
-def _resolve_view_device(hass: HomeAssistant, device_id: str) -> tuple[str, str | None]:
-    """
-    Map a device ID to the (entry_id, subentry_id) it stands for.
-
-    Views are addressed by their device because that is what a user sees and picks;
-    subentry IDs are internal. Home Assistant 2026.8 scopes a device to exactly one
-    config entry and at most one subentry, so the device carries both directly.
-
-    The picker in services.yaml is filtered to view devices, so a home device only
-    arrives here from hand-written YAML. It resolves to the home's subentry, i.e. its
-    live data - the sensible reading of naming the home, and not worth rejecting.
-
-    Raises:
-        ServiceValidationError: If the device is unknown to Home Assistant or belongs to
-            another integration.
-
-    """
-    device, entry = dr.async_get_device_and_config_entry_for_domain(
-        hass, device_id, domain=DOMAIN, include_child_devices=False
-    )
-    if device is None or entry is None:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_view_device")
-    return entry.entry_id, device.config_subentry_id
-
-
-def resolve_service_target(
-    hass: HomeAssistant,
-    entry_id: str,
-    view_device_id: str = "",
-) -> ServiceTarget:
+def resolve_service_target(hass: HomeAssistant, device_id: str = "") -> ServiceTarget:
     """
     Resolve what a service call operates on.
 
-    Without view_device_id this is the home itself, selected by entry_id (or the only
-    entry, when there is just one). With it, the call is answered against that
-    time-travel view: its clock, its coordinator (and with it its interval pool), its
-    coordinator data.
-
-    The view's device determines the entry as well, so a caller that picks a view does
-    not have to also pass the matching entry_id. Passing a mismatched pair is rejected
-    rather than silently resolved in favour of one of them.
+    Homes and time-travel views are both addressed by their device, because that is what a user sees and picks;
+    subentry IDs are internal. A call for a view is answered with the view's clock, its coordinator (and with it its
+    interval pool) and its coordinator data.
 
     Args:
         hass: Home Assistant instance.
-        entry_id: Config entry ID (empty string to auto-select the single entry).
-        view_device_id: Device ID of a time-travel view, or empty for the home.
+        device_id: Device ID of a home or a time-travel view, or empty for the only home.
 
     Returns:
         The resolved ServiceTarget.
 
     Raises:
-        ServiceValidationError: If the entry or view cannot be resolved, if the two
-            disagree, or if the view is not currently set up.
+        ServiceValidationError: If the device is not one of this integration or its home or view is not
+            running, or if no device is given and there is not exactly one home.
 
     """
-    if not view_device_id:
-        entry = _resolve_entry(hass, entry_id)
-        return ServiceTarget(entry=entry, coordinator=_only_home(entry))
+    if not device_id:
+        return _only_home(hass)
 
-    view_entry_id, subentry_id = _resolve_view_device(hass, view_device_id)
-    if entry_id and entry_id != view_entry_id:
-        # Reachable straight from the UI, not just hand-written YAML: a device selector
-        # can only be filtered by integration and model, never by the config entry
-        # picked in another field, so with several homes the view picker lists every
-        # home's views. Name both sides - "they disagree" alone leaves the caller
-        # guessing which of the two fields they got wrong.
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="view_entry_mismatch",
-            translation_placeholders={
-                "entry_home": _entry_title(hass, entry_id),
-                "view_home": _entry_title(hass, view_entry_id),
-            },
-        )
+    device, owner = dr.async_get_device_and_config_entry_for_domain(
+        hass, device_id, domain=DOMAIN, include_child_devices=False
+    )
+    if device is None or owner is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_device")
 
-    entry = _resolve_entry(hass, view_entry_id)
-    running = {home.subentry_id: home.coordinator for home in entry.runtime_data.homes_and_views()}
-    if subentry_id not in running:
-        # The device exists but the view is not running - it was removed, or the
-        # entry has not finished setting its views up.
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="view_not_loaded")
-
-    return ServiceTarget(entry=entry, coordinator=running[subentry_id])
-
-
-def get_entry_and_data(hass: HomeAssistant, entry_id: str) -> tuple[Any, Any, dict]:
-    """
-    Validate entry and extract coordinator and data.
-
-    Kept for callers that are inherently entry-level (refreshing account data,
-    clearing a cache) and can never address a view. Anything that reads prices
-    should use resolve_service_target() so it can answer for a view too.
-
-    Args:
-        hass: Home Assistant instance
-        entry_id: Config entry ID to validate (empty string to auto-select)
-
-    Returns:
-        Tuple of (entry, coordinator, data)
-
-    Raises:
-        ServiceValidationError: If entry cannot be resolved
-
-    """
-    entry = _resolve_entry(hass, entry_id)
-    coordinator = _only_home(entry)
-    return entry, coordinator, coordinator.data or {}
+    entry = resolve_account(hass, owner.entry_id)
+    for running in entry.runtime_data.homes_and_views():
+        if running.subentry_id == device.config_subentry_id:
+            return ServiceTarget(entry=entry, coordinator=running.coordinator)
+    # The device exists but nothing runs behind it - its home or view was removed, or the
+    # entry has not finished setting it up.
+    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_not_set_up")
 
 
 def raise_token_rejected(hass: HomeAssistant, entry: ConfigEntry, err: Exception) -> NoReturn:

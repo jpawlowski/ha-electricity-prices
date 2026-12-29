@@ -52,9 +52,8 @@ UNKNOWN_MODEL = "Unknown"
 
 # Which timeline a device shows, and for a view whether it carries entities. `model`
 # carries the home type and is the same for a home and its views, so this is what tells
-# them apart - both on the device page and to the `view_id` device selector in
-# services.yaml, which filters on it to offer views without also listing every home
-# device.
+# them apart - both on the device page and to the device selector in the automation
+# blueprints, which filters on it to offer homes only.
 #
 # These are shown to the user on the device page, so they read as labels rather than as
 # the slug a filter key invites. They must stay untranslated: a selector filter is
@@ -66,10 +65,6 @@ UNKNOWN_MODEL = "Unknown"
 LIVE_MODEL_ID = "Live"
 VIEW_MODEL_ID = "Time-Travel View"
 HEADLESS_VIEW_MODEL_ID = "Time-Travel View [headless]"
-
-# Every model_id a view can carry. The `view_id` selector must offer all of them, so it
-# lists this set rather than a single value - see services.yaml.
-VIEW_MODEL_IDS = (VIEW_MODEL_ID, HEADLESS_VIEW_MODEL_ID)
 
 
 def device_identifier(

@@ -76,8 +76,7 @@ _HOURS_ENTITY_PARAMS: dict[str, type] = {
 }
 
 _COMMON_HOURS_SCHEMA = {
-    probatio.Optional("entry_id", default=""): cv.string,
-    probatio.Optional("view_id", default=""): cv.string,
+    probatio.Optional("device_id", default=""): cv.string,
     probatio.Required("duration"): or_entity_ref(
         probatio.All(cv.positive_time_period, probatio.Range(min=timedelta(minutes=1), max=timedelta(hours=24))),
     ),
@@ -308,8 +307,7 @@ async def _handle_find_hours(
     # Resolve entity references
     data, resolved_refs = resolve_entity_references(hass, call.data, _HOURS_ENTITY_PARAMS)
 
-    entry_id: str = data.get("entry_id", "")
-    view_device_id: str = data.get("view_id", "")
+    device_id: str = data.get("device_id", "")
     duration_td: timedelta = data["duration"]
     min_segment_td: timedelta | None = data.get("min_segment_duration")
     use_base_unit: bool = data.get("use_base_unit", False)
@@ -332,18 +330,13 @@ async def _handle_find_hours(
     # Note: rebind to coordinator_data — `data` (the resolved service call
     # data) is still needed below for validate_search_params() and
     # apply_must_finish_by(), which read search-range parameters from it.
-    target = resolve_service_target(hass, entry_id, view_device_id)
+    target = resolve_service_target(hass, device_id)
     entry = target.entry
     coordinator = target.coordinator
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
 
     home_id = coordinator.home_config.home_id
-    if not home_id:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="missing_home_id",
-        )
 
     # Resolve timezone
     home_timezone = resolve_home_timezone(coordinator)

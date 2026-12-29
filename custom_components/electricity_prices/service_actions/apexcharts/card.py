@@ -122,13 +122,11 @@ async def async_build_apexcharts_card(
     language = data.get("language") or hass.config.language or "en"
     await async_load_translations(hass, language)
 
-    view_id: str = data.get("view_id", "")
     if target is None:
-        target = resolve_service_target(hass, data.get("entry_id", ""), view_id)
+        target = resolve_service_target(hass, data.get("device_id", ""))
     # A generated card references its data by entity ID; a headless view has no entities to reference
     if target.coordinator.headless:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="headless_view_has_no_entities")
-    entry = target.entry
     home = _HomeEntities(async_get_entity_registry(hass), target)
 
     clock_entity = home.entity_id("current_interval_price")
@@ -163,8 +161,7 @@ async def async_build_apexcharts_card(
     ]
     plan = ElectricityPricesSeriesPlan(
         source=ElectricityPricesChartSource(
-            entry_id=entry.entry_id,
-            view_id=view_id,
+            device_id=target.device_id(hass),
             days=view.days,
             price_source=price_source,
             subunit=use_subunit,
@@ -255,5 +252,5 @@ async def async_build_apexcharts_card(
 
     if notify:
         metadata_disabled = view.scaled_by_metadata and (metadata is None or metadata.disabled_by is not None)
-        await async_notify_issues(hass, entry.entry_id, language, metadata_disabled=metadata_disabled)
+        await async_notify_issues(hass, target.coordinator.subentry_id, language, metadata_disabled=metadata_disabled)
     return card

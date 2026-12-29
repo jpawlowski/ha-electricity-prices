@@ -38,11 +38,12 @@ def _registry_entries(disabled: frozenset[str] = frozenset()) -> list[MagicMock]
 
 
 async def _card(
-    view_id: str = "device123", *, title: bool = True, disabled: frozenset[str] = frozenset(), **data: Any
+    device_id: str = "device123", *, title: bool = True, disabled: frozenset[str] = frozenset(), **data: Any
 ) -> dict[str, Any]:
     target = MagicMock()
     target.entry.entry_id = "abc"
-    target.subentry = MagicMock(subentry_id="view1") if view_id else None
+    target.subentry = MagicMock(subentry_id="view1")
+    target.device_id.return_value = "device123"
     target.coordinator.headless = False
     target.coordinator.home_config.unique_id = "tibber_user_home"
     target.coordinator.subentry_id = "view1"
@@ -57,7 +58,7 @@ async def _card(
         patch.object(apex_card, "get_display_unit_string", return_value="ct/kWh"),
     ):
         return await apex_card.async_build_apexcharts_card(
-            hass, {"entry_id": "abc", "view_id": view_id, **data}, notify=False, title=title
+            hass, {"device_id": device_id, **data}, notify=False, title=title
         )
 
 
@@ -75,14 +76,14 @@ async def test_chart_data_comes_from_the_view() -> None:
     calls = [_service_data(series["data_generator"]) for series in card["series"]]
 
     assert [series["id"] for series in card["series"]] == ["best_price", "peak_price", "price", "low", "normal", "high"]
-    assert all(call["view_id"] == "device123" and call["day"] == ["today"] for call in calls)
+    assert all(call["device_id"] == "device123" and call["day"] == ["today"] for call in calls)
 
 
 @pytest.mark.unit
-async def test_live_chart_asks_for_no_view() -> None:
-    """Without a view, the data calls name none."""
+async def test_a_generated_chart_always_names_its_device() -> None:
+    """Without a device in the call, the card names the only home: a second one may be added later."""
     card = await _card("", day="today")
-    assert not any("view_id" in _service_data(series["data_generator"]) for series in card["series"])
+    assert all(_service_data(series["data_generator"])["device_id"] == "device123" for series in card["series"])
 
 
 @pytest.mark.unit
