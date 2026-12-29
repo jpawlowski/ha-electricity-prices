@@ -1,6 +1,7 @@
 """Form schemas for the electricity_prices config, options and reauth flows."""
 
 from custom_components.electricity_prices.config_flow_handler.schemas.config import (
+    CONF_CONFIRM,
     CONF_HOMES,
     get_credentials_schema,
     get_home_schema,
@@ -36,6 +37,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_tren
 
 __all__ = [
     "CONF_COMPONENTS",
+    "CONF_CONFIRM",
     "CONF_HOMES",
     "FEED_IN_KINDS_LABELS",
     "ConfigOverrides",

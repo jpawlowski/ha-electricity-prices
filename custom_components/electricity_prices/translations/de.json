@@ -8,7 +8,8 @@
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts",
-          "entsoe": "ENTSO-E"
+          "entsoe": "ENTSO-E",
+          "nord_pool": "Nord Pool"
         }
       },
       "tibber": {
@@ -110,6 +111,17 @@
         },
         "submit": "Weiter"
       },
+      "nord_pool": {
+        "title": "Börsenpreise von Nord Pool",
+        "description": "Für Verträge, die sich nach der Strombörse richten. Die Preise für den Folgetag kommen vom Datenportal von Nord Pool. Du brauchst kein Konto.\n\n**Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diese Quelle auf eigenes Risiko. Für die meisten Preiszonen sind Energy-Charts oder ENTSO-E die Alternative.\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig.",
+        "data": {
+          "confirm": "Ich trage dieses Risiko"
+        },
+        "data_description": {
+          "confirm": "Ohne diese Bestätigung geht die Einrichtung nicht weiter."
+        },
+        "submit": "Weiter"
+      },
       "zones": {
         "title": "Preiszone auswählen",
         "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.",
@@ -153,7 +165,8 @@
       "no_active_subscription": "Kein aktiver {provider}-Vertrag: {homes}. Du kannst nur Zuhause mit einem aktiven Stromvertrag hinzufügen.",
       "subscription_expired": "Der {provider}-Vertrag ist abgelaufen: {homes}. Du kannst nur Zuhause mit einem aktiven oder zukünftigen Stromvertrag hinzufügen.",
       "wrong_account": "Diese Zugangsdaten gehören zu einem anderen {provider}-Konto. Verwende die des verbundenen Kontos oder füge die Integration erneut hinzu, um ein weiteres zu verbinden.",
-      "no_home_selected": "Wähle mindestens ein Zuhause aus."
+      "no_home_selected": "Wähle mindestens ein Zuhause aus.",
+      "not_confirmed": "Setze den Haken, um fortzufahren, oder wähle eine andere Preisquelle."
     },
     "abort": {
       "already_configured": "Dieses {provider}-Konto ist bereits verbunden. Um ein weiteres Zuhause daraus hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",

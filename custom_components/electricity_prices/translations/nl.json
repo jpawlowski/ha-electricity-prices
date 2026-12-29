@@ -8,7 +8,8 @@
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts",
-          "entsoe": "ENTSO-E"
+          "entsoe": "ENTSO-E",
+          "nord_pool": "Nord Pool"
         }
       },
       "tibber": {
@@ -110,6 +111,17 @@
         },
         "submit": "Doorgaan"
       },
+      "nord_pool": {
+        "title": "Beursprijzen van Nord Pool",
+        "description": "Voor contracten die de stroombeurs volgen. De prijzen voor de volgende dag komen van het dataportaal van Nord Pool. Je hebt geen account nodig.\n\n**De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze bron op eigen risico. Voor de meeste prijszones zijn Energy-Charts of ENTSO-E het alternatief.\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag.",
+        "data": {
+          "confirm": "Ik neem dit risico"
+        },
+        "data_description": {
+          "confirm": "Zonder deze bevestiging gaat het instellen niet verder."
+        },
+        "submit": "Doorgaan"
+      },
       "zones": {
         "title": "Selecteer je prijszone",
         "description": "In een prijszone geldt voor iedereen dezelfde beursprijs. Voor zones buiten de euro worden de prijzen omgerekend met de koers van de Europese Centrale Bank.",
@@ -153,7 +165,8 @@
       "no_active_subscription": "Geen actief {provider}-contract: {homes}. Je kunt alleen huizen met een actief elektriciteitscontract toevoegen.",
       "subscription_expired": "Het {provider}-contract is verlopen: {homes}. Je kunt alleen huizen met een actief of toekomstig elektriciteitscontract toevoegen.",
       "wrong_account": "Deze toegangsgegevens horen bij een ander {provider}-account. Gebruik die van het verbonden account, of voeg de integratie opnieuw toe om een ander account te verbinden.",
-      "no_home_selected": "Selecteer minstens één huis."
+      "no_home_selected": "Selecteer minstens één huis.",
+      "not_confirmed": "Zet het vinkje om verder te gaan, of kies een andere prijsbron."
     },
     "abort": {
       "already_configured": "Dit {provider}-account is al verbonden. Om er nog een huis van toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",

@@ -12,7 +12,7 @@ Open them at **Settings → Devices & Services → Electricity Prices**, then th
 
 | Source | Includes | Usually missing |
 |--------|----------|-----------------|
-| [Energy-Charts](energy-charts.md), [ENTSO-E](entsoe.md) | Only the exchange price | Everything else, also VAT |
+| [Energy-Charts](energy-charts.md), [ENTSO-E](entsoe.md), [Nord Pool](nord-pool.md) | Only the exchange price | Everything else, also VAT |
 | [Octopus Energy Germany](octopus-germany.md) | Everything per kWh | Nothing |
 | Tibber in Germany | Everything per kWh, also the grid fee | Nothing |
 | Tibber in the Netherlands | Everything per kWh | Nothing; the grid is paid by connection |
