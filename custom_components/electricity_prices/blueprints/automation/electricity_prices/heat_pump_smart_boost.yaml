@@ -235,8 +235,9 @@ actions:
       - condition: template
         value_template: "{{ trigger.id == 'update' }}"
     then:
+      # Longer than the triggers above wait, whose message depends on the temperature set before
       - delay:
-          seconds: 5
+          seconds: 6
 
   # ════════════════════════════════════════════════════════
   # EVALUATE BOOST CONDITIONS
@@ -251,6 +252,11 @@ actions:
            | int(0) >= 0 }}
       should_boost: >
         {{ in_period or (is_cheap and not_falling) }}
+      # A sensor that changes for a moment only also triggers, but leaves the heat pump where it should be
+      is_set_already: >
+        {% set set_to = state_attr(heat_pump_entity, 'temperature') %}
+        {{ set_to is number and boost_temperature | float != normal_temperature | float
+           and set_to == (boost_temperature if should_boost else normal_temperature) | float }}
 
   - choose:
       # ── BOOST ──
@@ -263,12 +269,13 @@ actions:
               - condition: template
                 value_template: >
                   {{ notify_service | length > 0
-                     and trigger.id == 'boost_start' }}
+                     and trigger.id == 'boost_start' and not is_set_already }}
             then:
               - repeat:
                   for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
                   sequence:
                     - action: "{{ repeat.item }}"
+                      continue_on_error: true
                       data:
                         title: "🌡️ Heat Pump — Boost Active"
                         message: >
@@ -288,12 +295,13 @@ actions:
           - condition: template
             value_template: >
               {{ notify_service | length > 0
-                 and trigger.id == 'boost_end' }}
+                 and trigger.id == 'boost_end' and not is_set_already }}
         then:
           - repeat:
               for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
               sequence:
                 - action: "{{ repeat.item }}"
+                  continue_on_error: true
                   data:
                     title: "🌡️ Heat Pump — Normal Mode"
                     message: >

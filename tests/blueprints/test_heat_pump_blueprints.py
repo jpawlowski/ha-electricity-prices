@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.sensor.definitions import INTERVAL_LEVEL_SENSORS
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -68,7 +69,7 @@ async def _quarter(hass: HomeAssistant, level: str, trend_value: int | None) -> 
     await _until_delayed()
     hass.states.async_set(OUTLOOK, "any", {} if trend_value is None else {"trend_value": trend_value})
     await _until_delayed()
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=7))
     await hass.async_block_till_done()
 
 
@@ -125,29 +126,63 @@ async def test_smart_boost_decides_once_all_sensors_are_there(hass: HomeAssistan
     assert [call.data["temperature"] for call in calls] == [NORMAL]
 
 
-@pytest.mark.parametrize("shown", [None, NORMAL, 21.0, BOOST])
-async def test_smart_boost_tells_when_it_starts_and_ends(
-    hass: HomeAssistant, tmp_path: Path, shown: float | None
-) -> None:
-    """Once for each change, whether the period or the level brought it, and whatever the device makes of it."""
+async def _messages(hass: HomeAssistant, tmp_path: Path, shown: list[float | None], steps: list[tuple]) -> list[str]:
+    """Run through quarter hours and return the titles sent, with the temperature the heat pump shows at each."""
     messages = async_mock_service(hass, "notify", "phone")
-    hass.states.async_set(HEAT_PUMP, "heat", {"temperature": shown})
+    hass.states.async_set(HEAT_PUMP, "heat", {"temperature": shown[0]})
     await _smart_boost(hass, tmp_path, notify_service="notify.phone")
-
-    sent = []
-    for period, level, trend_value in (
-        ("off", "normal", 0),
-        ("on", "cheap", 1),
-        ("off", "cheap", 1),
-        ("off", "normal", 1),
-        ("off", "cheap", 1),
-        ("off", "cheap", 2),
-    ):
+    await _quarter(hass, "normal", 0)
+    messages.clear()
+    for temperature, (period, level, trend_value) in zip(shown, steps, strict=True):
+        hass.states.async_set(HEAT_PUMP, "heat", {"temperature": temperature})
         hass.states.async_set(PERIOD, period)
         await _quarter(hass, level, trend_value)
-        sent.append(len(messages))
+    return [message.data["title"].split(" — ")[1] for message in messages]
 
-    assert sent == [0, 1, 1, 2, 3, 3]
+
+@pytest.mark.parametrize(
+    "shown",
+    [
+        pytest.param([NORMAL, BOOST, BOOST, NORMAL, BOOST], id="shows what it was set to"),
+        pytest.param([None] * 5, id="shows no temperature"),
+        pytest.param([18.0] * 5, id="ignores what it was set to"),
+        pytest.param([21.0] * 5, id="rounds"),
+    ],
+)
+async def test_smart_boost_tells_when_it_starts_and_ends(
+    hass: HomeAssistant, tmp_path: Path, shown: list[float | None]
+) -> None:
+    """Once for each change, whether the period or the level brought it."""
+    steps = [("on", "cheap", 1), ("off", "cheap", 1), ("off", "normal", 1), ("off", "cheap", 1), ("off", "cheap", 2)]
+
+    assert await _messages(hass, tmp_path, shown, steps) == ["Boost Active", "Normal Mode", "Boost Active"]
+
+
+@pytest.mark.parametrize(
+    ("shown", "steps", "expected"),
+    [
+        pytest.param([NORMAL], [("off", "cheap", -1)], [], id="cheap, but still falling"),
+        pytest.param(
+            [NORMAL, BOOST], [("on", "cheap", -1), ("off", "cheap", 1)], ["Boost Active"], id="period hands over"
+        ),
+    ],
+)
+async def test_smart_boost_keeps_quiet_when_nothing_changes(
+    hass: HomeAssistant, tmp_path: Path, shown: list[float | None], steps: list[tuple], expected: list[str]
+) -> None:
+    """The sensors change one after the other, and the state in between is none."""
+    assert await _messages(hass, tmp_path, shown, steps) == expected
+
+
+async def test_smart_boost_heats_without_the_message(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A phone that cannot be reached must not leave the heat pump at the wrong temperature."""
+    async_mock_service(hass, "notify", "phone", raise_exception=HomeAssistantError("unreachable"))
+    calls = await _smart_boost(hass, tmp_path, notify_service="notify.phone")
+
+    for level, expected in (("normal", NORMAL), ("cheap", BOOST), ("normal", NORMAL)):
+        calls.clear()
+        await _quarter(hass, level, 1)
+        assert calls[-1].data["temperature"] == expected
 
 
 async def test_price_level_sets_a_temperature_for_every_level(hass: HomeAssistant, tmp_path: Path) -> None:
