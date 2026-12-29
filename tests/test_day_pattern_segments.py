@@ -4,7 +4,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from custom_components.electricity_prices.logic.period_handlers.day_pattern import _detect_segments
+from custom_components.electricity_prices.logic.period_handlers.day_pattern import (
+    _detect_segments,
+    _find_significant_extrema,
+)
 
 DAY = datetime(2026, 10, 16, tzinfo=UTC)
 TIMES = [DAY + timedelta(minutes=15 * i) for i in range(96)]
@@ -21,3 +24,15 @@ def test_last_segment_lasts_until_midnight() -> None:
         ("rising", TIMES[0].isoformat(), TIMES[73].isoformat()),
         ("falling", TIMES[73].isoformat(), (DAY + timedelta(days=1)).isoformat()),
     ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("price", [-0.05, 0.0, 0.08])
+def test_constant_price_is_one_flat_segment(price: float) -> None:
+    """A price that never changes neither rises nor falls, and has no minimum or maximum."""
+    prices = [price] * 96
+    extrema = _find_significant_extrema(prices, min_amplitude=0.0)
+
+    assert extrema == []
+    assert [s["type"] for s in _detect_segments(extrema, prices, TIMES)] == ["flat"]
+    assert [s["type"] for s in _detect_segments([{"idx": 40}], prices, TIMES)] == ["flat", "flat"]
