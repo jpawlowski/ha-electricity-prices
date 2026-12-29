@@ -7,6 +7,7 @@ machine, dryer).
 """
 
 from datetime import datetime, time as dt_time, timedelta
+from functools import partial
 import logging
 import math
 from typing import TYPE_CHECKING, Any
@@ -378,15 +379,18 @@ async def _handle_find_block(
 
     # --- Attempt with original parameters ---
     effective_duration = duration_intervals
-    result, reason = _attempt_find_block(
-        price_info,
-        max_price_level=max_price_level,
-        min_price_level=min_price_level,
-        duration_intervals=effective_duration,
-        smooth_outliers=smooth_outliers,
-        min_distance_from_avg=min_distance_from_avg,
-        power_profile=power_profile,
-        reverse=reverse,
+    result, reason = await hass.async_add_executor_job(
+        partial(
+            _attempt_find_block,
+            price_info,
+            max_price_level=max_price_level,
+            min_price_level=min_price_level,
+            duration_intervals=effective_duration,
+            smooth_outliers=smooth_outliers,
+            min_distance_from_avg=min_distance_from_avg,
+            power_profile=power_profile,
+            reverse=reverse,
+        )
     )
 
     relaxation_applied = False
@@ -416,15 +420,18 @@ async def _handle_find_block(
         )
         for step in steps:
             effective_duration = duration_intervals - step.duration_reduction
-            result, reason = _attempt_find_block(
-                price_info,
-                max_price_level=step.max_price_level,
-                min_price_level=step.min_price_level,
-                duration_intervals=effective_duration,
-                smooth_outliers=smooth_outliers,
-                min_distance_from_avg=step.min_distance_from_avg,
-                power_profile=power_profile,
-                reverse=reverse,
+            result, reason = await hass.async_add_executor_job(
+                partial(
+                    _attempt_find_block,
+                    price_info,
+                    max_price_level=step.max_price_level,
+                    min_price_level=step.min_price_level,
+                    duration_intervals=effective_duration,
+                    smooth_outliers=smooth_outliers,
+                    min_distance_from_avg=step.min_distance_from_avg,
+                    power_profile=power_profile,
+                    reverse=reverse,
+                )
             )
             if result is not None:
                 relaxation_applied = True
@@ -477,8 +484,14 @@ async def _handle_find_block(
 
     # Find the opposite-direction window for price comparison (from full unfiltered list)
     compared = comparison_intervals(price_info, result["intervals"])
-    comparison_result = find_cheapest_contiguous_window(
-        compared, effective_duration, reverse=not reverse, power_profile=power_profile
+    comparison_result = await hass.async_add_executor_job(
+        partial(
+            find_cheapest_contiguous_window,
+            compared,
+            effective_duration,
+            reverse=not reverse,
+            power_profile=power_profile,
+        )
     )
 
     # Calculate statistics and build response

@@ -31,6 +31,7 @@ from custom_components.electricity_prices.service_actions.find_cheapest_schedule
 )
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
 from tests.conftest import make_home_config
 
 
@@ -208,7 +209,7 @@ def _build_fake_entry_and_coordinator(intervals: list[dict], currency: str = "EU
 
 
 @pytest.mark.asyncio
-async def test_block_handler_returns_level_filter_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_block_handler_returns_level_filter_reason(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
     """Block handler should return reason when level filter eliminates all intervals."""
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
@@ -225,7 +226,7 @@ async def test_block_handler_returns_level_filter_reason(monkeypatch: pytest.Mon
     )
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "duration": timedelta(hours=1),
             "max_price_level": "very_cheap",
@@ -250,7 +251,9 @@ class _CoordinatorWithoutClient(SimpleNamespace):
 
 
 @pytest.mark.asyncio
-async def test_block_handler_fetches_through_the_coordinator(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_block_handler_fetches_through_the_coordinator(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The handler asks the coordinator for the range, never its client."""
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
@@ -273,7 +276,7 @@ async def test_block_handler_fetches_through_the_coordinator(monkeypatch: pytest
     )
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={"duration": timedelta(minutes=30), "use_base_unit": True, "allow_relaxation": False},
     )
     response = cast("dict[str, Any]", await handle_find_cheapest_block(cast("ServiceCall", call)))
@@ -283,7 +286,9 @@ async def test_block_handler_fetches_through_the_coordinator(monkeypatch: pytest
 
 
 @pytest.mark.asyncio
-async def test_hours_handler_returns_insufficient_intervals_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_hours_handler_returns_insufficient_intervals_reason(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Hours handler should return insufficient_intervals_after_filter when pool is too short."""
     intervals = _make_intervals([10.0, 11.0, 12.0])  # 3 intervals only
     fake_target = _build_fake_entry_and_coordinator(intervals)
@@ -300,7 +305,7 @@ async def test_hours_handler_returns_insufficient_intervals_reason(monkeypatch: 
     )
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "duration": timedelta(hours=1),  # needs 4 intervals
             "use_base_unit": True,
@@ -314,7 +319,9 @@ async def test_hours_handler_returns_insufficient_intervals_reason(monkeypatch: 
 
 
 @pytest.mark.asyncio
-async def test_schedule_handler_adds_per_task_comparison_details(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_schedule_handler_adds_per_task_comparison_details(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Schedule handler should include per-task comparison details when requested."""
     intervals = _make_intervals([5.0, 6.0, 50.0, 60.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
@@ -331,7 +338,7 @@ async def test_schedule_handler_adds_per_task_comparison_details(monkeypatch: py
     )
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "tasks": [{"name": "dishwasher", "duration": timedelta(minutes=30)}],
             "include_comparison_details": True,
@@ -352,7 +359,9 @@ async def test_schedule_handler_adds_per_task_comparison_details(monkeypatch: py
 
 
 @pytest.mark.asyncio
-async def test_block_handler_preserves_service_search_data(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_block_handler_preserves_service_search_data(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Block handler must pass resolved call data (not coordinator data) into search helpers."""
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
@@ -387,7 +396,7 @@ async def test_block_handler_preserves_service_search_data(monkeypatch: pytest.M
     monkeypatch.setattr(block_module, "async_fetch_service_intervals", _fetch_intervals)
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "duration": timedelta(hours=1),
             "use_base_unit": True,
@@ -404,7 +413,9 @@ async def test_block_handler_preserves_service_search_data(monkeypatch: pytest.M
 
 
 @pytest.mark.asyncio
-async def test_block_handler_power_profile_blocks_duration_relaxation(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_block_handler_power_profile_blocks_duration_relaxation(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Regression: a power_profile must disable relaxation's duration-reduction phase.
 
     power_profile is a fixed per-interval watt array matching the *original*
@@ -432,7 +443,7 @@ async def test_block_handler_power_profile_blocks_duration_relaxation(monkeypatc
     )
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "duration": timedelta(hours=1),  # 4 intervals required
             "power_profile": [100, 200, 300, 400],
@@ -472,7 +483,9 @@ class _FakeRangeFilteringPool:
 
 
 @pytest.mark.asyncio
-async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_block_handler_must_finish_by_end_to_end_regression(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """GH #168 regression: must_finish_by must actually constrain the found window.
 
     Uses the real `apply_must_finish_by` and `resolve_search_range` (no mocking)
@@ -480,11 +493,8 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
     naive `must_finish_by` datetime combined with `search_start_day_offset: 0`
     used to be silently ignored, letting the found window run past the deadline.
     """
-    # Use UTC as the home timezone: HA's test environment default timezone
-    # (dt_util.DEFAULT_TIME_ZONE) is also UTC, so the naive `must_finish_by`
-    # datetime below localizes 1:1 without an additional offset shift. This
-    # keeps the test focused on the search-range regression rather than
-    # timezone-conversion arithmetic.
+    # Home Assistant reads the naive `must_finish_by` in its own time zone, so that has to be the one of the home
+    await hass.config.async_set_time_zone("UTC")
     home_tz = ZoneInfo("UTC")
     day_start = datetime(2026, 6, 29, 0, 0, tzinfo=home_tz)
 
@@ -524,7 +534,7 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
     # Matches what voluptuous' cv.datetime produces for the naive string
     # "2026-06-29 12:00:00" reported in GH #168 (no tzinfo attached yet).
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "duration": timedelta(hours=4),
             "search_start_day_offset": 0,
@@ -550,7 +560,9 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
 
 
 @pytest.mark.asyncio
-async def test_hours_handler_preserves_service_search_data(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_hours_handler_preserves_service_search_data(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Hours handler must pass resolved call data (not coordinator data) into search helpers."""
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals)
@@ -585,7 +597,7 @@ async def test_hours_handler_preserves_service_search_data(monkeypatch: pytest.M
     monkeypatch.setattr(hours_module, "async_fetch_service_intervals", _fetch_intervals)
 
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={
             "duration": timedelta(hours=1),
             "use_base_unit": True,
@@ -602,7 +614,9 @@ async def test_hours_handler_preserves_service_search_data(monkeypatch: pytest.M
 
 
 @pytest.mark.asyncio
-async def test_block_handler_reports_the_currency_of_the_home(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_block_handler_reports_the_currency_of_the_home(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A Norwegian home gets its answer in NOK, not in EUR."""
     intervals = _make_intervals([10.0, 11.0, 12.0, 13.0])
     fake_target = _build_fake_entry_and_coordinator(intervals, currency="NOK")
@@ -618,7 +632,7 @@ async def test_block_handler_reports_the_currency_of_the_home(monkeypatch: pytes
         ),
     )
 
-    call = SimpleNamespace(hass=object(), data={"duration": timedelta(hours=1), "use_base_unit": True})
+    call = SimpleNamespace(hass=hass, data={"duration": timedelta(hours=1), "use_base_unit": True})
     response = cast("dict[str, Any]", await handle_find_cheapest_block(cast("ServiceCall", call)))
 
     assert response["currency"] == "NOK"

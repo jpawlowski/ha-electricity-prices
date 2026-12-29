@@ -9,6 +9,11 @@ Tests the pure algorithm functions in logic/price_window.py:
 """
 
 from datetime import UTC, datetime, timedelta
+from itertools import combinations
+import random
+import tracemalloc
+
+import pytest
 
 from custom_components.electricity_prices.logic.price_window import (
     calculate_window_statistics,
@@ -363,6 +368,41 @@ class TestFindCheapestNIntervals:
         """Return None instead of partial results when min segment cannot be met."""
         intervals = _make_intervals([1.0, 2.0, 3.0, 4.0], gap_after={0, 1, 2})
         assert find_cheapest_n_intervals(intervals, 2, min_segment_intervals=2) is None
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_min_segment_finds_the_best_of_all_selections(self, reverse: bool) -> None:
+        """Compared with every possible selection of short random ranges with gaps."""
+        rng = random.Random(1)
+        pick = max if reverse else min
+        for _ in range(150):
+            prices = [round(rng.uniform(-0.1, 0.5), 2) for _ in range(rng.randint(4, 11))]
+            intervals = _make_intervals(prices, gap_after={rng.randrange(len(prices))})
+            count, segment = rng.randint(2, 6), rng.randint(2, 4)
+            sums = [
+                sum(each["total"] for each in chosen)
+                for chosen in combinations(intervals, count)
+                if all(part["interval_count"] >= segment for part in group_intervals_into_segments(list(chosen)))
+            ]
+
+            result = find_cheapest_n_intervals(intervals, count, segment, reverse=reverse)
+
+            found = [sum(each["total"] for each in result["intervals"])] if result else []
+            assert found == pytest.approx([pick(sums)] if sums else [])
+
+    def test_min_segment_stays_small_in_a_long_range(self) -> None:
+        """A month once took half a gigabyte, and a range can be longer than a year."""
+        rng = random.Random(1)
+        intervals = _make_intervals([rng.random() for _ in range(30 * 96)])
+
+        tracemalloc.start()
+        try:
+            result = find_cheapest_n_intervals(intervals, 96, 16)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+        assert result is not None
+        assert peak < 5 * 2**20
 
 
 # =============================================================================

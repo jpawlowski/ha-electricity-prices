@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
-    from homeassistant.core import ServiceCall
+    from homeassistant.core import HomeAssistant, ServiceCall
 
 import probatio
 import pytest
@@ -67,22 +67,22 @@ def _install_target(
     return requests
 
 
-async def _call(data: dict[str, Any], *, most_expensive: bool = False) -> dict[str, Any]:
+async def _call(hass: HomeAssistant, data: dict[str, Any], *, most_expensive: bool = False) -> dict[str, Any]:
     """Call a block action with smoothing and relaxation off unless asked."""
     handler = handle_find_most_expensive_block if most_expensive else handle_find_cheapest_block
     call = SimpleNamespace(
-        hass=object(),
+        hass=hass,
         data={"duration": timedelta(hours=1), "smooth_outliers": False, "allow_relaxation": False, **data},
     )
     return cast("dict[str, Any]", await handler(cast("ServiceCall", call)))
 
 
 @pytest.mark.asyncio
-async def test_start_now_is_compared_without_energy(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_start_now_is_compared_without_energy(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
     """Difference and percentage need no consumption figure."""
     requests = _install_target(monkeypatch, _intervals([0.30] * 4 + [0.10] * 4))
 
-    response = await _call({})
+    response = await _call(hass, {})
 
     assert response["price_comparison"]["start_now"] == {
         "start": MIDNIGHT.isoformat(),
@@ -96,11 +96,13 @@ async def test_start_now_is_compared_without_energy(monkeypatch: pytest.MonkeyPa
 
 
 @pytest.mark.asyncio
-async def test_energy_kwh_adds_cost_and_savings_in_base_currency(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_energy_kwh_adds_cost_and_savings_in_base_currency(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Costs are in EUR even while prices are shown in cents."""
     _install_target(monkeypatch, _intervals([0.30] * 4 + [0.10] * 4))
 
-    response = await _call({"energy_kwh": 2.0})
+    response = await _call(hass, {"energy_kwh": 2.0})
 
     assert response["price_unit"] == "ct/kWh"
     assert response["window"]["cost"] == 0.2
@@ -111,11 +113,13 @@ async def test_energy_kwh_adds_cost_and_savings_in_base_currency(monkeypatch: py
 
 
 @pytest.mark.asyncio
-async def test_later_search_start_fetches_now_and_keeps_the_sign(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_later_search_start_fetches_now_and_keeps_the_sign(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A window that costs more than starting now is reported as negative."""
     requests = _install_target(monkeypatch, _intervals([0.10] * 4 + [0.20] * 4))
 
-    response = await _call({"search_start": MIDNIGHT + timedelta(hours=1), "energy_kwh": 1.0})
+    response = await _call(hass, {"search_start": MIDNIGHT + timedelta(hours=1), "energy_kwh": 1.0})
 
     start_now = response["price_comparison"]["start_now"]
     assert start_now["price_difference"] == -10.0
@@ -125,7 +129,9 @@ async def test_later_search_start_fetches_now_and_keeps_the_sign(monkeypatch: py
 
 
 @pytest.mark.asyncio
-async def test_start_now_begins_with_the_running_quarter_hour(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_start_now_begins_with_the_running_quarter_hour(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """At 00:07 the appliance would start in the 00:00 interval."""
     _install_target(
         monkeypatch,
@@ -133,39 +139,41 @@ async def test_start_now_begins_with_the_running_quarter_hour(monkeypatch: pytes
         now=MIDNIGHT + timedelta(minutes=7),
     )
 
-    response = await _call({"include_current_interval": False})
+    response = await _call(hass, {"include_current_interval": False})
 
     assert response["price_comparison"]["start_now"]["start"] == MIDNIGHT.isoformat()
 
 
 @pytest.mark.asyncio
-async def test_no_percentage_against_a_price_of_zero_or_less(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_no_percentage_against_a_price_of_zero_or_less(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A percentage of a negative price would mislead."""
     _install_target(monkeypatch, _intervals([-0.05] * 4 + [-0.10] * 4))
 
-    response = await _call({})
+    response = await _call(hass, {})
 
     assert response["price_comparison"]["start_now"]["price_difference"] == 5.0
     assert response["price_comparison"]["start_now"]["savings_percent"] is None
 
 
 @pytest.mark.asyncio
-async def test_start_now_is_none_without_prices_for_now(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_start_now_is_none_without_prices_for_now(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
     """Missing current prices do not fail the search."""
     _install_target(monkeypatch, _intervals([0.10] * 4, start=MIDNIGHT + timedelta(hours=1)))
 
-    response = await _call({})
+    response = await _call(hass, {})
 
     assert response["window_found"] is True
     assert response["price_comparison"]["start_now"] is None
 
 
 @pytest.mark.asyncio
-async def test_power_profile_weights_the_comparison(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_power_profile_weights_the_comparison(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
     """The load shape counts for both windows, and yields costs itself."""
     _install_target(monkeypatch, _intervals([0.40, 0.20, 0.10, 0.10]))
 
-    response = await _call({"duration": timedelta(minutes=30), "power_profile": [3000, 1000]})
+    response = await _call(hass, {"duration": timedelta(minutes=30), "power_profile": [3000, 1000]})
 
     start_now = response["price_comparison"]["start_now"]
     # 0.75 kWh * 0.40 + 0.25 kWh * 0.20 against 1 kWh * 0.10
@@ -177,22 +185,26 @@ async def test_power_profile_weights_the_comparison(monkeypatch: pytest.MonkeyPa
 
 
 @pytest.mark.asyncio
-async def test_most_expensive_block_reports_the_extra_cost(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_most_expensive_block_reports_the_extra_cost(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Both block actions use the same sign: positive means cheaper than now."""
     _install_target(monkeypatch, _intervals([0.10] * 4 + [0.30] * 4))
 
-    response = await _call({"energy_kwh": 1.0}, most_expensive=True)
+    response = await _call(hass, {"energy_kwh": 1.0}, most_expensive=True)
 
     assert response["price_comparison"]["start_now"]["savings"] == -0.2
 
 
 @pytest.mark.asyncio
-async def test_energy_kwh_and_power_profile_exclude_each_other(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_energy_kwh_and_power_profile_exclude_each_other(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Two sources for the consumption would contradict each other."""
     _install_target(monkeypatch, _intervals([0.10] * 4))
 
     with pytest.raises(ServiceValidationError) as err:
-        await _call({"energy_kwh": 1.0, "power_profile": [1000] * 4})
+        await _call(hass, {"energy_kwh": 1.0, "power_profile": [1000] * 4})
 
     assert err.value.translation_key == "energy_kwh_conflicts_with_power_profile"
 
@@ -206,7 +218,9 @@ def test_schema_rejects_energy_that_is_not_positive(value: float) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("state", ["0", "-1", "nan"])
-async def test_energy_from_an_entity_is_range_checked(monkeypatch: pytest.MonkeyPatch, state: str) -> None:
+async def test_energy_from_an_entity_is_range_checked(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
     """The schema cannot see the value behind an entity reference."""
     _install_target(monkeypatch, _intervals([0.10] * 4))
     hass = SimpleNamespace(states=SimpleNamespace(get=lambda _entity_id: SimpleNamespace(state=state, attributes={})))

@@ -895,7 +895,7 @@ def smooth_service_intervals(
 
     Returns:
         New list of intervals with spike prices smoothed.
-        Smoothed intervals have '_original_total' preserving the real price.
+        Smoothed intervals have '_original_price' preserving the real price.
 
     """
     return filter_price_outliers(intervals)
@@ -909,7 +909,7 @@ def restore_original_prices(intervals: list[dict[str, Any]]) -> list[dict[str, A
     intervals with true prices for response reporting.
 
     Args:
-        intervals: Intervals possibly containing '_original_total' from smoothing.
+        intervals: Intervals possibly containing '_original_price' from smoothing.
 
     Returns:
         New list of intervals with original prices restored and smoothing
@@ -918,9 +918,9 @@ def restore_original_prices(intervals: list[dict[str, Any]]) -> list[dict[str, A
     """
     result = []
     for iv in intervals:
-        if "_original_total" in iv:
-            restored = {k: v for k, v in iv.items() if k not in ("_smoothed", "_original_total")}
-            restored["total"] = iv["_original_total"]
+        if "_original_price" in iv:
+            restored = {k: v for k, v in iv.items() if k not in ("_smoothed", "_original_price")}
+            restored["total"] = iv["_original_price"]
             result.append(restored)
         else:
             result.append(iv)
