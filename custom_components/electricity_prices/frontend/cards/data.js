@@ -150,7 +150,12 @@ export function priceState(stateObj, source) {
   };
   // A block's own prices; a day's reference and its extremes' times too, the rest as it was
   const strip = (entry) => (feedIn ? { ...entry, level: undefined, volatility: undefined } : entry);
-  const block = ({ price_min_at, price_max_at, ...prices }, entry) => ({ ...strip(entry), ...prices });
+  // How far a part of the day is known is said of the total: without any price of its own, it says nothing
+  const block = ({ price_min_at, price_max_at, ...prices }, entry) => ({
+    ...strip(entry),
+    ...prices,
+    ...(priced(prices) ? {} : { complete: undefined }),
+  });
   const day = (prices, entry, reference) => ({
     ...strip(entry),
     ...prices,
