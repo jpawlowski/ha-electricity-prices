@@ -54,7 +54,7 @@ Octopus does not say in which quarters of the year the windows apply. If your gr
 
 ## Price levels
 
-Octopus states no price level, so the integration works it out from the average of the 72 hours before, [the same way as for exchange prices](energy-charts.md#price-levels). It needs about three days of prices of your contract, so a contract that has just started has no levels at first. With a fixed price, the level is NORMAL, unless grid fees by time of day change what you pay.
+Octopus states no price level, so the integration works it out from the average of the 72 hours before, [the same way as for exchange prices](energy-charts.md#price-levels). It needs about three days of prices of your contract, so a contract that has just started has no levels at first. With a fixed price, the level is NORMAL, unless grid fees by time of day change what you pay or the price itself has changed in the last three days.
 
 ## Limitations
 
