@@ -58,7 +58,7 @@ const sidebars: SidebarsConfig = {
         'octopus-germany',
         'coming-from-octopus-germany',
         'exchange-prices',
-        'energy-charts',
+        'smard',
         'entsoe',
         'nord-pool',
       ],

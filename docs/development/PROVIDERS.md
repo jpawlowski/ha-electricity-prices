@@ -62,7 +62,11 @@ result of the same auction as the others, so it can stand in for them.
 
 A service takes its zones from `api/zones.py`, and `api/exchange_price.py` turns its prices per MWh into intervals in the
 currency of the zone. `api/http.py` has the request. Give it a secret in the address as `token`, never in `params`, so
-that no error shows it. It handles its own limits (a pause after a refusal, as Nord Pool does) and leaves standing in,
+that no error shows it.
+
+A service that has a second way to the same prices names it in `reserves`, with who to credit, and sets `delivered_by` of
+those intervals to its key, as `api/smard/` does with Energy-Charts. `api/smard/client.py` reads any series of SMARD, not
+only prices: a series is a filter, a region and a resolution, and the caller says from when a value is due. It handles its own limits (a pause after a refusal, as Nord Pool does) and leaves standing in,
 pauses after failures and the check for a day of zeros to the exchange source, which counts days as the auction does, in
 Central European Time: [the decision record](decisions/20261229-exchange-prices-one-source.md).
 

@@ -1,13 +1,13 @@
 ---
-sidebar_label: "⚡ Service: Energy-Charts"
+sidebar_label: "⚡ Service: SMARD"
 ---
 
-# Energy-Charts
+# SMARD
 
-A service of [exchange prices](exchange-prices.md) without an account. The setup preselects it for the price zones it has.
+A service of [exchange prices](exchange-prices.md) without an account. SMARD is the market data portal of the German Federal Network Agency. The setup preselects it for the price zones it has.
 
-:::info Not affiliated with Energy-Charts or SMARD
-The prices come from [Energy-Charts](https://www.energy-charts.info) of the Fraunhofer Institute for Solar Energy Systems ISE and from [SMARD](https://www.smard.de) of the German Federal Network Agency (Bundesnetzagentur), under the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Neither of them supports or endorses this integration.
+:::info Not affiliated with SMARD or Energy-Charts
+The prices come from [SMARD](https://www.smard.de) of the German Federal Network Agency (Bundesnetzagentur), under the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Where SMARD does not deliver, they can come from [Energy-Charts](https://www.energy-charts.info) of the Fraunhofer Institute for Solar Energy Systems ISE. Neither of them supports or endorses this integration.
 :::
 
 ## Supported price zones
@@ -33,7 +33,9 @@ Other zones are missing because their prices may not be passed on. For those, us
 
 ## How it delivers
 
-**Energy-Charts** is asked first. When it does not answer, the same prices come from **SMARD** for the next hour. Where its answer has gaps, SMARD fills them.
+**SMARD** is asked first. It serves a file for each week, which the integration keeps until a price that should be there is missing from it. Tomorrow's prices are expected from 13:00 Central European Time; when SMARD itself publishes them is not documented. Each installation waits up to ten minutes more, so that not all of them ask at once.
+
+**Energy-Charts** is a reserve. It is only asked for what SMARD failed for or has a gap in, and for tomorrow from 14:00 Central European Time. After a failure it is left alone for a day. Its API was [reported unavailable](https://github.com/evcc-io/evcc/discussions/34886) in October 2026 and did not answer on 29 December 2026. The attribution names it only when it delivered prices that are shown, and the diagnostics say for every day which of the two it was.
 
 ## What was tried
 

@@ -7,7 +7,7 @@ sidebar_label: "🧭 Service: Nord Pool"
 [Nord Pool](https://data.nordpoolgroup.com) is a power exchange that runs day-ahead auctions in the Nordic and Baltic countries and in parts of the rest of Europe. It is a service of [exchange prices](exchange-prices.md) without an account.
 
 :::danger The terms of the website do not permit this
-The terms of the Nord Pool website do not permit automatic extraction. Access may be blocked at any time, and you use this service at your own risk. The setup asks you to confirm this. For most price zones, [Energy-Charts](energy-charts.md) or [ENTSO-E](entsoe.md) are the alternative.
+The terms of the Nord Pool website do not permit automatic extraction. Access may be blocked at any time, and you use this service at your own risk. The setup asks you to confirm this. For most price zones, [SMARD](smard.md) or [ENTSO-E](entsoe.md) are the alternative.
 :::
 
 :::info Not affiliated with Nord Pool

@@ -28,7 +28,7 @@ custom_components/electricity_prices/
 │   ├── tibber/              # One folder per source (see PROVIDERS.md)
 │   ├── octopus_germany/     # Tariffs of Octopus Energy Germany
 │   ├── exchange/            # The source "Exchange prices": asks services that stand in for one another
-│   ├── energy_charts/       # Service: exchange prices from Energy-Charts and SMARD
+│   ├── smard/               # Service: exchange prices from SMARD, with Energy-Charts as a reserve
 │   ├── entsoe/              # Service: exchange prices from ENTSO-E
 │   ├── nord_pool/           # Service: exchange prices from Nord Pool
 │   └── epex_predictor/      # Price forecasts, behind forecast.py

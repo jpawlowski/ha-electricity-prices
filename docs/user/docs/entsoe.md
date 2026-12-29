@@ -4,7 +4,7 @@ sidebar_label: "🌍 Service: ENTSO-E"
 
 # ENTSO-E
 
-ENTSO-E is the association of the European transmission system operators. Its [Transparency Platform](https://transparency.entsoe.eu) publishes the day-ahead prices of nearly every price zone in Europe. It is a service of [exchange prices](exchange-prices.md): choose it if [Energy-Charts](energy-charts.md) does not have your zone, if you prefer the official publication, or as a second service that stands in. You need a free account and a token of your own.
+ENTSO-E is the association of the European transmission system operators. Its [Transparency Platform](https://transparency.entsoe.eu) publishes the day-ahead prices of nearly every price zone in Europe. It is a service of [exchange prices](exchange-prices.md): choose it if [SMARD](smard.md) does not have your zone, if you prefer the official publication, or as a second service that stands in. You need a free account and a token of your own.
 
 :::info Not affiliated with ENTSO-E
 The prices come from the ENTSO-E Transparency Platform. ENTSO-E neither supports nor endorses this integration.
