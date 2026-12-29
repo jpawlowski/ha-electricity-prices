@@ -635,7 +635,10 @@
         "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price.",
         "no_prices": "{new_provider} has no price for the current time. Try again later.",
         "connection": "{new_provider} cannot be reached. Try again later.",
-        "invalid_server_url": "Enter an address that starts with http or https, without user name, password or query."
+        "invalid_server_url": "Enter an address that starts with http or https, without user name, password or query.",
+        "auth": "{new_provider} no longer accepts the sign-in. Renew it there first.",
+        "rate_limited": "{new_provider} is limiting requests right now. Try again later.",
+        "service_error": "{new_provider} answered with an error. Try again later."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -7652,7 +7655,8 @@
         "reason_unknown": "unexpected error",
         "reason_source_unavailable": "not available right now, see Devices & services",
         "help_taken": "To move to a home that is already set up at the other source, remove it there first.",
-        "help_add": "To use a further source, add it with **Add integration** and select no home there. Then open this page again."
+        "help_add": "To use a further source, add it with **Add integration** and select no home there. Then open this page again.",
+        "stale": "{source}: could not be asked ({reason}), so this is what was last known."
       }
     }
   }

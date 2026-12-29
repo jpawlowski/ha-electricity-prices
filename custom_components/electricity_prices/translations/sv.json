@@ -635,7 +635,10 @@
         "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset.",
         "no_prices": "{new_provider} har inget pris för den aktuella tidpunkten. Försök igen senare.",
         "connection": "{new_provider} går inte att nå. Försök igen senare.",
-        "invalid_server_url": "Ange en adress som börjar med http eller https, utan användarnamn, lösenord eller frågesträng."
+        "invalid_server_url": "Ange en adress som börjar med http eller https, utan användarnamn, lösenord eller frågesträng.",
+        "auth": "{new_provider} godtar inte längre inloggningen. Förnya den där först.",
+        "rate_limited": "{new_provider} begränsar förfrågningarna just nu. Försök igen senare.",
+        "service_error": "{new_provider} svarade med ett fel. Försök igen senare."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -7652,7 +7655,8 @@
         "reason_unknown": "oväntat fel",
         "reason_source_unavailable": "inte tillgänglig just nu, se Enheter och tjänster",
         "help_taken": "Vill du flytta till ett hem som redan är inställt hos den andra källan måste du först ta bort det där.",
-        "help_add": "En annan källa lägger du till med **Lägg till integration** utan att välja något hem där. Öppna sedan den här sidan igen."
+        "help_add": "En annan källa lägger du till med **Lägg till integration** utan att välja något hem där. Öppna sedan den här sidan igen.",
+        "stale": "{source}: kunde inte tillfrågas ({reason}), så detta är det senast kända."
       }
     }
   }

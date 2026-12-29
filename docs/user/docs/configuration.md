@@ -45,7 +45,7 @@ A home can move to another price source, for example when you change your suppli
 2. Open the settings of the home that shall move and choose **🔁 Change Price Source**
 3. Select the home or price zone of the new source. A price zone that a home is in already can be chosen too
 
-A home of an account can be chosen only while it is not set up: remove it there first. Where nothing is free, the page says so, names each other source with the reason, and says which of them could not be asked.
+A home of an account can be chosen only while it is not set up: remove it there first. Opening the page asks each account for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where a source does not answer, the page shows what was last known and says so. Where nothing is free, it names each other source with the reason.
 4. Read what changes, then select **Change price source**
 
 If Home Assistant restarts in the middle of a change, it finishes it at the next start.

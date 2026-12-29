@@ -47,6 +47,8 @@ class ElectricityPricesData:
     """What the source last said about the account when another entry wanted to move a home here, and when."""
     asked_account_at: datetime | None = None
     """When it was last asked for that, whether or not it answered."""
+    asked_account_error: str | None = None
+    """Why it did not answer then, or None."""
 
     def homes_and_views(self) -> list[ElectricityPricesHomeData]:
         """Return everything that runs, homes first: the device of a view links to that of its home."""

@@ -520,15 +520,15 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         errors: dict[str, str] = {}
 
         if user_input is None or not self._targets:
-            targets, without = await async_list_targets(self.hass, self._get_entry())
+            targets, notes = await async_list_targets(self.hass, self._get_entry())
             texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
             if not targets:
                 return self.async_abort(
                     reason="no_other_source",
-                    description_placeholders=placeholders | {"details": format_no_target(without, texts)},
+                    description_placeholders=placeholders | {"details": format_no_target(notes, texts)},
                 )
             self._targets = {target.key: target for target in targets}
-            failed = format_sources([source for source in without if source.failed], texts)
+            failed = format_sources([note for note in notes if note.failed], texts)
             self._targets_note = "".join(f"\n{line}" for line in ["", *failed]) if failed else ""
         placeholders["note"] = self._targets_note
 

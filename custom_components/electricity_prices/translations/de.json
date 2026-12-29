@@ -635,7 +635,10 @@
         "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst.",
         "no_prices": "{new_provider} hat keinen Preis für den aktuellen Zeitpunkt. Versuche es später noch einmal.",
         "connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal.",
-        "invalid_server_url": "Gib eine Adresse ein, die mit http oder https beginnt, ohne Benutzername, Passwort oder Abfrage."
+        "invalid_server_url": "Gib eine Adresse ein, die mit http oder https beginnt, ohne Benutzername, Passwort oder Abfrage.",
+        "auth": "{new_provider} nimmt die Anmeldung nicht mehr an. Erneuere sie dort zuerst.",
+        "rate_limited": "{new_provider} begrenzt gerade die Anfragen. Versuche es später noch einmal.",
+        "service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -7652,7 +7655,8 @@
         "reason_unknown": "unerwarteter Fehler",
         "reason_source_unavailable": "gerade nicht verfügbar, siehe Geräte & Dienste",
         "help_taken": "Ein Zuhause, das bei der anderen Quelle schon eingerichtet ist, musst du dort zuerst entfernen.",
-        "help_add": "Eine weitere Quelle fügst du über **Integration hinzufügen** hinzu und wählst dort kein Zuhause aus. Öffne danach diese Seite erneut."
+        "help_add": "Eine weitere Quelle fügst du über **Integration hinzufügen** hinzu und wählst dort kein Zuhause aus. Öffne danach diese Seite erneut.",
+        "stale": "{source}: konnte nicht gefragt werden ({reason}), daher ist dies der letzte bekannte Stand."
       }
     }
   }
