@@ -302,14 +302,12 @@ class ElectricityPricesIntervalPoolFetcher:
         fetch_time_iso = dt_util.now().isoformat()
         all_fetched_intervals: list[list[dict[str, Any]]] = []
 
-        # Collect startsAt values from all fetched intervals to detect overlap
-        fetched_starts_at: set[str] = set()
+        # What earlier answers brought, to skip a range one of them already filled
+        fetched: list[dict[str, Any]] = []
 
         for idx, (missing_start_iso, missing_end_iso) in enumerate(missing_ranges, start=1):
             # Check if a previous fetch already covered this range
-            if fetched_starts_at and self._range_covered_by_fetched(
-                missing_start_iso, missing_end_iso, fetched_starts_at
-            ):
+            if fetched and not self.check_coverage(fetched, missing_start_iso, missing_end_iso):
                 self._log_details.debug(
                     "Range %s to %s already covered by previous fetch, skipping API call (%d/%d)",
                     missing_start_iso,
@@ -338,9 +336,7 @@ class ElectricityPricesIntervalPoolFetcher:
 
             all_fetched_intervals.append(fetched_intervals)
 
-            # Track which timestamps we've fetched for overlap detection
-            for interval in fetched_intervals:
-                fetched_starts_at.add(interval["startsAt"][:19])
+            fetched += fetched_intervals
 
             self._log_details.debug(
                 "Received %d intervals from the price source",
@@ -352,30 +348,3 @@ class ElectricityPricesIntervalPoolFetcher:
                 on_intervals_fetched(fetched_intervals, fetch_time_iso)
 
         return all_fetched_intervals
-
-    @staticmethod
-    def _range_covered_by_fetched(
-        start_iso: str,
-        end_iso: str,
-        fetched_starts_at: set[str],
-    ) -> bool:
-        """
-        Check if a missing range is already covered by previously fetched intervals.
-
-        A range is considered covered if at least one fetched interval falls within
-        [start, end). This is a conservative check — even partial overlap means the
-        API response likely included data for this range.
-
-        Args:
-            start_iso: Start of the missing range (ISO format).
-            end_iso: End of the missing range (ISO format).
-            fetched_starts_at: Set of normalized startsAt strings from previous fetches.
-
-        Returns:
-            True if the range is already covered.
-
-        """
-        start_normalized = start_iso[:19]
-        end_normalized = end_iso[:19]
-
-        return any(start_normalized <= ts < end_normalized for ts in fetched_starts_at)
