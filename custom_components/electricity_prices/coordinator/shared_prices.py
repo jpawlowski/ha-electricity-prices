@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 # When the day-ahead auction closes. From then on tomorrow's prices can appear any moment
 MARKET_TIMEZONE = ZoneInfo("Europe/Brussels")
 AUCTION_CLOSES = time(12)
+# From then on a missing tomorrow is overdue
+PUBLISHED_BY = time(14)
 
 # Far longer than the homes and views of an entry take to update one after another, and shorter than the 15 minutes
 # after which each of them asks again
@@ -130,6 +132,7 @@ class ElectricityPricesSharedPrices:
         for run in missing:
             waiting[self._start(home, zone, run)] = run
         failure: ElectricityPricesApiClientError | None = None
+        failed: list[date] = []
         for task, wanted in waiting.items():
             try:
                 # Shielded: a caller that goes away must not take the request from the others
@@ -138,10 +141,12 @@ class ElectricityPricesSharedPrices:
                 if error.delivered is None:
                     raise
                 failure, answer = error, _by_day(error.delivered, zone, wanted)
+                failed += wanted
             found.update({day: answer[day] for day in wanted})
 
         prices = [interval for day in days for interval in found[day]]
-        if failure:
+        # A request another caller started can fail for days this one did not ask for
+        if failure and not all(_covers(found[day], day, zone) for day in failed):
             raise with_delivered(failure, prices)
         return prices if missing else ElectricityPricesReusedPrices(prices)
 

@@ -8,6 +8,7 @@ import re
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -15,7 +16,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
@@ -457,4 +458,49 @@ async def test_nothing_delivered_is_lost_with_a_day_missing(
     level = hass.states.get("sensor.germany_and_luxembourg_current_price_level")
     assert level is not None
     assert level.state == ("normal" if since == 24 else "unknown")
+    await hass.config_entries.async_unload(created.entry_id)
+
+
+def _serve_with_a_hole(aioclient_mock: AiohttpClientMocker, end: datetime) -> None:
+    """Energy-Charts is down, and ENTSO-E lacks the day before yesterday."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENERGY_CHARTS, status=500)
+    aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
+    older = series({1: 200.0}, start=FIRST_DAY, end=TODAY.replace(day=27))
+    newer = series({1: 200.0}, start=TODAY.replace(day=28), end=end)
+    aioclient_mock.get(ENTSOE, text=document(older, newer))
+
+
+@pytest.mark.parametrize("arrives", [True, False], ids=["tomorrow-arrives", "tomorrow-is-overdue"])
+async def test_an_older_day_nobody_has_is_no_outage(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    arrives: bool,
+) -> None:
+    """Only a missing today, or a tomorrow that is due, counts; what comes in counts as a fetch."""
+    hass.config.country = "DE"
+    aioclient_mock.get(ENTSOE, text=_entsoe_week(200.0))
+    result = await _choose(hass, "energy_charts", "entsoe")
+    result = await _step(hass, result, {"security_token": TOKEN})
+    today_only = TODAY + timedelta(days=1)
+    _serve_with_a_hole(aioclient_mock, today_only)
+    created = await _create(hass, result, "DE-LU")
+    events: list[Event] = []
+    hass.bus.async_listen(f"{DOMAIN}_data_updated", events.append)
+    [home] = created.runtime_data.homes.values()
+    _serve_with_a_hole(aioclient_mock, today_only + timedelta(days=1) if arrives else today_only)
+
+    # From 12:05 to 17:05 in Berlin
+    for _ in range(20):
+        freezer.tick(timedelta(minutes=15))
+        await home.coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    issue = issue_registry.async_get_issue(DOMAIN, f"api_outage_{created.entry_id}_{home.subentry_id}")
+    assert (issue is None) is arrives
+    assert bool(events) is arrives
+    assert home.coordinator.interval_pool.last_fetch_degraded is not arrives
+    assert not arrives or home.coordinator.lifecycle.api_calls_today > 0
     await hass.config_entries.async_unload(created.entry_id)

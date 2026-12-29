@@ -573,7 +573,7 @@ async def test_shared_prices_pass_on_what_there_is_with_the_error(source: _Sourc
         assert caught.value.delivered is not None
         assert _from(caught.value.delivered).keys() == {YESTERDAY - timedelta(days=1), TODAY}
 
-    assert second.requests[-1] == (YESTERDAY, TODAY), "only the missing day is asked for again"
+    assert len(second.requests) == 2, "the missing day is not asked for again within the hour"
 
 
 async def test_a_range_over_the_repeated_hour_is_not_empty(clock: _Clock) -> None:
@@ -631,3 +631,35 @@ async def test_the_other_ranges_are_asked_for_after_an_answer_with_days_missing(
 
     assert requests == [first, second]
     assert len(kept) == 4 + 8
+
+
+async def test_a_stand_in_with_nothing_to_add_is_asked_once_an_hour_while_the_first_is_down(
+    source: _Source, clock: _Clock
+) -> None:
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+
+    for _ in range(12):
+        with pytest.raises(ElectricityPricesApiClientUnreachableError) as caught:
+            await source.get(YESTERDAY)
+        assert caught.value.delivered == [], "it did answer, a while ago"
+        clock.now += timedelta(minutes=15)
+
+    assert len(source.services["second"].requests) == 3
+
+
+@pytest.mark.freeze_time("2026-12-29T14:00:00+00:00")
+async def test_a_shared_failure_only_reaches_who_lacks_a_day(source: _Source) -> None:
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+    source.services["second"].publish(TODAY)
+    shared = ElectricityPricesSharedPrices(source.provider, asyncio.ensure_future)
+    start = datetime.combine(TODAY, time(), CET)
+
+    older, today = await asyncio.gather(
+        shared.async_get_prices(HOME, start - timedelta(days=2), start + timedelta(days=1)),
+        shared.async_get_prices(HOME, start, start + timedelta(days=1)),
+        return_exceptions=True,
+    )
+
+    assert isinstance(older, ElectricityPricesApiClientUnreachableError)
+    assert not isinstance(today, BaseException)
+    assert len(today) == QUARTERS

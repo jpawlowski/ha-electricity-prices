@@ -196,6 +196,9 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         days = [
             day for day in sorted(request.pending) if not (stands_in and self._has_nothing_to_add(key, day, request))
         ]
+        if len(days) < len(request.pending):
+            # It did answer these days, a short while ago
+            request.answers += 1
         service = self._services[key]
         spans = _spans(days, timedelta(days=1) if service.asks_by_day else NEAR)
 
@@ -225,14 +228,13 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         """
         Return whether a stand-in answered a day a short while ago and had nothing beyond what is there now.
 
-        It is asked anyway while zeros wait for its word, and for a day nobody has and another service failed for.
+        It is asked anyway while zeros wait for its word.
         """
         note = self._lacked.get((key, request.zone.code, day))
         if note is None or request.now >= note[0] or day in request.zeros:
             return False
-        if day not in request.best:
-            return note[1] == 0 and day not in request.unanswered
-        return note[1] <= _duration(request.best[day][1])
+        best = request.best.get(day)
+        return note[1] <= (_duration(best[1]) if best else 0)
 
     def _pause(self, key: str, error: ElectricityPricesApiClientError, request: _Request) -> None:
         """Leave a service alone after it failed, where that spares a request."""
