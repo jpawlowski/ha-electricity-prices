@@ -674,12 +674,15 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
                 "duration_minutes": task["duration_minutes"],
                 **stats,
                 "intervals": task_response_intervals,
-                "price_comparison": _compute_task_price_comparison(
-                    task_intervals,
-                    comparison_intervals(price_info, task_intervals),
-                    unit_factor,
-                    include_details=include_comparison_details,
-                    power_profile=task.get("power_profile"),
+                "price_comparison": await hass.async_add_executor_job(
+                    partial(
+                        _compute_task_price_comparison,
+                        task_intervals,
+                        comparison_intervals(price_info, task_intervals),
+                        unit_factor,
+                        include_details=include_comparison_details,
+                        power_profile=task.get("power_profile"),
+                    )
                 ),
             }
         )

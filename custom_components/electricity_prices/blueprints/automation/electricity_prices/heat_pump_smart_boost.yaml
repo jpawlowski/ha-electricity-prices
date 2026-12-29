@@ -162,25 +162,15 @@ blueprint:
           selector:
             text:
 
-# Several sensors change at the same moment; restarting would cancel the run that sends the notification.
-mode: queued
+# Several sensors change at the same moment, and only the last of them starts a run that gets past the delay.
+mode: restart
 
 triggers:
-  # Best price period starts/stops
-  - trigger: state
-    entity_id: !input period_sensor
-    to: "on"
-    id: period_start
-  - trigger: state
-    entity_id: !input period_sensor
-    to: "off"
-    id: period_end
-  # Level and outlook update every 15 minutes, one after the other
   - trigger: state
     entity_id:
+      - !input period_sensor
       - !input level_sensor
       - !input trend_sensor
-    id: price_update
 
 variables:
   _blueprint_variant: "heat_pump_smart_boost"
@@ -218,6 +208,9 @@ actions:
     then:
       - stop: "Electricity Prices integration not found"
 
+  - delay:
+      seconds: 5
+
   # ════════════════════════════════════════════════════════
   # EVALUATE BOOST CONDITIONS
   # ════════════════════════════════════════════════════════
@@ -231,6 +224,15 @@ actions:
            | int(0) >= 0 }}
       should_boost: >
         {{ in_period or (is_cheap and not_falling) }}
+      # Nearer to which of the two, as a device may round what it was set to
+      was_boosting: >
+        {% set set_to = state_attr(heat_pump_entity, 'temperature') %}
+        {% if set_to is number %}
+          {{ (set_to - boost_temperature | float) | abs
+             < (set_to - normal_temperature | float) | abs }}
+        {% else %}
+          {{ should_boost }}
+        {% endif %}
 
   - choose:
       # ── BOOST ──
@@ -247,7 +249,7 @@ actions:
               - condition: template
                 value_template: >
                   {{ notify_service | length > 0
-                     and trigger.id == 'period_start' }}
+                     and not was_boosting }}
             then:
               - repeat:
                   for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
@@ -272,7 +274,7 @@ actions:
           - condition: template
             value_template: >
               {{ notify_service | length > 0
-                 and trigger.id == 'period_end' }}
+                 and was_boosting }}
         then:
           - repeat:
               for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"

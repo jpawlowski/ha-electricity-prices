@@ -1,16 +1,19 @@
 """The heat pump blueprints in a real Home Assistant."""
 
+import asyncio
+from datetime import timedelta
 from pathlib import Path
 import shutil
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_mock_service
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.sensor.definitions import INTERVAL_LEVEL_SENSORS
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 BLUEPRINTS = Path(__file__).parents[2] / "custom_components/electricity_prices/blueprints/automation/electricity_prices"
 LEVEL = "sensor.home_current_price_level"
@@ -45,16 +48,27 @@ async def _setup(hass: HomeAssistant, tmp_path: Path, blueprint: str, inputs: di
     return calls
 
 
-async def _smart_boost(hass: HomeAssistant, tmp_path: Path, *, period: str = "off") -> list[ServiceCall]:
+async def _smart_boost(
+    hass: HomeAssistant, tmp_path: Path, *, period: str = "off", **inputs: object
+) -> list[ServiceCall]:
     hass.states.async_set(PERIOD, period)
-    return await _setup(hass, tmp_path, "heat_pump_smart_boost", {"period_sensor": PERIOD, "trend_sensor": OUTLOOK})
+    sensors = {"period_sensor": PERIOD, "trend_sensor": OUTLOOK}
+    return await _setup(hass, tmp_path, "heat_pump_smart_boost", {**sensors, **inputs})
+
+
+async def _until_delayed() -> None:
+    """Let an automation run up to its delay, which async_block_till_done() would wait for."""
+    for _ in range(20):
+        await asyncio.sleep(0)
 
 
 async def _quarter(hass: HomeAssistant, level: str, trend_value: int | None) -> None:
     """Start a quarter hour: every sensor writes its own state, the outlook after the level."""
     hass.states.async_set(LEVEL, level)
-    await hass.async_block_till_done()
+    await _until_delayed()
     hass.states.async_set(OUTLOOK, "any", {} if trend_value is None else {"trend_value": trend_value})
+    await _until_delayed()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
     await hass.async_block_till_done()
 
 
@@ -98,6 +112,39 @@ async def test_smart_boost_condition(
     await _quarter(hass, level, trend_value)
 
     assert calls[-1].data["temperature"] == expected
+
+
+async def test_smart_boost_decides_once_all_sensors_are_there(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A price that got cheap must not start the boost before the outlook says that it goes on falling."""
+    calls = await _smart_boost(hass, tmp_path)
+    await _quarter(hass, "normal", 0)
+    calls.clear()
+
+    await _quarter(hass, "cheap", -1)
+
+    assert [call.data["temperature"] for call in calls] == [NORMAL]
+
+
+async def test_smart_boost_tells_when_it_starts_and_ends(hass: HomeAssistant, tmp_path: Path) -> None:
+    """Once for each change, whether the period or the level brought it, and also when the device rounds."""
+    messages = async_mock_service(hass, "notify", "phone")
+    calls = await _smart_boost(hass, tmp_path, notify_service="notify.phone")
+
+    sent = []
+    for period, level, trend_value in (
+        ("off", "normal", 0),
+        ("on", "cheap", -1),
+        ("off", "cheap", 1),
+        ("off", "normal", 1),
+        ("off", "cheap", 1),
+        ("off", "cheap", 2),
+    ):
+        hass.states.async_set(PERIOD, period)
+        await _quarter(hass, level, trend_value)
+        hass.states.async_set(HEAT_PUMP, "heat", {"temperature": round(calls[-1].data["temperature"])})
+        sent.append(len(messages))
+
+    assert sent == [0, 1, 1, 2, 3, 3]
 
 
 async def test_price_level_sets_a_temperature_for_every_level(hass: HomeAssistant, tmp_path: Path) -> None:
