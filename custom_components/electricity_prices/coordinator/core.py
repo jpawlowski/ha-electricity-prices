@@ -556,7 +556,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             self._log.debug("No data to re-transform")
             return
         # From the pool, because billing by the hour leaves out hours that lack a quarter
-        cached = {"price_info": self.interval_pool.get_cached_sensor_data()}
+        # Before a contract begins, there are no prices on purpose, though an action may have fetched some
+        pending = self.subscription_phase == PHASE_PENDING
+        cached = {"price_info": [] if pending else self.interval_pool.get_cached_sensor_data()}
         helpers.parse_all_timestamps(cached, time=self.time)
         # CRITICAL: Preserve currency and home_id so non-EUR users don't see
         # wrong units (e.g. EUR instead of NOK/SEK) until the next API poll.

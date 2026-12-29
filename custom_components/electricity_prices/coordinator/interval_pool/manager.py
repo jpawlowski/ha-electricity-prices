@@ -510,11 +510,11 @@ class ElectricityPricesIntervalPool:
 
         # API fetch range depends on include_tomorrow flag
         if include_tomorrow:
-            fetch_end_time = get_market_day_end(end_of_tomorrow)
+            fetch_end_time = self._published_end(end_of_tomorrow)
             fetch_desc = "end-of-tomorrow"
         else:
             # Only fetch up to end of today (prevents API spam before 13:00)
-            fetch_end_time = get_market_day_end(end_of_today)
+            fetch_end_time = self._published_end(end_of_today)
             fetch_desc = "end-of-today"
 
         self._log.debug(
@@ -541,6 +541,11 @@ class ElectricityPricesIntervalPool:
         )
 
         return final_intervals, api_called
+
+    @staticmethod
+    def _published_end(midnight: datetime) -> datetime:
+        """Return how far a day can be fetched: to its end once it is over, as in a time-travel view."""
+        return midnight if midnight <= dt_util.utcnow() else get_market_day_end(midnight)
 
     def get_pool_stats(self) -> dict[str, Any]:
         """
