@@ -52,11 +52,11 @@ from homeassistant.util import dt as dt_util
 from . import helpers
 from .constants import STORAGE_VERSION, UPDATE_INTERVAL
 from .data_transformation import ElectricityPricesDataTransformer
-from .exchange_prices import complete_exchange_prices
 from .lifecycle import ElectricityPricesLifecycle
 from .listeners import ElectricityPricesListenerManager
 from .midnight_handler import ElectricityPricesMidnightHandler
 from .periods import ElectricityPricesPeriodCalculator
+from .price_completion import complete_prices
 from .price_data_manager import ElectricityPricesPriceDataManager
 from .repairs import ElectricityPricesRepairManager
 from .time_service import ElectricityPricesTimeService
@@ -498,7 +498,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         """
         intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
-        return self._complete_exchange_prices(intervals), api_called
+        return self._complete_prices(intervals), api_called
 
     @property
     def last_turnover_time(self) -> datetime | None:
@@ -1132,21 +1132,23 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return self._data_transformer.transform_data(
             self._apply_subscription_window(
                 self._apply_tomorrow_realism(
-                    {**raw_data, "price_info": self._complete_exchange_prices(raw_data.get("price_info") or [])}
+                    {**raw_data, "price_info": self._complete_prices(raw_data.get("price_info") or [])}
                 )
             )
         )
 
-    def _complete_exchange_prices(self, intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Work out price and level from exchange prices; what another source delivers is complete already."""
-        if not intervals or not self.home_config.provider.exchange_prices:
+    def _complete_prices(self, intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Add price components and levels where the source delivers prices without them."""
+        provider = self.home_config.provider
+        if not intervals or provider.states_levels:
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
         # Not the zone of self.time, which only learns it with the first account. The pool counts in the home's time too
         zone = self.home_config.time_zone
         history = self.interval_pool.get_cached_history(first.astimezone(zone))
-        return complete_exchange_prices(intervals, history, self.home_config.price_formula, zone)
+        formula = self.home_config.price_formula if provider.exchange_prices else None
+        return complete_prices(intervals, history, formula, zone)
 
     def _apply_subscription_window(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from pytest_homeassistant.common import load_json_object_fixture
 
-from custom_components.electricity_prices.coordinator.exchange_prices import complete_exchange_prices
+from custom_components.electricity_prices.coordinator.price_completion import complete_prices
 from custom_components.electricity_prices.logic.price.formula import ElectricityPricesFormula
 from custom_components.electricity_prices.logic.price.level import calculate_levels, classify_level
 
@@ -27,7 +27,7 @@ def test_levels_from_exchange_prices_match_tibber(day: str) -> None:
     ]
     formula = ElectricityPricesFormula(surcharge=0.1864 / 1.19, vat_percent=19)
 
-    result = complete_exchange_prices(intervals[-96:], intervals[:-96], formula, BERLIN)
+    result = complete_prices(intervals[-96:], intervals[:-96], formula, BERLIN)
 
     tibber: list[tuple[float, str]] = reference["tibber"]  # type: ignore[index, call-overload, assignment]
     assert [item["level"] for item in result] == [level for _, level in tibber]
@@ -74,7 +74,7 @@ def test_completing_twice_changes_nothing() -> None:
     intervals = [{"startsAt": START, "energy": 0.1, "level": "EXPENSIVE"}]
     formula = ElectricityPricesFormula(surcharge=0.1, vat_percent=20)
 
-    once = complete_exchange_prices(intervals, [], formula, BERLIN)
+    once = complete_prices(intervals, [], formula, BERLIN)
 
     assert once == [{"startsAt": START, "energy": 0.1, "total": 0.24, "tax": 0.14}]
-    assert complete_exchange_prices(once, [], formula, BERLIN) == once
+    assert complete_prices(once, [], formula, BERLIN) == once

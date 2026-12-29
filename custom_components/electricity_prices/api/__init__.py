@@ -23,11 +23,17 @@ from .exceptions import (
     ElectricityPricesApiClientUnreachableError,
 )
 from .interval import ElectricityPricesInterval
+from .octopus_germany import ElectricityPricesOctopusGermanyProvider
 from .provider import ElectricityPricesCredentialField, ElectricityPricesProvider
 from .tibber import ElectricityPricesTibberProvider
 
 PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
-    provider.key: provider for provider in (ElectricityPricesTibberProvider, ElectricityPricesEnergyChartsProvider)
+    provider.key: provider
+    for provider in (
+        ElectricityPricesTibberProvider,
+        ElectricityPricesOctopusGermanyProvider,
+        ElectricityPricesEnergyChartsProvider,
+    )
 }
 """Every price source by its key, in the order the setup offers them. A new source is added here."""
 
@@ -48,6 +54,7 @@ __all__ = [
     "ElectricityPricesEnergyChartsProvider",
     "ElectricityPricesHome",
     "ElectricityPricesInterval",
+    "ElectricityPricesOctopusGermanyProvider",
     "ElectricityPricesProvider",
     "ElectricityPricesTibberProvider",
 ]

@@ -254,7 +254,7 @@ async def _async_create_interval_pool(
     storage_id = subentry_storage_id(entry.entry_id, view.subentry_id if view else home_config.subentry_id)
     log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, view))
     # Levels compare with the 72 hours before; one day more, because a local day in spring has 23 hours
-    history_days = LEVEL_WINDOW.days + 1 if provider.exchange_prices else 0
+    history_days = 0 if provider.states_levels else LEVEL_WINDOW.days + 1
 
     pool_state = await async_load_pool_state(hass, storage_id)
     if pool_state:

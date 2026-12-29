@@ -49,6 +49,7 @@ class ElectricityPricesProvider(ABC):
             details are not created.
         exchange_prices: Whether the prices are those of the exchange: net, without fees and without a level. The home
             then has price components of its own, and the integration works out the price and the level from them.
+        states_levels: Whether its prices come with a level. Otherwise the integration works it out.
         data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
 
@@ -61,6 +62,7 @@ class ElectricityPricesProvider(ABC):
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     home_details: ClassVar[frozenset[str]] = frozenset()
     exchange_prices: ClassVar[bool] = False
+    states_levels: ClassVar[bool] = True
     data_credit: ClassVar[str | None] = None
     redact_keys: ClassVar[frozenset[str]] = frozenset()
 

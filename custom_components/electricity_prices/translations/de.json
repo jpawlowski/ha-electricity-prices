@@ -6,6 +6,7 @@
         "description": "Woher sollen die Preise kommen?",
         "menu_options": {
           "tibber": "Tibber",
+          "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts"
         }
       },
@@ -52,6 +53,45 @@
           "access_token": "Ein neuer persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
         },
         "submit": "Token aktualisieren"
+      },
+      "octopus_germany": {
+        "title": "Bei Octopus Energy Germany anmelden",
+        "description": "Für Kunden von Octopus Energy in Deutschland mit festem, zeitabhängigem oder dynamischem Stromtarif. Gib die Zugangsdaten der Octopus-App oder -Website ein.\n\n⚠️ **Diese Quelle ist neu.** Sie wurde noch nicht mit einem echten Konto getestet, vergleiche die Preise also mit deinem Vertrag. Octopus hat angekündigt, diese Art der Anmeldung irgendwann abzuschalten.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse deines Octopus-Kontos.",
+          "password": "Home Assistant speichert das Passwort, weil Octopus es regelmäßig erneut verlangt."
+        },
+        "submit": "Anmelden"
+      },
+      "reauth_octopus_germany": {
+        "title": "Erneut bei Octopus anmelden",
+        "description": "Octopus Energy Germany akzeptiert die Anmeldung nicht mehr. Gib deine aktuellen Zugangsdaten ein, um diese Integration weiter zu nutzen.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse deines Octopus-Kontos.",
+          "password": "Home Assistant speichert das Passwort, weil Octopus es regelmäßig erneut verlangt. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
+        },
+        "submit": "Anmelden"
+      },
+      "reconfigure_octopus_germany": {
+        "title": "Zugangsdaten ersetzen",
+        "description": "Gib die aktuellen Zugangsdaten des verbundenen Octopus-Kontos ein.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse deines Octopus-Kontos.",
+          "password": "Home Assistant speichert das Passwort, weil Octopus es regelmäßig erneut verlangt. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
+        },
+        "submit": "Anmelden"
       },
       "energy_charts": {
         "title": "Börsenpreise von Energy-Charts",
