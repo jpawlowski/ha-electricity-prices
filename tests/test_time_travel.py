@@ -710,6 +710,7 @@ def test_create_time_service_resolves_against_the_shifted_clock() -> None:
     coordinator = Mock(spec=ElectricityPricesDataUpdateCoordinator)
     coordinator._time_shift = TimeShift(days=-7, hours=-3)  # noqa: SLF001
     coordinator._home_id = ""  # noqa: SLF001
+    coordinator.home_config = make_home_config(home={"timezone": None})
 
     real_now = datetime(2026, 8, 23, 0, 30, tzinfo=UTC)
     with patch("custom_components.electricity_prices.coordinator.core.dt_util.now", return_value=real_now):
@@ -737,6 +738,7 @@ def test_view_midnight_arrives_late_when_shifted_by_hours() -> None:
     coordinator = Mock(spec=ElectricityPricesDataUpdateCoordinator)
     coordinator._time_shift = TimeShift(days=-7, hours=-3)  # noqa: SLF001
     coordinator._home_id = ""  # noqa: SLF001
+    coordinator.home_config = make_home_config(home={"timezone": None})
     coordinator._midnight_handler = ElectricityPricesMidnightHandler()  # noqa: SLF001
 
     def create_time_service() -> Any:

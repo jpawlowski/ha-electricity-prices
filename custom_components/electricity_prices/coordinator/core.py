@@ -49,6 +49,7 @@ from custom_components.electricity_prices.time_travel import (
 from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.price_lookup import find_price_data_for_interval
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -297,6 +298,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # Structure: {"section_name": {"config_key": value, ...}, ...}
         # When set, these override the corresponding options of the home
         self._config_overrides: dict[str, dict[str, Any]] = {}
+        self._override_update_scheduled = False
 
         # Start timers
         self._listener_manager.schedule_quarter_hour_refresh(self._handle_quarter_hour_refresh)
@@ -321,7 +323,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         turns that update into a failure so entities go unavailable rather than
         silently showing live prices.
         """
-        home_timezone = dt_util.get_time_zone(home.timezone) if home and home.timezone else None
+        # Before the account was fetched, the home as it was when it was added knows its time zone
+        timezone_name = (home and home.timezone) or self.home_config.home["timezone"]
+        home_timezone = dt_util.get_time_zone(timezone_name) if timezone_name else None
         # The shift moves the home's wall clock, so its target day is the home's
         real_now = dt_util.now().astimezone(home_timezone) if home_timezone is not None else dt_util.now()
         shifted = self._time_shift.resolve(real_now)
@@ -594,6 +598,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         if not self.data or "priceInfo" not in self.data:
             self._log.debug("No data to re-transform")
             return
+        if not self.data["priceInfo"]:
+            # Empty on purpose, as for a home that its source no longer has. The pool can still hold prices
+            self.async_update_listeners()
+            return
         # From the pool, because billing by the hour leaves out hours that lack a quarter
         # Before a contract begins, there are no prices on purpose, though an action may have fetched some
         pending = self.subscription_phase == PHASE_PENDING
@@ -641,18 +649,21 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         Remove a runtime config override value.
 
-        After removal, the value from the options of the home will be used again.
+        After removal, the value from the options of the home will be used again. While the entry is loaded, this
+        works out the periods again; unloading removes the overrides too, but needs no new periods.
 
         Args:
             config_key: The configuration key to remove
             config_section: The section the key belongs to
 
         """
-        if config_section in self._config_overrides:
-            self._config_overrides[config_section].pop(config_key, None)
+        if config_key in self._config_overrides.get(config_section, {}):
+            del self._config_overrides[config_section][config_key]
             # Clean up empty sections
             if not self._config_overrides[config_section]:
                 del self._config_overrides[config_section]
+            if self.config_entry.state is ConfigEntryState.LOADED:
+                self._schedule_override_update()
         self._log.debug(
             "Config override removed: %s.%s",
             config_section,
@@ -698,28 +709,31 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return self._config_overrides.copy()
 
     async def async_handle_config_override_update(self) -> None:
-        """
-        Handle config override change by invalidating caches and re-transforming data.
+        """Work out the periods again with the overrides as they are now, as after a change of the options."""
+        self._apply_config_overrides()
 
-        This is called by number/switch entities when their values change.
-        Uses the same logic as options update to ensure consistent behavior.
-        """
-        self._log.debug("Config override update triggered, re-transforming data")
+    @callback
+    def _apply_config_overrides(self) -> None:
+        """Drop what was calculated with other settings and transform the prices again."""
+        self._log.debug("Config overrides changed, re-transforming data")
         self._data_transformer.invalidate_config_cache()
         self._period_calculator.invalidate_config_cache()
+        self._transform_again()
 
-        # Re-transform existing data with new configuration.
-        # CRITICAL: Preserve currency and home_id (same fix as _handle_options_update).
-        if self.data and "priceInfo" in self.data:
-            raw_data = {
-                "price_info": self.data["priceInfo"],
-                "currency": self.data.get("currency", "EUR"),
-                "home_id": self._home_id,
-            }
-            self.data = self._transform_data(raw_data)
-            self.async_update_listeners()
-        else:
-            self._log.debug("No data to re-transform")
+    @callback
+    def _schedule_override_update(self) -> None:
+        """Apply the overrides once for all entities that go in the same moment, as when their device is disabled."""
+        if self._override_update_scheduled:
+            return
+        self._override_update_scheduled = True
+        self.hass.loop.call_soon(self._handle_scheduled_override_update)
+
+    @callback
+    def _handle_scheduled_override_update(self) -> None:
+        """Apply the overrides, unless the entry was unloaded meanwhile."""
+        self._override_update_scheduled = False
+        if self.config_entry.state is ConfigEntryState.LOADED and not self._shutdown_requested:
+            self._apply_config_overrides()
 
     @callback
     def async_add_time_sensitive_listener(self, update_callback: TimeServiceCallback) -> CALLBACK_TYPE:
@@ -1235,7 +1249,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
-        # Not the zone of self.time, which only learns it with the first account. The pool counts in the home's time too
+        # The pool counts in the home's time too
         zone = self.home_config.time_zone
         return complete_prices(
             intervals,
