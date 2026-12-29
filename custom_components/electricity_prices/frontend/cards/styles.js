@@ -14,8 +14,9 @@ export const BASE_STYLE = `
   :host(:not([data-keyboard])) :focus-visible { outline: none; }
   [hidden] { display: none !important; }
   /* The feed-in price has no levels: what they would color takes one color of its own */
-  /* And for what you are paid, the high price is the good one */
-  :host([data-feed-in]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5);
+  /* And for what you are paid, the high price is the good one. On what the card draws, not on the card itself: a card
+     it opens in a window stands beside these and keeps the colors of the theme */
+  :host([data-feed-in]) :is(ha-card, dialog, [popover]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5);
                           --electricity-prices-low-color: var(--error-color, #db4437);
                           --electricity-prices-high-color: var(--success-color, #43a047); }
 `;

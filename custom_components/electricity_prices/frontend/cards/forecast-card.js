@@ -3110,7 +3110,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           : `${fill(x.vs_today[vsKey], { percent: vsPercent })}.`
       );
     }
-    if (day.price_min_at && day.price_max_at) {
+    // (These sentences speak of cheap and expensive; the facts below name the lowest and highest price)
+    if (!this._feedIn() && day.price_min_at && day.price_max_at) {
       prose.push(
         fill(p.day_extremes, {
           low: clock.format(new Date(day.price_min_at)),
@@ -3127,7 +3128,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const hour = cheapestOf(hours.filter(onDay), "price_mean");
     const part = cheapestOf(parts.filter(onDay), "price_mean");
     // (Leading with now, a tile says it)
-    if (info.isToday && hour && !currentQuarter) {
+    if (!this._feedIn() && info.isToday && hour && !currentQuarter) {
       prose.push(fill(p.day_ahead, { time: clock.format(new Date(hour.start)), price: format(hour.price_mean), unit }));
     }
 
@@ -3459,7 +3460,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         prose.push(fill(p.cheapest_quarter, { time: clock.format(new Date(cheapest.start)) }));
       }
     }
-    if (ranged && known.length >= 2) {
+    if (!this._feedIn() && ranged && known.length >= 2) {
       const pool = ahead.length > 1 ? ahead : known;
       const cheap = cheapestOf(pool, "price");
       const dear = pool.reduce((top, s) => (s.price > top.price ? s : top));

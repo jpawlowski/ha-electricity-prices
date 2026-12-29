@@ -362,6 +362,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     }
     // The energy of the home costs what is paid; the feed-in price would turn its sums into nonsense
     if (merged.price_source === "feed_in") throw new Error("The energy card shows `total` or `energy` prices");
+    if (merged.feed_in_line) throw new Error("The energy card draws no `feed_in_line`");
     super.setConfig(merged);
     const key = `electricity-prices-energy:${hashText(JSON.stringify(config))}`;
     this._modeKey = `${key}:mode`;

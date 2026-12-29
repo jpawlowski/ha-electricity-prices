@@ -407,8 +407,13 @@ function explore(label, element) {
 }
 
 function search(label) {
+  const feedIn = label.endsWith(" feed_in");
   for (const text of written.splice(0)) {
     const visible = text.replace(/<style[\s\S]*?<\/style>/g, "");
+    // Words for a price to pay, which mean nothing for what you are paid
+    const said = visible.replace(/(id|style|class|fill|stroke|data-[\w-]+)="[^"]*"|var\([^)]*\)*/g, "");
+    const buying = feedIn && said.match(/.{0,60}(cheap|expensive|dearer).{0,40}/i);
+    if (buying) failures.push(`${label}: buyer's words in …${buying[0]}…`);
     const found = visible.match(/.{0,60}(?<![\w-])(undefined|null|NaN|Infinity)(?![\w-]).{0,40}/);
     if (found) failures.push(`${label}: "${found[1]}" in …${found[0]}…`);
   }
