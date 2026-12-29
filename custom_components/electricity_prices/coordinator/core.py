@@ -513,7 +513,11 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                 clock_hour_key(end_time + timedelta(minutes=59, seconds=59)).astimezone(zone),
                 track_degraded=False,
             )
-            intervals = self.interval_pool.get_cached_intervals(start_time, end_time)
+            # From what came back, not from the cache, which may have evicted it meanwhile
+            intervals = [
+                dict(each)
+                for each in self.interval_pool.intervals_within(around, start_time.isoformat(), end_time.isoformat())
+            ]
         else:
             intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
         completed = self._complete_prices(intervals, around)
