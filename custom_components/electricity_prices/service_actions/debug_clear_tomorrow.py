@@ -59,10 +59,11 @@ async def handle_debug_clear_tomorrow(call: ServiceCall) -> ServiceResponse:
     loaded = hass.config_entries.async_loaded_entries(DOMAIN)
     entry = next((e for e in loaded if e.entry_id == entry_id), None) if entry_id else next(iter(loaded), None)
 
-    if entry is None:
-        return {"success": False, "error": "No loaded config entry found"}
+    home = next(iter(entry.runtime_data.homes.values()), None) if entry else None
+    if home is None:
+        return {"success": False, "error": "No loaded home found"}
 
-    coordinator: ElectricityPricesDataUpdateCoordinator = entry.runtime_data.home.coordinator
+    coordinator: ElectricityPricesDataUpdateCoordinator = home.coordinator
 
     # Get pool manager from coordinator
     pool = coordinator.interval_pool

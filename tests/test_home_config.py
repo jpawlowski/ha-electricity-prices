@@ -2,14 +2,20 @@
 
 from pathlib import Path
 import re
+from unittest.mock import Mock
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.electricity_prices.api import ElectricityPricesTibberProvider
 from custom_components.electricity_prices.const import DOMAIN
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
+from custom_components.electricity_prices.utils.home_config import (
+    ElectricityPricesHomeConfig,
+    home_config_of_view,
+    iter_home_configs,
+)
 from homeassistant.core import HomeAssistant
+from tests.conftest import TEST_HOME_ID, home_subentry
 
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / "electricity_prices"
 
@@ -33,24 +39,34 @@ def test_only_storage_code_reads_a_homes_settings_from_the_entry() -> None:
 
 
 @pytest.mark.unit
-def test_a_changed_setting_shows_at_once(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
-    """A home config kept by a coordinator follows the entry, whose options Home Assistant replaces."""
+def test_a_changed_setting_shows_at_once(
+    hass: HomeAssistant, config_entry: MockConfigEntry, home_config: ElectricityPricesHomeConfig
+) -> None:
+    """A home config kept by a coordinator follows the home's subentry, which Home Assistant changes in place."""
     config_entry.add_to_hass(hass)
-    home_config = ElectricityPricesHomeConfig(config_entry)
+    subentry = config_entry.subentries[home_config.subentry_id]
 
-    hass.config_entries.async_update_entry(config_entry, options={"extended_descriptions": True}, title="Cabin")
+    hass.config_entries.async_update_subentry(
+        config_entry, subentry, data={**subentry.data, "options": {"extended_descriptions": True}}, title="Cabin"
+    )
 
     assert dict(home_config.options) == {"extended_descriptions": True}
     assert home_config.title == "Cabin"
-    assert home_config.home_id == config_entry.data["home_id"]
-    assert home_config.home["name"] == config_entry.data["home"]["name"]
+    assert home_config.home_id == TEST_HOME_ID
+    assert home_config.home["name"] == "Teststraße 1, Berlin"
     assert home_config.provider is ElectricityPricesTibberProvider
+    assert home_config.unique_id == f"{config_entry.unique_id}_{TEST_HOME_ID}"
 
 
 @pytest.mark.unit
-def test_an_entry_without_a_home_reads_as_empty() -> None:
-    """Setup rejects such an entry, but the log prefix and the title are asked for before that."""
-    home_config = ElectricityPricesHomeConfig(MockConfigEntry(domain=DOMAIN, data={}))
+def test_a_view_reads_its_own_home() -> None:
+    """With several homes, a view belongs to the one it names; without it, to none."""
+    cabin = home_subentry(subentry_id="01JTESTHOME2", home_id="home-2", title="Cabin")
+    entry = MockConfigEntry(domain=DOMAIN, subentries_data=[home_subentry(), cabin])
 
-    assert home_config.home_id == ""
-    assert home_config.home == {}
+    home_config = home_config_of_view(entry, Mock(data={"home_id": "home-2"}))
+
+    assert [home.title for home in iter_home_configs(entry)] == ["Teststraße 1, Berlin", "Cabin"]
+    assert home_config is not None
+    assert home_config.subentry_id == "01JTESTHOME2"
+    assert home_config_of_view(entry, Mock(data={"home_id": "gone"})) is None

@@ -13,9 +13,9 @@ from custom_components.electricity_prices.api import ElectricityPricesHome
 from custom_components.electricity_prices.service_actions import plan_charging as charging_module
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
 from custom_components.electricity_prices.service_actions.plan_charging import handle_plan_charging
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
+from tests.conftest import make_home_config
 
 
 class _FakePool:
@@ -49,14 +49,15 @@ def _build_fake_entry_and_coordinator(
 ) -> ServiceTarget:
     """Build a minimal ServiceTarget (live, real clock) used by service handlers."""
     pool = _FakePool(intervals)
+    home_config = make_home_config(home_id="home_1", options={})
+    prices = SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency}))
     entry = SimpleNamespace(
-        data={"home_id": "home_1"},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency}))),
+        runtime_data=SimpleNamespace(homes={home_config.subentry_id: prices}),
     )
     coordinator = SimpleNamespace(
         view=None,
-        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
+        home_config=home_config,
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: datetime(2026, 1, 1, 0, 0, tzinfo=UTC)),

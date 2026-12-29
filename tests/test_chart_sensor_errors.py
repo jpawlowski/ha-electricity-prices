@@ -17,27 +17,27 @@ from custom_components.electricity_prices.sensor.chart_data import (
     get_chart_data_state,
 )
 from custom_components.electricity_prices.sensor.chart_metadata import chart_metadata_params, get_chart_metadata_state
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from tests.conftest import make_home_config
 
 _LOGGER = logging.getLogger(__name__)
 
 
 def _loaded_entry(hass: HomeAssistant) -> MockConfigEntry:
-    entry = MockConfigEntry(domain=DOMAIN, title="My House", data={}, options={})
+    entry = MockConfigEntry(domain=DOMAIN, title="My House", data={})
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     coordinator = SimpleNamespace(
         data={"priceInfo": [], "currency": "EUR"},
         config_entry=entry,
-        home_config=ElectricityPricesHomeConfig(entry),
+        home_config=make_home_config(options={}),
         log=ElectricityPricesLogAdapter(_LOGGER, "[test]"),
         time=ElectricityPricesTimeService(),
     )
-    entry.runtime_data = SimpleNamespace(home=SimpleNamespace(coordinator=coordinator), views={})
+    entry.runtime_data = SimpleNamespace(homes={"home": SimpleNamespace(coordinator=coordinator)}, views={})
     return entry
 
 
@@ -49,7 +49,7 @@ async def test_chart_data_ready_with_default_config(hass: HomeAssistant) -> None
     """No YAML settings: the schema's defaults apply and the sensor becomes ready."""
     entry = _loaded_entry(hass)
 
-    response, error = build_chart_response(entry.runtime_data.home.coordinator, chart_data_params(hass))
+    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, chart_data_params(hass))
 
     assert error is None
     assert response == {"data": []}
@@ -69,7 +69,7 @@ async def test_chart_data_reports_invalid_config_as_error(hass: HomeAssistant, c
     entry = _loaded_entry(hass)
     _set_config(hass, DATA_CHART_CONFIG, config)
 
-    response, error = build_chart_response(entry.runtime_data.home.coordinator, chart_data_params(hass))
+    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, chart_data_params(hass))
 
     assert response is None
     assert error
@@ -83,7 +83,7 @@ def _coordinator(entry: MockConfigEntry, now: datetime, price: float) -> SimpleN
     return SimpleNamespace(
         data=data,
         config_entry=entry,
-        home_config=ElectricityPricesHomeConfig(entry),
+        home_config=make_home_config(options={}),
         log=ElectricityPricesLogAdapter(_LOGGER, "[test]"),
         time=ElectricityPricesTimeService(now),
     )
@@ -95,7 +95,7 @@ def _coordinator(entry: MockConfigEntry, now: datetime, price: float) -> SimpleN
 )
 async def test_chart_sensor_shows_its_own_coordinator(hass: HomeAssistant, sensor_of: str, price: float) -> None:
     """A view's chart sensor shows the view's data, a live one the home's, both of the same, not yet loaded entry."""
-    entry = MockConfigEntry(domain=DOMAIN, title="My House", data={}, options={})
+    entry = MockConfigEntry(domain=DOMAIN, title="My House", data={})
     entry.add_to_hass(hass)
     now = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
     coordinators = {
@@ -126,7 +126,7 @@ async def test_chart_metadata_ready_with_default_config(hass: HomeAssistant) -> 
     """The metadata sensor asks for metadata only and becomes ready."""
     entry = _loaded_entry(hass)
 
-    response, error = build_chart_response(entry.runtime_data.home.coordinator, chart_metadata_params(entry))
+    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, chart_metadata_params(entry))
 
     assert error is None
     assert response is not None
@@ -138,7 +138,7 @@ async def test_chart_metadata_ready_with_default_config(hass: HomeAssistant) -> 
 async def test_chart_data_reports_unexpected_data_shape_as_error(hass: HomeAssistant, error: Exception) -> None:
     """Coordinator data the builder cannot read gives the error state instead of escaping the refresh task."""
     entry = _loaded_entry(hass)
-    coordinator = entry.runtime_data.home.coordinator
+    coordinator = entry.runtime_data.homes["home"].coordinator
 
     with patch("custom_components.electricity_prices.sensor.chart_data.build_chartdata_response", side_effect=error):
         response, message = build_chart_response(coordinator, chart_data_params(hass))

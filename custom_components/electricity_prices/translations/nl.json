@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "account_choice": {
-        "title": "Kies Account",
-        "description": "Voeg nog een huis toe van een account dat al is ingesteld, of stel een ander account in.",
-        "data": {
-          "account_choice": "Account"
-        },
-        "data_description": {
-          "account_choice": "Het account waar het huis bij hoort."
-        },
-        "submit": "Doorgaan →"
-      },
       "provider": {
         "title": "Prijsbron kiezen",
         "description": "Waar moeten de prijzen vandaan komen?",
@@ -41,16 +30,27 @@
         },
         "submit": "Token bijwerken"
       },
-      "select_home": {
-        "description": "Selecteer een huis om prijsinformatie en beoordelingen op te halen.",
+      "homes": {
+        "title": "Huizen selecteren",
+        "description": "{provider} kent deze huizen in je account. Elk huis krijgt een eigen apparaat, eigen entiteiten en eigen instellingen.",
         "data": {
-          "home_id": "Huis"
+          "homes": "Huizen"
         },
         "data_description": {
-          "home_id": "Het huis waarvan deze vermelding de prijzen toont. Voor een ander huis voeg je de integratie opnieuw toe."
+          "homes": "De huizen waarvan je de prijzen in Home Assistant wilt. Je kunt er later meer toevoegen."
         },
-        "title": "Kies een huis",
-        "submit": "Huis selecteren"
+        "submit": "Huizen toevoegen"
+      },
+      "reconfigure_tibber": {
+        "title": "Toegangstoken vervangen",
+        "description": "Voer een nieuw API-toegangstoken in voor het verbonden Tibber-account.\n\nOm een nieuw API-toegangstoken te genereren, bezoek [{tibber_url}]({tibber_url}).",
+        "data": {
+          "access_token": "API-toegangstoken"
+        },
+        "data_description": {
+          "access_token": "Een nieuwe persoonlijke toegangstoken van de hierboven gelinkte Tibber-ontwikkelaarspagina. Je huizen, entiteiten en instellingen blijven zoals ze zijn."
+        },
+        "submit": "Token bijwerken"
       }
     },
     "error": {
@@ -59,13 +59,16 @@
       "rate_limited": "{provider} beperkt op dit moment het aantal verzoeken. Je verbinding is in orde; wacht een paar minuten en probeer het opnieuw.",
       "service_error": "{provider} is bereikbaar, maar antwoordde met een fout. Dit is meestal een tijdelijk probleem bij {provider}; probeer het over een paar minuten opnieuw.",
       "unknown": "Onverwachte fout",
-      "missing_homes": "Deze toegangsgegevens geven geen toegang tot het huis. Gebruik die van het {provider}-account waar het huis bij hoort.",
-      "no_active_subscription": "Dit huis heeft geen actief {provider}-contract. Alleen huizen met actieve elektriciteitscontracten kunnen worden toegevoegd aan Home Assistant.",
-      "subscription_expired": "Het {provider}-contract voor dit huis is verlopen. Alleen huizen met actieve of toekomstige elektriciteitscontracten kunnen worden toegevoegd aan Home Assistant."
+      "no_active_subscription": "Geen actief {provider}-contract: {homes}. Je kunt alleen huizen met een actief elektriciteitscontract toevoegen.",
+      "subscription_expired": "Het {provider}-contract is verlopen: {homes}. Je kunt alleen huizen met een actief of toekomstig elektriciteitscontract toevoegen.",
+      "wrong_account": "Deze toegangsgegevens horen bij een ander {provider}-account. Gebruik die van het verbonden account, of voeg de integratie opnieuw toe om een ander account te verbinden.",
+      "no_home_selected": "Selecteer minstens één huis."
     },
     "abort": {
-      "already_configured": "Alle beschikbare {provider}-huizen zijn al geconfigureerd. Elk huis kan slechts één keer worden geconfigureerd.",
-      "reauth_successful": "Herauthenticatie geslaagd. De integratie gebruikt de nieuwe toegangsgegevens."
+      "already_configured": "Dit {provider}-account is al verbonden. Om er nog een huis van toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
+      "reauth_successful": "Herauthenticatie geslaagd. De integratie gebruikt de nieuwe toegangsgegevens.",
+      "no_homes": "Dit {provider}-account heeft geen huizen.",
+      "reconfigure_successful": "De integratie gebruikt de nieuwe toegangsgegevens."
     }
   },
   "common": {
@@ -90,12 +93,329 @@
     "chart_data_export_status_disabled": "❌ **Status: sensor is uitgeschakeld**\n\n**Sensor inschakelen:**\n\n1. Open **Instellingen > Apparaten & diensten > Electricity Prices & Planning**\n2. Kies je woning en zoek **Grafiekdata Export** in het diagnosegedeelte\n3. Schakel de sensor in"
   },
   "config_subentries": {
+    "home": {
+      "entry_type": "Huis",
+      "initiate_flow": {
+        "user": "Huis toevoegen",
+        "reconfigure": "Instellingen wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Een huis toevoegen",
+          "description": "Selecteer nog een huis van je {provider}-account. Het krijgt een eigen apparaat, eigen entiteiten en eigen instellingen.",
+          "data": {
+            "home_id": "Huis"
+          },
+          "data_description": {
+            "home_id": "Het huis waarvan je de prijzen in Home Assistant wilt."
+          },
+          "submit": "Huis toevoegen"
+        },
+        "reconfigure": {
+          "title": "Instellingen",
+          "menu_options": {
+            "general_settings": "⚙️ Algemene Instellingen",
+            "display_settings": "💱 Valuta Weergave",
+            "current_interval_price_rating": "📊 Prijsbeoordeling",
+            "price_level": "🏷️ Prijsniveau",
+            "volatility": "💨 Prijsvolatiliteit",
+            "best_price": "💚 Beste Prijs Periode",
+            "peak_price": "🔴 Piekprijs Periode",
+            "price_trend": "📈 Prijstrend",
+            "chart_data_export": "📊 Grafiekdata Export Sensor",
+            "reset_to_defaults": "🔄 Standaardwaarden Herstellen",
+            "finish": "⬅️ Terug"
+          }
+        },
+        "general_settings": {
+          "title": "⚙️ Algemene Instellingen",
+          "description": "**Configureer algemene instellingen voor Electricity Prices & Planning.**\n\n---\n\n**Gebruiker:** {account_name}",
+          "data": {
+            "extended_descriptions": "Uitgebreide Beschrijvingen",
+            "average_sensor_display": "Gemiddelde Sensor Weergave"
+          },
+          "data_description": {
+            "extended_descriptions": "Bepaalt of entiteitsattributen gedetailleerde uitleg en gebruikstips bevatten.\n\n• Uitgeschakeld (standaard): Alleen korte beschrijving\n• Ingeschakeld: Gedetailleerde uitleg + praktische gebruiksvoorbeelden\n\nVoorbeeld:\nUitgeschakeld = 1 attribuut\nIngeschakeld = 2 extra attributen",
+            "average_sensor_display": "Kies welke statistische maat weergegeven moet worden in de sensorstatus voor gemiddelde prijssensoren. De andere waarde wordt als attribuut getoond.\n\n• **Mediaan (standaard)**: Toont de 'typische' prijs, resistent tegen extreme pieken - best voor weergave en menselijke interpretatie\n• **Rekenkundig gemiddelde**: Toont het echte wiskundige gemiddelde inclusief alle prijzen - best wanneer je exacte kostenberekeningen nodig hebt\n\nVoor automatiseringen, gebruik het attribuut `price_mean` of `price_median` om toegang te krijgen tot beide waarden ongeacht deze instelling."
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "display_settings": {
+          "title": "💱 Valuta Weergave-Instellingen",
+          "description": "**Configureer hoe elektriciteitsprijzen worden weergegeven - in basisvaluta (€, kr) of subeenheid (ct, øre).**\n\n---",
+          "data": {
+            "currency_display_mode": "Weergavemodus"
+          },
+          "data_description": {
+            "currency_display_mode": "Kies hoe prijzen worden weergegeven:\n\n• **Basisvaluta** (€/kWh, kr/kWh): Decimale waarden (bijv. 0,25 €/kWh) - verschillen zichtbaar vanaf 3e-4e decimaal\n• **Subeenheid Valuta** (ct/kWh, øre/kWh): Grotere waarden (bijv. 25,00 ct/kWh) - verschillen zichtbaar vanaf 1e decimaal\n\nStandaard hangt af van je valuta:\n• EUR → Subeenheid (cents) - Duitse/Nederlandse voorkeur\n• NOK/SEK/DKK → Basis (kronen) - Scandinavische voorkeur\n• USD/GBP → Basisvaluta\n\n**💡 Tip:** Bij selectie van Subeenheid Valuta kun je de extra \"Huidige Elektriciteitsprijs (Energie Dashboard)\" sensor inschakelen (standaard uitgeschakeld)."
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "current_interval_price_rating": {
+          "title": "📊 Instellingen Prijsbeoordeling",
+          "description": "**Configureer drempelwaarden en stabilisatie voor prijsbeoordelingsniveaus (laag/normaal/hoog) gebaseerd op vergelijking met het voortschrijdende 24-uurs gemiddelde.**{entity_warning}",
+          "data": {
+            "price_rating_threshold_low": "Lage Drempel",
+            "price_rating_threshold_high": "Hoge Drempel",
+            "price_rating_hysteresis": "Hysterese",
+            "price_rating_gap_tolerance": "Gap Tolerantie"
+          },
+          "data_description": {
+            "price_rating_threshold_low": "Percentage onder het voortschrijdende 24-uurs gemiddelde dat de huidige prijs moet zijn om te kwalificeren als 'laag' beoordelingsniveau. Voorbeeld: -10 betekent minimaal 10% onder gemiddelde. Sensoren met deze beoordeling geven gunstige tijdvensters aan. Standaard: -10%",
+            "price_rating_threshold_high": "Percentage boven het voortschrijdende 24-uurs gemiddelde dat de huidige prijs moet zijn om te kwalificeren als 'hoog' beoordelingsniveau. Voorbeeld: 10 betekent minimaal 10% boven gemiddelde. Sensoren met deze beoordeling waarschuwen voor dure tijdvensters. Standaard: 10%",
+            "price_rating_hysteresis": "Percentageband rond drempelwaarden om snelle toestandswijzigingen te voorkomen. Wanneer de beoordeling al LAAG is, moet de prijs boven (drempel + hysterese) stijgen om naar NORMAAL te wisselen. Evenzo vereist HOOG dat de prijs onder (drempel - hysterese) daalt om de toestand te verlaten. Dit zorgt voor stabiliteit bij automatiseringen die reageren op beoordelingswijzigingen. Stel in op 0 om uit te schakelen. Standaard: 2%",
+            "price_rating_gap_tolerance": "Maximaal aantal opeenvolgende intervallen dat 'gladgestreken' kan worden als ze afwijken van omringende beoordelingen. Kleine geïsoleerde beoordelingswijzigingen worden samengevoegd met het dominante naburige blok. Dit zorgt voor stabiliteit bij automatiseringen door te voorkomen dat korte beoordelingspieken onnodige acties activeren. Voorbeeld: 1 betekent dat een enkel 'normaal'-interval omringd door 'hoog'-intervallen gecorrigeerd wordt naar 'hoog'. Stel in op 0 om uit te schakelen. Standaard: 1"
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "price_level": {
+          "title": "🏷️ Prijsniveau-instellingen",
+          "description": "**Configureer stabilisatie voor de prijsniveau-classificatie (zeer goedkoop/goedkoop/normaal/duur/zeer duur).**\n\nDe prijsbron levert een prijsniveau voor elk interval. Deze instelling egaliseer korte fluctuaties om instabiliteit in automatiseringen te voorkomen.{entity_warning}",
+          "data": {
+            "price_level_gap_tolerance": "Gap-tolerantie"
+          },
+          "data_description": {
+            "price_level_gap_tolerance": "Maximaal aantal opeenvolgende intervallen dat 'afgevlakt' kan worden als ze afwijken van omringende prijsniveaus. Kleine geïsoleerde niveauwijzigingen worden samengevoegd met het dominante aangrenzende blok. Voorbeeld: 1 betekent dat een enkel 'normaal'-interval omringd door 'goedkoop'-intervallen wordt gecorrigeerd naar 'goedkoop'. Stel in op 0 om uit te schakelen. Standaard: 1"
+          },
+          "submit": "↩ Opslaan & terug"
+        },
+        "best_price": {
+          "title": "💚 Beste Prijs Periode Instellingen",
+          "description": "**Configureer instellingen voor de Beste Prijs Periode binaire sensor. Deze sensor is actief tijdens periodes met de laagste elektriciteitsprijzen.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Periode Duur & Niveaus",
+              "description": "Configureer hoe lang periodes moeten zijn en welke prijsniveaus moeten worden opgenomen.",
+              "data": {
+                "best_price_min_period_length": "Minimale Periode Lengte",
+                "best_price_max_level": "Prijsniveau Filter",
+                "best_price_max_level_gap_count": "Gat Tolerantie"
+              },
+              "data_description": {
+                "best_price_min_period_length": "Minimale duur voor een periode om als 'beste prijs' te worden beschouwd. Langere periodes zijn praktischer voor apparaten zoals vaatwassers of warmtepompen. Beste prijs periodes vereisen minimaal 60 minuten (versus 30 minuten voor piekprijs waarschuwingen) omdat ze betekenisvolle tijdvensters voor verbruiksplanning moeten bieden, niet alleen korte kansen.",
+                "best_price_max_level": "Toon alleen beste prijs periodes als ze intervallen bevatten met prijsniveaus ≤ geselecteerde waarde. Bijvoorbeeld, bij selectie '**Goedkoop**' moet de periode minimaal één '**Zeer goedkoop**' of '**Goedkoop**' interval hebben. Dit zorgt ervoor dat 'beste prijs' periodes niet alleen relatief goedkoop zijn voor de dag, maar daadwerkelijk goedkoop in absolute termen. Selecteer '**Alles**' om beste prijzen te tonen ongeacht hun absolute prijsniveau.",
+                "best_price_max_level_gap_count": "Maximaal aantal opeenvolgende intervallen toegestaan die precies één niveaustap afwijken van het vereiste niveau. Bijvoorbeeld: met '**Goedkoop**' filter en gat telling 1, wordt een reeks '**Goedkoop**, **Goedkoop**, **Normaal**, **Goedkoop**' geaccepteerd (**Normaal** is één stap boven **Goedkoop**). Dit voorkomt dat periodes worden gesplitst door incidentele niveauafwijkingen. **Let op:** Voor niveauafwijkingen vereist gat tolerantie periodes ≥90 minuten (6 intervallen) om uitschieters effectief te detecteren. Dezelfde tolerantie overbrugt ook intervallen maximaal 3 % buiten de ingestelde flexibiliteit die nog de minimale afstand tot het daggemiddelde aanhouden, met of zonder niveaufilter. Standaard: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Flexibiliteit & Drempelwaarden",
+              "description": "Bepaal hoeveel prijzen kunnen afwijken en nog steeds als 'beste prijs' kwalificeren.",
+              "data": {
+                "best_price_flex": "Flexibiliteit",
+                "best_price_min_distance_from_avg": "Minimale Afstand"
+              },
+              "data_description": {
+                "best_price_flex": "Hoe ver een prijs boven de dagelijkse minimumprijs mag liggen om nog als 'beste prijs' te gelden, in procent van het verschil tussen de dagelijkse minimumprijs en het daggemiddelde. Aanbevolen: 15-20 met relaxatie ingeschakeld (standaard), of 25-35 zonder relaxatie. Maximum: 50 (harde limiet voor betrouwbare periodedetectie).",
+                "best_price_min_distance_from_avg": "Zorgt ervoor dat periodes significant goedkoper zijn dan het dagelijkse gemiddelde, niet slechts marginaal eronder. Dit filtert ruis en voorkomt het markeren van licht-onder-gemiddelde periodes als 'beste prijs' op dagen met vlakke prijzen. Hogere waarden = striktere filtering (alleen echt goedkope periodes kwalificeren). Standaard: 5 betekent dat periodes minimaal 5% onder het dagelijkse gemiddelde moeten zijn."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Relaxatie & Doelperiodes",
+              "description": "Configureer automatische filterrelaxatie en doel periode aantallen. Schakel 'Bereik Minimum Aantal' in om relaxatie te activeren.",
+              "data": {
+                "enable_min_periods_best": "Bereik Minimum Aantal",
+                "min_periods_best": "Minimale Periodes",
+                "relaxation_attempts_best": "Relaxatie Pogingen"
+              },
+              "data_description": {
+                "enable_min_periods_best": "Wanneer ingeschakeld, worden filters geleidelijk versoepeld als niet genoeg periodes worden gevonden. Dit probeert het gewenste minimum aantal periodes te bereiken, wat minder optimale tijdvensters als beste-prijs periodes kan bevatten.",
+                "min_periods_best": "Minimaal aantal beste prijsperiodes om per dag na te streven. Filters worden stapsgewijs versoepeld om dit aantal te proberen te bereiken. Alleen actief wanneer 'Bereik Minimum Aantal' is ingeschakeld. Standaard: 1",
+                "relaxation_attempts_best": "Hoeveel flex niveaus (pogingen) te proberen voordat opgegeven wordt. Elke poging voert alle filtercombinaties uit op het nieuwe flex niveau. Meer pogingen verhogen de kans om extra periodes te vinden ten koste van langere verwerkingstijd."
+              }
+            },
+            "extension_settings": {
+              "name": "Uitbreiding aan perioderand",
+              "description": "Breid gedetecteerde beste-prijsperioden eventueel uit aan beide randen om aangrenzende zeer goedkope intervallen op te nemen.",
+              "data": {
+                "best_price_extend_to_very_cheap": "Uitbreiden met zeer goedkope intervallen",
+                "best_price_max_extension_intervals": "Maximale uitbreidingsintervallen",
+                "best_price_geometric_flex": "Geometrische Flex Bonus",
+                "best_price_segment_forcing": "W-vorm segmentverstrekking",
+                "best_price_segment_min_periods": "Periodes per segment"
+              },
+              "data_description": {
+                "best_price_extend_to_very_cheap": "Indien ingeschakeld, breiden gedetecteerde beste-prijsperioden zich uit aan de randen om aangrenzende intervallen met prijsniveau 'Zeer goedkoop' op te nemen. Dit vangt extreem goedkope intervallen op aan de randen van gedetecteerde perioden.",
+                "best_price_max_extension_intervals": "Maximaal aantal extra intervallen per kant (linker en rechter rand). Elk interval is 15 minuten. Voorbeeld: 4 intervallen = maximaal 1 uur uitbreiding per rand. Standaard: 4",
+                "best_price_geometric_flex": "Extra flex percentage voor intervallen die binnen een gedetecteerde prijsdal (V-vorm) vallen. Wanneer een dal-patroon wordt gedetecteerd voor de dag, krijgen intervallen binnen de dalzone deze extra tolerantie, waardoor de periodedetector ze eerder opneemt. 0 = uitgeschakeld. Standaard: 0",
+                "best_price_segment_forcing": "Wanneer ingeschakeld worden dagen met een W-vormige prijscurve (twee dalen gescheiden door een centrale piek) gesplitst op de centrale piek. Periodedetectie wordt onafhankelijk uitgevoerd voor elke dalzijde, zodat elk dal het vereiste aantal perioden heeft.",
+                "best_price_segment_min_periods": "Minimaal aantal beste-prijsperioden per dalzijde wanneer W-vorm segmentverstrekking is ingeschakeld. Elke zijde moet onafhankelijk minimaal dit aantal perioden opleveren. Standaard: 1"
+              }
+            }
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "peak_price": {
+          "title": "🔴 Piekprijs Periode Instellingen",
+          "description": "**Configureer instellingen voor de Piekprijs Periode binaire sensor. Deze sensor is actief tijdens periodes met de hoogste elektriciteitsprijzen.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Periode Instellingen",
+              "description": "Configureer periodeduur en prijsniveau beperkingen.",
+              "data": {
+                "peak_price_min_period_length": "Minimale Periode Lengte",
+                "peak_price_min_level": "Prijsniveau Filter",
+                "peak_price_max_level_gap_count": "Gat Tolerantie"
+              },
+              "data_description": {
+                "peak_price_min_period_length": "Minimale duur voor een periode om als 'piekprijs' te worden beschouwd. Piekprijs waarschuwingen zijn toegestaan voor kortere periodes (30 minuten minimum vs. 60 minuten voor beste prijs) omdat korte dure pieken de moeite waard zijn om voor te waarschuwen, zelfs als ze te kort zijn voor verbruiksplanning.",
+                "peak_price_min_level": "Toon alleen piekprijs periodes als ze intervallen bevatten met prijsniveaus ≥ geselecteerde waarde. Bijvoorbeeld, bij selectie '**Duur**' moet de periode minimaal één '**Duur**' of '**Zeer duur**' interval hebben. Dit zorgt ervoor dat 'piekprijs' periodes niet alleen relatief duur zijn voor de dag, maar daadwerkelijk duur in absolute termen. Selecteer '**Alles**' om piekprijzen te tonen ongeacht hun absolute prijsniveau.",
+                "peak_price_max_level_gap_count": "Maximaal aantal opeenvolgende intervallen toegestaan die precies één niveaustap afwijken van het vereiste niveau. Bijvoorbeeld: met '**Duur**' filter en gat telling 2, wordt een reeks '**Duur**, **Normaal**, **Normaal**, **Duur**' geaccepteerd (**Normaal** is één stap onder **Duur**). Dit voorkomt dat periodes worden gesplitst door incidentele niveauafwijkingen. **Let op:** Voor niveauafwijkingen vereist gat tolerantie periodes ≥90 minuten (6 intervallen) om uitschieters effectief te detecteren. Dezelfde tolerantie overbrugt ook intervallen maximaal 3 % buiten de ingestelde flexibiliteit die nog de minimale afstand tot het daggemiddelde aanhouden, met of zonder niveaufilter. Standaard: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Flexibiliteit Instellingen",
+              "description": "Configureer drempelwaarden voor prijsvergelijking en filtering.",
+              "data": {
+                "peak_price_flex": "Flexibiliteit",
+                "peak_price_min_distance_from_avg": "Minimale Afstand"
+              },
+              "data_description": {
+                "peak_price_flex": "Hoe ver een prijs onder de dagelijkse maximumprijs mag liggen om nog als 'piekprijs' te gelden, in procent van het verschil tussen de dagelijkse maximumprijs en het daggemiddelde. Aanbevolen: -15 tot -20 met relaxatie ingeschakeld (standaard), of -25 tot -35 zonder relaxatie. Maximum: -50 (harde limiet voor betrouwbare periodedetectie). Let op: Negatieve waarden geven afstand onder maximum aan.",
+                "peak_price_min_distance_from_avg": "Zorgt ervoor dat periodes significant duurder zijn dan het dagelijkse gemiddelde, niet slechts marginaal erboven. Dit filtert ruis en voorkomt het markeren van licht-boven-gemiddelde periodes als 'piekprijs' op dagen met vlakke prijzen. Hogere waarden = striktere filtering (alleen echt dure periodes kwalificeren). Standaard: 5 betekent dat periodes minimaal 5% boven het dagelijkse gemiddelde moeten zijn."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Relaxatie & Doelperiodes",
+              "description": "Configureer automatische filterrelaxatie en doel periode aantallen. Schakel 'Bereik Minimum Aantal' in om relaxatie te activeren.",
+              "data": {
+                "enable_min_periods_peak": "Bereik Minimum Aantal",
+                "min_periods_peak": "Minimale Periodes",
+                "relaxation_attempts_peak": "Relaxatie Pogingen"
+              },
+              "data_description": {
+                "enable_min_periods_peak": "Wanneer ingeschakeld, worden filters geleidelijk versoepeld als niet genoeg periodes worden gevonden. Dit probeert het gewenste minimum aantal periodes te bereiken om je te waarschuwen voor dure periodes, zelfs op dagen met ongebruikelijke prijspatronen.",
+                "min_periods_peak": "Minimaal aantal piekprijs periodes om per dag na te streven. Filters worden stapsgewijs versoepeld om dit aantal te proberen te bereiken. Alleen actief wanneer 'Bereik Minimum Aantal' is ingeschakeld. Standaard: 1",
+                "relaxation_attempts_peak": "Hoeveel flex niveaus (pogingen) te proberen voordat opgegeven wordt. Elke poging voert alle filtercombinaties uit op het nieuwe flex niveau. Meer pogingen verhogen de kans om extra piekperiodes te vinden ten koste van langere verwerkingstijd."
+              }
+            },
+            "extension_settings": {
+              "name": "Uitbreiding aan perioderand",
+              "description": "Breid gedetecteerde piekprijsperioden eventueel uit aan beide randen om aangrenzende zeer dure intervallen op te nemen.",
+              "data": {
+                "peak_price_extend_to_very_expensive": "Uitbreiden met zeer dure intervallen",
+                "peak_price_max_extension_intervals": "Maximale uitbreidingsintervallen",
+                "peak_price_geometric_flex": "Geometrische Flex Bonus",
+                "peak_price_segment_forcing": "M-vorm segmentverstrekking",
+                "peak_price_segment_min_periods": "Periodes per segment"
+              },
+              "data_description": {
+                "peak_price_extend_to_very_expensive": "Indien ingeschakeld, breiden gedetecteerde piekprijsperioden zich uit aan de randen om aangrenzende intervallen met prijsniveau 'Zeer duur' op te nemen. Dit vangt extreem dure intervallen op aan de randen van gedetecteerde perioden.",
+                "peak_price_max_extension_intervals": "Maximaal aantal extra intervallen per kant (linker en rechter rand). Elk interval is 15 minuten. Voorbeeld: 4 intervallen = maximaal 1 uur uitbreiding per rand. Standaard: 4",
+                "peak_price_geometric_flex": "Extra flex percentage voor intervallen die binnen een gedetecteerde prijspiek (Λ-vorm) vallen. Wanneer een piek-patroon wordt gedetecteerd voor de dag, krijgen intervallen binnen de piekzone deze extra tolerantie, waardoor de periodedetector ze eerder opneemt. 0 = uitgeschakeld. Standaard: 0",
+                "peak_price_segment_forcing": "Wanneer ingeschakeld worden dagen met een M-vormige prijscurve (twee pieken gescheiden door een centrale dal) gesplitst op de centrale dal. Periodedetectie wordt onafhankelijk uitgevoerd voor elke piekzijde, zodat elke piek het vereiste aantal perioden heeft.",
+                "peak_price_segment_min_periods": "Minimaal aantal piekprijsperioden per piekzijde wanneer M-vorm segmentverstrekking is ingeschakeld. Elke zijde moet onafhankelijk minimaal dit aantal perioden opleveren. Standaard: 1"
+              }
+            }
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "price_trend": {
+          "title": "📈 Prijstrend Drempelwaarden",
+          "description": "**Configureer drempelwaarden voor prijstrend sensoren. Deze sensoren vergelijken de huidige prijs met het gemiddelde van de volgende N uur om te bepalen of prijzen sterk stijgen, stijgen, stabiel zijn, dalen of sterk dalen.**{entity_warning}",
+          "data": {
+            "price_trend_threshold_rising": "Stijgende Drempel",
+            "price_trend_threshold_strongly_rising": "Sterk Stijgende Drempel",
+            "price_trend_threshold_falling": "Dalende Drempel",
+            "price_trend_threshold_strongly_falling": "Sterk Dalende Drempel",
+            "price_trend_change_confirmation": "Trendverandering Bevestiging",
+            "price_trend_min_price_change": "Min. Prijsverandering (Trend)",
+            "price_trend_min_price_change_strongly": "Min. Prijsverandering (Sterke Trend)"
+          },
+          "data_description": {
+            "price_trend_threshold_rising": "Percentage dat het gemiddelde van de volgende N uur boven de huidige prijs moet zijn om te kwalificeren als 'stijgende' trend. Voorbeeld: 3 betekent dat het gemiddelde minimaal 3% hoger is → prijzen zullen stijgen. Typische waarden: 3-10%. Standaard: 3%",
+            "price_trend_threshold_strongly_rising": "Percentage dat het gemiddelde van de volgende N uur boven de huidige prijs moet zijn om te kwalificeren als 'sterk stijgende' trend. Moet hoger zijn dan stijgende drempel. Typische waarden: 6-20%. Standaard: 9%",
+            "price_trend_threshold_falling": "Percentage (negatief) dat het gemiddelde van de volgende N uur onder de huidige prijs moet zijn om te kwalificeren als 'dalende' trend. Voorbeeld: -3 betekent dat het gemiddelde minimaal 3% lager is → prijzen zullen dalen. Typische waarden: -3 tot -10%. Standaard: -3%",
+            "price_trend_threshold_strongly_falling": "Percentage (negatief) dat het gemiddelde van de volgende N uur onder de huidige prijs moet zijn om te kwalificeren als 'sterk dalende' trend. Moet lager (meer negatief) zijn dan dalende drempel. Typische waarden: -6 tot -20%. Standaard: -9%",
+            "price_trend_change_confirmation": "Aantal opeenvolgende 15-minuten intervallen dat een nieuwe trendrichting moet bevestigen voordat een trendverandering wordt gemeld. Hogere waarden betekenen meer stabiliteit en minder valse veranderingen, lagere waarden betekenen snellere detectie. Bereik: 2 (30 min) tot 6 (90 min). Standaard: 3 (45 min)",
+            "price_trend_min_price_change": "Minimaal absoluut prijsverschil (in ct/øre) vereist voor een 'stijgende' of 'dalende' trend. Voorkomt dat minimale prijswijzigingen trends veroorzaken bij lage prijsniveaus. Stel in op 0 om te deactiveren (pure percentagemodus). Standaard: 0,5",
+            "price_trend_min_price_change_strongly": "Minimaal absoluut prijsverschil (in ct/øre) vereist voor een 'sterk stijgende' of 'sterk dalende' trend. Moet hoger zijn dan het reguliere trendminimum. Stel in op 0 om te deactiveren. Standaard: 1,5"
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "volatility": {
+          "title": "💨 Prijsvolatiliteit Drempelwaarden",
+          "description": "**Configureer drempelwaarden voor volatiliteitsclassificatie.** Volatiliteit meet relatieve prijsvariatie met de variëfficcïnt (CV = standaarddeviatie / gemiddelde × 100%). Deze drempelwaarden zijn percentagewaarden die werken over alle prijsniveaus.\n\nGebruikt door:\n• Volatiliteit sensoren (classificatie)\n• Trend sensoren (adaptieve drempelaanpassing: &lt;gematigd = gevoeliger, ≥hoog = minder gevoelig){entity_warning}",
+          "data": {
+            "volatility_threshold_moderate": "Gematigde Drempel",
+            "volatility_threshold_high": "Hoge Drempel",
+            "volatility_threshold_very_high": "Zeer Hoge Drempel"
+          },
+          "data_description": {
+            "volatility_threshold_moderate": "Variëfficcïnt (CV) waarbij prijzen als 'gematigd volatiel' worden beschouwd. CV = (standaarddeviatie / gemiddelde) × 100%. Voorbeeld: 15 betekent prijsschommelingen van ±15% rond gemiddelde. Sensoren tonen deze classificatie, trend sensoren worden gevoeliger. Standaard: 15%",
+            "volatility_threshold_high": "Variëfficcïnt (CV) waarbij prijzen als 'hoog volatiel' worden beschouwd. Voorbeeld: 30 betekent prijsschommelingen van ±30% rond gemiddelde. Grotere prijssprongen verwacht, trend sensoren worden minder gevoelig. Standaard: 30%",
+            "volatility_threshold_very_high": "Variëfficcïnt (CV) waarbij prijzen als 'zeer hoog volatiel' worden beschouwd. Voorbeeld: 50 betekent extreme prijsschommelingen van ±50% rond gemiddelde. Op zulke dagen zijn sterke prijspieken waarschijnlijk. Standaard: 50%"
+          },
+          "submit": "↩ Opslaan & Terug"
+        },
+        "chart_data_export": {
+          "title": "📊 Grafiekdata Export Sensor",
+          "description": "De Grafiekdata Export Sensor biedt prijsgegevens als sensor attributen.\n\n⚠️ **Let op:** Deze sensor is een legacy functie voor compatibiliteit met oudere tools.\n\n**Aanbevolen voor nieuwe setups:** Gebruik de `electricity_prices.get_chartdata` **service direct** - het is flexibeler, efficïnter, en de moderne Home Assistant aanpak.\n\n**Wanneer deze sensor zinvol is:**\n\n✅ Je dashboardtool kan **alleen** attributen lezen (geen service calls)\n✅ Je hebt statische data nodig die automatisch update\n❌ **Niet voor automatiseringen:** Gebruik `electricity_prices.get_chartdata` daar direct - flexibeler en efficïnter!\n\n---\n\n{sensor_status_info}",
+          "submit": "↩ Ok & Terug"
+        },
+        "reset_to_defaults": {
+          "title": "🔄 Standaardwaarden Herstellen",
+          "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
+          "data": {
+            "confirm_reset": "Ja, reset alles naar standaardwaarden"
+          },
+          "data_description": {
+            "confirm_reset": "Laat dit leeg om te annuleren zonder iets te wijzigen."
+          },
+          "submit": "Nu Resetten"
+        }
+      },
+      "error": {
+        "no_active_subscription": "Geen actief {provider}-contract: {homes}. Je kunt alleen huizen met een actief elektriciteitscontract toevoegen.",
+        "subscription_expired": "Het {provider}-contract is verlopen: {homes}. Je kunt alleen huizen met een actief of toekomstig elektriciteitscontract toevoegen.",
+        "invalid_period_length": "Periode lengte moet minimaal 15 minuten zijn (veelvouden van 15).",
+        "invalid_flex": "Flexibiliteitspercentage moet tussen -50% en +50% zijn",
+        "invalid_best_price_distance": "Afstandspercentage moet tussen -50% en 0% zijn (negatief = onder gemiddelde)",
+        "invalid_peak_price_distance": "Afstandspercentage moet tussen 0% en 50% zijn (positief = boven gemiddelde)",
+        "invalid_min_periods": "Minimaal aantal periodes moet tussen 1 en 10 zijn",
+        "invalid_gap_count": "Gat telling moet tussen 0 en 8 zijn",
+        "invalid_relaxation_attempts": "Relaxatie pogingen moeten tussen 1 en 12 zijn",
+        "invalid_price_rating_low": "Lage prijsbeoordeling drempel moet tussen -50% en -5% zijn",
+        "invalid_price_rating_high": "Hoge prijsbeoordeling drempel moet tussen 5% en 50% zijn",
+        "invalid_price_rating_thresholds": "Lage drempel moet lager zijn dan hoge drempel",
+        "invalid_volatility_threshold_moderate": "Gematigde volatiliteit drempel moet tussen 5% en 25% zijn",
+        "invalid_volatility_threshold_high": "Hoge volatiliteit drempel moet tussen 20% en 40% zijn",
+        "invalid_volatility_threshold_very_high": "Zeer hoge volatiliteit drempel moet tussen 35% en 80% zijn",
+        "invalid_volatility_thresholds": "Drempelwaarden moeten in oplopende volgorde zijn: gematigd < hoog < zeer hoog",
+        "invalid_price_trend_rising": "Stijgende trend drempel moet tussen 1% en 50% zijn",
+        "invalid_price_trend_falling": "Dalende trend drempel moet tussen -50% en -1% zijn",
+        "invalid_price_trend_strongly_rising": "Sterk stijgende trend drempel moet tussen 2% en 100% zijn",
+        "invalid_price_trend_strongly_falling": "Sterk dalende trend drempel moet tussen -100% en -2% zijn",
+        "invalid_trend_strongly_rising_less_than_rising": "Sterk stijgende drempel moet hoger zijn dan stijgende drempel",
+        "invalid_trend_strongly_falling_greater_than_falling": "Sterk dalende drempel moet lager (meer negatief) zijn dan dalende drempel"
+      },
+      "abort": {
+        "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
+        "auth": "{provider} accepteert deze toegangsgegevens niet.",
+        "connection": "Kan geen verbinding maken met {provider}. Controleer je internetverbinding.",
+        "rate_limited": "{provider} beperkt op dit moment het aantal verzoeken. Je verbinding is in orde; wacht een paar minuten en probeer het opnieuw.",
+        "service_error": "{provider} is bereikbaar, maar antwoordde met een fout. Dit is meestal een tijdelijk probleem bij {provider}; probeer het over een paar minuten opnieuw.",
+        "unknown": "Onverwachte fout",
+        "reset_cancelled": "Reset geannuleerd. Er zijn geen wijzigingen aangebracht in je configuratie.",
+        "reset_successful": "✅ Alle instellingen zijn teruggezet naar fabrieksinstellingen. Je configuratie is nu als een nieuwe installatie.",
+        "finished": "Configuratie voltooid."
+      }
+    },
     "time_travel": {
       "entry_type": "Tijdreisweergave",
       "initiate_flow": {
         "user": "Tijdreisweergave Aanmaken"
       },
       "step": {
+        "home": {
+          "title": "Een huis selecteren",
+          "description": "Welk huis moet deze tijdreisweergave tonen?",
+          "data": {
+            "home_id": "Huis"
+          },
+          "data_description": {
+            "home_id": "De weergave gebruikt de prijzen en de instellingen van dit huis."
+          }
+        },
         "user": {
           "title": "Kies verschuivingsmodus",
           "description": "Hoe moet deze tijdreis-weergave haar datum bepalen?\n\n**Een aantal dagen geleden** verschuift met een vast aantal dagen.\n\n**Dezelfde datum in een eerder jaar** vergelijkt gelijkwaardige dagen over jaren heen.",
@@ -153,254 +473,14 @@
       },
       "abort": {
         "already_configured": "**Een tijdreisweergave met exact deze tijdverschuiving bestaat al.**\n\nKies een andere verschuiving.",
-        "reconfigure_successful": "Tijdreis-weergave bijgewerkt."
+        "reconfigure_successful": "Tijdreis-weergave bijgewerkt.",
+        "no_home": "Een tijdreisweergave heeft een huis nodig. Voeg eerst het huis toe."
       }
     }
   },
   "options": {
     "step": {
       "init": {
-        "menu_options": {
-          "general_settings": "⚙️ Algemene Instellingen",
-          "display_settings": "💱 Valuta Weergave",
-          "current_interval_price_rating": "📊 Prijsbeoordeling",
-          "price_level": "🏷️ Prijsniveau",
-          "volatility": "💨 Prijsvolatiliteit",
-          "best_price": "💚 Beste Prijs Periode",
-          "peak_price": "🔴 Piekprijs Periode",
-          "price_trend": "📈 Prijstrend",
-          "chart_data_export": "📊 Grafiekdata Export Sensor",
-          "blueprints": "🧩 Blueprints",
-          "reset_to_defaults": "🔄 Standaardwaarden Herstellen",
-          "finish": "⬅️ Terug"
-        }
-      },
-      "general_settings": {
-        "title": "⚙️ Algemene Instellingen",
-        "description": "**Configureer algemene instellingen voor Electricity Prices & Planning.**\n\n---\n\n**Gebruiker:** {account_name}",
-        "data": {
-          "extended_descriptions": "Uitgebreide Beschrijvingen",
-          "average_sensor_display": "Gemiddelde Sensor Weergave"
-        },
-        "data_description": {
-          "extended_descriptions": "Bepaalt of entiteitsattributen gedetailleerde uitleg en gebruikstips bevatten.\n\n• Uitgeschakeld (standaard): Alleen korte beschrijving\n• Ingeschakeld: Gedetailleerde uitleg + praktische gebruiksvoorbeelden\n\nVoorbeeld:\nUitgeschakeld = 1 attribuut\nIngeschakeld = 2 extra attributen",
-          "average_sensor_display": "Kies welke statistische maat weergegeven moet worden in de sensorstatus voor gemiddelde prijssensoren. De andere waarde wordt als attribuut getoond.\n\n• **Mediaan (standaard)**: Toont de 'typische' prijs, resistent tegen extreme pieken - best voor weergave en menselijke interpretatie\n• **Rekenkundig gemiddelde**: Toont het echte wiskundige gemiddelde inclusief alle prijzen - best wanneer je exacte kostenberekeningen nodig hebt\n\nVoor automatiseringen, gebruik het attribuut `price_mean` of `price_median` om toegang te krijgen tot beide waarden ongeacht deze instelling."
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "display_settings": {
-        "title": "💱 Valuta Weergave-Instellingen",
-        "description": "**Configureer hoe elektriciteitsprijzen worden weergegeven - in basisvaluta (€, kr) of subeenheid (ct, øre).**\n\n---",
-        "data": {
-          "currency_display_mode": "Weergavemodus"
-        },
-        "data_description": {
-          "currency_display_mode": "Kies hoe prijzen worden weergegeven:\n\n• **Basisvaluta** (€/kWh, kr/kWh): Decimale waarden (bijv. 0,25 €/kWh) - verschillen zichtbaar vanaf 3e-4e decimaal\n• **Subeenheid Valuta** (ct/kWh, øre/kWh): Grotere waarden (bijv. 25,00 ct/kWh) - verschillen zichtbaar vanaf 1e decimaal\n\nStandaard hangt af van je valuta:\n• EUR → Subeenheid (cents) - Duitse/Nederlandse voorkeur\n• NOK/SEK/DKK → Basis (kronen) - Scandinavische voorkeur\n• USD/GBP → Basisvaluta\n\n**💡 Tip:** Bij selectie van Subeenheid Valuta kun je de extra \"Huidige Elektriciteitsprijs (Energie Dashboard)\" sensor inschakelen (standaard uitgeschakeld)."
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "current_interval_price_rating": {
-        "title": "📊 Instellingen Prijsbeoordeling",
-        "description": "**Configureer drempelwaarden en stabilisatie voor prijsbeoordelingsniveaus (laag/normaal/hoog) gebaseerd op vergelijking met het voortschrijdende 24-uurs gemiddelde.**{entity_warning}",
-        "data": {
-          "price_rating_threshold_low": "Lage Drempel",
-          "price_rating_threshold_high": "Hoge Drempel",
-          "price_rating_hysteresis": "Hysterese",
-          "price_rating_gap_tolerance": "Gap Tolerantie"
-        },
-        "data_description": {
-          "price_rating_threshold_low": "Percentage onder het voortschrijdende 24-uurs gemiddelde dat de huidige prijs moet zijn om te kwalificeren als 'laag' beoordelingsniveau. Voorbeeld: -10 betekent minimaal 10% onder gemiddelde. Sensoren met deze beoordeling geven gunstige tijdvensters aan. Standaard: -10%",
-          "price_rating_threshold_high": "Percentage boven het voortschrijdende 24-uurs gemiddelde dat de huidige prijs moet zijn om te kwalificeren als 'hoog' beoordelingsniveau. Voorbeeld: 10 betekent minimaal 10% boven gemiddelde. Sensoren met deze beoordeling waarschuwen voor dure tijdvensters. Standaard: 10%",
-          "price_rating_hysteresis": "Percentageband rond drempelwaarden om snelle toestandswijzigingen te voorkomen. Wanneer de beoordeling al LAAG is, moet de prijs boven (drempel + hysterese) stijgen om naar NORMAAL te wisselen. Evenzo vereist HOOG dat de prijs onder (drempel - hysterese) daalt om de toestand te verlaten. Dit zorgt voor stabiliteit bij automatiseringen die reageren op beoordelingswijzigingen. Stel in op 0 om uit te schakelen. Standaard: 2%",
-          "price_rating_gap_tolerance": "Maximaal aantal opeenvolgende intervallen dat 'gladgestreken' kan worden als ze afwijken van omringende beoordelingen. Kleine geïsoleerde beoordelingswijzigingen worden samengevoegd met het dominante naburige blok. Dit zorgt voor stabiliteit bij automatiseringen door te voorkomen dat korte beoordelingspieken onnodige acties activeren. Voorbeeld: 1 betekent dat een enkel 'normaal'-interval omringd door 'hoog'-intervallen gecorrigeerd wordt naar 'hoog'. Stel in op 0 om uit te schakelen. Standaard: 1"
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "price_level": {
-        "title": "🏷️ Prijsniveau-instellingen",
-        "description": "**Configureer stabilisatie voor de prijsniveau-classificatie (zeer goedkoop/goedkoop/normaal/duur/zeer duur).**\n\nDe prijsbron levert een prijsniveau voor elk interval. Deze instelling egaliseer korte fluctuaties om instabiliteit in automatiseringen te voorkomen.{entity_warning}",
-        "data": {
-          "price_level_gap_tolerance": "Gap-tolerantie"
-        },
-        "data_description": {
-          "price_level_gap_tolerance": "Maximaal aantal opeenvolgende intervallen dat 'afgevlakt' kan worden als ze afwijken van omringende prijsniveaus. Kleine geïsoleerde niveauwijzigingen worden samengevoegd met het dominante aangrenzende blok. Voorbeeld: 1 betekent dat een enkel 'normaal'-interval omringd door 'goedkoop'-intervallen wordt gecorrigeerd naar 'goedkoop'. Stel in op 0 om uit te schakelen. Standaard: 1"
-        },
-        "submit": "↩ Opslaan & terug"
-      },
-      "best_price": {
-        "title": "💚 Beste Prijs Periode Instellingen",
-        "description": "**Configureer instellingen voor de Beste Prijs Periode binaire sensor. Deze sensor is actief tijdens periodes met de laagste elektriciteitsprijzen.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Periode Duur & Niveaus",
-            "description": "Configureer hoe lang periodes moeten zijn en welke prijsniveaus moeten worden opgenomen.",
-            "data": {
-              "best_price_min_period_length": "Minimale Periode Lengte",
-              "best_price_max_level": "Prijsniveau Filter",
-              "best_price_max_level_gap_count": "Gat Tolerantie"
-            },
-            "data_description": {
-              "best_price_min_period_length": "Minimale duur voor een periode om als 'beste prijs' te worden beschouwd. Langere periodes zijn praktischer voor apparaten zoals vaatwassers of warmtepompen. Beste prijs periodes vereisen minimaal 60 minuten (versus 30 minuten voor piekprijs waarschuwingen) omdat ze betekenisvolle tijdvensters voor verbruiksplanning moeten bieden, niet alleen korte kansen.",
-              "best_price_max_level": "Toon alleen beste prijs periodes als ze intervallen bevatten met prijsniveaus ≤ geselecteerde waarde. Bijvoorbeeld, bij selectie '**Goedkoop**' moet de periode minimaal één '**Zeer goedkoop**' of '**Goedkoop**' interval hebben. Dit zorgt ervoor dat 'beste prijs' periodes niet alleen relatief goedkoop zijn voor de dag, maar daadwerkelijk goedkoop in absolute termen. Selecteer '**Alles**' om beste prijzen te tonen ongeacht hun absolute prijsniveau.",
-              "best_price_max_level_gap_count": "Maximaal aantal opeenvolgende intervallen toegestaan die precies één niveaustap afwijken van het vereiste niveau. Bijvoorbeeld: met '**Goedkoop**' filter en gat telling 1, wordt een reeks '**Goedkoop**, **Goedkoop**, **Normaal**, **Goedkoop**' geaccepteerd (**Normaal** is één stap boven **Goedkoop**). Dit voorkomt dat periodes worden gesplitst door incidentele niveauafwijkingen. **Let op:** Voor niveauafwijkingen vereist gat tolerantie periodes ≥90 minuten (6 intervallen) om uitschieters effectief te detecteren. Dezelfde tolerantie overbrugt ook intervallen maximaal 3 % buiten de ingestelde flexibiliteit die nog de minimale afstand tot het daggemiddelde aanhouden, met of zonder niveaufilter. Standaard: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Flexibiliteit & Drempelwaarden",
-            "description": "Bepaal hoeveel prijzen kunnen afwijken en nog steeds als 'beste prijs' kwalificeren.",
-            "data": {
-              "best_price_flex": "Flexibiliteit",
-              "best_price_min_distance_from_avg": "Minimale Afstand"
-            },
-            "data_description": {
-              "best_price_flex": "Hoe ver een prijs boven de dagelijkse minimumprijs mag liggen om nog als 'beste prijs' te gelden, in procent van het verschil tussen de dagelijkse minimumprijs en het daggemiddelde. Aanbevolen: 15-20 met relaxatie ingeschakeld (standaard), of 25-35 zonder relaxatie. Maximum: 50 (harde limiet voor betrouwbare periodedetectie).",
-              "best_price_min_distance_from_avg": "Zorgt ervoor dat periodes significant goedkoper zijn dan het dagelijkse gemiddelde, niet slechts marginaal eronder. Dit filtert ruis en voorkomt het markeren van licht-onder-gemiddelde periodes als 'beste prijs' op dagen met vlakke prijzen. Hogere waarden = striktere filtering (alleen echt goedkope periodes kwalificeren). Standaard: 5 betekent dat periodes minimaal 5% onder het dagelijkse gemiddelde moeten zijn."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Relaxatie & Doelperiodes",
-            "description": "Configureer automatische filterrelaxatie en doel periode aantallen. Schakel 'Bereik Minimum Aantal' in om relaxatie te activeren.",
-            "data": {
-              "enable_min_periods_best": "Bereik Minimum Aantal",
-              "min_periods_best": "Minimale Periodes",
-              "relaxation_attempts_best": "Relaxatie Pogingen"
-            },
-            "data_description": {
-              "enable_min_periods_best": "Wanneer ingeschakeld, worden filters geleidelijk versoepeld als niet genoeg periodes worden gevonden. Dit probeert het gewenste minimum aantal periodes te bereiken, wat minder optimale tijdvensters als beste-prijs periodes kan bevatten.",
-              "min_periods_best": "Minimaal aantal beste prijsperiodes om per dag na te streven. Filters worden stapsgewijs versoepeld om dit aantal te proberen te bereiken. Alleen actief wanneer 'Bereik Minimum Aantal' is ingeschakeld. Standaard: 1",
-              "relaxation_attempts_best": "Hoeveel flex niveaus (pogingen) te proberen voordat opgegeven wordt. Elke poging voert alle filtercombinaties uit op het nieuwe flex niveau. Meer pogingen verhogen de kans om extra periodes te vinden ten koste van langere verwerkingstijd."
-            }
-          },
-          "extension_settings": {
-            "name": "Uitbreiding aan perioderand",
-            "description": "Breid gedetecteerde beste-prijsperioden eventueel uit aan beide randen om aangrenzende zeer goedkope intervallen op te nemen.",
-            "data": {
-              "best_price_extend_to_very_cheap": "Uitbreiden met zeer goedkope intervallen",
-              "best_price_max_extension_intervals": "Maximale uitbreidingsintervallen",
-              "best_price_geometric_flex": "Geometrische Flex Bonus",
-              "best_price_segment_forcing": "W-vorm segmentverstrekking",
-              "best_price_segment_min_periods": "Periodes per segment"
-            },
-            "data_description": {
-              "best_price_extend_to_very_cheap": "Indien ingeschakeld, breiden gedetecteerde beste-prijsperioden zich uit aan de randen om aangrenzende intervallen met prijsniveau 'Zeer goedkoop' op te nemen. Dit vangt extreem goedkope intervallen op aan de randen van gedetecteerde perioden.",
-              "best_price_max_extension_intervals": "Maximaal aantal extra intervallen per kant (linker en rechter rand). Elk interval is 15 minuten. Voorbeeld: 4 intervallen = maximaal 1 uur uitbreiding per rand. Standaard: 4",
-              "best_price_geometric_flex": "Extra flex percentage voor intervallen die binnen een gedetecteerde prijsdal (V-vorm) vallen. Wanneer een dal-patroon wordt gedetecteerd voor de dag, krijgen intervallen binnen de dalzone deze extra tolerantie, waardoor de periodedetector ze eerder opneemt. 0 = uitgeschakeld. Standaard: 0",
-              "best_price_segment_forcing": "Wanneer ingeschakeld worden dagen met een W-vormige prijscurve (twee dalen gescheiden door een centrale piek) gesplitst op de centrale piek. Periodedetectie wordt onafhankelijk uitgevoerd voor elke dalzijde, zodat elk dal het vereiste aantal perioden heeft.",
-              "best_price_segment_min_periods": "Minimaal aantal beste-prijsperioden per dalzijde wanneer W-vorm segmentverstrekking is ingeschakeld. Elke zijde moet onafhankelijk minimaal dit aantal perioden opleveren. Standaard: 1"
-            }
-          }
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "peak_price": {
-        "title": "🔴 Piekprijs Periode Instellingen",
-        "description": "**Configureer instellingen voor de Piekprijs Periode binaire sensor. Deze sensor is actief tijdens periodes met de hoogste elektriciteitsprijzen.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Periode Instellingen",
-            "description": "Configureer periodeduur en prijsniveau beperkingen.",
-            "data": {
-              "peak_price_min_period_length": "Minimale Periode Lengte",
-              "peak_price_min_level": "Prijsniveau Filter",
-              "peak_price_max_level_gap_count": "Gat Tolerantie"
-            },
-            "data_description": {
-              "peak_price_min_period_length": "Minimale duur voor een periode om als 'piekprijs' te worden beschouwd. Piekprijs waarschuwingen zijn toegestaan voor kortere periodes (30 minuten minimum vs. 60 minuten voor beste prijs) omdat korte dure pieken de moeite waard zijn om voor te waarschuwen, zelfs als ze te kort zijn voor verbruiksplanning.",
-              "peak_price_min_level": "Toon alleen piekprijs periodes als ze intervallen bevatten met prijsniveaus ≥ geselecteerde waarde. Bijvoorbeeld, bij selectie '**Duur**' moet de periode minimaal één '**Duur**' of '**Zeer duur**' interval hebben. Dit zorgt ervoor dat 'piekprijs' periodes niet alleen relatief duur zijn voor de dag, maar daadwerkelijk duur in absolute termen. Selecteer '**Alles**' om piekprijzen te tonen ongeacht hun absolute prijsniveau.",
-              "peak_price_max_level_gap_count": "Maximaal aantal opeenvolgende intervallen toegestaan die precies één niveaustap afwijken van het vereiste niveau. Bijvoorbeeld: met '**Duur**' filter en gat telling 2, wordt een reeks '**Duur**, **Normaal**, **Normaal**, **Duur**' geaccepteerd (**Normaal** is één stap onder **Duur**). Dit voorkomt dat periodes worden gesplitst door incidentele niveauafwijkingen. **Let op:** Voor niveauafwijkingen vereist gat tolerantie periodes ≥90 minuten (6 intervallen) om uitschieters effectief te detecteren. Dezelfde tolerantie overbrugt ook intervallen maximaal 3 % buiten de ingestelde flexibiliteit die nog de minimale afstand tot het daggemiddelde aanhouden, met of zonder niveaufilter. Standaard: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Flexibiliteit Instellingen",
-            "description": "Configureer drempelwaarden voor prijsvergelijking en filtering.",
-            "data": {
-              "peak_price_flex": "Flexibiliteit",
-              "peak_price_min_distance_from_avg": "Minimale Afstand"
-            },
-            "data_description": {
-              "peak_price_flex": "Hoe ver een prijs onder de dagelijkse maximumprijs mag liggen om nog als 'piekprijs' te gelden, in procent van het verschil tussen de dagelijkse maximumprijs en het daggemiddelde. Aanbevolen: -15 tot -20 met relaxatie ingeschakeld (standaard), of -25 tot -35 zonder relaxatie. Maximum: -50 (harde limiet voor betrouwbare periodedetectie). Let op: Negatieve waarden geven afstand onder maximum aan.",
-              "peak_price_min_distance_from_avg": "Zorgt ervoor dat periodes significant duurder zijn dan het dagelijkse gemiddelde, niet slechts marginaal erboven. Dit filtert ruis en voorkomt het markeren van licht-boven-gemiddelde periodes als 'piekprijs' op dagen met vlakke prijzen. Hogere waarden = striktere filtering (alleen echt dure periodes kwalificeren). Standaard: 5 betekent dat periodes minimaal 5% boven het dagelijkse gemiddelde moeten zijn."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Relaxatie & Doelperiodes",
-            "description": "Configureer automatische filterrelaxatie en doel periode aantallen. Schakel 'Bereik Minimum Aantal' in om relaxatie te activeren.",
-            "data": {
-              "enable_min_periods_peak": "Bereik Minimum Aantal",
-              "min_periods_peak": "Minimale Periodes",
-              "relaxation_attempts_peak": "Relaxatie Pogingen"
-            },
-            "data_description": {
-              "enable_min_periods_peak": "Wanneer ingeschakeld, worden filters geleidelijk versoepeld als niet genoeg periodes worden gevonden. Dit probeert het gewenste minimum aantal periodes te bereiken om je te waarschuwen voor dure periodes, zelfs op dagen met ongebruikelijke prijspatronen.",
-              "min_periods_peak": "Minimaal aantal piekprijs periodes om per dag na te streven. Filters worden stapsgewijs versoepeld om dit aantal te proberen te bereiken. Alleen actief wanneer 'Bereik Minimum Aantal' is ingeschakeld. Standaard: 1",
-              "relaxation_attempts_peak": "Hoeveel flex niveaus (pogingen) te proberen voordat opgegeven wordt. Elke poging voert alle filtercombinaties uit op het nieuwe flex niveau. Meer pogingen verhogen de kans om extra piekperiodes te vinden ten koste van langere verwerkingstijd."
-            }
-          },
-          "extension_settings": {
-            "name": "Uitbreiding aan perioderand",
-            "description": "Breid gedetecteerde piekprijsperioden eventueel uit aan beide randen om aangrenzende zeer dure intervallen op te nemen.",
-            "data": {
-              "peak_price_extend_to_very_expensive": "Uitbreiden met zeer dure intervallen",
-              "peak_price_max_extension_intervals": "Maximale uitbreidingsintervallen",
-              "peak_price_geometric_flex": "Geometrische Flex Bonus",
-              "peak_price_segment_forcing": "M-vorm segmentverstrekking",
-              "peak_price_segment_min_periods": "Periodes per segment"
-            },
-            "data_description": {
-              "peak_price_extend_to_very_expensive": "Indien ingeschakeld, breiden gedetecteerde piekprijsperioden zich uit aan de randen om aangrenzende intervallen met prijsniveau 'Zeer duur' op te nemen. Dit vangt extreem dure intervallen op aan de randen van gedetecteerde perioden.",
-              "peak_price_max_extension_intervals": "Maximaal aantal extra intervallen per kant (linker en rechter rand). Elk interval is 15 minuten. Voorbeeld: 4 intervallen = maximaal 1 uur uitbreiding per rand. Standaard: 4",
-              "peak_price_geometric_flex": "Extra flex percentage voor intervallen die binnen een gedetecteerde prijspiek (Λ-vorm) vallen. Wanneer een piek-patroon wordt gedetecteerd voor de dag, krijgen intervallen binnen de piekzone deze extra tolerantie, waardoor de periodedetector ze eerder opneemt. 0 = uitgeschakeld. Standaard: 0",
-              "peak_price_segment_forcing": "Wanneer ingeschakeld worden dagen met een M-vormige prijscurve (twee pieken gescheiden door een centrale dal) gesplitst op de centrale dal. Periodedetectie wordt onafhankelijk uitgevoerd voor elke piekzijde, zodat elke piek het vereiste aantal perioden heeft.",
-              "peak_price_segment_min_periods": "Minimaal aantal piekprijsperioden per piekzijde wanneer M-vorm segmentverstrekking is ingeschakeld. Elke zijde moet onafhankelijk minimaal dit aantal perioden opleveren. Standaard: 1"
-            }
-          }
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "price_trend": {
-        "title": "📈 Prijstrend Drempelwaarden",
-        "description": "**Configureer drempelwaarden voor prijstrend sensoren. Deze sensoren vergelijken de huidige prijs met het gemiddelde van de volgende N uur om te bepalen of prijzen sterk stijgen, stijgen, stabiel zijn, dalen of sterk dalen.**{entity_warning}",
-        "data": {
-          "price_trend_threshold_rising": "Stijgende Drempel",
-          "price_trend_threshold_strongly_rising": "Sterk Stijgende Drempel",
-          "price_trend_threshold_falling": "Dalende Drempel",
-          "price_trend_threshold_strongly_falling": "Sterk Dalende Drempel",
-          "price_trend_change_confirmation": "Trendverandering Bevestiging",
-          "price_trend_min_price_change": "Min. Prijsverandering (Trend)",
-          "price_trend_min_price_change_strongly": "Min. Prijsverandering (Sterke Trend)"
-        },
-        "data_description": {
-          "price_trend_threshold_rising": "Percentage dat het gemiddelde van de volgende N uur boven de huidige prijs moet zijn om te kwalificeren als 'stijgende' trend. Voorbeeld: 3 betekent dat het gemiddelde minimaal 3% hoger is → prijzen zullen stijgen. Typische waarden: 3-10%. Standaard: 3%",
-          "price_trend_threshold_strongly_rising": "Percentage dat het gemiddelde van de volgende N uur boven de huidige prijs moet zijn om te kwalificeren als 'sterk stijgende' trend. Moet hoger zijn dan stijgende drempel. Typische waarden: 6-20%. Standaard: 9%",
-          "price_trend_threshold_falling": "Percentage (negatief) dat het gemiddelde van de volgende N uur onder de huidige prijs moet zijn om te kwalificeren als 'dalende' trend. Voorbeeld: -3 betekent dat het gemiddelde minimaal 3% lager is → prijzen zullen dalen. Typische waarden: -3 tot -10%. Standaard: -3%",
-          "price_trend_threshold_strongly_falling": "Percentage (negatief) dat het gemiddelde van de volgende N uur onder de huidige prijs moet zijn om te kwalificeren als 'sterk dalende' trend. Moet lager (meer negatief) zijn dan dalende drempel. Typische waarden: -6 tot -20%. Standaard: -9%",
-          "price_trend_change_confirmation": "Aantal opeenvolgende 15-minuten intervallen dat een nieuwe trendrichting moet bevestigen voordat een trendverandering wordt gemeld. Hogere waarden betekenen meer stabiliteit en minder valse veranderingen, lagere waarden betekenen snellere detectie. Bereik: 2 (30 min) tot 6 (90 min). Standaard: 3 (45 min)",
-          "price_trend_min_price_change": "Minimaal absoluut prijsverschil (in ct/øre) vereist voor een 'stijgende' of 'dalende' trend. Voorkomt dat minimale prijswijzigingen trends veroorzaken bij lage prijsniveaus. Stel in op 0 om te deactiveren (pure percentagemodus). Standaard: 0,5",
-          "price_trend_min_price_change_strongly": "Minimaal absoluut prijsverschil (in ct/øre) vereist voor een 'sterk stijgende' of 'sterk dalende' trend. Moet hoger zijn dan het reguliere trendminimum. Stel in op 0 om te deactiveren. Standaard: 1,5"
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "volatility": {
-        "title": "💨 Prijsvolatiliteit Drempelwaarden",
-        "description": "**Configureer drempelwaarden voor volatiliteitsclassificatie.** Volatiliteit meet relatieve prijsvariatie met de variëfficcïnt (CV = standaarddeviatie / gemiddelde × 100%). Deze drempelwaarden zijn percentagewaarden die werken over alle prijsniveaus.\n\nGebruikt door:\n• Volatiliteit sensoren (classificatie)\n• Trend sensoren (adaptieve drempelaanpassing: &lt;gematigd = gevoeliger, ≥hoog = minder gevoelig){entity_warning}",
-        "data": {
-          "volatility_threshold_moderate": "Gematigde Drempel",
-          "volatility_threshold_high": "Hoge Drempel",
-          "volatility_threshold_very_high": "Zeer Hoge Drempel"
-        },
-        "data_description": {
-          "volatility_threshold_moderate": "Variëfficcïnt (CV) waarbij prijzen als 'gematigd volatiel' worden beschouwd. CV = (standaarddeviatie / gemiddelde) × 100%. Voorbeeld: 15 betekent prijsschommelingen van ±15% rond gemiddelde. Sensoren tonen deze classificatie, trend sensoren worden gevoeliger. Standaard: 15%",
-          "volatility_threshold_high": "Variëfficcïnt (CV) waarbij prijzen als 'hoog volatiel' worden beschouwd. Voorbeeld: 30 betekent prijsschommelingen van ±30% rond gemiddelde. Grotere prijssprongen verwacht, trend sensoren worden minder gevoelig. Standaard: 30%",
-          "volatility_threshold_very_high": "Variëfficcïnt (CV) waarbij prijzen als 'zeer hoog volatiel' worden beschouwd. Voorbeeld: 50 betekent extreme prijsschommelingen van ±50% rond gemiddelde. Op zulke dagen zijn sterke prijspieken waarschijnlijk. Standaard: 50%"
-        },
-        "submit": "↩ Opslaan & Terug"
-      },
-      "chart_data_export": {
-        "title": "📊 Grafiekdata Export Sensor",
-        "description": "De Grafiekdata Export Sensor biedt prijsgegevens als sensor attributen.\n\n⚠️ **Let op:** Deze sensor is een legacy functie voor compatibiliteit met oudere tools.\n\n**Aanbevolen voor nieuwe setups:** Gebruik de `electricity_prices.get_chartdata` **service direct** - het is flexibeler, efficïnter, en de moderne Home Assistant aanpak.\n\n**Wanneer deze sensor zinvol is:**\n\n✅ Je dashboardtool kan **alleen** attributen lezen (geen service calls)\n✅ Je hebt statische data nodig die automatisch update\n❌ **Niet voor automatiseringen:** Gebruik `electricity_prices.get_chartdata` daar direct - flexibeler en efficïnter!\n\n---\n\n{sensor_status_info}",
-        "submit": "↩ Ok & Terug"
-      },
-      "blueprints": {
         "title": "🧩 Blueprints voor apparaten",
         "description": "Automatiseringsblueprints voor vaatwasser, wasmachine en droger. Er wordt niets geïnstalleerd tot je het hier selecteert.\n\nGeselecteerde blueprints worden geïnstalleerd en **bij elke nieuwe versie** van de integratie **overschreven**. Wil je er een aanpassen, kopieer die dan onder een andere naam.\n\nEen blueprint die je uitvinkt, wordt verwijderd. Gebruikt een automatisering hem, dan blijft hij staan en wordt hij niet meer bijgewerkt. Dat geldt ook zolang er een automatisering is uitgeschakeld.\n\nDe instelling geldt voor al je woningen.",
         "data": {
@@ -409,45 +489,7 @@
         "data_description": {
           "blueprints": "Je vindt ze onder **Instellingen > Automatiseringen & scènes > Blueprints**."
         }
-      },
-      "reset_to_defaults": {
-        "title": "🔄 Standaardwaarden Herstellen",
-        "description": "⚠️ **Waarschuwing:** Dit zal **ALLE** instellingen naar fabrieksinstellingen terugzetten.\n\n**Wat wordt gereset:**\n• Alle prijsbeoordeling drempelwaarden\n• Alle volatiliteit drempelwaarden\n• Alle prijstrend drempelwaarden\n• Alle beste prijsperiode instellingen\n• Alle piekprijs periode instellingen\n• Weergave-instellingen\n• Algemene instellingen\n\n**Wat wordt NIET gereset:**\n• Je toegangsgegevens\n• Geselecteerd huis\n• Valuta\n\n**💡 Tip:** Dit is handig als je opnieuw wilt beginnen na het experimenteren met instellingen.",
-        "data": {
-          "confirm_reset": "Ja, reset alles naar standaardwaarden"
-        },
-        "data_description": {
-          "confirm_reset": "Laat dit leeg om te annuleren zonder iets te wijzigen."
-        },
-        "submit": "Nu Resetten"
       }
-    },
-    "error": {
-      "invalid_period_length": "Periode lengte moet minimaal 15 minuten zijn (veelvouden van 15).",
-      "invalid_flex": "Flexibiliteitspercentage moet tussen -50% en +50% zijn",
-      "invalid_best_price_distance": "Afstandspercentage moet tussen -50% en 0% zijn (negatief = onder gemiddelde)",
-      "invalid_peak_price_distance": "Afstandspercentage moet tussen 0% en 50% zijn (positief = boven gemiddelde)",
-      "invalid_min_periods": "Minimaal aantal periodes moet tussen 1 en 10 zijn",
-      "invalid_gap_count": "Gat telling moet tussen 0 en 8 zijn",
-      "invalid_relaxation_attempts": "Relaxatie pogingen moeten tussen 1 en 12 zijn",
-      "invalid_price_rating_low": "Lage prijsbeoordeling drempel moet tussen -50% en -5% zijn",
-      "invalid_price_rating_high": "Hoge prijsbeoordeling drempel moet tussen 5% en 50% zijn",
-      "invalid_price_rating_thresholds": "Lage drempel moet lager zijn dan hoge drempel",
-      "invalid_volatility_threshold_moderate": "Gematigde volatiliteit drempel moet tussen 5% en 25% zijn",
-      "invalid_volatility_threshold_high": "Hoge volatiliteit drempel moet tussen 20% en 40% zijn",
-      "invalid_volatility_threshold_very_high": "Zeer hoge volatiliteit drempel moet tussen 35% en 80% zijn",
-      "invalid_volatility_thresholds": "Drempelwaarden moeten in oplopende volgorde zijn: gematigd < hoog < zeer hoog",
-      "invalid_price_trend_rising": "Stijgende trend drempel moet tussen 1% en 50% zijn",
-      "invalid_price_trend_falling": "Dalende trend drempel moet tussen -50% en -1% zijn",
-      "invalid_price_trend_strongly_rising": "Sterk stijgende trend drempel moet tussen 2% en 100% zijn",
-      "invalid_price_trend_strongly_falling": "Sterk dalende trend drempel moet tussen -100% en -2% zijn",
-      "invalid_trend_strongly_rising_less_than_rising": "Sterk stijgende drempel moet hoger zijn dan stijgende drempel",
-      "invalid_trend_strongly_falling_greater_than_falling": "Sterk dalende drempel moet lager (meer negatief) zijn dan dalende drempel"
-    },
-    "abort": {
-      "reset_cancelled": "Reset geannuleerd. Er zijn geen wijzigingen aangebracht in je configuratie.",
-      "reset_successful": "✅ Alle instellingen zijn teruggezet naar fabrieksinstellingen. Je configuratie is nu als een nieuwe installatie.",
-      "finished": "Configuratie voltooid."
     }
   },
   "entity": {
@@ -5469,9 +5511,6 @@
     "multiple_entries_no_entry_id": {
       "message": "Meerdere Electricity Prices items gevonden. Geef 'entry_id' op om het gewenste item te selecteren."
     },
-    "entry_missing_home_id": {
-      "message": "Aan „{title}” is geen huis gekoppeld. Verwijder deze vermelding en voeg het huis opnieuw toe."
-    },
     "missing_access_token": {
       "message": "Voor „{title}” ontbreken de toegangsgegevens van de prijsbron. Voer ze opnieuw in om verder te gaan."
     },
@@ -6742,11 +6781,6 @@
     }
   },
   "selector": {
-    "account_choice": {
-      "options": {
-        "new_account": "Ander account toevoegen"
-      }
-    },
     "day": {
       "options": {
         "yesterday": "Gisteren",

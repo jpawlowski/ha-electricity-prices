@@ -30,8 +30,8 @@ from custom_components.electricity_prices.service_actions.find_cheapest_schedule
     _determine_schedule_reason,
 )
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigEntryState
+from tests.conftest import make_home_config
 
 
 def _make_intervals(prices: list[float], start: datetime | None = None) -> list[dict]:
@@ -189,14 +189,15 @@ class _FakePool:
 def _build_fake_entry_and_coordinator(intervals: list[dict], currency: str = "EUR") -> ServiceTarget:
     """Build a minimal ServiceTarget (live, real clock) used by service handlers."""
     pool = _FakePool(intervals)
+    home_config = make_home_config(home_id="home_1", options={})
+    prices = SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency}))
     entry = SimpleNamespace(
-        data={"home_id": "home_1"},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency}))),
+        runtime_data=SimpleNamespace(homes={home_config.subentry_id: prices}),
     )
     coordinator = SimpleNamespace(
         view=None,
-        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
+        home_config=home_config,
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: datetime(2026, 1, 1, 0, 0, tzinfo=UTC)),
@@ -499,17 +500,17 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
     intervals = _make_intervals(prices, start=day_start)
 
     pool = _FakeRangeFilteringPool(intervals)
+    home_config = make_home_config(home_id="home_1", options={})
+    prices = SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))
     entry = SimpleNamespace(
-        data={"home_id": "home_1"},
-        options={},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))),
+        runtime_data=SimpleNamespace(homes={home_config.subentry_id: prices}),
     )
     # Fix "now" so the default search_start (no search_start_time given) is deterministic.
     fixed_now = datetime(2026, 6, 28, 22, 0, tzinfo=UTC)
     coordinator = SimpleNamespace(
         view=None,
-        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
+        home_config=home_config,
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
         time=SimpleNamespace(now=lambda: fixed_now),

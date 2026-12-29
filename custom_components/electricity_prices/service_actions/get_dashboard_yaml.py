@@ -321,7 +321,7 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
     labels = _merged(get_translation(["dashboard"], "en") or {}, get_translation(["dashboard"], language) or {})
     labels["connection_lost"] = labels["connection_lost"].format(provider=get_provider(target.entry).name)
 
-    subentry_id = target.subentry.subentry_id if target.subentry else None
+    subentry_id = target.coordinator.subentry_id
     home_entries = {
         entity.translation_key: entity
         for entity in er.async_entries_for_config_entry(er.async_get(hass), target.entry.entry_id)

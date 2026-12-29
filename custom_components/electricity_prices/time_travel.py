@@ -53,7 +53,6 @@ from .const import (
     DEFAULT_REALISTIC_TOMORROW,
     DEFAULT_TOMORROW_ARRIVAL_HOUR,
 )
-from .utils.home_config import ElectricityPricesHomeConfig
 from .utils.log_adapter import ElectricityPricesLogAdapter
 
 if TYPE_CHECKING:
@@ -265,7 +264,7 @@ def tomorrow_arrival_hour(view: ConfigSubentry | None) -> int:
 
 
 def is_time_travel_subentry(subentry: ConfigSubentry) -> bool:
-    """Return True if the subentry is a time-travel view of its parent entry."""
+    """Return True if the subentry is a time-travel view of a home."""
     return subentry.subentry_type == SUBENTRY_TYPE_TIME_TRAVEL
 
 
@@ -295,17 +294,10 @@ def build_log_prefix(home_id: str, view: ConfigSubentry | None) -> str:
 
 
 def entry_log(entry: ConfigEntry, logger: logging.Logger) -> ElectricityPricesLogAdapter:
-    """Return a logger with the prefix of a config entry's live home, for code that runs without its coordinator."""
-    return ElectricityPricesLogAdapter(logger, build_log_prefix(ElectricityPricesHomeConfig(entry).home_id, None))
+    """Return a logger for code that serves an account's entry as a whole; its title may name a person."""
+    return ElectricityPricesLogAdapter(logger, f"[entry {entry.entry_id}]")
 
 
-def subentry_storage_id(entry_id: str, view: ConfigSubentry | None) -> str:
-    """
-    Return the storage identifier for a coordinator's interval pool.
-
-    The live coordinator keeps the plain entry ID so existing pool storage stays
-    valid; each time-travel view gets its own suffixed store.
-    """
-    if view is None:
-        return entry_id
-    return f"{entry_id}_{view.subentry_id}"
+def subentry_storage_id(entry_id: str, subentry_id: str) -> str:
+    """Return the storage identifier of a home or a time-travel view, for its cache and its interval pool."""
+    return f"{entry_id}_{subentry_id}"

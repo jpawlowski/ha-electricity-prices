@@ -1,4 +1,4 @@
-"""Tests for reauthentication with more than one Tibber account."""
+"""Replacing the token of an account, with more than one connected."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -7,7 +7,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.electricity_prices.api import ElectricityPricesAccount, ElectricityPricesHome
 from custom_components.electricity_prices.const import DOMAIN
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState, ConfigFlowResult
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -16,41 +16,50 @@ INTEGRATION = "custom_components.electricity_prices"
 VALIDATE = f"{INTEGRATION}.config_flow_handler.user_flow.async_check_credentials"
 
 
-def _account(home_id: str) -> ElectricityPricesAccount:
-    return ElectricityPricesAccount(id="user", name="login", homes=(ElectricityPricesHome(id=home_id),))
+def _account(account_id: str) -> ElectricityPricesAccount:
+    return ElectricityPricesAccount(id=account_id, name="login", homes=(ElectricityPricesHome(id="home"),))
 
 
-def _add_entry(hass: HomeAssistant, entry_id: str, home_id: str, token: str | None) -> MockConfigEntry:
-    """Add an entry for one home, with the token of its own account."""
-    data = {"provider": "tibber", "home_id": home_id}
+def _add_entry(hass: HomeAssistant, account_id: str, token: str | None) -> MockConfigEntry:
+    """Add an entry for an account, with its token."""
+    data = {"provider": "tibber", "account_id": account_id}
     if token is not None:
         data[CONF_ACCESS_TOKEN] = token
-    entry = MockConfigEntry(domain=DOMAIN, entry_id=entry_id, unique_id=f"user_{entry_id}_{home_id}", data=data)
+    entry = MockConfigEntry(domain=DOMAIN, entry_id=account_id, unique_id=f"tibber_{account_id}", data=data)
     entry.add_to_hass(hass)
     return entry
 
 
 @pytest.fixture
 def two_accounts(hass: HomeAssistant) -> tuple[MockConfigEntry, MockConfigEntry]:
-    """Two homes of two different Tibber accounts."""
+    """Two different Tibber accounts."""
     return (
-        _add_entry(hass, "account_a", "home_a", "old_token_a"),
-        _add_entry(hass, "account_b", "home_b", "token_b"),
+        _add_entry(hass, "account_a", "old_token_a"),
+        _add_entry(hass, "account_b", "token_b"),
     )
 
 
+async def _start(hass: HomeAssistant, entry: MockConfigEntry, reason: str) -> ConfigFlowResult:
+    """Ask for a new token, after the price source rejected it or because the user wants to."""
+    return await (entry.start_reauth_flow(hass) if reason == "reauth" else entry.start_reconfigure_flow(hass))
+
+
 @pytest.mark.integration
-async def test_reauth_succeeds_when_the_token_reaches_only_its_own_home(
-    hass: HomeAssistant, two_accounts: tuple[MockConfigEntry, MockConfigEntry], caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("reason", ["reauth", "reconfigure"])
+async def test_a_new_token_of_the_same_account_is_stored(
+    hass: HomeAssistant,
+    reason: str,
+    two_accounts: tuple[MockConfigEntry, MockConfigEntry],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A new token of account A updates and reloads entry A, although it cannot reach the home of account B."""
+    """A new token of account A updates and reloads its entry, and leaves account B alone."""
     entry_a, entry_b = two_accounts
     entry_a.add_update_listener(AsyncMock())
-    result = await entry_a.start_reauth_flow(hass)
-    assert result["step_id"] == "reauth_tibber"
+    result = await _start(hass, entry_a, reason)
+    assert result["step_id"] == f"{reason}_tibber"
 
     with (
-        patch(VALIDATE, AsyncMock(return_value=(_account("home_a"), None))),
+        patch(VALIDATE, AsyncMock(return_value=(_account("account_a"), None))),
         patch(f"{INTEGRATION}.async_setup_entry", AsyncMock(return_value=True)),
         patch(f"{INTEGRATION}.async_unload_entry", AsyncMock(return_value=True)),
     ):
@@ -58,7 +67,7 @@ async def test_reauth_succeeds_when_the_token_reaches_only_its_own_home(
         await hass.async_block_till_done()
 
         assert result["type"] is FlowResultType.ABORT
-        assert result["reason"] == "reauth_successful"
+        assert result["reason"] == f"{reason}_successful"
         assert entry_a.data[CONF_ACCESS_TOKEN] == "new_token_a"
         assert entry_b.data[CONF_ACCESS_TOKEN] == "token_b"
         assert entry_a.state is ConfigEntryState.LOADED
@@ -69,26 +78,27 @@ async def test_reauth_succeeds_when_the_token_reaches_only_its_own_home(
 
 
 @pytest.mark.integration
-async def test_reauth_rejects_a_token_without_access_to_the_home(
-    hass: HomeAssistant, two_accounts: tuple[MockConfigEntry, MockConfigEntry]
+@pytest.mark.parametrize("reason", ["reauth", "reconfigure"])
+async def test_a_token_of_another_account_is_refused(
+    hass: HomeAssistant, reason: str, two_accounts: tuple[MockConfigEntry, MockConfigEntry]
 ) -> None:
-    """A token that cannot reach the entry's own home is refused, and the entry keeps its token."""
+    """A token of account B is refused for the entry of account A, which keeps its token."""
     entry_a, _ = two_accounts
-    result = await entry_a.start_reauth_flow(hass)
+    result = await _start(hass, entry_a, reason)
 
-    with patch(VALIDATE, AsyncMock(return_value=(_account("home_b"), None))):
+    with patch(VALIDATE, AsyncMock(return_value=(_account("account_b"), None))):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: "token_b"})
 
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "missing_homes"}
+    assert result["errors"] == {"base": "wrong_account"}
     assert entry_a.data[CONF_ACCESS_TOKEN] == "old_token_a"
 
 
 @pytest.mark.integration
 async def test_an_entry_without_token_never_borrows_another_accounts_token(hass: HomeAssistant) -> None:
     """An entry without its own token asks for reauthentication instead of using the token of another entry."""
-    _add_entry(hass, "account_b", "home_b", "token_b")
-    entry = _add_entry(hass, "account_a", "home_a", None)
+    _add_entry(hass, "account_b", "token_b")
+    entry = _add_entry(hass, "account_a", None)
 
     assert not await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

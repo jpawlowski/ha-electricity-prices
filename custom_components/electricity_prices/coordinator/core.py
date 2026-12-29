@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     )
     from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from homeassistant.config_entries import ConfigSubentry
 
     from .listeners import TimeServiceCallback
@@ -40,10 +41,10 @@ from custom_components.electricity_prices.time_travel import (
     build_log_prefix,
     get_time_shift,
     is_headless,
+    subentry_storage_id,
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.price_lookup import find_price_data_for_interval
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -179,6 +180,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self,
         hass: HomeAssistant,
         config_entry: ElectricityPricesConfigEntry,
+        home_config: ElectricityPricesHomeConfig,
         provider: ElectricityPricesProvider,
         interval_pool: ElectricityPricesIntervalPool,
         view: ConfigSubentry | None = None,
@@ -188,7 +190,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         Args:
             hass: HomeAssistant instance.
-            config_entry: The config entry this coordinator belongs to.
+            config_entry: The config entry of the account.
+            home_config: The home whose prices this coordinator serves.
             provider: The price source, set up with the credentials of the entry.
             interval_pool: IntervalPool serving this coordinator's price data.
             view: The time-travel view this coordinator serves, or None for the home itself. For a view it
@@ -210,11 +213,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._withhold_tomorrow = uses_realistic_tomorrow(view)
         self._tomorrow_arrival_hour = tomorrow_arrival_hour(view)
 
-        self.home_config = ElectricityPricesHomeConfig(config_entry)
-        self._home_id = self.home_config.home_id
+        self.home_config = home_config
+        self._home_id = home_config.home_id
         self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, view))
-        if not self._home_id:
-            self._log.error("No home_id found in config entry %s", config_entry.entry_id)
 
         # Use the interval pool serving this coordinator. Time-travel subentries get
         # their own pool so their historical window is not garbage-collected by the
@@ -222,10 +223,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self.interval_pool = interval_pool
 
         # Storage for persistence - scoped per view so they don't share caches
-        storage_key = f"{DOMAIN}.{config_entry.entry_id}"
-        if view is not None:
-            storage_key = f"{storage_key}.{view.subentry_id}"
-        self._store = Store(hass, STORAGE_VERSION, storage_key)
+        self._store = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{subentry_storage_id(config_entry.entry_id, self.subentry_id)}"
+        )
 
         # Initialize time service (single source of truth for all time operations).
         # Always create through _time_service_for() so the time-travel offset is
@@ -399,6 +399,11 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
     def is_time_travel(self) -> bool:
         """Return True if this coordinator serves a time-travel view, on a shifted (historical) clock."""
         return self.view is not None
+
+    @property
+    def subentry_id(self) -> str:
+        """Return the ID of the subentry this coordinator serves: the view, or else the home."""
+        return self.view.subentry_id if self.view else self.home_config.subentry_id
 
     @property
     def time_shift(self) -> TimeShift:
@@ -885,7 +890,14 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         Also saves cache to persist any unsaved changes. Repair issues stay: they are
         linked to the config entry, so Home Assistant removes them with the entry.
+
+        Home Assistant calls this once more after the entry was unloaded. The second call does
+        nothing, or it would write back a cache that unloading has just removed.
         """
+        if self._shutdown_requested:
+            return
+        await super().async_shutdown()
+
         # Cancel all timers first
         self._listener_manager.cancel_timers()
 
@@ -1001,7 +1013,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                     {
                         "home_id": self._home_id,
                         "entry_id": self.config_entry.entry_id,
-                        "subentry_id": self.view.subentry_id if self.view else None,
+                        "subentry_id": self.subentry_id,
                         "interval_count": len(result["priceInfo"]),
                     },
                 )

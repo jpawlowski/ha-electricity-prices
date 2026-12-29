@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "account_choice": {
-        "title": "Konto wählen",
-        "description": "Füge ein weiteres Zuhause aus einem bereits eingerichteten Konto hinzu, oder richte ein anderes Konto ein.",
-        "data": {
-          "account_choice": "Konto"
-        },
-        "data_description": {
-          "account_choice": "Das Konto, zu dem das Zuhause gehört."
-        },
-        "submit": "Weiter →"
-      },
       "provider": {
         "title": "Preisquelle wählen",
         "description": "Woher sollen die Preise kommen?",
@@ -41,16 +30,27 @@
         },
         "submit": "Token aktualisieren"
       },
-      "select_home": {
-        "description": "Wähle ein Zuhause, um Preisinformationen und Bewertungen abzurufen.",
+      "homes": {
+        "title": "Zuhause auswählen",
+        "description": "{provider} kennt diese Zuhause in deinem Konto. Jedes bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.",
         "data": {
-          "home_id": "Zuhause"
+          "homes": "Zuhause"
         },
         "data_description": {
-          "home_id": "Das Zuhause, dessen Preise dieser Eintrag zeigt. Für ein weiteres Zuhause fügst du die Integration erneut hinzu."
+          "homes": "Die Zuhause, deren Preise du in Home Assistant haben möchtest. Weitere kannst du später hinzufügen."
         },
-        "title": "Wähle ein Zuhause",
-        "submit": "Zuhause auswählen"
+        "submit": "Zuhause hinzufügen"
+      },
+      "reconfigure_tibber": {
+        "title": "Zugriffstoken ersetzen",
+        "description": "Gib einen neuen API-Zugriffstoken für das verbundene Tibber-Konto ein.\n\nUm einen neuen API-Zugriffstoken zu generieren, besuche [{tibber_url}]({tibber_url}).",
+        "data": {
+          "access_token": "API-Zugriffstoken"
+        },
+        "data_description": {
+          "access_token": "Ein neuer persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
+        },
+        "submit": "Token aktualisieren"
       }
     },
     "error": {
@@ -59,13 +59,16 @@
       "rate_limited": "{provider} begrenzt gerade die Anzahl der Anfragen. Deine Verbindung ist in Ordnung; warte ein paar Minuten und versuche es dann erneut.",
       "service_error": "{provider} ist erreichbar, hat aber mit einem Fehler geantwortet. Das ist meist ein vorübergehendes Problem bei {provider}; versuche es in ein paar Minuten erneut.",
       "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
-      "missing_homes": "Diese Zugangsdaten haben keinen Zugriff auf das Zuhause. Verwende die des {provider}-Kontos, zu dem das Zuhause gehört.",
-      "no_active_subscription": "Dieses Zuhause hat keinen aktiven {provider}-Vertrag. Nur Häuser mit aktivem Stromvertrag können zu Home Assistant hinzugefügt werden.",
-      "subscription_expired": "Der {provider}-Vertrag für dieses Zuhause ist abgelaufen. Nur Häuser mit aktivem oder zukünftigem Stromvertrag können zu Home Assistant hinzugefügt werden."
+      "no_active_subscription": "Kein aktiver {provider}-Vertrag: {homes}. Du kannst nur Zuhause mit einem aktiven Stromvertrag hinzufügen.",
+      "subscription_expired": "Der {provider}-Vertrag ist abgelaufen: {homes}. Du kannst nur Zuhause mit einem aktiven oder zukünftigen Stromvertrag hinzufügen.",
+      "wrong_account": "Diese Zugangsdaten gehören zu einem anderen {provider}-Konto. Verwende die des verbundenen Kontos oder füge die Integration erneut hinzu, um ein weiteres zu verbinden.",
+      "no_home_selected": "Wähle mindestens ein Zuhause aus."
     },
     "abort": {
-      "already_configured": "Alle verfügbaren {provider}-Zuhause sind bereits konfiguriert. Jedes Zuhause kann nur einmal konfiguriert werden.",
-      "reauth_successful": "Neuauthentifizierung erfolgreich. Die Integration verwendet die neuen Zugangsdaten."
+      "already_configured": "Dieses {provider}-Konto ist bereits verbunden. Um ein weiteres Zuhause daraus hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",
+      "reauth_successful": "Neuauthentifizierung erfolgreich. Die Integration verwendet die neuen Zugangsdaten.",
+      "no_homes": "In diesem {provider}-Konto gibt es kein Zuhause.",
+      "reconfigure_successful": "Die Integration verwendet die neuen Zugangsdaten."
     }
   },
   "common": {
@@ -90,12 +93,329 @@
     "chart_data_export_status_disabled": "❌ **Status: Sensor ist deaktiviert**\n\n**Sensor aktivieren:**\n\n1. Öffne **Einstellungen > Geräte & Dienste > Electricity Prices & Planning**\n2. Wähle dein Zuhause und suche **Diagramm-Datenexport** im Diagnosebereich\n3. Aktiviere den Sensor"
   },
   "config_subentries": {
+    "home": {
+      "entry_type": "Zuhause",
+      "initiate_flow": {
+        "user": "Zuhause hinzufügen",
+        "reconfigure": "Einstellungen ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Zuhause hinzufügen",
+          "description": "Wähle ein weiteres Zuhause aus deinem {provider}-Konto. Es bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.",
+          "data": {
+            "home_id": "Zuhause"
+          },
+          "data_description": {
+            "home_id": "Das Zuhause, dessen Preise du in Home Assistant haben möchtest."
+          },
+          "submit": "Zuhause hinzufügen"
+        },
+        "reconfigure": {
+          "title": "Einstellungen",
+          "menu_options": {
+            "general_settings": "⚙️ Allgemeine Einstellungen",
+            "display_settings": "💱 Währungsanzeige",
+            "current_interval_price_rating": "📊 Preisbewertung",
+            "price_level": "🏷️ Preisniveau",
+            "volatility": "💨 Preis-Volatilität",
+            "best_price": "💚 Bestpreis",
+            "peak_price": "🔴 Spitzenpreis",
+            "price_trend": "📈 Preistrend",
+            "chart_data_export": "📊 Diagrammdaten-Export",
+            "reset_to_defaults": "🔄 Auf Werkseinstellungen zurücksetzen",
+            "finish": "⬅️ Zurück"
+          }
+        },
+        "general_settings": {
+          "title": "⚙️ Allgemeine Einstellungen",
+          "description": "**Konfiguriere allgemeine Einstellungen für Electricity Prices & Planning.**\n\n---\n\n**Benutzer:** {account_name}",
+          "data": {
+            "extended_descriptions": "Erweiterte Beschreibungen",
+            "average_sensor_display": "Durchschnittsensor-Anzeige"
+          },
+          "data_description": {
+            "extended_descriptions": "Steuert, ob Entitätsattribute ausführliche Erklärungen und Nutzungstipps enthalten.\n\n• Deaktiviert (Standard): Nur kurze Beschreibung\n• Aktiviert: Ausführliche Erklärung + praktische Nutzungsbeispiele\n\nBeispiel:\nDeaktiviert = 1 Attribut\nAktiviert = 2 zusätzliche Attribute",
+            "average_sensor_display": "Wähle aus, welcher statistische Wert im Sensorstatus für Durchschnitts-Preissensoren angezeigt wird. Der andere Wert wird als Attribut angezeigt.\n\n• **Median (Standard)**: Zeigt den 'typischen' Preis, resistent gegen Extremwerte - ideal für Anzeige und menschliche Interpretation\n• **Arithmetisches Mittel**: Zeigt den echten mathematischen Durchschnitt inkl. aller Preise - ideal für exakte Kostenberechnungen\n\nFür Automatisierungen nutze das Attribut `price_mean` oder `price_median`, um unabhängig von dieser Einstellung auf beide Werte zuzugreifen."
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "display_settings": {
+          "title": "💱 Währungsanzeige-Einstellungen",
+          "description": "**Konfiguriere, wie Strompreise angezeigt werden - in Basiswährung (€, kr) oder Unterwährungseinheit (ct, øre).**\n\n---",
+          "data": {
+            "currency_display_mode": "Anzeigemodus"
+          },
+          "data_description": {
+            "currency_display_mode": "Wähle, wie Preise angezeigt werden:\n\n• **Basiswährung** (€/kWh, kr/kWh): Dezimalwerte (z.B. 0,25 €/kWh) - Unterschiede sichtbar ab 3.-4. Nachkommastelle\n• **Unterwährungseinheit** (ct/kWh, øre/kWh): Größere Werte (z.B. 25,00 ct/kWh) - Unterschiede bereits ab 1. Nachkommastelle sichtbar\n\nStandard abhängig von deiner Währung:\n• EUR → Unterwährungseinheit (Cent) - deutsche/niederländische Präferenz\n• NOK/SEK/DKK → Basiswährung (Kronen) - skandinavische Präferenz\n• USD/GBP → Basiswährung\n\n**💡 Tipp:** Bei Auswahl von Unterwährungseinheit kannst du den zusätzlichen Sensor \"Aktueller Strompreis (Energie-Dashboard)\" aktivieren (standardmäßig deaktiviert)."
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "current_interval_price_rating": {
+          "title": "📊 Preisbewertungs-Einstellungen",
+          "description": "**Konfiguriere Schwellenwerte und Stabilisierung für Preisbewertungsstufen (niedrig/normal/hoch) basierend auf dem Vergleich mit dem nachlaufenden 24-Stunden-Durchschnitt.**{entity_warning}",
+          "data": {
+            "price_rating_threshold_low": "Niedrig-Schwelle",
+            "price_rating_threshold_high": "Hoch-Schwelle",
+            "price_rating_hysteresis": "Hysterese",
+            "price_rating_gap_tolerance": "Lücken-Toleranz"
+          },
+          "data_description": {
+            "price_rating_threshold_low": "Prozentwert, um wie viel der aktuelle Preis unter dem nachlaufenden 24-Stunden-Durchschnitt liegen muss, damit er als 'niedrig' bewertet wird. Beispiel: -10 bedeutet mindestens 10% unter Durchschnitt. Sensoren mit dieser Bewertung zeigen günstige Zeitfenster an. Standard: -10%",
+            "price_rating_threshold_high": "Prozentwert, um wie viel der aktuelle Preis über dem nachlaufenden 24-Stunden-Durchschnitt liegen muss, damit er als 'hoch' bewertet wird. Beispiel: 10 bedeutet mindestens 10% über Durchschnitt. Sensoren mit dieser Bewertung warnen vor teuren Zeitfenstern. Standard: 10%",
+            "price_rating_hysteresis": "Prozentband um die Schwellenwerte zur Vermeidung schneller Zustandswechsel. Wenn die Bewertung bereits NIEDRIG ist, muss der Preis über (Schwelle + Hysterese) steigen, um zu NORMAL zu wechseln. Ebenso muss bei HOCH der Preis unter (Schwelle - Hysterese) fallen, um den Zustand zu verlassen. Dies sorgt für Stabilität bei Automationen, die auf Bewertungsänderungen reagieren. Auf 0 setzen zum Deaktivieren. Standard: 2%",
+            "price_rating_gap_tolerance": "Maximale Anzahl aufeinanderfolgender Intervalle, die 'geglättet' werden können, wenn sie sich von den umgebenden Bewertungen unterscheiden. Kleine isolierte Bewertungsänderungen werden in den dominanten Nachbarblock integriert. Dies sorgt für Stabilität bei Automationen, indem kurze Bewertungsspitzen keine unnötigen Aktionen auslösen. Beispiel: 1 bedeutet, dass ein einzelnes 'normal'-Intervall umgeben von 'hoch'-Intervallen zu 'hoch' korrigiert wird. Auf 0 setzen zum Deaktivieren. Standard: 1"
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "price_level": {
+          "title": "🏷️ Preisniveau-Einstellungen (von der Preisquelle)",
+          "description": "**Konfiguriere die Stabilisierung für die Preisniveau-Klassifizierung (sehr günstig/günstig/normal/teuer/sehr teuer).**\n\nDie Preisquelle liefert ein Preisniveau für jedes Intervall. Diese Einstellung glättet kurze Schwankungen, um Instabilität in Automatisierungen zu verhindern.{entity_warning}",
+          "data": {
+            "price_level_gap_tolerance": "Gap-Toleranz"
+          },
+          "data_description": {
+            "price_level_gap_tolerance": "Maximale Anzahl aufeinanderfolgender Intervalle, die 'geglättet' werden können, wenn sie von umgebenden Preisniveaus abweichen. Kleine isolierte Niveauänderungen werden mit dem dominanten Nachbarblock zusammengeführt. Beispiel: 1 bedeutet, dass ein einzelnes 'normal'-Intervall, umgeben von 'günstig'-Intervallen, zu 'günstig' korrigiert wird. Auf 0 setzen zum Deaktivieren. Standard: 1"
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "best_price": {
+          "title": "💚 Bestpreis-Zeitraum Einstellungen",
+          "description": "**Konfiguration für den Bestpreis-Zeitraum mit den niedrigsten Strompreisen.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Zeitraumdauer & Preisniveaus",
+              "description": "Lege fest, wie lange Zeiträume sein sollen und welche Preisniveaus einbezogen werden.",
+              "data": {
+                "best_price_min_period_length": "Minimale Zeitraumlänge",
+                "best_price_max_level": "Preisniveau-Filter",
+                "best_price_max_level_gap_count": "Lückentoleranz"
+              },
+              "data_description": {
+                "best_price_min_period_length": "Mindestdauer für einen Zeitraum um als 'Bestpreis' zu gelten. Längere Zeiträume sind praktischer für Geräte wie Geschirrspüler oder Wärmepumpen. Bestpreis-Zeiträume benötigen mindestens 60 Minuten (vs. 30 Minuten für Spitzenlast-Warnungen), da sie aussagekräftige Zeitfenster für die Verbrauchsplanung bieten sollten.",
+                "best_price_max_level": "Nur Bestpreis-Zeiträume anzeigen, wenn sie Intervalle mit Preisniveaus ≤ dem ausgewählten Wert enthalten. Beispiel: Auswahl '**Günstig**' bedeutet, der Zeitraum muss mindestens ein '**Sehr günstig**' oder '**Günstig**' Intervall enthalten. Dies stellt sicher, dass 'Bestpreis'-Zeiträume nicht nur relativ billig für den Tag sind, sondern auch absolut günstig. Wähle '**Alle**' um Bestpreise unabhängig vom absoluten Preisniveau anzuzeigen.",
+                "best_price_max_level_gap_count": "Maximale Anzahl aufeinanderfolgender Intervalle, die um genau eine Preisstufe vom erforderlichen Niveau abweichen dürfen. Beispiel: Mit '**Günstig**'-Filter und Lückenzähler 1 wird eine Sequenz '**Günstig**, **Günstig**, **Normal**, **Günstig**' akzeptiert (**Normal** ist eine Stufe über **Günstig**). Dies verhindert, dass Zeiträume durch gelegentliche Niveauabweichungen aufgeteilt werden. **Hinweis:** Für Niveauabweichungen erfordert die Lückentoleranz Zeiträume ≥90 Minuten (6 Intervalle), um Ausreißer effektiv zu erkennen. Dieselbe Toleranz überbrückt auch Intervalle höchstens 3 % jenseits der eingestellten Flexibilität, die noch den Mindestabstand zum Tagesdurchschnitt einhalten, mit oder ohne Niveaufilter. Standard: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Flexibilität & Schwellenwerte",
+              "description": "Kontrolliere, wie sehr Preise abweichen dürfen und dennoch als 'Bestpreis' gelten.",
+              "data": {
+                "best_price_flex": "Flexibilität",
+                "best_price_min_distance_from_avg": "Mindestabstand"
+              },
+              "data_description": {
+                "best_price_flex": "Wie weit ein Preis über dem Tagesminimum liegen darf, um noch als 'Bestpreis' zu gelten, in Prozent des Abstands zwischen Tagesminimum und Tagesdurchschnitt. Empfohlen: 15-20% mit Lockerung aktiviert (Standard), oder 25-35% ohne Lockerung. Maximum: 50% (Hartgrenze für zuverlässige Zeitraumerkennung).",
+                "best_price_min_distance_from_avg": "Stellt sicher, dass Zeiträume erheblich günstiger als der Tagesdurchschnitt sind, nicht nur marginal darunter. Dies filtert Rauschen heraus und verhindert, dass leicht unterdurchschnittliche Zeiträume an flachen Preistagen als 'Bestpreis' markiert werden. Höhere Werte = strengere Filterung (nur wirklich billige Zeiträume gelten). Standard: 5 bedeutet Zeiträume müssen mindestens 5% unter dem Tagesdurchschnitt liegen."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Lockerung & Zielanzahl Zeiträume",
+              "description": "Konfiguriere automatische Filterlockerung und Zielanzahl von Zeiträumen. Aktiviere 'Mindestanzahl anstreben' um die Lockerung zu aktivieren.",
+              "data": {
+                "enable_min_periods_best": "Mindestanzahl anstreben",
+                "min_periods_best": "Mindestanzahl Zeiträume",
+                "relaxation_attempts_best": "Lockerungsversuche"
+              },
+              "data_description": {
+                "enable_min_periods_best": "Bei Aktivierung werden Filter schrittweise gelockert, wenn nicht genug Zeiträume gefunden werden. Dies versucht, die gewünschte Mindestanzahl von Zeiträumen zu erreichen, was weniger optimale Zeitfenster als Bestpreis-Zeiträume einschließen kann.",
+                "min_periods_best": "Mindestanzahl von Bestpreis-Zeiträumen pro Tag, die angestrebt werden sollen. Filter werden schrittweise gelockert, um diese Anzahl zu erreichen. Nur aktiv wenn 'Mindestanzahl anstreben' aktiviert ist. Standard: 1",
+                "relaxation_attempts_best": "Wie viele Flexibilitätsstufen (Versuche) zu versuchen sind, bevor aufgegeben wird. Jeder Versuch führt alle Filterkombinationen auf der neuen Flexibilitätsstufe aus. Mehr Versuche erhöhen die Chance, zusätzliche Zeiträume zu finden, kosten aber mehr Verarbeitungszeit."
+              }
+            },
+            "extension_settings": {
+              "name": "Periodenrand-Erweiterung",
+              "description": "Erkannte Bestpreisperioden optional an beiden Rändern erweitern, um angrenzende sehr günstige Intervalle aufzunehmen.",
+              "data": {
+                "best_price_extend_to_very_cheap": "Auf sehr günstige Intervalle erweitern",
+                "best_price_max_extension_intervals": "Maximale Erweiterungsintervalle",
+                "best_price_geometric_flex": "Geometrischer Flex-Bonus",
+                "best_price_segment_forcing": "W-Form-Segment-Erzwingung",
+                "best_price_segment_min_periods": "Perioden pro Segment"
+              },
+              "data_description": {
+                "best_price_extend_to_very_cheap": "Wenn aktiviert, erweitern sich erkannte Bestpreisperioden nach außen, um angrenzende Intervalle mit dem Preisniveau 'Sehr günstig' aufzunehmen. So werden extrem günstige Intervalle an den Rändern erkannter Perioden besser erfasst.",
+                "best_price_max_extension_intervals": "Maximale Anzahl zusätzlicher Intervalle pro Seite (linker und rechter Rand). Jedes Intervall dauert 15 Minuten. Beispiel: 4 Intervalle = bis zu 1 Stunde Erweiterung pro Rand. Standard: 4",
+                "best_price_geometric_flex": "Zusätzlicher Flex-Prozentsatz für Intervalle, die in ein erkanntes Preistal (V-Form) fallen. Wenn für den Tag ein Tal-Muster erkannt wird, erhalten Intervalle innerhalb der Talzone diese zusätzliche Toleranz, damit der Periodendetektor sie eher einschließt. 0 = deaktiviert. Standard: 0",
+                "best_price_segment_forcing": "Wenn aktiviert, werden Tage mit W-förmigem Preiskurve (zwei Täler, getrennt durch einen zentralen Gipfel) an diesem Gipfel geteilt. Die Periodenerkennung läuft unabhängig für jede Talseite, um sicherzustellen, dass jedes Tal die erforderliche Anzahl von Perioden erhält.",
+                "best_price_segment_min_periods": "Mindestanzahl erforderlicher Bestpreisperioden pro Talseite bei aktivierter W-Form-Segment-Erzwingung. Jede Seite muss unabhängig mindestens diese Anzahl Perioden liefern. Standard: 1"
+              }
+            }
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "peak_price": {
+          "title": "🔴 Spitzenpreis-Zeitraum Einstellungen",
+          "description": "**Konfiguration für den Spitzenpreis-Zeitraum mit den höchsten Strompreisen.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Zeitraum-Einstellungen",
+              "description": "Konfiguriere Zeitraumlänge und Preisniveau-Einschränkungen.",
+              "data": {
+                "peak_price_min_period_length": "Minimale Zeitraumlänge",
+                "peak_price_min_level": "Preisniveau-Filter",
+                "peak_price_max_level_gap_count": "Lückentoleranz"
+              },
+              "data_description": {
+                "peak_price_min_period_length": "Minimale Dauer, damit ein Zeitraum als 'Spitzenpreis' gilt. Spitzenpreis-Warnungen sind für kürzere Zeiträume zulässig (mindestens 30 Minuten im Vergleich zu 60 Minuten für Bestpreis), da kurze teure Spitzen eine Warnung wert sind, auch wenn sie für die Verbrauchsplanung zu kurz sind.",
+                "peak_price_min_level": "Zeigt Spitzenpreis-Zeiträume nur an, wenn sie Intervalle mit Preisniveaus ≥ dem gewählten Wert enthalten. Beispiel: Wahl von '**Teuer**' bedeutet, dass der Zeitraum mindestens ein '**Teuer**' oder '**Sehr teuer**' Intervall haben muss. Dies stellt sicher, dass Spitzenpreis-Zeiträume nicht nur relativ teuer für den Tag sind, sondern tatsächlich teuer in absoluten Zahlen. Wähle '**Beliebig**' um Spitzenpreise unabhängig vom absoluten Preisniveau anzuzeigen.",
+                "peak_price_max_level_gap_count": "Maximale Anzahl aufeinanderfolgender Intervalle, die exakt um eine Niveaustufe vom geforderten Level abweichen dürfen. Beispiel: Bei Filter '**Teuer**' und Lückentoleranz 2 wird die Sequenz '**Teuer**, **Normal**, **Normal**, **Teuer**' akzeptiert (**Normal** ist eine Stufe unter **Teuer**). Dies verhindert, dass Zeiträume durch gelegentliche Niveau-Abweichungen aufgespalten werden. **Hinweis:** Für Niveauabweichungen erfordert die Lückentoleranz Zeiträume ≥90 Minuten (6 Intervalle), um Ausreißer effektiv zu erkennen. Dieselbe Toleranz überbrückt auch Intervalle höchstens 3 % jenseits der eingestellten Flexibilität, die noch den Mindestabstand zum Tagesdurchschnitt einhalten, mit oder ohne Niveaufilter. Standard: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Flexibilitäts-Einstellungen",
+              "description": "Konfiguriere Preisvergleich-Schwellenwerte und Filterung.",
+              "data": {
+                "peak_price_flex": "Flexibilität",
+                "peak_price_min_distance_from_avg": "Mindestabstand"
+              },
+              "data_description": {
+                "peak_price_flex": "Wie weit ein Preis unter dem Tageshöchstpreis liegen darf, um noch als 'Spitzenpreis' zu gelten, in Prozent des Abstands zwischen Tageshöchstpreis und Tagesdurchschnitt. Empfehlung: -15 bis -20 mit aktivierter Lockerung (Standard), oder -25 bis -35 ohne Lockerung. Maximum: -50 (harte Grenze für zuverlässige Zeitraumerkennung). Hinweis: Negative Werte zeigen den Abstand unter dem Maximum an.",
+                "peak_price_min_distance_from_avg": "Stellt sicher, dass Zeiträume signifikant teurer als der Tagesdurchschnitt sind, nicht nur geringfügig darüber. Dies filtert Rauschen und verhindert, dass leicht überdurchschnittliche Zeiträume an Tagen mit flachen Preisen als 'Spitzenpreis' markiert werden. Höhere Werte = strengere Filterung (nur wirklich teure Zeiträume qualifizieren). Standard: 5 bedeutet, Zeiträume müssen mindestens 5% über dem Tagesdurchschnitt liegen."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Lockerung & Zielzeiträume",
+              "description": "Konfiguriere automatische Filter-Lockerung und Zielzeiträume. Aktiviere 'Mindestanzahl anstreben' um Lockerung zu aktivieren.",
+              "data": {
+                "enable_min_periods_peak": "Mindestanzahl anstreben",
+                "min_periods_peak": "Mindestanzahl Zeiträume",
+                "relaxation_attempts_peak": "Lockerungsversuche"
+              },
+              "data_description": {
+                "enable_min_periods_peak": "Wenn aktiviert, werden Filter schrittweise gelockert, falls nicht genug Zeiträume gefunden wurden. Dies versucht die gewünschte Mindestanzahl zu erreichen, um sicherzustellen, dass du auch an Tagen mit ungewöhnlichen Preismustern vor teuren Zeiträumen gewarnt wirst.",
+                "min_periods_peak": "Mindestanzahl an Spitzenpreis-Zeiträumen, die pro Tag angestrebt werden. Filter werden schrittweise gelockert, um diese Anzahl zu erreichen. Nur aktiv, wenn 'Mindestanzahl Zeiträume anstreben' aktiviert ist. Standard: 1",
+                "relaxation_attempts_peak": "Wie viele Flex-Stufen (Versuche) nacheinander ausprobiert werden, bevor aufgegeben wird. Jeder Versuch testet alle Filterkombinationen auf der neuen Flex-Stufe. Mehr Versuche erhöhen die Chance auf zusätzliche Spitzenpreis-Zeiträume, benötigen aber etwas mehr Rechenzeit."
+              }
+            },
+            "extension_settings": {
+              "name": "Periodenrand-Erweiterung",
+              "description": "Erkannte Spitzenpreisperioden optional an beiden Rändern erweitern, um angrenzende sehr teure Intervalle aufzunehmen.",
+              "data": {
+                "peak_price_extend_to_very_expensive": "Auf sehr teure Intervalle erweitern",
+                "peak_price_max_extension_intervals": "Maximale Erweiterungsintervalle",
+                "peak_price_geometric_flex": "Geometrischer Flex-Bonus",
+                "peak_price_segment_forcing": "M-Form-Segment-Erzwingung",
+                "peak_price_segment_min_periods": "Perioden pro Segment"
+              },
+              "data_description": {
+                "peak_price_extend_to_very_expensive": "Wenn aktiviert, erweitern sich erkannte Spitzenpreisperioden nach außen, um angrenzende Intervalle mit dem Preisniveau 'Sehr teuer' aufzunehmen. So werden extrem teure Intervalle an den Rändern erkannter Perioden besser erfasst.",
+                "peak_price_max_extension_intervals": "Maximale Anzahl zusätzlicher Intervalle pro Seite (linker und rechter Rand). Jedes Intervall dauert 15 Minuten. Beispiel: 4 Intervalle = bis zu 1 Stunde Erweiterung pro Rand. Standard: 4",
+                "peak_price_geometric_flex": "Zusätzlicher Flex-Prozentsatz für Intervalle, die in einen erkannten Preisplateau (Λ-Form) fallen. Wenn für den Tag ein Gipfel-Muster erkannt wird, erhalten Intervalle innerhalb der Gipfelzone diese zusätzliche Toleranz, damit der Periodendetektor sie eher einschließt. 0 = deaktiviert. Standard: 0",
+                "peak_price_segment_forcing": "Wenn aktiviert, werden Tage mit M-förmigem Preiskurve (zwei Gipfel, getrennt durch ein zentrales Tal) an diesem Tal geteilt. Die Periodenerkennung läuft unabhängig für jede Gipfelseite, um sicherzustellen, dass jeder Gipfel die erforderliche Anzahl von Perioden erhält.",
+                "peak_price_segment_min_periods": "Mindestanzahl erforderlicher Spitzenpreisperioden pro Gipfelseite bei aktivierter M-Form-Segment-Erzwingung. Jede Seite muss unabhängig mindestens diese Anzahl Perioden liefern. Standard: 1"
+              }
+            }
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "price_trend": {
+          "title": "📈 Preistrend-Schwellenwerte",
+          "description": "**Konfiguriere Schwellenwerte für Preistrend-Sensoren.** Diese Sensoren vergleichen den aktuellen Preis mit dem Durchschnitt der nächsten N Stunden, um festzustellen, ob die Preise steigen, fallen oder stabil sind.\n\n**5-Stufen-Skala:** Nutzt stark_fallend (-2), fallend (-1), stabil (0), steigend (+1), stark_steigend (+2) für Automations-Vergleiche über das trend_value Attribut.{entity_warning}",
+          "data": {
+            "price_trend_threshold_rising": "Steigend-Schwelle",
+            "price_trend_threshold_strongly_rising": "Stark steigend-Schwelle",
+            "price_trend_threshold_falling": "Fallend-Schwelle",
+            "price_trend_threshold_strongly_falling": "Stark fallend-Schwelle",
+            "price_trend_change_confirmation": "Trendwechsel-Bestätigung",
+            "price_trend_min_price_change": "Mind. Preisänderung (Trend)",
+            "price_trend_min_price_change_strongly": "Mind. Preisänderung (Starker Trend)"
+          },
+          "data_description": {
+            "price_trend_threshold_rising": "Prozentwert, um wie viel der Durchschnitt der nächsten N Stunden über dem aktuellen Preis liegen muss, damit der Trend als 'steigend' gilt. Beispiel: 3 bedeutet Durchschnitt ist mindestens 3% höher → Preise werden steigen. Typische Werte: 3-10%. Standard: 3%",
+            "price_trend_threshold_strongly_rising": "Prozentwert für 'stark steigend'-Trend. Muss höher sein als die steigend-Schwelle. Beispiel: 9 bedeutet Durchschnitt ist mindestens 9% höher → Preise werden deutlich steigen. Typische Werte: 6-20%. Standard: 9%",
+            "price_trend_threshold_falling": "Prozentwert (negativ), um wie viel der Durchschnitt der nächsten N Stunden unter dem aktuellen Preis liegen muss, damit der Trend als 'fallend' gilt. Beispiel: -3 bedeutet Durchschnitt ist mindestens 3% niedriger → Preise werden fallen. Typische Werte: -3 bis -10%. Standard: -3%",
+            "price_trend_threshold_strongly_falling": "Prozentwert (negativ) für 'stark fallend'-Trend. Muss niedriger (negativer) sein als die fallend-Schwelle. Beispiel: -9 bedeutet Durchschnitt ist mindestens 9% niedriger → Preise werden deutlich fallen. Typische Werte: -6 bis -20%. Standard: -9%",
+            "price_trend_change_confirmation": "Anzahl aufeinanderfolgender 15-Minuten-Intervalle, die eine neue Trendrichtung bestätigen müssen, bevor ein Trendwechsel gemeldet wird. Höhere Werte bedeuten mehr Stabilität und weniger Fehlsignale, niedrigere Werte bedeuten schnellere Erkennung. Bereich: 2 (30 min) bis 6 (90 min). Standard: 3 (45 min)",
+            "price_trend_min_price_change": "Mindest-Preisdifferenz (in ct/øre), die für einen 'steigend'- oder 'fallend'-Trend erforderlich ist. Verhindert, dass minimale Preisänderungen bei niedrigem Preisniveau Trends auslösen. Auf 0 setzen zum Deaktivieren (reiner Prozentmodus). Standard: 0,5",
+            "price_trend_min_price_change_strongly": "Mindest-Preisdifferenz (in ct/øre), die für einen 'stark steigend'- oder 'stark fallend'-Trend erforderlich ist. Sollte höher als das reguläre Trend-Minimum sein. Auf 0 setzen zum Deaktivieren. Standard: 1,5"
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "volatility": {
+          "title": "💨 Volatilität Schwellenwerte",
+          "description": "**Konfiguriere Schwellenwerte für die Volatilitätsklassifizierung.** Volatilität misst relative Preisschwankungen anhand des Variationskoeffizienten (VK = Standardabweichung / Durchschnitt × 100%). Diese Schwellenwerte sind Prozentwerte, die für alle Preisniveaus funktionieren.\n\nVerwendet von:\n• Volatilitätssensoren (Klassifizierung)\n• Trend-Sensoren (adaptive Schwellenanpassung: &lt;moderat = empfindlicher, ≥hoch = weniger empfindlich){entity_warning}",
+          "data": {
+            "volatility_threshold_moderate": "Moderat-Schwelle",
+            "volatility_threshold_high": "Hoch-Schwelle",
+            "volatility_threshold_very_high": "Sehr hoch-Schwelle"
+          },
+          "data_description": {
+            "volatility_threshold_moderate": "Variationskoeffizient (VK) ab dem Preise als 'moderat volatil' gelten. VK = (Standardabweichung / Durchschnitt) × 100%. Beispiel: 15 bedeutet Preisschwankungen von ±15% um den Durchschnitt. Sensoren zeigen diese Klassifizierung an, Trend-Sensoren werden empfindlicher. Standard: 15%",
+            "volatility_threshold_high": "Variationskoeffizient (VK) ab dem Preise als 'hoch volatil' gelten. Beispiel: 30 bedeutet Preisschwankungen von ±30% um den Durchschnitt. Größere Preissprünge erwartet, Trend-Sensoren werden weniger empfindlich. Standard: 30%",
+            "volatility_threshold_very_high": "Variationskoeffizient (VK) ab dem Preise als 'sehr hoch volatil' gelten. Beispiel: 50 bedeutet extreme Preisschwankungen von ±50% um den Durchschnitt. An solchen Tagen sind starke Preisspitzen wahrscheinlich. Standard: 50%"
+          },
+          "submit": "↩ Speichern & Zurück"
+        },
+        "chart_data_export": {
+          "title": "📊 Chart-Daten-Export-Sensor",
+          "description": "Der Chart Data Export Sensor stellt Preisdaten als Sensor-Attribute zur Verfügung.\n\n⚠️ **Hinweis:** Dieser Sensor ist ein Legacy-Feature für Kompatibilität mit älteren Tools.\n\n**Für neue Setups empfohlen:** Nutze den `electricity_prices.get_chartdata` **Service direkt** - er ist flexibler, effizienter und der moderne Home Assistant-Ansatz.\n\n**Wann dieser Sensor sinnvoll ist:**\n\n✅ Dein Dashboard-Tool kann **nur** Attribute lesen (keine Service-Aufrufe)\n✅ Du brauchst statische Daten, die automatisch aktualisiert werden\n❌ **Nicht für Automationen:** Nutze dort direkt `electricity_prices.get_chartdata` - flexibler und effizienter!\n\n---\n\n{sensor_status_info}",
+          "submit": "↩ Ok & Zurück"
+        },
+        "reset_to_defaults": {
+          "title": "🔄 Auf Werkseinstellungen zurücksetzen",
+          "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
+          "data": {
+            "confirm_reset": "Ja, alles auf Werkseinstellungen zurücksetzen"
+          },
+          "data_description": {
+            "confirm_reset": "Lass das Feld leer, um ohne Änderung abzubrechen."
+          },
+          "submit": "Jetzt zurücksetzen"
+        }
+      },
+      "error": {
+        "no_active_subscription": "Kein aktiver {provider}-Vertrag: {homes}. Du kannst nur Zuhause mit einem aktiven Stromvertrag hinzufügen.",
+        "subscription_expired": "Der {provider}-Vertrag ist abgelaufen: {homes}. Du kannst nur Zuhause mit einem aktiven oder zukünftigen Stromvertrag hinzufügen.",
+        "invalid_period_length": "Die Periodenlänge muss mindestens 15 Minuten betragen (Vielfache von 15).",
+        "invalid_flex": "Flexibilitätsprozentsatz muss zwischen -50% und +50% liegen",
+        "invalid_best_price_distance": "Distanzprozentsatz muss zwischen -50% und 0% liegen (negativ = unter Durchschnitt)",
+        "invalid_peak_price_distance": "Distanzprozentsatz muss zwischen 0% und 50% liegen (positiv = über Durchschnitt)",
+        "invalid_min_periods": "Mindestanzahl der Zeiträume muss zwischen 1 und 10 liegen",
+        "invalid_gap_count": "Lückentoleranz muss zwischen 0 und 8 liegen",
+        "invalid_relaxation_attempts": "Lockerungsversuche müssen zwischen 1 und 12 liegen",
+        "invalid_price_rating_low": "Untere Preis-Bewertungsschwelle muss zwischen -50% und -5% liegen",
+        "invalid_price_rating_high": "Obere Preis-Bewertungsschwelle muss zwischen 5% und 50% liegen",
+        "invalid_price_rating_thresholds": "Untere Schwelle muss kleiner als obere Schwelle sein",
+        "invalid_volatility_threshold_moderate": "Moderate Volatilitätsschwelle muss zwischen 5% und 25% liegen",
+        "invalid_volatility_threshold_high": "Hohe Volatilitätsschwelle muss zwischen 20% und 40% liegen",
+        "invalid_volatility_threshold_very_high": "Sehr hohe Volatilitätsschwelle muss zwischen 35% und 80% liegen",
+        "invalid_volatility_thresholds": "Schwellenwerte müssen aufsteigend sein: moderat < hoch < sehr hoch",
+        "invalid_price_trend_rising": "Steigender Trendschwellenwert muss zwischen 1% und 50% liegen",
+        "invalid_price_trend_falling": "Fallender Trendschwellenwert muss zwischen -50% und -1% liegen",
+        "invalid_price_trend_strongly_rising": "Stark steigender Trendschwellenwert muss zwischen 2% und 100% liegen",
+        "invalid_price_trend_strongly_falling": "Stark fallender Trendschwellenwert muss zwischen -100% und -2% liegen",
+        "invalid_trend_strongly_rising_less_than_rising": "Stark steigend-Schwelle muss größer als steigend-Schwelle sein",
+        "invalid_trend_strongly_falling_greater_than_falling": "Stark fallend-Schwelle muss kleiner (negativer) als fallend-Schwelle sein"
+      },
+      "abort": {
+        "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
+        "auth": "{provider} akzeptiert diese Zugangsdaten nicht.",
+        "connection": "Verbindung zu {provider} nicht möglich. Bitte überprüfe deine Internetverbindung.",
+        "rate_limited": "{provider} begrenzt gerade die Anzahl der Anfragen. Deine Verbindung ist in Ordnung; warte ein paar Minuten und versuche es dann erneut.",
+        "service_error": "{provider} ist erreichbar, hat aber mit einem Fehler geantwortet. Das ist meist ein vorübergehendes Problem bei {provider}; versuche es in ein paar Minuten erneut.",
+        "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
+        "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
+        "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
+        "finished": "Konfiguration abgeschlossen."
+      }
+    },
     "time_travel": {
       "entry_type": "Zeitreise-Ansicht",
       "initiate_flow": {
         "user": "Zeitreise-Ansicht erstellen"
       },
       "step": {
+        "home": {
+          "title": "Zuhause auswählen",
+          "description": "Welches Zuhause soll diese Zeitreise-Ansicht zeigen?",
+          "data": {
+            "home_id": "Zuhause"
+          },
+          "data_description": {
+            "home_id": "Die Ansicht verwendet die Preise und die Einstellungen dieses Zuhauses."
+          }
+        },
         "user": {
           "title": "Versatzmodus wählen",
           "description": "Wie soll diese Zeitreise-Ansicht ihr Datum bestimmen?\n\n**Eine Anzahl Tage zurück** verschiebt um eine feste Anzahl Tage – praktisch, um Automationen an einem kürzlich vergangenen Tag zu proben.\n\n**Dasselbe Datum in einem früheren Jahr** vergleicht Gleiches mit Gleichem über Jahre hinweg (z. B. letztes Weihnachten).",
@@ -153,254 +473,14 @@
       },
       "abort": {
         "already_configured": "**Eine Zeitreise-Ansicht mit diesem exakten Zeitversatz existiert bereits.**\n\nBitte wähle einen anderen Versatz.",
-        "reconfigure_successful": "Zeitreise-Ansicht aktualisiert."
+        "reconfigure_successful": "Zeitreise-Ansicht aktualisiert.",
+        "no_home": "Eine Zeitreise-Ansicht braucht ein Zuhause. Füge zuerst das Zuhause hinzu."
       }
     }
   },
   "options": {
     "step": {
       "init": {
-        "menu_options": {
-          "general_settings": "⚙️ Allgemeine Einstellungen",
-          "display_settings": "💱 Währungsanzeige",
-          "current_interval_price_rating": "📊 Preisbewertung",
-          "price_level": "🏷️ Preisniveau",
-          "volatility": "💨 Preis-Volatilität",
-          "best_price": "💚 Bestpreis",
-          "peak_price": "🔴 Spitzenpreis",
-          "price_trend": "📈 Preistrend",
-          "chart_data_export": "📊 Diagrammdaten-Export",
-          "blueprints": "🧩 Blueprints",
-          "reset_to_defaults": "🔄 Auf Werkseinstellungen zurücksetzen",
-          "finish": "⬅️ Zurück"
-        }
-      },
-      "general_settings": {
-        "title": "⚙️ Allgemeine Einstellungen",
-        "description": "**Konfiguriere allgemeine Einstellungen für Electricity Prices & Planning.**\n\n---\n\n**Benutzer:** {account_name}",
-        "data": {
-          "extended_descriptions": "Erweiterte Beschreibungen",
-          "average_sensor_display": "Durchschnittsensor-Anzeige"
-        },
-        "data_description": {
-          "extended_descriptions": "Steuert, ob Entitätsattribute ausführliche Erklärungen und Nutzungstipps enthalten.\n\n• Deaktiviert (Standard): Nur kurze Beschreibung\n• Aktiviert: Ausführliche Erklärung + praktische Nutzungsbeispiele\n\nBeispiel:\nDeaktiviert = 1 Attribut\nAktiviert = 2 zusätzliche Attribute",
-          "average_sensor_display": "Wähle aus, welcher statistische Wert im Sensorstatus für Durchschnitts-Preissensoren angezeigt wird. Der andere Wert wird als Attribut angezeigt.\n\n• **Median (Standard)**: Zeigt den 'typischen' Preis, resistent gegen Extremwerte - ideal für Anzeige und menschliche Interpretation\n• **Arithmetisches Mittel**: Zeigt den echten mathematischen Durchschnitt inkl. aller Preise - ideal für exakte Kostenberechnungen\n\nFür Automatisierungen nutze das Attribut `price_mean` oder `price_median`, um unabhängig von dieser Einstellung auf beide Werte zuzugreifen."
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "display_settings": {
-        "title": "💱 Währungsanzeige-Einstellungen",
-        "description": "**Konfiguriere, wie Strompreise angezeigt werden - in Basiswährung (€, kr) oder Unterwährungseinheit (ct, øre).**\n\n---",
-        "data": {
-          "currency_display_mode": "Anzeigemodus"
-        },
-        "data_description": {
-          "currency_display_mode": "Wähle, wie Preise angezeigt werden:\n\n• **Basiswährung** (€/kWh, kr/kWh): Dezimalwerte (z.B. 0,25 €/kWh) - Unterschiede sichtbar ab 3.-4. Nachkommastelle\n• **Unterwährungseinheit** (ct/kWh, øre/kWh): Größere Werte (z.B. 25,00 ct/kWh) - Unterschiede bereits ab 1. Nachkommastelle sichtbar\n\nStandard abhängig von deiner Währung:\n• EUR → Unterwährungseinheit (Cent) - deutsche/niederländische Präferenz\n• NOK/SEK/DKK → Basiswährung (Kronen) - skandinavische Präferenz\n• USD/GBP → Basiswährung\n\n**💡 Tipp:** Bei Auswahl von Unterwährungseinheit kannst du den zusätzlichen Sensor \"Aktueller Strompreis (Energie-Dashboard)\" aktivieren (standardmäßig deaktiviert)."
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "current_interval_price_rating": {
-        "title": "📊 Preisbewertungs-Einstellungen",
-        "description": "**Konfiguriere Schwellenwerte und Stabilisierung für Preisbewertungsstufen (niedrig/normal/hoch) basierend auf dem Vergleich mit dem nachlaufenden 24-Stunden-Durchschnitt.**{entity_warning}",
-        "data": {
-          "price_rating_threshold_low": "Niedrig-Schwelle",
-          "price_rating_threshold_high": "Hoch-Schwelle",
-          "price_rating_hysteresis": "Hysterese",
-          "price_rating_gap_tolerance": "Lücken-Toleranz"
-        },
-        "data_description": {
-          "price_rating_threshold_low": "Prozentwert, um wie viel der aktuelle Preis unter dem nachlaufenden 24-Stunden-Durchschnitt liegen muss, damit er als 'niedrig' bewertet wird. Beispiel: -10 bedeutet mindestens 10% unter Durchschnitt. Sensoren mit dieser Bewertung zeigen günstige Zeitfenster an. Standard: -10%",
-          "price_rating_threshold_high": "Prozentwert, um wie viel der aktuelle Preis über dem nachlaufenden 24-Stunden-Durchschnitt liegen muss, damit er als 'hoch' bewertet wird. Beispiel: 10 bedeutet mindestens 10% über Durchschnitt. Sensoren mit dieser Bewertung warnen vor teuren Zeitfenstern. Standard: 10%",
-          "price_rating_hysteresis": "Prozentband um die Schwellenwerte zur Vermeidung schneller Zustandswechsel. Wenn die Bewertung bereits NIEDRIG ist, muss der Preis über (Schwelle + Hysterese) steigen, um zu NORMAL zu wechseln. Ebenso muss bei HOCH der Preis unter (Schwelle - Hysterese) fallen, um den Zustand zu verlassen. Dies sorgt für Stabilität bei Automationen, die auf Bewertungsänderungen reagieren. Auf 0 setzen zum Deaktivieren. Standard: 2%",
-          "price_rating_gap_tolerance": "Maximale Anzahl aufeinanderfolgender Intervalle, die 'geglättet' werden können, wenn sie sich von den umgebenden Bewertungen unterscheiden. Kleine isolierte Bewertungsänderungen werden in den dominanten Nachbarblock integriert. Dies sorgt für Stabilität bei Automationen, indem kurze Bewertungsspitzen keine unnötigen Aktionen auslösen. Beispiel: 1 bedeutet, dass ein einzelnes 'normal'-Intervall umgeben von 'hoch'-Intervallen zu 'hoch' korrigiert wird. Auf 0 setzen zum Deaktivieren. Standard: 1"
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "price_level": {
-        "title": "🏷️ Preisniveau-Einstellungen (von der Preisquelle)",
-        "description": "**Konfiguriere die Stabilisierung für die Preisniveau-Klassifizierung (sehr günstig/günstig/normal/teuer/sehr teuer).**\n\nDie Preisquelle liefert ein Preisniveau für jedes Intervall. Diese Einstellung glättet kurze Schwankungen, um Instabilität in Automatisierungen zu verhindern.{entity_warning}",
-        "data": {
-          "price_level_gap_tolerance": "Gap-Toleranz"
-        },
-        "data_description": {
-          "price_level_gap_tolerance": "Maximale Anzahl aufeinanderfolgender Intervalle, die 'geglättet' werden können, wenn sie von umgebenden Preisniveaus abweichen. Kleine isolierte Niveauänderungen werden mit dem dominanten Nachbarblock zusammengeführt. Beispiel: 1 bedeutet, dass ein einzelnes 'normal'-Intervall, umgeben von 'günstig'-Intervallen, zu 'günstig' korrigiert wird. Auf 0 setzen zum Deaktivieren. Standard: 1"
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "best_price": {
-        "title": "💚 Bestpreis-Zeitraum Einstellungen",
-        "description": "**Konfiguration für den Bestpreis-Zeitraum mit den niedrigsten Strompreisen.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Zeitraumdauer & Preisniveaus",
-            "description": "Lege fest, wie lange Zeiträume sein sollen und welche Preisniveaus einbezogen werden.",
-            "data": {
-              "best_price_min_period_length": "Minimale Zeitraumlänge",
-              "best_price_max_level": "Preisniveau-Filter",
-              "best_price_max_level_gap_count": "Lückentoleranz"
-            },
-            "data_description": {
-              "best_price_min_period_length": "Mindestdauer für einen Zeitraum um als 'Bestpreis' zu gelten. Längere Zeiträume sind praktischer für Geräte wie Geschirrspüler oder Wärmepumpen. Bestpreis-Zeiträume benötigen mindestens 60 Minuten (vs. 30 Minuten für Spitzenlast-Warnungen), da sie aussagekräftige Zeitfenster für die Verbrauchsplanung bieten sollten.",
-              "best_price_max_level": "Nur Bestpreis-Zeiträume anzeigen, wenn sie Intervalle mit Preisniveaus ≤ dem ausgewählten Wert enthalten. Beispiel: Auswahl '**Günstig**' bedeutet, der Zeitraum muss mindestens ein '**Sehr günstig**' oder '**Günstig**' Intervall enthalten. Dies stellt sicher, dass 'Bestpreis'-Zeiträume nicht nur relativ billig für den Tag sind, sondern auch absolut günstig. Wähle '**Alle**' um Bestpreise unabhängig vom absoluten Preisniveau anzuzeigen.",
-              "best_price_max_level_gap_count": "Maximale Anzahl aufeinanderfolgender Intervalle, die um genau eine Preisstufe vom erforderlichen Niveau abweichen dürfen. Beispiel: Mit '**Günstig**'-Filter und Lückenzähler 1 wird eine Sequenz '**Günstig**, **Günstig**, **Normal**, **Günstig**' akzeptiert (**Normal** ist eine Stufe über **Günstig**). Dies verhindert, dass Zeiträume durch gelegentliche Niveauabweichungen aufgeteilt werden. **Hinweis:** Für Niveauabweichungen erfordert die Lückentoleranz Zeiträume ≥90 Minuten (6 Intervalle), um Ausreißer effektiv zu erkennen. Dieselbe Toleranz überbrückt auch Intervalle höchstens 3 % jenseits der eingestellten Flexibilität, die noch den Mindestabstand zum Tagesdurchschnitt einhalten, mit oder ohne Niveaufilter. Standard: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Flexibilität & Schwellenwerte",
-            "description": "Kontrolliere, wie sehr Preise abweichen dürfen und dennoch als 'Bestpreis' gelten.",
-            "data": {
-              "best_price_flex": "Flexibilität",
-              "best_price_min_distance_from_avg": "Mindestabstand"
-            },
-            "data_description": {
-              "best_price_flex": "Wie weit ein Preis über dem Tagesminimum liegen darf, um noch als 'Bestpreis' zu gelten, in Prozent des Abstands zwischen Tagesminimum und Tagesdurchschnitt. Empfohlen: 15-20% mit Lockerung aktiviert (Standard), oder 25-35% ohne Lockerung. Maximum: 50% (Hartgrenze für zuverlässige Zeitraumerkennung).",
-              "best_price_min_distance_from_avg": "Stellt sicher, dass Zeiträume erheblich günstiger als der Tagesdurchschnitt sind, nicht nur marginal darunter. Dies filtert Rauschen heraus und verhindert, dass leicht unterdurchschnittliche Zeiträume an flachen Preistagen als 'Bestpreis' markiert werden. Höhere Werte = strengere Filterung (nur wirklich billige Zeiträume gelten). Standard: 5 bedeutet Zeiträume müssen mindestens 5% unter dem Tagesdurchschnitt liegen."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Lockerung & Zielanzahl Zeiträume",
-            "description": "Konfiguriere automatische Filterlockerung und Zielanzahl von Zeiträumen. Aktiviere 'Mindestanzahl anstreben' um die Lockerung zu aktivieren.",
-            "data": {
-              "enable_min_periods_best": "Mindestanzahl anstreben",
-              "min_periods_best": "Mindestanzahl Zeiträume",
-              "relaxation_attempts_best": "Lockerungsversuche"
-            },
-            "data_description": {
-              "enable_min_periods_best": "Bei Aktivierung werden Filter schrittweise gelockert, wenn nicht genug Zeiträume gefunden werden. Dies versucht, die gewünschte Mindestanzahl von Zeiträumen zu erreichen, was weniger optimale Zeitfenster als Bestpreis-Zeiträume einschließen kann.",
-              "min_periods_best": "Mindestanzahl von Bestpreis-Zeiträumen pro Tag, die angestrebt werden sollen. Filter werden schrittweise gelockert, um diese Anzahl zu erreichen. Nur aktiv wenn 'Mindestanzahl anstreben' aktiviert ist. Standard: 1",
-              "relaxation_attempts_best": "Wie viele Flexibilitätsstufen (Versuche) zu versuchen sind, bevor aufgegeben wird. Jeder Versuch führt alle Filterkombinationen auf der neuen Flexibilitätsstufe aus. Mehr Versuche erhöhen die Chance, zusätzliche Zeiträume zu finden, kosten aber mehr Verarbeitungszeit."
-            }
-          },
-          "extension_settings": {
-            "name": "Periodenrand-Erweiterung",
-            "description": "Erkannte Bestpreisperioden optional an beiden Rändern erweitern, um angrenzende sehr günstige Intervalle aufzunehmen.",
-            "data": {
-              "best_price_extend_to_very_cheap": "Auf sehr günstige Intervalle erweitern",
-              "best_price_max_extension_intervals": "Maximale Erweiterungsintervalle",
-              "best_price_geometric_flex": "Geometrischer Flex-Bonus",
-              "best_price_segment_forcing": "W-Form-Segment-Erzwingung",
-              "best_price_segment_min_periods": "Perioden pro Segment"
-            },
-            "data_description": {
-              "best_price_extend_to_very_cheap": "Wenn aktiviert, erweitern sich erkannte Bestpreisperioden nach außen, um angrenzende Intervalle mit dem Preisniveau 'Sehr günstig' aufzunehmen. So werden extrem günstige Intervalle an den Rändern erkannter Perioden besser erfasst.",
-              "best_price_max_extension_intervals": "Maximale Anzahl zusätzlicher Intervalle pro Seite (linker und rechter Rand). Jedes Intervall dauert 15 Minuten. Beispiel: 4 Intervalle = bis zu 1 Stunde Erweiterung pro Rand. Standard: 4",
-              "best_price_geometric_flex": "Zusätzlicher Flex-Prozentsatz für Intervalle, die in ein erkanntes Preistal (V-Form) fallen. Wenn für den Tag ein Tal-Muster erkannt wird, erhalten Intervalle innerhalb der Talzone diese zusätzliche Toleranz, damit der Periodendetektor sie eher einschließt. 0 = deaktiviert. Standard: 0",
-              "best_price_segment_forcing": "Wenn aktiviert, werden Tage mit W-förmigem Preiskurve (zwei Täler, getrennt durch einen zentralen Gipfel) an diesem Gipfel geteilt. Die Periodenerkennung läuft unabhängig für jede Talseite, um sicherzustellen, dass jedes Tal die erforderliche Anzahl von Perioden erhält.",
-              "best_price_segment_min_periods": "Mindestanzahl erforderlicher Bestpreisperioden pro Talseite bei aktivierter W-Form-Segment-Erzwingung. Jede Seite muss unabhängig mindestens diese Anzahl Perioden liefern. Standard: 1"
-            }
-          }
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "peak_price": {
-        "title": "🔴 Spitzenpreis-Zeitraum Einstellungen",
-        "description": "**Konfiguration für den Spitzenpreis-Zeitraum mit den höchsten Strompreisen.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Zeitraum-Einstellungen",
-            "description": "Konfiguriere Zeitraumlänge und Preisniveau-Einschränkungen.",
-            "data": {
-              "peak_price_min_period_length": "Minimale Zeitraumlänge",
-              "peak_price_min_level": "Preisniveau-Filter",
-              "peak_price_max_level_gap_count": "Lückentoleranz"
-            },
-            "data_description": {
-              "peak_price_min_period_length": "Minimale Dauer, damit ein Zeitraum als 'Spitzenpreis' gilt. Spitzenpreis-Warnungen sind für kürzere Zeiträume zulässig (mindestens 30 Minuten im Vergleich zu 60 Minuten für Bestpreis), da kurze teure Spitzen eine Warnung wert sind, auch wenn sie für die Verbrauchsplanung zu kurz sind.",
-              "peak_price_min_level": "Zeigt Spitzenpreis-Zeiträume nur an, wenn sie Intervalle mit Preisniveaus ≥ dem gewählten Wert enthalten. Beispiel: Wahl von '**Teuer**' bedeutet, dass der Zeitraum mindestens ein '**Teuer**' oder '**Sehr teuer**' Intervall haben muss. Dies stellt sicher, dass Spitzenpreis-Zeiträume nicht nur relativ teuer für den Tag sind, sondern tatsächlich teuer in absoluten Zahlen. Wähle '**Beliebig**' um Spitzenpreise unabhängig vom absoluten Preisniveau anzuzeigen.",
-              "peak_price_max_level_gap_count": "Maximale Anzahl aufeinanderfolgender Intervalle, die exakt um eine Niveaustufe vom geforderten Level abweichen dürfen. Beispiel: Bei Filter '**Teuer**' und Lückentoleranz 2 wird die Sequenz '**Teuer**, **Normal**, **Normal**, **Teuer**' akzeptiert (**Normal** ist eine Stufe unter **Teuer**). Dies verhindert, dass Zeiträume durch gelegentliche Niveau-Abweichungen aufgespalten werden. **Hinweis:** Für Niveauabweichungen erfordert die Lückentoleranz Zeiträume ≥90 Minuten (6 Intervalle), um Ausreißer effektiv zu erkennen. Dieselbe Toleranz überbrückt auch Intervalle höchstens 3 % jenseits der eingestellten Flexibilität, die noch den Mindestabstand zum Tagesdurchschnitt einhalten, mit oder ohne Niveaufilter. Standard: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Flexibilitäts-Einstellungen",
-            "description": "Konfiguriere Preisvergleich-Schwellenwerte und Filterung.",
-            "data": {
-              "peak_price_flex": "Flexibilität",
-              "peak_price_min_distance_from_avg": "Mindestabstand"
-            },
-            "data_description": {
-              "peak_price_flex": "Wie weit ein Preis unter dem Tageshöchstpreis liegen darf, um noch als 'Spitzenpreis' zu gelten, in Prozent des Abstands zwischen Tageshöchstpreis und Tagesdurchschnitt. Empfehlung: -15 bis -20 mit aktivierter Lockerung (Standard), oder -25 bis -35 ohne Lockerung. Maximum: -50 (harte Grenze für zuverlässige Zeitraumerkennung). Hinweis: Negative Werte zeigen den Abstand unter dem Maximum an.",
-              "peak_price_min_distance_from_avg": "Stellt sicher, dass Zeiträume signifikant teurer als der Tagesdurchschnitt sind, nicht nur geringfügig darüber. Dies filtert Rauschen und verhindert, dass leicht überdurchschnittliche Zeiträume an Tagen mit flachen Preisen als 'Spitzenpreis' markiert werden. Höhere Werte = strengere Filterung (nur wirklich teure Zeiträume qualifizieren). Standard: 5 bedeutet, Zeiträume müssen mindestens 5% über dem Tagesdurchschnitt liegen."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Lockerung & Zielzeiträume",
-            "description": "Konfiguriere automatische Filter-Lockerung und Zielzeiträume. Aktiviere 'Mindestanzahl anstreben' um Lockerung zu aktivieren.",
-            "data": {
-              "enable_min_periods_peak": "Mindestanzahl anstreben",
-              "min_periods_peak": "Mindestanzahl Zeiträume",
-              "relaxation_attempts_peak": "Lockerungsversuche"
-            },
-            "data_description": {
-              "enable_min_periods_peak": "Wenn aktiviert, werden Filter schrittweise gelockert, falls nicht genug Zeiträume gefunden wurden. Dies versucht die gewünschte Mindestanzahl zu erreichen, um sicherzustellen, dass du auch an Tagen mit ungewöhnlichen Preismustern vor teuren Zeiträumen gewarnt wirst.",
-              "min_periods_peak": "Mindestanzahl an Spitzenpreis-Zeiträumen, die pro Tag angestrebt werden. Filter werden schrittweise gelockert, um diese Anzahl zu erreichen. Nur aktiv, wenn 'Mindestanzahl Zeiträume anstreben' aktiviert ist. Standard: 1",
-              "relaxation_attempts_peak": "Wie viele Flex-Stufen (Versuche) nacheinander ausprobiert werden, bevor aufgegeben wird. Jeder Versuch testet alle Filterkombinationen auf der neuen Flex-Stufe. Mehr Versuche erhöhen die Chance auf zusätzliche Spitzenpreis-Zeiträume, benötigen aber etwas mehr Rechenzeit."
-            }
-          },
-          "extension_settings": {
-            "name": "Periodenrand-Erweiterung",
-            "description": "Erkannte Spitzenpreisperioden optional an beiden Rändern erweitern, um angrenzende sehr teure Intervalle aufzunehmen.",
-            "data": {
-              "peak_price_extend_to_very_expensive": "Auf sehr teure Intervalle erweitern",
-              "peak_price_max_extension_intervals": "Maximale Erweiterungsintervalle",
-              "peak_price_geometric_flex": "Geometrischer Flex-Bonus",
-              "peak_price_segment_forcing": "M-Form-Segment-Erzwingung",
-              "peak_price_segment_min_periods": "Perioden pro Segment"
-            },
-            "data_description": {
-              "peak_price_extend_to_very_expensive": "Wenn aktiviert, erweitern sich erkannte Spitzenpreisperioden nach außen, um angrenzende Intervalle mit dem Preisniveau 'Sehr teuer' aufzunehmen. So werden extrem teure Intervalle an den Rändern erkannter Perioden besser erfasst.",
-              "peak_price_max_extension_intervals": "Maximale Anzahl zusätzlicher Intervalle pro Seite (linker und rechter Rand). Jedes Intervall dauert 15 Minuten. Beispiel: 4 Intervalle = bis zu 1 Stunde Erweiterung pro Rand. Standard: 4",
-              "peak_price_geometric_flex": "Zusätzlicher Flex-Prozentsatz für Intervalle, die in einen erkannten Preisplateau (Λ-Form) fallen. Wenn für den Tag ein Gipfel-Muster erkannt wird, erhalten Intervalle innerhalb der Gipfelzone diese zusätzliche Toleranz, damit der Periodendetektor sie eher einschließt. 0 = deaktiviert. Standard: 0",
-              "peak_price_segment_forcing": "Wenn aktiviert, werden Tage mit M-förmigem Preiskurve (zwei Gipfel, getrennt durch ein zentrales Tal) an diesem Tal geteilt. Die Periodenerkennung läuft unabhängig für jede Gipfelseite, um sicherzustellen, dass jeder Gipfel die erforderliche Anzahl von Perioden erhält.",
-              "peak_price_segment_min_periods": "Mindestanzahl erforderlicher Spitzenpreisperioden pro Gipfelseite bei aktivierter M-Form-Segment-Erzwingung. Jede Seite muss unabhängig mindestens diese Anzahl Perioden liefern. Standard: 1"
-            }
-          }
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "price_trend": {
-        "title": "📈 Preistrend-Schwellenwerte",
-        "description": "**Konfiguriere Schwellenwerte für Preistrend-Sensoren.** Diese Sensoren vergleichen den aktuellen Preis mit dem Durchschnitt der nächsten N Stunden, um festzustellen, ob die Preise steigen, fallen oder stabil sind.\n\n**5-Stufen-Skala:** Nutzt stark_fallend (-2), fallend (-1), stabil (0), steigend (+1), stark_steigend (+2) für Automations-Vergleiche über das trend_value Attribut.{entity_warning}",
-        "data": {
-          "price_trend_threshold_rising": "Steigend-Schwelle",
-          "price_trend_threshold_strongly_rising": "Stark steigend-Schwelle",
-          "price_trend_threshold_falling": "Fallend-Schwelle",
-          "price_trend_threshold_strongly_falling": "Stark fallend-Schwelle",
-          "price_trend_change_confirmation": "Trendwechsel-Bestätigung",
-          "price_trend_min_price_change": "Mind. Preisänderung (Trend)",
-          "price_trend_min_price_change_strongly": "Mind. Preisänderung (Starker Trend)"
-        },
-        "data_description": {
-          "price_trend_threshold_rising": "Prozentwert, um wie viel der Durchschnitt der nächsten N Stunden über dem aktuellen Preis liegen muss, damit der Trend als 'steigend' gilt. Beispiel: 3 bedeutet Durchschnitt ist mindestens 3% höher → Preise werden steigen. Typische Werte: 3-10%. Standard: 3%",
-          "price_trend_threshold_strongly_rising": "Prozentwert für 'stark steigend'-Trend. Muss höher sein als die steigend-Schwelle. Beispiel: 9 bedeutet Durchschnitt ist mindestens 9% höher → Preise werden deutlich steigen. Typische Werte: 6-20%. Standard: 9%",
-          "price_trend_threshold_falling": "Prozentwert (negativ), um wie viel der Durchschnitt der nächsten N Stunden unter dem aktuellen Preis liegen muss, damit der Trend als 'fallend' gilt. Beispiel: -3 bedeutet Durchschnitt ist mindestens 3% niedriger → Preise werden fallen. Typische Werte: -3 bis -10%. Standard: -3%",
-          "price_trend_threshold_strongly_falling": "Prozentwert (negativ) für 'stark fallend'-Trend. Muss niedriger (negativer) sein als die fallend-Schwelle. Beispiel: -9 bedeutet Durchschnitt ist mindestens 9% niedriger → Preise werden deutlich fallen. Typische Werte: -6 bis -20%. Standard: -9%",
-          "price_trend_change_confirmation": "Anzahl aufeinanderfolgender 15-Minuten-Intervalle, die eine neue Trendrichtung bestätigen müssen, bevor ein Trendwechsel gemeldet wird. Höhere Werte bedeuten mehr Stabilität und weniger Fehlsignale, niedrigere Werte bedeuten schnellere Erkennung. Bereich: 2 (30 min) bis 6 (90 min). Standard: 3 (45 min)",
-          "price_trend_min_price_change": "Mindest-Preisdifferenz (in ct/øre), die für einen 'steigend'- oder 'fallend'-Trend erforderlich ist. Verhindert, dass minimale Preisänderungen bei niedrigem Preisniveau Trends auslösen. Auf 0 setzen zum Deaktivieren (reiner Prozentmodus). Standard: 0,5",
-          "price_trend_min_price_change_strongly": "Mindest-Preisdifferenz (in ct/øre), die für einen 'stark steigend'- oder 'stark fallend'-Trend erforderlich ist. Sollte höher als das reguläre Trend-Minimum sein. Auf 0 setzen zum Deaktivieren. Standard: 1,5"
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "volatility": {
-        "title": "💨 Volatilität Schwellenwerte",
-        "description": "**Konfiguriere Schwellenwerte für die Volatilitätsklassifizierung.** Volatilität misst relative Preisschwankungen anhand des Variationskoeffizienten (VK = Standardabweichung / Durchschnitt × 100%). Diese Schwellenwerte sind Prozentwerte, die für alle Preisniveaus funktionieren.\n\nVerwendet von:\n• Volatilitätssensoren (Klassifizierung)\n• Trend-Sensoren (adaptive Schwellenanpassung: &lt;moderat = empfindlicher, ≥hoch = weniger empfindlich){entity_warning}",
-        "data": {
-          "volatility_threshold_moderate": "Moderat-Schwelle",
-          "volatility_threshold_high": "Hoch-Schwelle",
-          "volatility_threshold_very_high": "Sehr hoch-Schwelle"
-        },
-        "data_description": {
-          "volatility_threshold_moderate": "Variationskoeffizient (VK) ab dem Preise als 'moderat volatil' gelten. VK = (Standardabweichung / Durchschnitt) × 100%. Beispiel: 15 bedeutet Preisschwankungen von ±15% um den Durchschnitt. Sensoren zeigen diese Klassifizierung an, Trend-Sensoren werden empfindlicher. Standard: 15%",
-          "volatility_threshold_high": "Variationskoeffizient (VK) ab dem Preise als 'hoch volatil' gelten. Beispiel: 30 bedeutet Preisschwankungen von ±30% um den Durchschnitt. Größere Preissprünge erwartet, Trend-Sensoren werden weniger empfindlich. Standard: 30%",
-          "volatility_threshold_very_high": "Variationskoeffizient (VK) ab dem Preise als 'sehr hoch volatil' gelten. Beispiel: 50 bedeutet extreme Preisschwankungen von ±50% um den Durchschnitt. An solchen Tagen sind starke Preisspitzen wahrscheinlich. Standard: 50%"
-        },
-        "submit": "↩ Speichern & Zurück"
-      },
-      "chart_data_export": {
-        "title": "📊 Chart-Daten-Export-Sensor",
-        "description": "Der Chart Data Export Sensor stellt Preisdaten als Sensor-Attribute zur Verfügung.\n\n⚠️ **Hinweis:** Dieser Sensor ist ein Legacy-Feature für Kompatibilität mit älteren Tools.\n\n**Für neue Setups empfohlen:** Nutze den `electricity_prices.get_chartdata` **Service direkt** - er ist flexibler, effizienter und der moderne Home Assistant-Ansatz.\n\n**Wann dieser Sensor sinnvoll ist:**\n\n✅ Dein Dashboard-Tool kann **nur** Attribute lesen (keine Service-Aufrufe)\n✅ Du brauchst statische Daten, die automatisch aktualisiert werden\n❌ **Nicht für Automationen:** Nutze dort direkt `electricity_prices.get_chartdata` - flexibler und effizienter!\n\n---\n\n{sensor_status_info}",
-        "submit": "↩ Ok & Zurück"
-      },
-      "blueprints": {
         "title": "🧩 Geräte-Blueprints",
         "description": "Automations-Blueprints für Spülmaschine, Waschmaschine und Trockner. Installiert wird nur, was du hier auswählst.\n\nAusgewählte Blueprints werden installiert und **mit jeder neuen Version** der Integration **überschrieben**. Zum Ändern kopierst du einen unter anderem Namen.\n\nEin abgewählter Blueprint wird gelöscht. Nutzt ihn eine Automation, bleibt er liegen und wird nicht mehr aktualisiert. Das gilt auch, solange irgendeine Automation deaktiviert ist.\n\nDie Einstellung gilt für alle deine Zuhause.",
         "data": {
@@ -409,45 +489,7 @@
         "data_description": {
           "blueprints": "Du findest sie unter **Einstellungen > Automationen & Szenen > Blueprints**."
         }
-      },
-      "reset_to_defaults": {
-        "title": "🔄 Auf Werkseinstellungen zurücksetzen",
-        "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
-        "data": {
-          "confirm_reset": "Ja, alles auf Werkseinstellungen zurücksetzen"
-        },
-        "data_description": {
-          "confirm_reset": "Lass das Feld leer, um ohne Änderung abzubrechen."
-        },
-        "submit": "Jetzt zurücksetzen"
       }
-    },
-    "error": {
-      "invalid_period_length": "Die Periodenlänge muss mindestens 15 Minuten betragen (Vielfache von 15).",
-      "invalid_flex": "Flexibilitätsprozentsatz muss zwischen -50% und +50% liegen",
-      "invalid_best_price_distance": "Distanzprozentsatz muss zwischen -50% und 0% liegen (negativ = unter Durchschnitt)",
-      "invalid_peak_price_distance": "Distanzprozentsatz muss zwischen 0% und 50% liegen (positiv = über Durchschnitt)",
-      "invalid_min_periods": "Mindestanzahl der Zeiträume muss zwischen 1 und 10 liegen",
-      "invalid_gap_count": "Lückentoleranz muss zwischen 0 und 8 liegen",
-      "invalid_relaxation_attempts": "Lockerungsversuche müssen zwischen 1 und 12 liegen",
-      "invalid_price_rating_low": "Untere Preis-Bewertungsschwelle muss zwischen -50% und -5% liegen",
-      "invalid_price_rating_high": "Obere Preis-Bewertungsschwelle muss zwischen 5% und 50% liegen",
-      "invalid_price_rating_thresholds": "Untere Schwelle muss kleiner als obere Schwelle sein",
-      "invalid_volatility_threshold_moderate": "Moderate Volatilitätsschwelle muss zwischen 5% und 25% liegen",
-      "invalid_volatility_threshold_high": "Hohe Volatilitätsschwelle muss zwischen 20% und 40% liegen",
-      "invalid_volatility_threshold_very_high": "Sehr hohe Volatilitätsschwelle muss zwischen 35% und 80% liegen",
-      "invalid_volatility_thresholds": "Schwellenwerte müssen aufsteigend sein: moderat < hoch < sehr hoch",
-      "invalid_price_trend_rising": "Steigender Trendschwellenwert muss zwischen 1% und 50% liegen",
-      "invalid_price_trend_falling": "Fallender Trendschwellenwert muss zwischen -50% und -1% liegen",
-      "invalid_price_trend_strongly_rising": "Stark steigender Trendschwellenwert muss zwischen 2% und 100% liegen",
-      "invalid_price_trend_strongly_falling": "Stark fallender Trendschwellenwert muss zwischen -100% und -2% liegen",
-      "invalid_trend_strongly_rising_less_than_rising": "Stark steigend-Schwelle muss größer als steigend-Schwelle sein",
-      "invalid_trend_strongly_falling_greater_than_falling": "Stark fallend-Schwelle muss kleiner (negativer) als fallend-Schwelle sein"
-    },
-    "abort": {
-      "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
-      "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
-      "finished": "Konfiguration abgeschlossen."
     }
   },
   "entity": {
@@ -5469,9 +5511,6 @@
     "multiple_entries_no_entry_id": {
       "message": "Mehrere Electricity Prices Einträge gefunden. Bitte gib 'entry_id' an, um den gewünschten Eintrag auszuwählen."
     },
-    "entry_missing_home_id": {
-      "message": "„{title}“ ist kein Zuhause zugeordnet. Lösche diesen Eintrag und füge das Zuhause erneut hinzu."
-    },
     "missing_access_token": {
       "message": "Für „{title}“ fehlen die Zugangsdaten der Preisquelle. Gib sie erneut ein, um fortzufahren."
     },
@@ -6742,11 +6781,6 @@
     }
   },
   "selector": {
-    "account_choice": {
-      "options": {
-        "new_account": "Anderes Konto hinzufügen"
-      }
-    },
     "day": {
       "options": {
         "yesterday": "Gestern",

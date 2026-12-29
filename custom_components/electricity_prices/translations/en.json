@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "account_choice": {
-        "title": "Choose Account",
-        "description": "Add another home of an account that is already set up, or set up another account.",
-        "data": {
-          "account_choice": "Account"
-        },
-        "data_description": {
-          "account_choice": "The account the home belongs to."
-        },
-        "submit": "Continue →"
-      },
       "provider": {
         "title": "Choose price source",
         "description": "Where should the prices come from?",
@@ -41,16 +30,27 @@
         },
         "submit": "Update Token"
       },
-      "select_home": {
-        "description": "Select a home to fetch price information and ratings.",
+      "homes": {
+        "title": "Select homes",
+        "description": "{provider} has these homes for your account. Each one gets its own device, entities and settings.",
         "data": {
-          "home_id": "Home"
+          "homes": "Homes"
         },
         "data_description": {
-          "home_id": "The home whose prices this entry shows. For another home, add the integration again."
+          "homes": "The homes whose prices you want in Home Assistant. You can add another one later."
         },
-        "title": "Pick a Home",
-        "submit": "Select Home"
+        "submit": "Add homes"
+      },
+      "reconfigure_tibber": {
+        "title": "Replace the access token",
+        "description": "Enter a new API access token for the connected Tibber account.\n\nTo generate a new API access token, visit [{tibber_url}]({tibber_url}).",
+        "data": {
+          "access_token": "API access token"
+        },
+        "data_description": {
+          "access_token": "A new personal access token from the Tibber developer page linked above. Your homes, entities and settings stay as they are."
+        },
+        "submit": "Update Token"
       }
     },
     "error": {
@@ -59,13 +59,16 @@
       "rate_limited": "{provider} is limiting the number of requests right now. Your connection is fine; wait a few minutes and try again.",
       "service_error": "{provider} was reached but answered with an error. This is usually a temporary problem at {provider}; try again in a few minutes.",
       "unknown": "Unexpected error",
-      "missing_homes": "This access data has no access to the home. Use that of the {provider} account the home belongs to.",
-      "no_active_subscription": "This home does not have an active {provider} contract. Only homes with active electricity contracts can be added to Home Assistant.",
-      "subscription_expired": "The {provider} contract for this home has expired. Only homes with active or future electricity contracts can be added to Home Assistant."
+      "no_active_subscription": "No active {provider} contract: {homes}. You can only add homes with an active electricity contract.",
+      "subscription_expired": "The {provider} contract has expired: {homes}. You can only add homes with an active or future electricity contract.",
+      "wrong_account": "This access data belongs to another {provider} account. Use that of the connected account, or add the integration again to connect another one.",
+      "no_home_selected": "Select at least one home."
     },
     "abort": {
-      "already_configured": "All available {provider} homes are already configured. Each home can only be configured once.",
-      "reauth_successful": "Reauthentication successful. The integration uses the new access data."
+      "already_configured": "This {provider} account is already connected. To add another home of it, open the integration and select **Add home**.",
+      "reauth_successful": "Reauthentication successful. The integration uses the new access data.",
+      "no_homes": "This {provider} account has no homes.",
+      "reconfigure_successful": "The integration uses the new access data."
     }
   },
   "common": {
@@ -90,12 +93,329 @@
     "chart_data_export_status_disabled": "❌ **Status: Sensor is disabled**\n\n**Enable the sensor:**\n\n1. Open **Settings > Devices & services > Electricity Prices & Planning**\n2. Select your home and find **Chart Data Export** in the diagnostic section\n3. Enable the sensor"
   },
   "config_subentries": {
+    "home": {
+      "entry_type": "Home",
+      "initiate_flow": {
+        "user": "Add home",
+        "reconfigure": "Change settings"
+      },
+      "step": {
+        "user": {
+          "title": "Add a home",
+          "description": "Select another home of your {provider} account. It gets its own device, entities and settings.",
+          "data": {
+            "home_id": "Home"
+          },
+          "data_description": {
+            "home_id": "The home whose prices you want in Home Assistant."
+          },
+          "submit": "Add home"
+        },
+        "reconfigure": {
+          "title": "Settings",
+          "menu_options": {
+            "general_settings": "⚙️ General Settings",
+            "display_settings": "💱 Currency Display",
+            "current_interval_price_rating": "📊 Price Rating",
+            "price_level": "🏷️ Price Level",
+            "volatility": "💨 Price Volatility",
+            "best_price": "💚 Best Price Period",
+            "peak_price": "🔴 Peak Price Period",
+            "price_trend": "📈 Price Trend",
+            "chart_data_export": "📊 Chart Data Export Sensor",
+            "reset_to_defaults": "🔄 Reset to Defaults",
+            "finish": "⬅️ Back"
+          }
+        },
+        "general_settings": {
+          "title": "⚙️ General Settings",
+          "description": "**Configure general settings for Electricity Prices & Planning.**\n\n---\n\n**User:** {account_name}",
+          "data": {
+            "extended_descriptions": "Extended Descriptions",
+            "average_sensor_display": "Average Sensor Display"
+          },
+          "data_description": {
+            "extended_descriptions": "Controls whether entity attributes include detailed explanations and usage tips.\n\n• Disabled (default): Brief description only\n• Enabled: Detailed explanation + practical usage examples\n\nExample:\nDisabled = 1 attribute\nEnabled = 2 additional attributes",
+            "average_sensor_display": "Choose which statistical measure to display in the sensor state for average price sensors. The other value will be shown as an attribute.\n\n• **Median (default)**: Shows the 'typical' price, resistant to extreme spikes - best for display and human interpretation\n• **Arithmetic Mean**: Shows the true mathematical average including all prices - best when you need exact cost calculations\n\nFor automations, use the attribute `price_mean` or `price_median` to access both values regardless of this setting."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "display_settings": {
+          "title": "💱 Currency Display Settings",
+          "description": "**Configure how electricity prices are displayed - in base currency (€, kr) or subunit (ct, øre).**\n\n---",
+          "data": {
+            "currency_display_mode": "Display Mode"
+          },
+          "data_description": {
+            "currency_display_mode": "Choose how prices are displayed:\n\n• **Base Currency** (€/kWh, kr/kWh): Decimal values (e.g., 0.25 €/kWh) - differences visible from 3rd-4th decimal place\n• **Subunit Currency** (ct/kWh, øre/kWh): Larger values (e.g., 25.00 ct/kWh) - differences visible from 1st decimal place\n\nDefault depends on your currency:\n• EUR → Subunit (cents) - German/Dutch preference\n• NOK/SEK/DKK → Base (kroner) - Scandinavian preference\n• USD/GBP → Base currency\n\n**💡 Tip:** When selecting Subunit Currency, you can enable the additional \"Current Electricity Price (Energy Dashboard)\" sensor (disabled by default)."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "current_interval_price_rating": {
+          "title": "📊 Price Rating Settings",
+          "description": "**Configure thresholds and stabilization for price rating levels (low/normal/high) based on comparison with trailing 24-hour average.**{entity_warning}",
+          "data": {
+            "price_rating_threshold_low": "Low Threshold",
+            "price_rating_threshold_high": "High Threshold",
+            "price_rating_hysteresis": "Hysteresis",
+            "price_rating_gap_tolerance": "Gap Tolerance"
+          },
+          "data_description": {
+            "price_rating_threshold_low": "Percentage below the trailing 24-hour average that the current price must be to qualify as 'low' rating. Example: -10 means at least 10% below average. Sensors with this rating indicate favorable time windows. Default: -10%",
+            "price_rating_threshold_high": "Percentage above the trailing 24-hour average that the current price must be to qualify as 'high' rating. Example: 10 means at least 10% above average. Sensors with this rating warn about expensive time windows. Default: 10%",
+            "price_rating_hysteresis": "Percentage band around thresholds to prevent rapid state changes. When the rating is already LOW, the price must rise above (threshold + hysteresis) to switch to NORMAL. Similarly, HIGH requires the price to fall below (threshold - hysteresis) to leave. This provides stability for automations that react to rating changes. Set to 0 to disable. Default: 2%",
+            "price_rating_gap_tolerance": "Maximum number of consecutive intervals that can be 'smoothed out' if they differ from surrounding ratings. Small isolated rating changes are merged into the dominant neighboring block. This provides stability for automations by preventing brief rating spikes from triggering unnecessary actions. Example: 1 means a single 'normal' interval surrounded by 'high' intervals gets corrected to 'high'. Set to 0 to disable. Default: 1"
+          },
+          "submit": "↩ Save & Back"
+        },
+        "price_level": {
+          "title": "🏷️ Price Level Settings",
+          "description": "**Configure stabilization for the price level classification (very cheap/cheap/normal/expensive/very expensive).**\n\nThe price source provides a price level for each interval. This setting smooths out brief fluctuations to prevent automation instability.{entity_warning}",
+          "data": {
+            "price_level_gap_tolerance": "Gap Tolerance"
+          },
+          "data_description": {
+            "price_level_gap_tolerance": "Maximum number of consecutive intervals that can be 'smoothed out' if they differ from surrounding price levels. Small isolated level changes are merged into the dominant neighboring block. Example: 1 means a single 'normal' interval surrounded by 'cheap' intervals gets corrected to 'cheap'. Set to 0 to disable. Default: 1"
+          },
+          "submit": "↩ Save & Back"
+        },
+        "best_price": {
+          "title": "💚 Best Price Period Settings",
+          "description": "**Configure settings for the Best Price Period binary sensor. This sensor is active during periods with the lowest electricity prices.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Period Duration & Levels",
+              "description": "Configure how long periods should be and which price levels to include.",
+              "data": {
+                "best_price_min_period_length": "Minimum Period Length",
+                "best_price_max_level": "Price Level Filter",
+                "best_price_max_level_gap_count": "Gap Tolerance"
+              },
+              "data_description": {
+                "best_price_min_period_length": "Minimum duration for a period to be considered as 'best price'. Longer periods are more practical for running appliances like dishwashers or heat pumps. Best price periods require 60 minutes minimum (vs. 30 minutes for peak price warnings) because they should provide meaningful time windows for consumption planning, not just brief opportunities.",
+                "best_price_max_level": "Only show best price periods if they contain intervals with price levels ≤ selected value. For example, selecting '**Cheap**' means the period must have at least one '**Very cheap**' or '**Cheap**' interval. This ensures 'best price' periods are not just relatively cheap for the day, but actually cheap in absolute terms. Select '**Any**' to show best prices regardless of their absolute price level.",
+                "best_price_max_level_gap_count": "Maximum number of consecutive intervals allowed that deviate by exactly one level step from the required level. For example: with '**Cheap**' filter and gap count 1, a sequence '**Cheap**, **Cheap**, **Normal**, **Cheap**' is accepted (**Normal** is one step above **Cheap**). This prevents periods from being split by occasional level deviations. **Note:** For level deviations, gap tolerance requires periods ≥90 minutes (6 intervals) to detect outliers effectively. The same tolerance also bridges intervals no more than 3 % beyond the flexibility setting that still keep the minimum distance from the daily average, with or without a level filter. Default: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Flexibility & Thresholds",
+              "description": "Control how much prices can deviate and still qualify as 'best price'.",
+              "data": {
+                "best_price_flex": "Flexibility",
+                "best_price_min_distance_from_avg": "Minimum Distance"
+              },
+              "data_description": {
+                "best_price_flex": "How far above the daily minimum a price can be and still qualify as 'best price', as a percentage of the gap between the daily minimum and the daily average. Recommended: 15-20 with relaxation enabled (default), or 25-35 without relaxation. Maximum: 50 (hard cap for reliable period detection).",
+                "best_price_min_distance_from_avg": "Ensures periods are significantly cheaper than the daily average, not just marginally below it. This filters out noise and prevents marking slightly-below-average periods as 'best price' on days with flat prices. Higher values = stricter filtering (only truly cheap periods qualify). Default: 5 means periods must be at least 5% below the daily average."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Relaxation & Target Periods",
+              "description": "Configure automatic filter relaxation and target period counts. Enable 'Achieve Minimum Count' to activate relaxation.",
+              "data": {
+                "enable_min_periods_best": "Achieve Minimum Count",
+                "min_periods_best": "Minimum Periods",
+                "relaxation_attempts_best": "Relaxation Attempts"
+              },
+              "data_description": {
+                "enable_min_periods_best": "When enabled, filters will be gradually relaxed if not enough periods are found. This attempts to reach the desired minimum number of periods, which may include less optimal time windows as best-price periods.",
+                "min_periods_best": "Minimum number of best price periods to aim for per day. Filters will be relaxed step-by-step to try achieving this count. Only active when 'Achieve Minimum Count' is enabled. Default: 1",
+                "relaxation_attempts_best": "How many flex levels (attempts) to try before giving up. Each attempt runs all filter combinations at the new flex level. More attempts increase the chance of finding additional periods at the cost of longer processing time."
+              }
+            },
+            "extension_settings": {
+              "name": "Period Edge Extension",
+              "description": "Optionally extend detected best price periods at both edges to absorb adjacent very cheap intervals.",
+              "data": {
+                "best_price_extend_to_very_cheap": "Extend to Very Cheap Intervals",
+                "best_price_max_extension_intervals": "Maximum Extension Intervals",
+                "best_price_geometric_flex": "Geometric Flex Bonus",
+                "best_price_segment_forcing": "W-Shape Segment Forcing",
+                "best_price_segment_min_periods": "Periods per Segment"
+              },
+              "data_description": {
+                "best_price_extend_to_very_cheap": "When enabled, detected best price periods expand outward to absorb adjacent intervals with a 'Very cheap' price level. This widens low-price windows to better capture extremely cheap intervals at the edges of detected periods.",
+                "best_price_max_extension_intervals": "Maximum number of additional intervals to absorb per side (left and right edge). Each interval is 15 minutes. Example: 4 intervals = up to 1 hour extension per edge. Default: 4",
+                "best_price_geometric_flex": "Extra flex percentage applied to intervals that fall inside a detected price valley (V-shape). When a valley pattern is detected for the day, intervals within the valley zone get this additional tolerance, making the period detector more likely to include them. 0 = disabled. Default: 0",
+                "best_price_segment_forcing": "When enabled, days with a W-shaped price curve (two valleys separated by a central peak) split at the central peak. Period detection runs independently for each valley side, ensuring each valley has the required number of periods. This prevents both periods from clustering in the same valley. Requires the day pattern sensor to detect a 'double_dip' pattern.",
+                "best_price_segment_min_periods": "Minimum number of best price periods required per valley side when W-shape segment forcing is enabled. Each side must independently produce at least this many periods. Default: 1"
+              }
+            }
+          },
+          "submit": "↩ Save & Back"
+        },
+        "peak_price": {
+          "title": "🔴 Peak Price Period Settings",
+          "description": "**Configure settings for the Peak Price Period binary sensor. This sensor is active during periods with the highest electricity prices.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Period Settings",
+              "description": "Configure period duration and price level constraints.",
+              "data": {
+                "peak_price_min_period_length": "Minimum Period Length",
+                "peak_price_min_level": "Price Level Filter",
+                "peak_price_max_level_gap_count": "Gap Tolerance"
+              },
+              "data_description": {
+                "peak_price_min_period_length": "Minimum duration for a period to be considered as 'peak price'. Peak price warnings are allowed for shorter periods (30 minutes minimum vs. 60 minutes for best price) because brief expensive spikes are worth alerting about, even if they're too short for consumption planning.",
+                "peak_price_min_level": "Only show peak price periods if they contain intervals with price levels ≥ selected value. For example, selecting '**Expensive**' means the period must have at least one '**Expensive**' or '**Very expensive**' interval. This ensures 'peak price' periods are not just relatively expensive for the day, but actually expensive in absolute terms. Select '**Any**' to show peak prices regardless of their absolute price level.",
+                "peak_price_max_level_gap_count": "Maximum number of consecutive intervals allowed that deviate by exactly one level step from the required level. For example: with '**Expensive**' filter and gap count 2, a sequence '**Expensive**, **Normal**, **Normal**, **Expensive**' is accepted (**Normal** is one step below **Expensive**). This prevents periods from being split by occasional level deviations. **Note:** For level deviations, gap tolerance requires periods ≥90 minutes (6 intervals) to detect outliers effectively. The same tolerance also bridges intervals no more than 3 % beyond the flexibility setting that still keep the minimum distance from the daily average, with or without a level filter. Default: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Flexibility Settings",
+              "description": "Configure price comparison thresholds and filtering.",
+              "data": {
+                "peak_price_flex": "Flexibility",
+                "peak_price_min_distance_from_avg": "Minimum Distance"
+              },
+              "data_description": {
+                "peak_price_flex": "How far below the daily maximum a price can be and still qualify as 'peak price', as a percentage of the gap between the daily maximum and the daily average. Recommended: -15 to -20 with relaxation enabled (default), or -25 to -35 without relaxation. Maximum: -50 (hard cap for reliable period detection). Note: Negative values indicate distance below maximum.",
+                "peak_price_min_distance_from_avg": "Ensures periods are significantly more expensive than the daily average, not just marginally above it. This filters out noise and prevents marking slightly-above-average periods as 'peak price' on days with flat prices. Higher values = stricter filtering (only truly expensive periods qualify). Default: 5 means periods must be at least 5% above the daily average."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Relaxation & Target Periods",
+              "description": "Configure automatic filter relaxation and target period counts. Enable 'Achieve Minimum Count' to activate relaxation.",
+              "data": {
+                "enable_min_periods_peak": "Achieve Minimum Count",
+                "min_periods_peak": "Minimum Periods",
+                "relaxation_attempts_peak": "Relaxation Attempts"
+              },
+              "data_description": {
+                "enable_min_periods_peak": "When enabled, filters will be gradually relaxed if not enough periods are found. This attempts to reach the desired minimum number of periods to ensure you're warned about expensive periods even on days with unusual price patterns.",
+                "min_periods_peak": "Minimum number of peak price periods to aim for per day. Filters will be relaxed step-by-step to try achieving this count. Only active when 'Achieve Minimum Count' is enabled. Default: 1",
+                "relaxation_attempts_peak": "How many flex levels (attempts) to try before giving up. Each attempt runs all filter combinations at the new flex level. More attempts increase the chance of finding additional peak periods at the cost of longer processing time."
+              }
+            },
+            "extension_settings": {
+              "name": "Period Edge Extension",
+              "description": "Optionally extend detected peak price periods at both edges to absorb adjacent very expensive intervals.",
+              "data": {
+                "peak_price_extend_to_very_expensive": "Extend to Very Expensive Intervals",
+                "peak_price_max_extension_intervals": "Maximum Extension Intervals",
+                "peak_price_geometric_flex": "Geometric Flex Bonus",
+                "peak_price_segment_forcing": "M-Shape Segment Forcing",
+                "peak_price_segment_min_periods": "Periods per Segment"
+              },
+              "data_description": {
+                "peak_price_extend_to_very_expensive": "When enabled, detected peak price periods expand outward to absorb adjacent intervals with a 'Very expensive' price level. This widens high-price windows to better capture extremely expensive intervals at the edges of detected periods.",
+                "peak_price_max_extension_intervals": "Maximum number of additional intervals to absorb per side (left and right edge). Each interval is 15 minutes. Example: 4 intervals = up to 1 hour extension per edge. Default: 4",
+                "peak_price_geometric_flex": "Extra flex percentage applied to intervals that fall inside a detected price peak (Λ-shape). When a peak pattern is detected for the day, intervals within the peak zone get this additional tolerance, making the period detector more likely to include them. 0 = disabled. Default: 0",
+                "peak_price_segment_forcing": "When enabled, days with an M-shaped price curve (two peaks separated by a central valley) split at the central valley. Period detection runs independently for each peak side, ensuring each peak has the required number of periods. This prevents both periods from clustering in the same peak. Requires the day pattern sensor to detect a 'duck_curve' pattern.",
+                "peak_price_segment_min_periods": "Minimum number of peak price periods required per peak side when M-shape segment forcing is enabled. Each side must independently produce at least this many periods. Default: 1"
+              }
+            }
+          },
+          "submit": "↩ Save & Back"
+        },
+        "price_trend": {
+          "title": "📈 Price Trend Thresholds",
+          "description": "**Configure thresholds for price trend sensors.** These sensors compare current price with the average of the next N hours to determine if prices are rising, falling, or stable.\n\n**5-Level Scale:** Uses strongly_falling (-2), falling (-1), stable (0), rising (+1), strongly_rising (+2) for automation comparisons via trend_value attribute.{entity_warning}",
+          "data": {
+            "price_trend_threshold_rising": "Rising Threshold",
+            "price_trend_threshold_strongly_rising": "Strongly Rising Threshold",
+            "price_trend_threshold_falling": "Falling Threshold",
+            "price_trend_threshold_strongly_falling": "Strongly Falling Threshold",
+            "price_trend_change_confirmation": "Trend Change Confirmation",
+            "price_trend_min_price_change": "Min. Price Change (Trend)",
+            "price_trend_min_price_change_strongly": "Min. Price Change (Strong Trend)"
+          },
+          "data_description": {
+            "price_trend_threshold_rising": "Percentage that the average of the next N hours must be above the current price to qualify as 'rising' trend. Example: 3 means average is at least 3% higher → prices will rise. Typical values: 3-10%. Default: 3%",
+            "price_trend_threshold_strongly_rising": "Percentage for 'strongly rising' trend. Must be higher than rising threshold. Example: 9 means average is at least 9% higher → prices will rise significantly. Typical values: 6-20%. Default: 9%",
+            "price_trend_threshold_falling": "Percentage (negative) that the average of the next N hours must be below the current price to qualify as 'falling' trend. Example: -3 means average is at least 3% lower → prices will fall. Typical values: -3 to -10%. Default: -3%",
+            "price_trend_threshold_strongly_falling": "Percentage (negative) for 'strongly falling' trend. Must be lower (more negative) than falling threshold. Example: -9 means average is at least 9% lower → prices will fall significantly. Typical values: -6 to -20%. Default: -9%",
+            "price_trend_change_confirmation": "Number of consecutive 15-minute intervals that must confirm a new trend direction before reporting a trend change. Higher values mean more stability and fewer false changes, lower values mean faster detection. Range: 2 (30 min) to 6 (90 min). Default: 3 (45 min)",
+            "price_trend_min_price_change": "Minimum absolute price difference (in ct/øre) required for a 'rising' or 'falling' trend. Prevents tiny price changes from triggering trends at low price levels. Set to 0 to disable (pure percentage mode). Default: 0.5",
+            "price_trend_min_price_change_strongly": "Minimum absolute price difference (in ct/øre) required for a 'strongly rising' or 'strongly falling' trend. Should be higher than the regular trend minimum. Set to 0 to disable. Default: 1.5"
+          },
+          "submit": "↩ Save & Back"
+        },
+        "volatility": {
+          "title": "💨 Price Volatility Thresholds",
+          "description": "**Configure thresholds for volatility classification.** Volatility measures relative price variation using the coefficient of variation (CV = standard deviation / mean × 100%). These thresholds are percentage values that work across all price levels.\n\nUsed by:\n• Volatility sensors (classification)\n• Trend sensors (adaptive threshold adjustment: &lt;moderate = more sensitive, ≥high = less sensitive){entity_warning}",
+          "data": {
+            "volatility_threshold_moderate": "Moderate Threshold",
+            "volatility_threshold_high": "High Threshold",
+            "volatility_threshold_very_high": "Very High Threshold"
+          },
+          "data_description": {
+            "volatility_threshold_moderate": "Coefficient of Variation (CV) at which prices are considered 'moderately volatile'. CV = (standard deviation / mean) × 100%. Example: 15 means price fluctuations of ±15% around average. Sensors show this classification, trend sensors become more sensitive. Default: 15%",
+            "volatility_threshold_high": "Coefficient of Variation (CV) at which prices are considered 'highly volatile'. Example: 30 means price fluctuations of ±30% around average. Larger price jumps expected, trend sensors become less sensitive. Default: 30%",
+            "volatility_threshold_very_high": "Coefficient of Variation (CV) at which prices are considered 'very highly volatile'. Example: 50 means extreme price fluctuations of ±50% around average. On such days, strong price spikes are likely. Default: 50%"
+          },
+          "submit": "↩ Save & Back"
+        },
+        "chart_data_export": {
+          "title": "📊 Chart Data Export Sensor",
+          "description": "The Chart Data Export Sensor provides price data as sensor attributes.\n\n⚠️ **Note:** This sensor is a legacy feature for compatibility with older tools.\n\n**Recommended for new setups:** Use the `electricity_prices.get_chartdata` **service directly** - it's more flexible, efficient, and the modern Home Assistant approach.\n\n**When this sensor makes sense:**\n\n✅ Your dashboard tool can **only** read attributes (no service calls)\n✅ You need static data that updates automatically\n❌ **Not for automations:** Use `electricity_prices.get_chartdata` directly there - more flexible and efficient!\n\n---\n\n{sensor_status_info}",
+          "submit": "↩ Ok & Back"
+        },
+        "reset_to_defaults": {
+          "title": "🔄 Reset to Defaults",
+          "description": "⚠️ **Warning:** This will reset **ALL** settings to factory defaults.\n\n**What will be reset:**\n• All price rating thresholds\n• All volatility thresholds\n• All price trend thresholds\n• All best price period settings\n• All peak price period settings\n• Display settings\n• General settings\n\n**What will NOT be reset:**\n• Your access data\n• Selected home\n• Currency\n\n**💡 Tip:** This is useful if you want to start fresh after experimenting with settings.",
+          "data": {
+            "confirm_reset": "Yes, reset everything to defaults"
+          },
+          "data_description": {
+            "confirm_reset": "Leave this unselected to cancel without changing anything."
+          },
+          "submit": "Reset Now"
+        }
+      },
+      "error": {
+        "no_active_subscription": "No active {provider} contract: {homes}. You can only add homes with an active electricity contract.",
+        "subscription_expired": "The {provider} contract has expired: {homes}. You can only add homes with an active or future electricity contract.",
+        "invalid_period_length": "Period length must be at least 15 minutes (multiples of 15).",
+        "invalid_flex": "Flexibility percentage must be between -50% and +50%",
+        "invalid_best_price_distance": "Distance percentage must be between -50% and 0% (negative = below average)",
+        "invalid_peak_price_distance": "Distance percentage must be between 0% and 50% (positive = above average)",
+        "invalid_min_periods": "Minimum periods count must be between 1 and 10",
+        "invalid_gap_count": "Gap count must be between 0 and 8",
+        "invalid_relaxation_attempts": "Relaxation attempts must be between 1 and 12",
+        "invalid_price_rating_low": "Low price rating threshold must be between -50% and -5%",
+        "invalid_price_rating_high": "High price rating threshold must be between 5% and 50%",
+        "invalid_price_rating_thresholds": "Low threshold must be less than high threshold",
+        "invalid_volatility_threshold_moderate": "Moderate volatility threshold must be between 5% and 25%",
+        "invalid_volatility_threshold_high": "High volatility threshold must be between 20% and 40%",
+        "invalid_volatility_threshold_very_high": "Very high volatility threshold must be between 35% and 80%",
+        "invalid_volatility_thresholds": "Thresholds must be in ascending order: moderate < high < very high",
+        "invalid_price_trend_rising": "Rising trend threshold must be between 1% and 50%",
+        "invalid_price_trend_falling": "Falling trend threshold must be between -50% and -1%",
+        "invalid_price_trend_strongly_rising": "Strongly rising trend threshold must be between 2% and 100%",
+        "invalid_price_trend_strongly_falling": "Strongly falling trend threshold must be between -100% and -2%",
+        "invalid_trend_strongly_rising_less_than_rising": "Strongly rising threshold must be greater than rising threshold",
+        "invalid_trend_strongly_falling_greater_than_falling": "Strongly falling threshold must be less (more negative) than falling threshold"
+      },
+      "abort": {
+        "already_configured": "All homes of your {provider} account are already added.",
+        "auth": "{provider} does not accept this access data.",
+        "connection": "Unable to connect to {provider}. Please check your internet connection.",
+        "rate_limited": "{provider} is limiting the number of requests right now. Your connection is fine; wait a few minutes and try again.",
+        "service_error": "{provider} was reached but answered with an error. This is usually a temporary problem at {provider}; try again in a few minutes.",
+        "unknown": "Unexpected error",
+        "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
+        "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
+        "finished": "Configuration completed."
+      }
+    },
     "time_travel": {
       "entry_type": "Time-Travel View",
       "initiate_flow": {
         "user": "Create Time-Travel View"
       },
       "step": {
+        "home": {
+          "title": "Select a home",
+          "description": "Which home should this time-travel view show?",
+          "data": {
+            "home_id": "Home"
+          },
+          "data_description": {
+            "home_id": "The view uses the prices and the settings of this home."
+          }
+        },
         "user": {
           "title": "Choose Offset Mode",
           "description": "How should this time-travel view pick its date?\n\n**A number of days ago** shifts by a fixed number of days — useful for rehearsing automations against a recent day.\n\n**The same date in an earlier year** compares like-for-like across years (e.g. last Christmas).",
@@ -153,254 +473,14 @@
       },
       "abort": {
         "already_configured": "**A time-travel view with this exact time offset already exists.**\n\nPlease choose a different offset.",
-        "reconfigure_successful": "Time-travel view updated."
+        "reconfigure_successful": "Time-travel view updated.",
+        "no_home": "A time-travel view needs a home. Add the home first."
       }
     }
   },
   "options": {
     "step": {
       "init": {
-        "menu_options": {
-          "general_settings": "⚙️ General Settings",
-          "display_settings": "💱 Currency Display",
-          "current_interval_price_rating": "📊 Price Rating",
-          "price_level": "🏷️ Price Level",
-          "volatility": "💨 Price Volatility",
-          "best_price": "💚 Best Price Period",
-          "peak_price": "🔴 Peak Price Period",
-          "price_trend": "📈 Price Trend",
-          "chart_data_export": "📊 Chart Data Export Sensor",
-          "blueprints": "🧩 Blueprints",
-          "reset_to_defaults": "🔄 Reset to Defaults",
-          "finish": "⬅️ Back"
-        }
-      },
-      "general_settings": {
-        "title": "⚙️ General Settings",
-        "description": "**Configure general settings for Electricity Prices & Planning.**\n\n---\n\n**User:** {account_name}",
-        "data": {
-          "extended_descriptions": "Extended Descriptions",
-          "average_sensor_display": "Average Sensor Display"
-        },
-        "data_description": {
-          "extended_descriptions": "Controls whether entity attributes include detailed explanations and usage tips.\n\n• Disabled (default): Brief description only\n• Enabled: Detailed explanation + practical usage examples\n\nExample:\nDisabled = 1 attribute\nEnabled = 2 additional attributes",
-          "average_sensor_display": "Choose which statistical measure to display in the sensor state for average price sensors. The other value will be shown as an attribute.\n\n• **Median (default)**: Shows the 'typical' price, resistant to extreme spikes - best for display and human interpretation\n• **Arithmetic Mean**: Shows the true mathematical average including all prices - best when you need exact cost calculations\n\nFor automations, use the attribute `price_mean` or `price_median` to access both values regardless of this setting."
-        },
-        "submit": "↩ Save & Back"
-      },
-      "display_settings": {
-        "title": "💱 Currency Display Settings",
-        "description": "**Configure how electricity prices are displayed - in base currency (€, kr) or subunit (ct, øre).**\n\n---",
-        "data": {
-          "currency_display_mode": "Display Mode"
-        },
-        "data_description": {
-          "currency_display_mode": "Choose how prices are displayed:\n\n• **Base Currency** (€/kWh, kr/kWh): Decimal values (e.g., 0.25 €/kWh) - differences visible from 3rd-4th decimal place\n• **Subunit Currency** (ct/kWh, øre/kWh): Larger values (e.g., 25.00 ct/kWh) - differences visible from 1st decimal place\n\nDefault depends on your currency:\n• EUR → Subunit (cents) - German/Dutch preference\n• NOK/SEK/DKK → Base (kroner) - Scandinavian preference\n• USD/GBP → Base currency\n\n**💡 Tip:** When selecting Subunit Currency, you can enable the additional \"Current Electricity Price (Energy Dashboard)\" sensor (disabled by default)."
-        },
-        "submit": "↩ Save & Back"
-      },
-      "current_interval_price_rating": {
-        "title": "📊 Price Rating Settings",
-        "description": "**Configure thresholds and stabilization for price rating levels (low/normal/high) based on comparison with trailing 24-hour average.**{entity_warning}",
-        "data": {
-          "price_rating_threshold_low": "Low Threshold",
-          "price_rating_threshold_high": "High Threshold",
-          "price_rating_hysteresis": "Hysteresis",
-          "price_rating_gap_tolerance": "Gap Tolerance"
-        },
-        "data_description": {
-          "price_rating_threshold_low": "Percentage below the trailing 24-hour average that the current price must be to qualify as 'low' rating. Example: -10 means at least 10% below average. Sensors with this rating indicate favorable time windows. Default: -10%",
-          "price_rating_threshold_high": "Percentage above the trailing 24-hour average that the current price must be to qualify as 'high' rating. Example: 10 means at least 10% above average. Sensors with this rating warn about expensive time windows. Default: 10%",
-          "price_rating_hysteresis": "Percentage band around thresholds to prevent rapid state changes. When the rating is already LOW, the price must rise above (threshold + hysteresis) to switch to NORMAL. Similarly, HIGH requires the price to fall below (threshold - hysteresis) to leave. This provides stability for automations that react to rating changes. Set to 0 to disable. Default: 2%",
-          "price_rating_gap_tolerance": "Maximum number of consecutive intervals that can be 'smoothed out' if they differ from surrounding ratings. Small isolated rating changes are merged into the dominant neighboring block. This provides stability for automations by preventing brief rating spikes from triggering unnecessary actions. Example: 1 means a single 'normal' interval surrounded by 'high' intervals gets corrected to 'high'. Set to 0 to disable. Default: 1"
-        },
-        "submit": "↩ Save & Back"
-      },
-      "price_level": {
-        "title": "🏷️ Price Level Settings",
-        "description": "**Configure stabilization for the price level classification (very cheap/cheap/normal/expensive/very expensive).**\n\nThe price source provides a price level for each interval. This setting smooths out brief fluctuations to prevent automation instability.{entity_warning}",
-        "data": {
-          "price_level_gap_tolerance": "Gap Tolerance"
-        },
-        "data_description": {
-          "price_level_gap_tolerance": "Maximum number of consecutive intervals that can be 'smoothed out' if they differ from surrounding price levels. Small isolated level changes are merged into the dominant neighboring block. Example: 1 means a single 'normal' interval surrounded by 'cheap' intervals gets corrected to 'cheap'. Set to 0 to disable. Default: 1"
-        },
-        "submit": "↩ Save & Back"
-      },
-      "best_price": {
-        "title": "💚 Best Price Period Settings",
-        "description": "**Configure settings for the Best Price Period binary sensor. This sensor is active during periods with the lowest electricity prices.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Period Duration & Levels",
-            "description": "Configure how long periods should be and which price levels to include.",
-            "data": {
-              "best_price_min_period_length": "Minimum Period Length",
-              "best_price_max_level": "Price Level Filter",
-              "best_price_max_level_gap_count": "Gap Tolerance"
-            },
-            "data_description": {
-              "best_price_min_period_length": "Minimum duration for a period to be considered as 'best price'. Longer periods are more practical for running appliances like dishwashers or heat pumps. Best price periods require 60 minutes minimum (vs. 30 minutes for peak price warnings) because they should provide meaningful time windows for consumption planning, not just brief opportunities.",
-              "best_price_max_level": "Only show best price periods if they contain intervals with price levels ≤ selected value. For example, selecting '**Cheap**' means the period must have at least one '**Very cheap**' or '**Cheap**' interval. This ensures 'best price' periods are not just relatively cheap for the day, but actually cheap in absolute terms. Select '**Any**' to show best prices regardless of their absolute price level.",
-              "best_price_max_level_gap_count": "Maximum number of consecutive intervals allowed that deviate by exactly one level step from the required level. For example: with '**Cheap**' filter and gap count 1, a sequence '**Cheap**, **Cheap**, **Normal**, **Cheap**' is accepted (**Normal** is one step above **Cheap**). This prevents periods from being split by occasional level deviations. **Note:** For level deviations, gap tolerance requires periods ≥90 minutes (6 intervals) to detect outliers effectively. The same tolerance also bridges intervals no more than 3 % beyond the flexibility setting that still keep the minimum distance from the daily average, with or without a level filter. Default: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Flexibility & Thresholds",
-            "description": "Control how much prices can deviate and still qualify as 'best price'.",
-            "data": {
-              "best_price_flex": "Flexibility",
-              "best_price_min_distance_from_avg": "Minimum Distance"
-            },
-            "data_description": {
-              "best_price_flex": "How far above the daily minimum a price can be and still qualify as 'best price', as a percentage of the gap between the daily minimum and the daily average. Recommended: 15-20 with relaxation enabled (default), or 25-35 without relaxation. Maximum: 50 (hard cap for reliable period detection).",
-              "best_price_min_distance_from_avg": "Ensures periods are significantly cheaper than the daily average, not just marginally below it. This filters out noise and prevents marking slightly-below-average periods as 'best price' on days with flat prices. Higher values = stricter filtering (only truly cheap periods qualify). Default: 5 means periods must be at least 5% below the daily average."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Relaxation & Target Periods",
-            "description": "Configure automatic filter relaxation and target period counts. Enable 'Achieve Minimum Count' to activate relaxation.",
-            "data": {
-              "enable_min_periods_best": "Achieve Minimum Count",
-              "min_periods_best": "Minimum Periods",
-              "relaxation_attempts_best": "Relaxation Attempts"
-            },
-            "data_description": {
-              "enable_min_periods_best": "When enabled, filters will be gradually relaxed if not enough periods are found. This attempts to reach the desired minimum number of periods, which may include less optimal time windows as best-price periods.",
-              "min_periods_best": "Minimum number of best price periods to aim for per day. Filters will be relaxed step-by-step to try achieving this count. Only active when 'Achieve Minimum Count' is enabled. Default: 1",
-              "relaxation_attempts_best": "How many flex levels (attempts) to try before giving up. Each attempt runs all filter combinations at the new flex level. More attempts increase the chance of finding additional periods at the cost of longer processing time."
-            }
-          },
-          "extension_settings": {
-            "name": "Period Edge Extension",
-            "description": "Optionally extend detected best price periods at both edges to absorb adjacent very cheap intervals.",
-            "data": {
-              "best_price_extend_to_very_cheap": "Extend to Very Cheap Intervals",
-              "best_price_max_extension_intervals": "Maximum Extension Intervals",
-              "best_price_geometric_flex": "Geometric Flex Bonus",
-              "best_price_segment_forcing": "W-Shape Segment Forcing",
-              "best_price_segment_min_periods": "Periods per Segment"
-            },
-            "data_description": {
-              "best_price_extend_to_very_cheap": "When enabled, detected best price periods expand outward to absorb adjacent intervals with a 'Very cheap' price level. This widens low-price windows to better capture extremely cheap intervals at the edges of detected periods.",
-              "best_price_max_extension_intervals": "Maximum number of additional intervals to absorb per side (left and right edge). Each interval is 15 minutes. Example: 4 intervals = up to 1 hour extension per edge. Default: 4",
-              "best_price_geometric_flex": "Extra flex percentage applied to intervals that fall inside a detected price valley (V-shape). When a valley pattern is detected for the day, intervals within the valley zone get this additional tolerance, making the period detector more likely to include them. 0 = disabled. Default: 0",
-              "best_price_segment_forcing": "When enabled, days with a W-shaped price curve (two valleys separated by a central peak) split at the central peak. Period detection runs independently for each valley side, ensuring each valley has the required number of periods. This prevents both periods from clustering in the same valley. Requires the day pattern sensor to detect a 'double_dip' pattern.",
-              "best_price_segment_min_periods": "Minimum number of best price periods required per valley side when W-shape segment forcing is enabled. Each side must independently produce at least this many periods. Default: 1"
-            }
-          }
-        },
-        "submit": "↩ Save & Back"
-      },
-      "peak_price": {
-        "title": "🔴 Peak Price Period Settings",
-        "description": "**Configure settings for the Peak Price Period binary sensor. This sensor is active during periods with the highest electricity prices.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Period Settings",
-            "description": "Configure period duration and price level constraints.",
-            "data": {
-              "peak_price_min_period_length": "Minimum Period Length",
-              "peak_price_min_level": "Price Level Filter",
-              "peak_price_max_level_gap_count": "Gap Tolerance"
-            },
-            "data_description": {
-              "peak_price_min_period_length": "Minimum duration for a period to be considered as 'peak price'. Peak price warnings are allowed for shorter periods (30 minutes minimum vs. 60 minutes for best price) because brief expensive spikes are worth alerting about, even if they're too short for consumption planning.",
-              "peak_price_min_level": "Only show peak price periods if they contain intervals with price levels ≥ selected value. For example, selecting '**Expensive**' means the period must have at least one '**Expensive**' or '**Very expensive**' interval. This ensures 'peak price' periods are not just relatively expensive for the day, but actually expensive in absolute terms. Select '**Any**' to show peak prices regardless of their absolute price level.",
-              "peak_price_max_level_gap_count": "Maximum number of consecutive intervals allowed that deviate by exactly one level step from the required level. For example: with '**Expensive**' filter and gap count 2, a sequence '**Expensive**, **Normal**, **Normal**, **Expensive**' is accepted (**Normal** is one step below **Expensive**). This prevents periods from being split by occasional level deviations. **Note:** For level deviations, gap tolerance requires periods ≥90 minutes (6 intervals) to detect outliers effectively. The same tolerance also bridges intervals no more than 3 % beyond the flexibility setting that still keep the minimum distance from the daily average, with or without a level filter. Default: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Flexibility Settings",
-            "description": "Configure price comparison thresholds and filtering.",
-            "data": {
-              "peak_price_flex": "Flexibility",
-              "peak_price_min_distance_from_avg": "Minimum Distance"
-            },
-            "data_description": {
-              "peak_price_flex": "How far below the daily maximum a price can be and still qualify as 'peak price', as a percentage of the gap between the daily maximum and the daily average. Recommended: -15 to -20 with relaxation enabled (default), or -25 to -35 without relaxation. Maximum: -50 (hard cap for reliable period detection). Note: Negative values indicate distance below maximum.",
-              "peak_price_min_distance_from_avg": "Ensures periods are significantly more expensive than the daily average, not just marginally above it. This filters out noise and prevents marking slightly-above-average periods as 'peak price' on days with flat prices. Higher values = stricter filtering (only truly expensive periods qualify). Default: 5 means periods must be at least 5% above the daily average."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Relaxation & Target Periods",
-            "description": "Configure automatic filter relaxation and target period counts. Enable 'Achieve Minimum Count' to activate relaxation.",
-            "data": {
-              "enable_min_periods_peak": "Achieve Minimum Count",
-              "min_periods_peak": "Minimum Periods",
-              "relaxation_attempts_peak": "Relaxation Attempts"
-            },
-            "data_description": {
-              "enable_min_periods_peak": "When enabled, filters will be gradually relaxed if not enough periods are found. This attempts to reach the desired minimum number of periods to ensure you're warned about expensive periods even on days with unusual price patterns.",
-              "min_periods_peak": "Minimum number of peak price periods to aim for per day. Filters will be relaxed step-by-step to try achieving this count. Only active when 'Achieve Minimum Count' is enabled. Default: 1",
-              "relaxation_attempts_peak": "How many flex levels (attempts) to try before giving up. Each attempt runs all filter combinations at the new flex level. More attempts increase the chance of finding additional peak periods at the cost of longer processing time."
-            }
-          },
-          "extension_settings": {
-            "name": "Period Edge Extension",
-            "description": "Optionally extend detected peak price periods at both edges to absorb adjacent very expensive intervals.",
-            "data": {
-              "peak_price_extend_to_very_expensive": "Extend to Very Expensive Intervals",
-              "peak_price_max_extension_intervals": "Maximum Extension Intervals",
-              "peak_price_geometric_flex": "Geometric Flex Bonus",
-              "peak_price_segment_forcing": "M-Shape Segment Forcing",
-              "peak_price_segment_min_periods": "Periods per Segment"
-            },
-            "data_description": {
-              "peak_price_extend_to_very_expensive": "When enabled, detected peak price periods expand outward to absorb adjacent intervals with a 'Very expensive' price level. This widens high-price windows to better capture extremely expensive intervals at the edges of detected periods.",
-              "peak_price_max_extension_intervals": "Maximum number of additional intervals to absorb per side (left and right edge). Each interval is 15 minutes. Example: 4 intervals = up to 1 hour extension per edge. Default: 4",
-              "peak_price_geometric_flex": "Extra flex percentage applied to intervals that fall inside a detected price peak (Λ-shape). When a peak pattern is detected for the day, intervals within the peak zone get this additional tolerance, making the period detector more likely to include them. 0 = disabled. Default: 0",
-              "peak_price_segment_forcing": "When enabled, days with an M-shaped price curve (two peaks separated by a central valley) split at the central valley. Period detection runs independently for each peak side, ensuring each peak has the required number of periods. This prevents both periods from clustering in the same peak. Requires the day pattern sensor to detect a 'duck_curve' pattern.",
-              "peak_price_segment_min_periods": "Minimum number of peak price periods required per peak side when M-shape segment forcing is enabled. Each side must independently produce at least this many periods. Default: 1"
-            }
-          }
-        },
-        "submit": "↩ Save & Back"
-      },
-      "price_trend": {
-        "title": "📈 Price Trend Thresholds",
-        "description": "**Configure thresholds for price trend sensors.** These sensors compare current price with the average of the next N hours to determine if prices are rising, falling, or stable.\n\n**5-Level Scale:** Uses strongly_falling (-2), falling (-1), stable (0), rising (+1), strongly_rising (+2) for automation comparisons via trend_value attribute.{entity_warning}",
-        "data": {
-          "price_trend_threshold_rising": "Rising Threshold",
-          "price_trend_threshold_strongly_rising": "Strongly Rising Threshold",
-          "price_trend_threshold_falling": "Falling Threshold",
-          "price_trend_threshold_strongly_falling": "Strongly Falling Threshold",
-          "price_trend_change_confirmation": "Trend Change Confirmation",
-          "price_trend_min_price_change": "Min. Price Change (Trend)",
-          "price_trend_min_price_change_strongly": "Min. Price Change (Strong Trend)"
-        },
-        "data_description": {
-          "price_trend_threshold_rising": "Percentage that the average of the next N hours must be above the current price to qualify as 'rising' trend. Example: 3 means average is at least 3% higher → prices will rise. Typical values: 3-10%. Default: 3%",
-          "price_trend_threshold_strongly_rising": "Percentage for 'strongly rising' trend. Must be higher than rising threshold. Example: 9 means average is at least 9% higher → prices will rise significantly. Typical values: 6-20%. Default: 9%",
-          "price_trend_threshold_falling": "Percentage (negative) that the average of the next N hours must be below the current price to qualify as 'falling' trend. Example: -3 means average is at least 3% lower → prices will fall. Typical values: -3 to -10%. Default: -3%",
-          "price_trend_threshold_strongly_falling": "Percentage (negative) for 'strongly falling' trend. Must be lower (more negative) than falling threshold. Example: -9 means average is at least 9% lower → prices will fall significantly. Typical values: -6 to -20%. Default: -9%",
-          "price_trend_change_confirmation": "Number of consecutive 15-minute intervals that must confirm a new trend direction before reporting a trend change. Higher values mean more stability and fewer false changes, lower values mean faster detection. Range: 2 (30 min) to 6 (90 min). Default: 3 (45 min)",
-          "price_trend_min_price_change": "Minimum absolute price difference (in ct/øre) required for a 'rising' or 'falling' trend. Prevents tiny price changes from triggering trends at low price levels. Set to 0 to disable (pure percentage mode). Default: 0.5",
-          "price_trend_min_price_change_strongly": "Minimum absolute price difference (in ct/øre) required for a 'strongly rising' or 'strongly falling' trend. Should be higher than the regular trend minimum. Set to 0 to disable. Default: 1.5"
-        },
-        "submit": "↩ Save & Back"
-      },
-      "volatility": {
-        "title": "💨 Price Volatility Thresholds",
-        "description": "**Configure thresholds for volatility classification.** Volatility measures relative price variation using the coefficient of variation (CV = standard deviation / mean × 100%). These thresholds are percentage values that work across all price levels.\n\nUsed by:\n• Volatility sensors (classification)\n• Trend sensors (adaptive threshold adjustment: &lt;moderate = more sensitive, ≥high = less sensitive){entity_warning}",
-        "data": {
-          "volatility_threshold_moderate": "Moderate Threshold",
-          "volatility_threshold_high": "High Threshold",
-          "volatility_threshold_very_high": "Very High Threshold"
-        },
-        "data_description": {
-          "volatility_threshold_moderate": "Coefficient of Variation (CV) at which prices are considered 'moderately volatile'. CV = (standard deviation / mean) × 100%. Example: 15 means price fluctuations of ±15% around average. Sensors show this classification, trend sensors become more sensitive. Default: 15%",
-          "volatility_threshold_high": "Coefficient of Variation (CV) at which prices are considered 'highly volatile'. Example: 30 means price fluctuations of ±30% around average. Larger price jumps expected, trend sensors become less sensitive. Default: 30%",
-          "volatility_threshold_very_high": "Coefficient of Variation (CV) at which prices are considered 'very highly volatile'. Example: 50 means extreme price fluctuations of ±50% around average. On such days, strong price spikes are likely. Default: 50%"
-        },
-        "submit": "↩ Save & Back"
-      },
-      "chart_data_export": {
-        "title": "📊 Chart Data Export Sensor",
-        "description": "The Chart Data Export Sensor provides price data as sensor attributes.\n\n⚠️ **Note:** This sensor is a legacy feature for compatibility with older tools.\n\n**Recommended for new setups:** Use the `electricity_prices.get_chartdata` **service directly** - it's more flexible, efficient, and the modern Home Assistant approach.\n\n**When this sensor makes sense:**\n\n✅ Your dashboard tool can **only** read attributes (no service calls)\n✅ You need static data that updates automatically\n❌ **Not for automations:** Use `electricity_prices.get_chartdata` directly there - more flexible and efficient!\n\n---\n\n{sensor_status_info}",
-        "submit": "↩ Ok & Back"
-      },
-      "blueprints": {
         "title": "🧩 Appliance Blueprints",
         "description": "Automation blueprints for your dishwasher, washing machine and dryer. Nothing is installed until you select it here.\n\nSelected blueprints are installed and **overwritten with every new version** of the integration. To change one, copy it under another name.\n\nA blueprint you deselect is deleted. If an automation uses it, it stays and is no longer updated. The same applies while any automation is disabled.\n\nThis setting applies to all your homes.",
         "data": {
@@ -409,45 +489,7 @@
         "data_description": {
           "blueprints": "You find them under **Settings > Automations & scenes > Blueprints**."
         }
-      },
-      "reset_to_defaults": {
-        "title": "🔄 Reset to Defaults",
-        "description": "⚠️ **Warning:** This will reset **ALL** settings to factory defaults.\n\n**What will be reset:**\n• All price rating thresholds\n• All volatility thresholds\n• All price trend thresholds\n• All best price period settings\n• All peak price period settings\n• Display settings\n• General settings\n\n**What will NOT be reset:**\n• Your access data\n• Selected home\n• Currency\n\n**💡 Tip:** This is useful if you want to start fresh after experimenting with settings.",
-        "data": {
-          "confirm_reset": "Yes, reset everything to defaults"
-        },
-        "data_description": {
-          "confirm_reset": "Leave this unselected to cancel without changing anything."
-        },
-        "submit": "Reset Now"
       }
-    },
-    "error": {
-      "invalid_period_length": "Period length must be at least 15 minutes (multiples of 15).",
-      "invalid_flex": "Flexibility percentage must be between -50% and +50%",
-      "invalid_best_price_distance": "Distance percentage must be between -50% and 0% (negative = below average)",
-      "invalid_peak_price_distance": "Distance percentage must be between 0% and 50% (positive = above average)",
-      "invalid_min_periods": "Minimum periods count must be between 1 and 10",
-      "invalid_gap_count": "Gap count must be between 0 and 8",
-      "invalid_relaxation_attempts": "Relaxation attempts must be between 1 and 12",
-      "invalid_price_rating_low": "Low price rating threshold must be between -50% and -5%",
-      "invalid_price_rating_high": "High price rating threshold must be between 5% and 50%",
-      "invalid_price_rating_thresholds": "Low threshold must be less than high threshold",
-      "invalid_volatility_threshold_moderate": "Moderate volatility threshold must be between 5% and 25%",
-      "invalid_volatility_threshold_high": "High volatility threshold must be between 20% and 40%",
-      "invalid_volatility_threshold_very_high": "Very high volatility threshold must be between 35% and 80%",
-      "invalid_volatility_thresholds": "Thresholds must be in ascending order: moderate < high < very high",
-      "invalid_price_trend_rising": "Rising trend threshold must be between 1% and 50%",
-      "invalid_price_trend_falling": "Falling trend threshold must be between -50% and -1%",
-      "invalid_price_trend_strongly_rising": "Strongly rising trend threshold must be between 2% and 100%",
-      "invalid_price_trend_strongly_falling": "Strongly falling trend threshold must be between -100% and -2%",
-      "invalid_trend_strongly_rising_less_than_rising": "Strongly rising threshold must be greater than rising threshold",
-      "invalid_trend_strongly_falling_greater_than_falling": "Strongly falling threshold must be less (more negative) than falling threshold"
-    },
-    "abort": {
-      "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
-      "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
-      "finished": "Configuration completed."
     }
   },
   "entity": {
@@ -5469,9 +5511,6 @@
     "multiple_entries_no_entry_id": {
       "message": "Multiple Electricity Prices entries found. Please specify 'entry_id' to select which entry to use."
     },
-    "entry_missing_home_id": {
-      "message": "“{title}” has no home assigned. Delete this entry and add the home again."
-    },
     "missing_access_token": {
       "message": "“{title}” lacks the access data for its price source. Enter it again to continue."
     },
@@ -6742,11 +6781,6 @@
     }
   },
   "selector": {
-    "account_choice": {
-      "options": {
-        "new_account": "Add another account"
-      }
-    },
     "day": {
       "options": {
         "yesterday": "Yesterday",

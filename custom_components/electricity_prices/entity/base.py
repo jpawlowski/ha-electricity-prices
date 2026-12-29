@@ -35,14 +35,14 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
                 `config_subentry_id` to async_add_entities so Home Assistant files
                 that device under the subentry.
             entity_description: Description of this entity. The unique ID is
-                built from its key, on the config entry ID.
+                built from its key, on that of the home.
 
         """
         super().__init__(coordinator)
 
         self.entity_description = entity_description
         self._attr_unique_id = entity_unique_id(
-            coordinator.config_entry.entry_id, entity_description.key, coordinator.view
+            coordinator.home_config.unique_id, entity_description.key, coordinator.view
         )
 
         provider_name = coordinator.home_config.provider.name

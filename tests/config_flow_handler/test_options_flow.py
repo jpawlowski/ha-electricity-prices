@@ -1,4 +1,4 @@
-"""The options step that selects which appliance blueprints are installed."""
+"""The options flow, which selects which appliance blueprints are installed."""
 
 from pathlib import Path
 
@@ -20,15 +20,14 @@ async def test_the_selection_is_installed_and_can_be_emptied_again(hass: HomeAss
     entry.add_to_hass(hass)
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "blueprints"})
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"blueprints": ["appliance_smart_plug"]}
     )
-    assert result["type"] is FlowResultType.MENU
+    assert result["type"] is FlowResultType.CREATE_ENTRY
     assert plug.is_file()
 
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "blueprints"})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
     await hass.config_entries.options.async_configure(result["flow_id"], {})
 
     assert not plug.exists()

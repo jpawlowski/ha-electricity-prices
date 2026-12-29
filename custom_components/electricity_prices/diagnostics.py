@@ -11,6 +11,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.util import dt as dt_util
 
 from .api.redaction import REDACT_KEYS, REDACTED
+from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_HOME_ID
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
 from .utils.providers import get_provider
 
@@ -77,8 +78,9 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a config entry."""
     data = _collect_entry_diagnostics(entry)
     # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
-    secrets = {str(entry.data.get("home_id", "")), entry.title}
-    secrets.update(view.title for data in entry.runtime_data.views.values() if (view := data.coordinator.view))
+    secrets = {entry.title, entry.data[CONF_ACCOUNT_ID], entry.data[CONF_ACCOUNT_NAME]}
+    for subentry in entry.subentries.values():
+        secrets |= {subentry.title, subentry.data[CONF_HOME_ID]}
     return _scrub_strings(
         async_redact_data(data, REDACT_KEYS | get_provider(entry).redact_keys), {value for value in secrets if value}
     )
@@ -99,7 +101,7 @@ def _scrub_strings(value: Any, secrets: set[str]) -> Any:
 
 def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str, Any]:
     """Collect the raw diagnostics of a config entry, before redaction."""
-    coordinator = entry.runtime_data.home.coordinator
+    coordinator = next(iter(entry.runtime_data.homes.values())).coordinator
     lifecycle = coordinator.lifecycle
 
     # Get period metadata from coordinator data
@@ -113,7 +115,7 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             "domain": entry.domain,
             "title": entry.title,
             "state": str(entry.state),
-            "home_id": entry.data.get("home_id", ""),
+            "home_id": coordinator.home_config.home_id,
         },
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
@@ -144,7 +146,7 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             },
         },
         "config": {
-            "options": dict(entry.options),
+            "options": dict(coordinator.home_config.options),
         },
         "time_travel_views": [
             _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.views.items()

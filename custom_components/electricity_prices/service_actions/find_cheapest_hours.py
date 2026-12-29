@@ -19,7 +19,7 @@ from custom_components.electricity_prices.logic.price_window import (
     calculate_window_statistics,
     find_cheapest_n_intervals,
 )
-from custom_components.electricity_prices.utils.currency import get_entry_currency
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.entity_resolver import or_entity_ref, resolve_entity_references
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -390,7 +390,7 @@ async def _handle_find_hours(
     )
 
     # Determine currency and unit
-    currency = get_entry_currency(entry)
+    currency = get_home_currency(entry, coordinator.home_config)
     unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
     price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
 

@@ -19,9 +19,9 @@ from custom_components.electricity_prices.service_actions.find_most_expensive_bl
     handle_find_most_expensive_block,
 )
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
+from tests.conftest import make_home_config
 
 MIDNIGHT = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 
@@ -47,15 +47,15 @@ def _install_target(
         requests.append((start_time, end_time))
         return [iv for iv in intervals if start_time <= datetime.fromisoformat(iv["startsAt"]) < end_time], False
 
+    home_config = make_home_config(home_id="home_1", options={})
+    prices = SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))
     entry = SimpleNamespace(
-        data={"home_id": "home_1"},
-        options={},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))),
+        runtime_data=SimpleNamespace(homes={home_config.subentry_id: prices}),
     )
     coordinator = SimpleNamespace(
         view=None,
-        home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
+        home_config=home_config,
         async_get_intervals=_get_intervals,
         time=SimpleNamespace(now=lambda: now),
         headless=False,

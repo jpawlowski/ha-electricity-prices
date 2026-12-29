@@ -28,7 +28,7 @@ from custom_components.electricity_prices.logic.price_window import (
     find_cheapest_n_intervals,
     group_intervals_into_segments,
 )
-from custom_components.electricity_prices.utils.currency import get_entry_currency
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.entity_resolver import or_entity_ref, resolve_entity_references
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -677,7 +677,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     if current_soc_kwh >= target_soc_kwh - 1e-6:
         target = resolve_service_target(hass, entry_id, view_device_id)
         home_config = target.coordinator.home_config
-        currency = get_entry_currency(target.entry)
+        currency = get_home_currency(target.entry, target.coordinator.home_config)
         price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(home_config, currency)
         response: dict[str, Any] = {
             "success": True,
@@ -723,7 +723,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     now = target.now(home_tz)
     search_start, search_end = resolve_search_range(effective_data, now, home_tz)
 
-    currency = get_entry_currency(entry)
+    currency = get_home_currency(entry, coordinator.home_config)
     unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
     price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
     expected_discharge_price_base = (

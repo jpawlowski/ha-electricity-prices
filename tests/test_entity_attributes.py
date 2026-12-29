@@ -18,18 +18,18 @@ from pytest_homeassistant.common import MockEntityPlatform
 
 from custom_components.electricity_prices.binary_sensor.core import ElectricityPricesBinarySensor
 from custom_components.electricity_prices.binary_sensor.definitions import ENTITY_DESCRIPTIONS as BINARY_DESCRIPTIONS
-from custom_components.electricity_prices.const import CONF_AVERAGE_SENSOR_DISPLAY, get_default_options
+from custom_components.electricity_prices.const import CONF_AVERAGE_SENSOR_DISPLAY
 from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
 from custom_components.electricity_prices.logic.price.rating import enrich_price_info_with_differences
 from custom_components.electricity_prices.sensor.core import ElectricityPricesSensor
 from custom_components.electricity_prices.sensor.definitions import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.electricity_prices.utils import attribute_specs
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.components.recorder.db_schema import StateAttributes
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
+from tests.conftest import make_home_config
 
 BERLIN = ZoneInfo("Europe/Berlin")
 NOW = datetime(2026, 11, 24, 14, 10, tzinfo=BERLIN)
@@ -135,10 +135,8 @@ def coordinator(monkeypatch: pytest.MonkeyPatch) -> ElectricityPricesDataUpdateC
     coordinator.last_update_success = True
     coordinator.hass = Mock()
     coordinator.hass.config.language = "en"
-    coordinator.config_entry = Mock(
-        data={"provider": "tibber"}, entry_id="entry", unique_id="home", options=get_default_options("EUR")
-    )
-    coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
+    coordinator.config_entry = Mock(data={"provider": "tibber"}, entry_id="entry")
+    coordinator.home_config = make_home_config()
     coordinator.view = None
     coordinator.get_user_profile = lambda: {"home": {"appNickname": "Home", "type": "APARTMENT"}}
     coordinator.logger = Mock()
@@ -232,7 +230,7 @@ def test_an_average_sensor_leaves_out_the_average_its_state_shows(
     coordinator: ElectricityPricesDataUpdateCoordinator, mode: str, left_out: str, kept: str
 ) -> None:
     """The state is the mean or the median, so the attribute of that average isn't stored a second time."""
-    coordinator.config_entry.options[CONF_AVERAGE_SENSOR_DISPLAY] = mode
+    coordinator.home_config = make_home_config(options={CONF_AVERAGE_SENSOR_DISPLAY: mode})
     sensor = _sensor(coordinator, "average_price_today")
     sensor._configure_recorder_exclusions()  # noqa: SLF001
 

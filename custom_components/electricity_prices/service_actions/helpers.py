@@ -293,6 +293,15 @@ def _resolve_entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry:
     return entries[0]
 
 
+def _only_home(entry: ConfigEntry) -> ElectricityPricesDataUpdateCoordinator:
+    """Return the coordinator of an account's home, as long as there is just one to choose."""
+    homes = list(entry.runtime_data.homes.values())
+    if len(homes) != 1:
+        key = "multiple_entries_no_entry_id" if homes else "no_entries_found"
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key=key)
+    return homes[0].coordinator
+
+
 def _entry_title(hass: HomeAssistant, entry_id: str) -> str:
     """Return an entry's display title, falling back to its raw ID.
 
@@ -312,9 +321,8 @@ def _resolve_view_device(hass: HomeAssistant, device_id: str) -> tuple[str, str 
     config entry and at most one subentry, so the device carries both directly.
 
     The picker in services.yaml is filtered to view devices, so a home device only
-    arrives here from hand-written YAML. It has no subentry and resolves to a None
-    subentry, i.e. that entry's live data - the sensible reading of naming the home,
-    and not worth rejecting.
+    arrives here from hand-written YAML. It resolves to the home's subentry, i.e. its
+    live data - the sensible reading of naming the home, and not worth rejecting.
 
     Raises:
         ServiceValidationError: If the device is unknown to Home Assistant or belongs to
@@ -361,7 +369,7 @@ def resolve_service_target(
     """
     if not view_device_id:
         entry = _resolve_entry(hass, entry_id)
-        return ServiceTarget(entry=entry, coordinator=entry.runtime_data.home.coordinator)
+        return ServiceTarget(entry=entry, coordinator=_only_home(entry))
 
     view_entry_id, subentry_id = _resolve_view_device(hass, view_device_id)
     if entry_id and entry_id != view_entry_id:
@@ -380,17 +388,13 @@ def resolve_service_target(
         )
 
     entry = _resolve_entry(hass, view_entry_id)
-    if subentry_id is None:
-        # The home's own device - the live data of that entry.
-        return ServiceTarget(entry=entry, coordinator=entry.runtime_data.home.coordinator)
-
-    view = entry.runtime_data.views.get(subentry_id)
-    if view is None:
+    running = {home.subentry_id: home.coordinator for home in entry.runtime_data.homes_and_views()}
+    if subentry_id not in running:
         # The device exists but the view is not running - it was removed, or the
         # entry has not finished setting its views up.
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="view_not_loaded")
 
-    return ServiceTarget(entry=entry, coordinator=view.coordinator)
+    return ServiceTarget(entry=entry, coordinator=running[subentry_id])
 
 
 def get_entry_and_data(hass: HomeAssistant, entry_id: str) -> tuple[Any, Any, dict]:
@@ -413,7 +417,7 @@ def get_entry_and_data(hass: HomeAssistant, entry_id: str) -> tuple[Any, Any, di
 
     """
     entry = _resolve_entry(hass, entry_id)
-    coordinator = entry.runtime_data.home.coordinator
+    coordinator = _only_home(entry)
     return entry, coordinator, coordinator.data or {}
 
 

@@ -2,49 +2,73 @@
 
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.const import CONF_HOME, CONF_HOME_ID
+from custom_components.electricity_prices.const import CONF_HOME, CONF_HOME_ID, CONF_OPTIONS, SUBENTRY_TYPE_HOME
 
 from .providers import get_provider
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping
 
     from custom_components.electricity_prices.api import ElectricityPricesProvider
-    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 
 
 class ElectricityPricesHomeConfig:
     """
     What Home Assistant stores about one home: which one it is, how its source named it, and its settings.
 
-    The only place that knows where these are stored. Every property reads anew, so a changed setting shows at once.
+    A home is a subentry of its account's config entry, and this is the only place that knows it. Every property
+    reads anew, because Home Assistant changes a subentry in place, so a changed setting shows at once.
     """
 
-    def __init__(self, entry: ConfigEntry) -> None:
-        """Read the home from its config entry."""
+    def __init__(self, entry: ConfigEntry, subentry: ConfigSubentry) -> None:
+        """Read the home from its subentry of the account's entry."""
         self._entry = entry
+        self._subentry = subentry
 
     @property
     def options(self) -> Mapping[str, Any]:
         """Return the settings of the home."""
-        return self._entry.options
+        return self._subentry.data[CONF_OPTIONS]
+
+    @property
+    def subentry_id(self) -> str:
+        """Return the ID of the home's subentry, which its devices, entities and storage belong to."""
+        return self._subentry.subentry_id
 
     @property
     def home_id(self) -> str:
-        """Return the ID of the home at its price source, empty if the entry lacks one."""
-        return self._entry.data.get(CONF_HOME_ID, "")
+        """Return the ID of the home at its price source."""
+        return self._subentry.data[CONF_HOME_ID]
 
     @property
     def home(self) -> Mapping[str, Any]:
-        """Return the home as the price source described it at setup (`ElectricityPricesHome.as_dict()`)."""
-        return self._entry.data.get(CONF_HOME) or {}
+        """Return the home as the price source described it when it was added (`ElectricityPricesHome.as_dict()`)."""
+        return self._subentry.data[CONF_HOME]
 
     @property
     def title(self) -> str:
-        """Return the title the user sees for the home."""
-        return self._entry.title
+        """Return what the user calls the home."""
+        return self._subentry.title
 
     @property
     def provider(self) -> type[ElectricityPricesProvider]:
         """Return the price source of the home."""
         return get_provider(self._entry)
+
+    @property
+    def unique_id(self) -> str:
+        """Return what every unique ID of the home starts with: source, account and home, the same after a new setup."""
+        return f"{self._entry.unique_id}_{self.home_id}"
+
+
+def iter_home_configs(entry: ConfigEntry) -> Iterator[ElectricityPricesHomeConfig]:
+    """Yield the homes of an account in a stable order, so entities are created the same way after every restart."""
+    for subentry in sorted(entry.subentries.values(), key=lambda item: item.subentry_id):
+        if subentry.subentry_type == SUBENTRY_TYPE_HOME:
+            yield ElectricityPricesHomeConfig(entry, subentry)
+
+
+def home_config_of_view(entry: ConfigEntry, view: ConfigSubentry) -> ElectricityPricesHomeConfig | None:
+    """Return the home a time-travel view belongs to, or None if it was removed."""
+    return next((home for home in iter_home_configs(entry) if home.home_id == view.data.get(CONF_HOME_ID)), None)

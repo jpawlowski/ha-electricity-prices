@@ -10,17 +10,14 @@ from custom_components.electricity_prices.number.core import ElectricityPricesCo
 from custom_components.electricity_prices.number.definitions import NUMBER_ENTITY_DESCRIPTIONS
 from custom_components.electricity_prices.switch.core import ElectricityPricesConfigSwitch
 from custom_components.electricity_prices.switch.definitions import SWITCH_ENTITY_DESCRIPTIONS
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from homeassistant.helpers.entity import EntityDescription
+from tests.conftest import make_home_config
 
 
 def _coordinator() -> Mock:
     coordinator = Mock()
     coordinator.hass.config.language = "en"
-    coordinator.config_entry.unique_id = "user-123"
-    coordinator.config_entry.entry_id = "01JENTRYID"
-    coordinator.config_entry.data = {"provider": "tibber"}
-    coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
+    coordinator.home_config = make_home_config()
     coordinator.view = None
     coordinator.data = None
     return coordinator

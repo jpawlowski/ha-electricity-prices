@@ -5,21 +5,21 @@ from typing import TYPE_CHECKING
 from custom_components.electricity_prices.const import get_default_currency_for_country
 from homeassistant.config_entries import ConfigEntryState
 
-from .home_config import ElectricityPricesHomeConfig
-
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
 
+    from .home_config import ElectricityPricesHomeConfig
 
-def get_entry_currency(entry: ElectricityPricesConfigEntry) -> str:
+
+def get_home_currency(entry: ElectricityPricesConfigEntry, home_config: ElectricityPricesHomeConfig) -> str:
     """
-    Return the currency of the entry's home.
+    Return the currency of a home.
 
-    The prices of a loaded entry carry it. Before that, the home stored at setup does, and otherwise the currency
+    The prices of a loaded home carry it. Before that, the home stored at setup does, and otherwise the currency
     electricity is billed in in the home's country.
     """
-    if entry.state is ConfigEntryState.LOADED and (data := entry.runtime_data.home.coordinator.data):
-        if currency := data.get("currency"):
+    if entry.state is ConfigEntryState.LOADED and (loaded := entry.runtime_data.homes.get(home_config.subentry_id)):
+        if currency := (loaded.coordinator.data or {}).get("currency"):
             return currency
-    home = ElectricityPricesHomeConfig(entry).home
+    home = home_config.home
     return home.get("currency") or get_default_currency_for_country(home.get("country"))

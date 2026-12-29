@@ -1,4 +1,4 @@
-"""Adding a home and reauthenticating it, walked through Home Assistant's config flow interface."""
+"""Connecting an account and reauthenticating it, walked through Home Assistant's config flow interface."""
 
 import logging
 from typing import Any
@@ -20,6 +20,7 @@ from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from tests.conftest import TEST_HOME_ID
 
 API_ERRORS = [
     pytest.param(ElectricityPricesApiClientAuthenticationError("Invalid access token"), "auth", id="rejected-token"),
@@ -41,23 +42,70 @@ async def _submit_token(hass: HomeAssistant, token: str) -> dict[str, Any]:
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("mock_api", "mock_setup_entry")
-async def test_user_flow_creates_an_entry_for_the_selected_home(
-    hass: HomeAssistant, config_entry: MockConfigEntry
-) -> None:
-    """A valid token lists the account's homes, and picking one creates the entry the shared fixture mirrors."""
+async def test_user_flow_connects_the_account_with_its_home(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """A valid token lists the account's homes, and submitting creates the entry the shared fixture mirrors."""
     result = await _submit_token(hass, config_entry.data[CONF_ACCESS_TOKEN])
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "select_home"
+    assert result["step_id"] == "homes"
 
-    result = dict(
-        await hass.config_entries.flow.async_configure(result["flow_id"], {"home_id": config_entry.data["home_id"]})
-    )
+    result = dict(await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": [TEST_HOME_ID]}))
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == config_entry.title
     assert result["data"] == dict(config_entry.data)
-    assert result["options"] == dict(config_entry.options)
-    assert result["result"].unique_id == config_entry.unique_id
+    assert result["options"] == {}
+    entry = result["result"]
+    assert entry.unique_id == config_entry.unique_id
+    [created] = entry.subentries.values()
+    [expected] = config_entry.subentries.values()
+    assert {**created.as_dict(), "subentry_id": None} == {**expected.as_dict(), "subentry_id": None}
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_user_flow_sets_up_several_homes(hass: HomeAssistant, tibber_viewer: dict[str, Any]) -> None:
+    """Homes with a contract are preselected; each selected one becomes a home of the one entry and runs."""
+    [home] = tibber_viewer["homes"]
+    tibber_viewer["homes"] += [
+        {**home, "id": "home-2", "appNickname": "Cabin"},
+        {**home, "id": "home-3", "appNickname": "Sold", "currentSubscription": None},
+    ]
+    result = await _submit_token(hass, "token")
+    [key] = result["data_schema"].schema
+    assert key.description == {"suggested_value": [TEST_HOME_ID, "home-2"]}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": [TEST_HOME_ID, "home-2"]})
+    await hass.async_block_till_done()
+
+    [entry] = hass.config_entries.async_entries(DOMAIN)
+    assert entry.state is ConfigEntryState.LOADED
+    assert [subentry.title for subentry in entry.subentries.values()] == ["Teststraße 1, Berlin", "Cabin"]
+    assert set(entry.runtime_data.homes) == set(entry.subentries)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_user_flow_needs_at_least_one_home(hass: HomeAssistant) -> None:
+    """Submitting without a home keeps the form open."""
+    result = await _submit_token(hass, "token")
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": []})
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"homes": "no_home_selected"}
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_user_flow_stops_for_an_account_without_homes(hass: HomeAssistant, tibber_viewer: dict[str, Any]) -> None:
+    """There is nothing to select."""
+    tibber_viewer["homes"] = []
+
+    result = await _submit_token(hass, "token")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_homes"
 
 
 @pytest.mark.integration
@@ -70,7 +118,7 @@ async def test_user_flow_keeps_the_account_out_of_the_debug_log(
 
     result = await _submit_token(hass, config_entry.data[CONF_ACCESS_TOKEN])
 
-    assert result["step_id"] == "select_home"
+    assert result["step_id"] == "homes"
     assert "Teststraße" not in caplog.text
     assert config_entry.data["account_name"] not in caplog.text
 
@@ -103,7 +151,7 @@ async def test_user_flow_recovers_after_an_api_error(hass: HomeAssistant, mock_a
     result = dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ACCESS_TOKEN: "token"}))
 
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "select_home"
+    assert result["step_id"] == "homes"
 
 
 @pytest.mark.integration
@@ -143,32 +191,26 @@ async def test_user_flow_refuses_a_home_without_a_running_contract(
     home["currentSubscription"] = subscription
     result = await _submit_token(hass, "token")
 
-    result = dict(await hass.config_entries.flow.async_configure(result["flow_id"], {"home_id": home["id"]}))
+    result = dict(await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": [home["id"]]}))
 
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "select_home"
-    assert result["errors"] == {"home_id": expected}
+    assert result["step_id"] == "homes"
+    assert result["errors"] == {"homes": expected}
+    assert result["description_placeholders"]["homes"] == "Teststraße 1, Berlin"
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("mock_api")
-async def test_user_flow_aborts_when_every_home_is_configured(
-    hass: HomeAssistant, config_entry: MockConfigEntry
-) -> None:
-    """Reusing the account of an existing entry whose only home is already set up aborts as already configured."""
+async def test_an_account_can_be_connected_only_once(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """Another token of a connected account aborts; more of its homes are added in the entry."""
     config_entry.add_to_hass(hass)
 
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "account_choice"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"account_choice": config_entry.entry_id}
-    )
+    result = await _submit_token(hass, "another-token")
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+    assert result["description_placeholders"] == {"provider": "Tibber"}
     assert hass.config_entries.async_entries(DOMAIN) == [config_entry]
 
 
@@ -176,7 +218,7 @@ async def test_user_flow_aborts_when_every_home_is_configured(
 async def test_reauth_stores_the_new_token_and_reloads_the_entry(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
-    """A new token that reaches the entry's home replaces the old one, and the entry loads again with it."""
+    """A new token that belongs to the entry's account replaces the old one, and the entry loads again with it."""
     result = await init_integration.start_reauth_flow(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reauth_tibber"

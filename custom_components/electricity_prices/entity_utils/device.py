@@ -16,10 +16,9 @@ https://developers.home-assistant.io/blog/2026/07/21/device-registry-single-conf
 
 Mapped onto this integration:
 
-* One service device per config entry, its home.
-* One additional service device per config subentry (a time-travel view). It
-  carries its own identifier derived from the parent entry, so it can never
-  merge with the parent device.
+* One service device per home, under the home's subentry.
+* One additional service device per time-travel view, under the view's
+  subentry. Its identifier extends that of its home, so the two never merge.
 
 Registering subentry entities
 -----------------------------
@@ -30,13 +29,11 @@ sub-entry"::
 
     async_add_entities(entities, config_subentry_id=subentry.subentry_id)
 
-That heading is not a fault report on its own: Home Assistant renders it for
-every entry that owns devices *and* has subentries, so the parent entry's home
-device belongs there and always will. Only a *view* device showing up under it
-points at a missing ``config_subentry_id``.
+Every device belongs to a subentry, so any device under that heading points at
+a missing ``config_subentry_id``.
 
 Entity ``unique_id``s of subentry entities must likewise be scoped with
-:func:`entity_unique_id`, or they collide with the parent entry's entities.
+:func:`entity_unique_id`, or those of a view collide with those of its home.
 """
 
 from typing import TYPE_CHECKING
@@ -49,7 +46,6 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from homeassistant.config_entries import ConfigSubentry
 
 UNKNOWN_MODEL = "Unknown"
@@ -81,21 +77,19 @@ def device_identifier(
     view: ConfigSubentry | None = None,
 ) -> str:
     """
-    Return the identifier that scopes a device (and its entities) to an entry.
+    Return the identifier that scopes a device (and its entities) to a home.
 
     Args:
-        coordinator: Coordinator owning the config entry.
+        coordinator: Coordinator of the home or of the view.
         view: Time-travel view. When given, the identifier is
-            scoped to that subentry so it never collides with the parent
-            entry's device.
+            scoped to that view so it never collides with the home's device.
 
     Returns:
         Identifier string, used both as device identifier and as prefix for
         entity unique IDs.
 
     """
-    config_entry = coordinator.config_entry
-    base = config_entry.unique_id or config_entry.entry_id
+    base = coordinator.home_config.unique_id
     if view is None:
         return base
     return f"{base}_{view.subentry_id}"
@@ -103,12 +97,12 @@ def device_identifier(
 
 def entity_unique_id(base: str, key: str, view: ConfigSubentry | None = None) -> str:
     """
-    Compose an entity unique ID, scoped to a subentry when there is one.
+    Compose an entity unique ID, scoped to a time-travel view when there is one.
 
     Args:
-        base: Prefix of the unique ID, the config entry ID.
+        base: What every unique ID of the home starts with (`home_config.unique_id`).
         key: Entity description key.
-        view: Time-travel view, or None for the live entry.
+        view: Time-travel view, or None for the home itself.
 
     Returns:
         Collision-free unique ID.
@@ -124,12 +118,12 @@ def build_device_info(
     view: ConfigSubentry | None = None,
 ) -> DeviceInfo:
     """
-    Build the ``DeviceInfo`` for an entity of this config entry or view.
+    Build the ``DeviceInfo`` for an entity of a home or view.
 
     Args:
-        coordinator: Coordinator owning the config entry.
+        coordinator: Coordinator of the home or of the view.
         view: Time-travel view the entity belongs to. Its device is
-            separate from the parent entry's device, named after the subentry
+            separate from the home's device, named after the subentry
             title, and reached through the home device, which setup registers
             before the platforms.
 
@@ -137,15 +131,14 @@ def build_device_info(
         DeviceInfo for a service device.
 
     """
-    home_name, home_id, home_type = resolve_home_identity(coordinator.home_config)
-
-    provider = coordinator.home_config.provider
+    home_config = coordinator.home_config
+    provider = home_config.provider
+    home_type = home_config.home["details"].get("home_type")
     language = coordinator.hass.config.language or "en"
     model = get_home_type_translation(home_type, language) if home_type else UNKNOWN_MODEL
 
     via_device_id: str | None = None
     if view is not None:
-        home_name = view.title or home_name
         via_device_id = dr.async_get_device_id_by_identifier(
             coordinator.hass,
             (DOMAIN, device_identifier(coordinator)),
@@ -155,11 +148,11 @@ def build_device_info(
     return DeviceInfo(
         entry_type=DeviceEntryType.SERVICE,
         identifiers={(DOMAIN, device_identifier(coordinator, view))},
-        name=home_name,
+        name=view.title if view is not None else home_config.title,
         manufacturer=provider.name,
         model=model,
         model_id=_view_model_id(view) if view is not None else LIVE_MODEL_ID,
-        serial_number=home_id or None,
+        serial_number=home_config.home_id,
         sw_version=INTEGRATION_VERSION,
         configuration_url=provider.url,
         via_device_id=via_device_id,
@@ -175,34 +168,3 @@ def _view_model_id(view: ConfigSubentry) -> str:
     count.
     """
     return HEADLESS_VIEW_MODEL_ID if is_headless(view) else VIEW_MODEL_ID
-
-
-def home_display_name(home_config: ElectricityPricesHomeConfig) -> str:
-    """
-    Return the name a home's device carries, from the config entry alone.
-
-    Same source as :func:`build_device_info`, reachable without a coordinator so the
-    subentry config flow can name a view after the home rather than after the config
-    entry title. Those two differ whenever the home has an app nickname: the entry
-    title is the address, while the device shows the nickname. A view named from the
-    entry title therefore did not match the home device it belongs to.
-
-    Args:
-        home_config: The home.
-
-    Returns:
-        The home's display name. Falls back to the entry title for an entry that is
-        not a home - which cannot own views, so this is defensive only.
-
-    """
-    if home_config.home_id:
-        return resolve_home_identity(home_config)[0]
-    return home_config.title
-
-
-def resolve_home_identity(home_config: ElectricityPricesHomeConfig) -> tuple[str, str | None, str | None]:
-    """Return the display name, home ID and home type of a home, as the price source named them at setup."""
-    home = home_config.home
-    home_id = home_config.home_id or None
-    name = home.get("name") or " ".join(part for part in (home_config.provider.name, "Home", home_id) if part)
-    return name, home_id, (home.get("details") or {}).get("home_type")

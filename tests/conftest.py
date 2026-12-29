@@ -1,6 +1,6 @@
 """Shared test fixtures."""
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Mapping
 import copy
 from datetime import datetime, timedelta
 from typing import Any
@@ -19,11 +19,14 @@ from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_NAME,
     CONF_HOME,
     CONF_HOME_ID,
+    CONF_OPTIONS,
     CONF_PROVIDER,
     DOMAIN,
+    SUBENTRY_TYPE_HOME,
     get_default_options,
 )
-from homeassistant.config_entries import ConfigEntryState
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentryDataWithId
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -32,6 +35,8 @@ TEST_TOKEN = "test-access-token"
 TEST_USER_ID = "user-1"
 TEST_HOME_ID = "home-1"
 TEST_HOME_TIME_ZONE = "Europe/Berlin"
+TEST_HOME_SUBENTRY_ID = "01JTESTHOME1"
+TEST_HOME_TITLE = "Teststraße 1, Berlin"
 
 TEST_HOME: dict[str, Any] = {
     "id": TEST_HOME_ID,
@@ -121,13 +126,54 @@ def prices_2026_12_06() -> list[dict]:
     ]
 
 
+def make_home_config(
+    *,
+    provider: str = "tibber",
+    home_id: str = TEST_HOME_ID,
+    title: str = TEST_HOME_TITLE,
+    home: Mapping[str, Any] | None = None,
+    options: Mapping[str, Any] | None = None,
+) -> ElectricityPricesHomeConfig:
+    """Return a home of a config entry that Home Assistant does not know, for tests without hass."""
+    subentry = home_subentry(home_id=home_id, title=title, home=home, options=options)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=f"{provider}_{TEST_USER_ID}",
+        data={CONF_PROVIDER: provider},
+        subentries_data=[subentry],
+    )
+    return ElectricityPricesHomeConfig(entry, entry.subentries[subentry["subentry_id"]])
+
+
+def home_subentry(
+    *,
+    subentry_id: str = TEST_HOME_SUBENTRY_ID,
+    home_id: str = TEST_HOME_ID,
+    title: str = TEST_HOME_TITLE,
+    home: Mapping[str, Any] | None = None,
+    options: Mapping[str, Any] | None = None,
+) -> ConfigSubentryDataWithId:
+    """Return a home's subentry, shaped as the config flow creates it."""
+    return ConfigSubentryDataWithId(
+        subentry_id=subentry_id,
+        subentry_type=SUBENTRY_TYPE_HOME,
+        unique_id=home_id,
+        title=title,
+        data={
+            CONF_HOME_ID: home_id,
+            CONF_HOME: parse_home({**TEST_HOME, "id": home_id}).as_dict(include_raw=False) | dict(home or {}),
+            CONF_OPTIONS: dict(get_default_options("EUR") if options is None else options),
+        },
+    )
+
+
 @pytest.fixture
 def config_entry() -> MockConfigEntry:
-    """A config entry for one home, shaped as the config flow creates it; not yet added to hass."""
+    """A config entry for an account with one home, shaped as the config flow creates it; not yet added to hass."""
     return MockConfigEntry(
         domain=DOMAIN,
-        title="Teststraße 1, Berlin",
-        unique_id=f"tibber_{TEST_USER_ID}_{TEST_HOME_ID}",
+        title=f"Tibber ({TEST_VIEWER['login']})",
+        unique_id=f"tibber_{TEST_USER_ID}",
         version=ElectricityPricesConfigFlowHandler.VERSION,
         minor_version=ElectricityPricesConfigFlowHandler.MINOR_VERSION,
         data={
@@ -135,11 +181,15 @@ def config_entry() -> MockConfigEntry:
             CONF_ACCESS_TOKEN: TEST_TOKEN,
             CONF_ACCOUNT_ID: TEST_USER_ID,
             CONF_ACCOUNT_NAME: TEST_VIEWER["login"],
-            CONF_HOME_ID: TEST_HOME_ID,
-            CONF_HOME: parse_home(TEST_HOME).as_dict(include_raw=False),
         },
-        options=get_default_options("EUR"),
+        subentries_data=[home_subentry()],
     )
+
+
+@pytest.fixture
+def home_config(config_entry: MockConfigEntry) -> ElectricityPricesHomeConfig:
+    """The home of ``config_entry``."""
+    return ElectricityPricesHomeConfig(config_entry, config_entry.subentries[TEST_HOME_SUBENTRY_ID])
 
 
 @pytest.fixture

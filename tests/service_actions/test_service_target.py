@@ -51,14 +51,16 @@ def _entry(views: dict[str, Any] | None = None) -> SimpleNamespace:
         state=ConfigEntryState.LOADED,
         title="My House",
         runtime_data=SimpleNamespace(
-            home=SimpleNamespace(coordinator=live),
+            homes={"home_1": SimpleNamespace(coordinator=live, subentry_id="home_1")},
             views=views or {},
+            homes_and_views=lambda: [SimpleNamespace(coordinator=live, subentry_id="home_1"), *(views or {}).values()],
         ),
     )
 
 
 def _view(subentry_id: str = "sub_1", *, headless: bool = False) -> SimpleNamespace:
     return SimpleNamespace(
+        subentry_id=subentry_id,
         coordinator=_coordinator(
             LIVE_NOW - VIEW_OFFSET,
             headless=headless,
@@ -101,7 +103,7 @@ class TestTargetingTheHome:
 
         assert target.is_view is False
         assert target.subentry is None
-        assert target.coordinator is entry.runtime_data.home.coordinator
+        assert target.coordinator is entry.runtime_data.homes["home_1"].coordinator
 
     def test_home_device_also_means_live(self) -> None:
         """Picking the home's own device is not an error - it is the live data.
@@ -110,10 +112,10 @@ class TestTargetingTheHome:
         plainly means "not a view".
         """
         entry = _entry({"sub_1": _view()})
-        target = _resolve(_hass(entry), view="device_home", device=_device(subentry_id=None))
+        target = _resolve(_hass(entry), view="device_home", device=_device(subentry_id="home_1"))
 
         assert target.is_view is False
-        assert target.coordinator is entry.runtime_data.home.coordinator
+        assert target.coordinator is entry.runtime_data.homes["home_1"].coordinator
 
     def test_no_loaded_entry_names_the_unloaded_one(self) -> None:
         """An entry that exists but is not loaded is reported as not loaded, not as missing."""

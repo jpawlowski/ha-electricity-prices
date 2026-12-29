@@ -451,12 +451,12 @@ def test_binary_sensor_pending_set_leaves_out_price_dependent_sensors() -> None:
 @pytest.mark.unit
 def test_config_flow_accepts_future_subscription_without_status() -> None:
     """A contract with a start date but no status yet is still a contract."""
-    from custom_components.electricity_prices.config_flow_handler.user_flow import ElectricityPricesConfigFlowHandler  # noqa: PLC0415
+    from custom_components.electricity_prices.config_flow_handler.homes import get_home_error  # noqa: PLC0415
 
     home = _user_data({"status": None, "validFrom": "2099-01-01T00:00:00+01:00"}).homes[0]
-    assert ElectricityPricesConfigFlowHandler._get_phase(home) == "pending"  # noqa: SLF001
+    assert get_home_error(home) is None
     without_status = _user_data({"status": None}).homes[0]
-    assert ElectricityPricesConfigFlowHandler._get_phase(without_status) is None  # noqa: SLF001
+    assert get_home_error(without_status) == "no_active_subscription"
 
 
 @pytest.mark.unit

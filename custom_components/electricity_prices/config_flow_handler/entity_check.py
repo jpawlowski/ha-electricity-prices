@@ -1,8 +1,8 @@
 """
-Entity check utilities for options flow.
+Entity check utilities for the settings of a home.
 
 This module provides functions to check if relevant entities are enabled
-for specific options flow steps. If no relevant entities are enabled,
+for specific settings pages. If no relevant entities are enabled,
 a warning can be displayed to users.
 """
 
@@ -13,7 +13,6 @@ from custom_components.electricity_prices.const import DOMAIN
 from homeassistant.helpers.entity_registry import async_get as async_get_entity_registry
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -23,7 +22,7 @@ MAX_EXAMPLE_SENSORS = 3
 # Threshold for using "and" vs "," in formatted names
 NAMES_SIMPLE_JOIN_THRESHOLD = 2
 
-# Mapping of options flow steps to affected sensor keys
+# Mapping of settings pages to affected sensor keys
 # These are the entity keys (from sensor/definitions.py and binary_sensor/definitions.py)
 # that are affected by each settings page
 STEP_TO_SENSOR_KEYS: dict[str, list[str]] = {
@@ -132,7 +131,7 @@ STEP_TO_SENSOR_KEYS: dict[str, list[str]] = {
 
 def check_relevant_entities_enabled(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    subentry_id: str,
     step_id: str,
 ) -> tuple[bool, list[str]]:
     """
@@ -140,8 +139,8 @@ def check_relevant_entities_enabled(
 
     Args:
         hass: Home Assistant instance
-        config_entry: Current config entry
-        step_id: The options flow step ID
+        subentry_id: Subentry of the home; those of its time-travel views do not count
+        step_id: The step ID
 
     Returns:
         Tuple of (has_enabled_entities, list_of_example_sensor_names)
@@ -155,20 +154,15 @@ def check_relevant_entities_enabled(
         return True, []
 
     entity_registry = async_get_entity_registry(hass)
-    entry_id = config_entry.entry_id
 
     enabled_count = 0
     example_sensors: list[str] = []
 
     for entity in entity_registry.entities.values():
-        # Check if entity belongs to our integration and config entry
-        if entity.config_entry_id != entry_id or entity.config_subentry_id is not None:
-            continue
-        if entity.platform != DOMAIN:
+        if entity.config_subentry_id != subentry_id or entity.platform != DOMAIN:
             continue
 
         # Extract the sensor key from unique_id
-        # unique_id format: "{home_id}_{sensor_key}" or "{entry_id}_{sensor_key}"
         unique_id = entity.unique_id or ""
         # The sensor key is after the last underscore that separates the ID prefix
         # We check if any of our target keys is contained in the unique_id
@@ -222,27 +216,23 @@ def format_sensor_names_for_warning(sensor_keys: list[str]) -> str:
 
 def check_chart_data_export_enabled(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    subentry_id: str,
 ) -> bool:
     """
     Check if the Chart Data Export sensor is enabled.
 
     Args:
         hass: Home Assistant instance
-        config_entry: Current config entry
+        subentry_id: Subentry of the home; those of its time-travel views do not count
 
     Returns:
         True if the Chart Data Export sensor is enabled, False otherwise
 
     """
     entity_registry = async_get_entity_registry(hass)
-    entry_id = config_entry.entry_id
 
     for entity in entity_registry.entities.values():
-        # Check if entity belongs to our integration and config entry
-        if entity.config_entry_id != entry_id or entity.config_subentry_id is not None:
-            continue
-        if entity.platform != DOMAIN:
+        if entity.config_subentry_id != subentry_id or entity.platform != DOMAIN:
             continue
 
         # Check for chart_data_export sensor

@@ -116,6 +116,10 @@ CONF_ACCOUNT_ID = "account_id"
 CONF_ACCOUNT_NAME = "account_name"
 CONF_HOME = "home"
 CONF_HOME_ID = "home_id"
+CONF_OPTIONS = "options"
+
+# Subentry type key. Must match the `config_subentries.<type>` key in the translations
+SUBENTRY_TYPE_HOME = "home"
 
 # Integration name should match manifest.json
 DEFAULT_NAME = "Electricity Prices & Planning"

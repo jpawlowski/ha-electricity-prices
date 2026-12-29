@@ -17,6 +17,7 @@ from custom_components.electricity_prices.const import (
 from custom_components.electricity_prices.time_travel import MODE_DAYS, MODE_YEARLY, build_log_prefix
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from homeassistant.core import HomeAssistant
+from tests.conftest import TEST_HOME_ID
 
 HOME_ID = "96a14971-525a-4420-aae9-e5aedaa129ff"
 TITLE = "Musterstraße 12, 10115 Berlin"
@@ -73,7 +74,7 @@ async def test_setup_logs_neither_the_address_nor_the_full_home_id(
     tibber_viewer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Setting up a home and fetching its prices logs neither its street nor its home ID."""
+    """Setting up a home and fetching its prices logs neither its street, its home ID nor the login."""
     caplog.set_level(logging.DEBUG, logger="custom_components.electricity_prices")
     config_entry.add_to_hass(hass)
 
@@ -88,8 +89,9 @@ async def test_setup_logs_neither_the_address_nor_the_full_home_id(
         if record.name.startswith("custom_components.electricity_prices")
     ]
     assert messages
-    home_id = config_entry.data["home_id"]
+    home_id = TEST_HOME_ID
     street = tibber_viewer["homes"][0]["address"]["address1"]
-    leaks = [message for message in messages if home_id in message or street in message]
+    secrets = (home_id, street, config_entry.data["account_name"])
+    leaks = [message for message in messages if any(secret in message for secret in secrets)]
     assert leaks == []
     assert any(message.startswith(build_log_prefix(home_id, None)) for message in messages)

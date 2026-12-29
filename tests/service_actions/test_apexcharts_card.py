@@ -29,7 +29,7 @@ def _registry_entries(disabled: frozenset[str] = frozenset()) -> list[MagicMock]
             config_entry_id="abc",
             config_subentry_id="view1",
             domain="sensor",
-            unique_id=f"abc_view1_{key}",
+            unique_id=f"tibber_user_home_view1_{key}",
             disabled_by="user" if key in disabled else None,
         )
         entity.entity_id = f"sensor.view_{key}"
@@ -42,9 +42,10 @@ async def _card(
 ) -> dict[str, Any]:
     target = MagicMock()
     target.entry.entry_id = "abc"
-    target.entry.options = {}
     target.subentry = MagicMock(subentry_id="view1") if view_id else None
     target.coordinator.headless = False
+    target.coordinator.home_config.unique_id = "tibber_user_home"
+    target.coordinator.subentry_id = "view1"
     target.coordinator.data = {"currency": "EUR"}
     hass = MagicMock()
     hass.config.language = "en"

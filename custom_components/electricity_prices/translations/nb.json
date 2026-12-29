@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "account_choice": {
-        "title": "Velg konto",
-        "description": "Legg til et nytt hjem fra en konto som allerede er satt opp, eller sett opp en annen konto.",
-        "data": {
-          "account_choice": "Konto"
-        },
-        "data_description": {
-          "account_choice": "Kontoen hjemmet tilhører."
-        },
-        "submit": "Fortsett →"
-      },
       "provider": {
         "title": "Velg priskilde",
         "description": "Hvor skal prisene komme fra?",
@@ -41,16 +30,27 @@
         },
         "submit": "Oppdater token"
       },
-      "select_home": {
-        "description": "Velg et hjem for å hente prisinformasjon og vurderinger.",
+      "homes": {
+        "title": "Velg hjem",
+        "description": "{provider} har disse hjemmene på kontoen din. Hvert hjem får sin egen enhet, egne entiteter og egne innstillinger.",
         "data": {
-          "home_id": "Hjem"
+          "homes": "Hjem"
         },
         "data_description": {
-          "home_id": "Hjemmet som denne oppføringen viser prisene for. For et annet hjem legger du til integrasjonen på nytt."
+          "homes": "Hjemmene du vil ha prisene for i Home Assistant. Du kan legge til flere senere."
         },
-        "title": "Velg et hjem",
-        "submit": "Velg hjem"
+        "submit": "Legg til hjem"
+      },
+      "reconfigure_tibber": {
+        "title": "Bytt tilgangstoken",
+        "description": "Skriv inn et nytt API-tilgangstoken for den tilkoblede Tibber-kontoen.\n\nFor å generere et nytt API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
+        "data": {
+          "access_token": "API-tilgangstoken"
+        },
+        "data_description": {
+          "access_token": "Et nytt personlig tilgangstoken fra Tibbers utviklerside som er lenket ovenfor. Hjemmene, entitetene og innstillingene dine forblir som de er."
+        },
+        "submit": "Oppdater token"
       }
     },
     "error": {
@@ -59,13 +59,16 @@
       "rate_limited": "{provider} begrenser antall forespørsler akkurat nå. Tilkoblingen din fungerer; vent noen minutter og prøv igjen.",
       "service_error": "{provider} ble nådd, men svarte med en feil. Dette er som regel et midlertidig problem hos {provider}; prøv igjen om noen minutter.",
       "unknown": "Uventet feil",
-      "missing_homes": "Disse tilgangsdataene har ikke tilgang til hjemmet. Bruk dem for {provider}-kontoen hjemmet tilhører.",
-      "no_active_subscription": "Dette hjemmet har ikke en aktiv {provider}-kontrakt. Bare hjem med aktive strømkontrakter kan legges til Home Assistant.",
-      "subscription_expired": "{provider}-kontrakten for dette hjemmet har utløpt. Bare hjem med aktive eller fremtidige strømkontrakter kan legges til Home Assistant."
+      "no_active_subscription": "Ingen aktiv {provider}-kontrakt: {homes}. Du kan bare legge til hjem med en aktiv strømkontrakt.",
+      "subscription_expired": "{provider}-kontrakten har utløpt: {homes}. Du kan bare legge til hjem med en aktiv eller fremtidig strømkontrakt.",
+      "wrong_account": "Disse tilgangsdataene hører til en annen {provider}-konto. Bruk dem for den tilkoblede kontoen, eller legg til integrasjonen på nytt for å koble til en annen.",
+      "no_home_selected": "Velg minst ett hjem."
     },
     "abort": {
-      "already_configured": "Alle tilgjengelige {provider}-hjem er allerede konfigurert. Hvert hjem kan kun konfigureres én gang.",
-      "reauth_successful": "Ny autentisering vellykket. Integrasjonen bruker de nye tilgangsdataene."
+      "already_configured": "Denne {provider}-kontoen er allerede tilkoblet. For å legge til et annet hjem fra den åpner du integrasjonen og velger **Legg til hjem**.",
+      "reauth_successful": "Ny autentisering vellykket. Integrasjonen bruker de nye tilgangsdataene.",
+      "no_homes": "Denne {provider}-kontoen har ingen hjem.",
+      "reconfigure_successful": "Integrasjonen bruker de nye tilgangsdataene."
     }
   },
   "common": {
@@ -90,12 +93,329 @@
     "chart_data_export_status_disabled": "❌ **Status: Sensoren er deaktivert**\n\n**Aktiver sensoren:**\n\n1. Åpne **Innstillinger > Enheter og tjenester > Electricity Prices & Planning**\n2. Velg hjemmet ditt og finn **Diagramdataeksport** i diagnosedelen\n3. Aktiver sensoren"
   },
   "config_subentries": {
+    "home": {
+      "entry_type": "Hjem",
+      "initiate_flow": {
+        "user": "Legg til hjem",
+        "reconfigure": "Endre innstillinger"
+      },
+      "step": {
+        "user": {
+          "title": "Legg til et hjem",
+          "description": "Velg et annet hjem fra {provider}-kontoen din. Det får sin egen enhet, egne entiteter og egne innstillinger.",
+          "data": {
+            "home_id": "Hjem"
+          },
+          "data_description": {
+            "home_id": "Hjemmet du vil ha prisene for i Home Assistant."
+          },
+          "submit": "Legg til hjem"
+        },
+        "reconfigure": {
+          "title": "Innstillinger",
+          "menu_options": {
+            "general_settings": "⚙️ Generelle innstillinger",
+            "display_settings": "💱 Valutavisning",
+            "current_interval_price_rating": "📊 Prisvurdering",
+            "price_level": "🏷️ Prisnivå",
+            "volatility": "💨 Prisvolatilitet",
+            "best_price": "💚 Beste prisperiode",
+            "peak_price": "🔴 Toppprisperiode",
+            "price_trend": "📈 Pristrend",
+            "chart_data_export": "📊 Diagramdata-eksportsensor",
+            "reset_to_defaults": "🔄 Tilbakestill til standard",
+            "finish": "⬅️ Tilbake"
+          }
+        },
+        "general_settings": {
+          "title": "⚙️ Generelle innstillinger",
+          "description": "**Konfigurer generelle innstillinger for Electricity Prices & Planning.**\n\n---\n\n**Bruker:** {account_name}",
+          "data": {
+            "extended_descriptions": "Utvidede beskrivelser",
+            "average_sensor_display": "Gjennomsnittssensor-visning"
+          },
+          "data_description": {
+            "extended_descriptions": "Styrer om entitetsattributter inkluderer detaljerte forklaringer og brukstips.\n\n• Deaktivert (standard): Bare kort beskrivelse\n• Aktivert: Detaljert forklaring + praktiske brukseksempler\n\nEksempel:\nDeaktivert = 1 attributt\nAktivert = 2 ekstra attributter",
+            "average_sensor_display": "Velg hvilket statistisk mål som skal vises i sensortilstanden for gjennomsnittspris-sensorer. Den andre verdien vises som attributt.\n\n• **Median (standard)**: Viser den 'typiske' prisen, motstandsdyktig mot ekstreme topper - best for visning og menneskelig tolkning\n• **Aritmetisk gjennomsnitt**: Viser det sanne matematiske gjennomsnittet inkludert alle priser - best når du trenger eksakte kostnadsberegninger\n\nFor automatiseringer, bruk attributtet `price_mean` eller `price_median` for å få tilgang til begge verdier uavhengig av denne innstillingen."
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "display_settings": {
+          "title": "💱 Valutavisningsinnstillinger",
+          "description": "_{step_progress}_\n\n**Konfigurer hvordan strømpriser vises - i basisvaluta (€, kr) eller underenhet (ct, øre).**\n\n---",
+          "data": {
+            "currency_display_mode": "Visningsmodus"
+          },
+          "data_description": {
+            "currency_display_mode": "Velg hvordan priser vises:\n\n• **Basisvaluta** (€/kWh, kr/kWh): Desimalverdier (f.eks. 0,25 €/kWh) - forskjeller synlige fra 3.-4. desimalplass\n• **Underenhet** (ct/kWh, øre/kWh): Større verdier (f.eks. 25,00 ct/kWh) - forskjeller allerede synlige fra 1. desimalplass\n\nStandard avhenger av valutaen din:\n• EUR → Underenhet (cent) - tysk/nederlandsk preferanse\n• NOK/SEK/DKK → Basisvaluta (kroner) - skandinavisk preferanse\n• USD/GBP → Basisvaluta\n\n**💡 Tips:** Ved valg av underenhet kan du aktivere den ekstra sensoren \"Nåværende strømpris (Energi-dashboard)\" (deaktivert som standard)."
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "current_interval_price_rating": {
+          "title": "📊 Prisvurderingsinnstillinger",
+          "description": "**Konfigurer terskler og stabilisering for prisvurderingsnivåer (lav/normal/høy) basert på sammenligning med etterfølgende 24-timers gjennomsnitt.**{entity_warning}",
+          "data": {
+            "price_rating_threshold_low": "Lav-terskel",
+            "price_rating_threshold_high": "Høy-terskel",
+            "price_rating_hysteresis": "Hysterese",
+            "price_rating_gap_tolerance": "Gap-toleranse"
+          },
+          "data_description": {
+            "price_rating_threshold_low": "Prosentverdi for hvor mye gjeldende pris må være under det etterfølgende 24-timers gjennomsnittet for å kvalifisere som 'lav' vurdering. Eksempel: -10 betyr minst 10% under gjennomsnitt. Sensorer med denne vurderingen indikerer gunstige tidsvinduer. Standard: -10%",
+            "price_rating_threshold_high": "Prosentverdi for hvor mye gjeldende pris må være over det etterfølgende 24-timers gjennomsnittet for å kvalifisere som 'høy' vurdering. Eksempel: 10 betyr minst 10% over gjennomsnitt. Sensorer med denne vurderingen advarer om dyre tidsvinduer. Standard: 10%",
+            "price_rating_hysteresis": "Prosentbånd rundt terskler for å unngå raske tilstandsendringer. Når vurderingen allerede er LAV, må prisen stige over (terskel + hysterese) for å bytte til NORMAL. Tilsvarende krever HØY at prisen faller under (terskel - hysterese) for å forlate tilstanden. Dette gir stabilitet for automatiseringer som reagerer på vurderingsendringer. Sett til 0 for å deaktivere. Standard: 2%",
+            "price_rating_gap_tolerance": "Maksimalt antall påfølgende intervaller som kan 'jevnes ut' hvis de avviker fra omkringliggende vurderinger. Små isolerte vurderingsendringer slås sammen med den dominerende nabogruppen. Dette gir stabilitet for automatiseringer ved å forhindre at korte vurderingstopper utløser unødvendige handlinger. Eksempel: 1 betyr at et enkelt 'normal'-intervall omgitt av 'høy'-intervaller korrigeres til 'høy'. Sett til 0 for å deaktivere. Standard: 1"
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "price_level": {
+          "title": "🏷️ Prisnivå-innstillinger",
+          "description": "**Konfigurer stabilisering for prisnivå-klassifiseringen (veldig billig/billig/normal/dyr/veldig dyr).**\n\nPriskilden gir et prisnivå for hvert intervall. Denne innstillingen jevner ut korte svingninger for å forhindre ustabilitet i automatiseringer.{entity_warning}",
+          "data": {
+            "price_level_gap_tolerance": "Gap-toleranse"
+          },
+          "data_description": {
+            "price_level_gap_tolerance": "Maksimalt antall påfølgende intervaller som kan 'jevnes ut' hvis de avviker fra omkringliggende prisnivåer. Små isolerte nivåendringer slås sammen med den dominerende nabogruppen. Eksempel: 1 betyr at et enkelt 'normal'-intervall omgitt av 'billig'-intervaller korrigeres til 'billig'. Sett til 0 for å deaktivere. Standard: 1"
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "best_price": {
+          "title": "💚 Beste Prisperiode Innstillinger",
+          "description": "**Konfigurer innstillinger for Beste Prisperiode binærsensor. Denne sensoren er aktiv i perioder med de laveste strømprisene.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Periodeinnstillinger",
+              "description": "Konfigurer periodelengde og prisnivåbegrensninger.",
+              "data": {
+                "best_price_min_period_length": "Minimum periodelengde",
+                "best_price_max_level": "Prisnivåfilter",
+                "best_price_max_level_gap_count": "Gaptoleranse"
+              },
+              "data_description": {
+                "best_price_min_period_length": "Minimum varighet for at en periode skal regnes som 'beste pris'. Lengre perioder er mer praktiske for å kjøre apparater som oppvaskmaskiner eller varmepumper. Beste pris-perioder krever minimum 60 minutter (sammenlignet med 30 minutter for topppris-advarsler) fordi de skal gi meningsfulle tidsvinduer for forbruksplanlegging, ikke bare kortvarige muligheter.",
+                "best_price_max_level": "Vis kun beste pris-perioder hvis de inneholder intervaller med prisnivåer ≤ valgt verdi. For eksempel: å velge '**Billig**' betyr at perioden må ha minst étt '**Veldig billig**' eller '**Billig**' intervall. Dette sikrer at 'beste pris'-perioder ikke bare er relativt billige for dagen, men faktisk billige i absolutte tall. Velg '**Alle**' for å vise beste priser uavhengig av deres absolutte prisnivå.",
+                "best_price_max_level_gap_count": "Maksimalt antall påfølgende intervaller som kan avvike med nøyaktig étt nivåtrinn fra det nødvendige nivået. For eksempel: med '**Billig**' filter og gapantall 1, aksepteres sekvensen '**Billig**, **Billig**, **Normal**, **Billig**' (**Normal** er étt trinn over **Billig**). Dette forhindrer at perioder blir delt opp av tilfeldige nivåavvik. **Merk:** For nivåavvik krever gaptoleranse perioder ≥90 minutter (6 intervaller) for å oppdage avvik effektivt. Samme toleranse bygger også bro over intervaller høyst 3 % utenfor den innstilte fleksibiliteten som fortsatt holder minsteavstanden til dagsgjennomsnittet, med eller uten nivåfilter. Standard: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Fleksibilitetsinnstillinger",
+              "description": "Konfigurer prissammenligningsgrenser og filtrering.",
+              "data": {
+                "best_price_flex": "Fleksibilitet",
+                "best_price_min_distance_from_avg": "Minimumsavstand"
+              },
+              "data_description": {
+                "best_price_flex": "Hvor langt over dagens minimumspris en pris kan ligge og fortsatt regnes som 'beste pris', i prosent av avstanden mellom dagens minimumspris og dagens gjennomsnitt. Anbefalt: 15-20 med lemping aktivert (standard), eller 25-35 uten lemping. Maksimum: 50 (hard grense for pålitelig periodegjenkjenning).",
+                "best_price_min_distance_from_avg": "Sikrer at perioder er betydelig billigere enn daglig gjennomsnitt, ikke bare marginalt under det. Dette filtrerer støy og forhindrer at litt-under-gjennomsnittet perioder markeres som 'beste pris' på dager med flate priser. Høyere verdier = strengere filtrering (bare virkelig billige perioder kvalifiserer). Standard: 5 betyr at perioder må være minst 5% under daglig gjennomsnitt."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Lemping & Målperioder",
+              "description": "Konfigurer automatisk filterlemping og målperiodeantall. Aktiver 'Oppnå minimumsantall' for å aktivere lemping.",
+              "data": {
+                "enable_min_periods_best": "Oppnå minimumsantall",
+                "min_periods_best": "Minimumsperioder",
+                "relaxation_attempts_best": "Lempingsforsøk"
+              },
+              "data_description": {
+                "enable_min_periods_best": "Når aktivert vil filtre gradvis bli lempet hvis ikke nok perioder blir funnet. Dette forsøker å nå det ønskede minimumsantall perioder, som kan inkludere mindre optimale tidsvinduer som beste pris-perioder.",
+                "min_periods_best": "Minimumsantall beste pris-perioder å sikte på per dag. Filtre vil bli lempet steg for steg for å forsøke å oppnå dette antallet. Kun aktiv når 'Oppnå minimumsantall' er aktivert. Standard: 1",
+                "relaxation_attempts_best": "Hvor mange fleksnivåer (forsøk) å prøve før man gir opp. Hvert forsøk kjører alle filterkombinasjoner på det nye fleksnivået. Flere forsøk øker sjansen for å finne flere perioder på bekostning av lengre behandlingstid."
+              }
+            },
+            "extension_settings": {
+              "name": "Utvidelse av perioderender",
+              "description": "Utvid eventuelt oppdagede bestprisperioder ved begge ender for å inkludere tilstøtende svært billige intervaller.",
+              "data": {
+                "best_price_extend_to_very_cheap": "Utvid til svært billige intervaller",
+                "best_price_max_extension_intervals": "Maksimale utvidelsesintervaller",
+                "best_price_geometric_flex": "Geometrisk fleksbonus",
+                "best_price_segment_forcing": "W-form segment-tvinging",
+                "best_price_segment_min_periods": "Perioder per segment"
+              },
+              "data_description": {
+                "best_price_extend_to_very_cheap": "Når aktivert, utvider oppdagede bestprisperioder seg utover for å inkludere tilstøtende intervaller med prisnivået 'Svært billig'. Dette fanger opp ekstremt billige intervaller ved kantene av oppdagede perioder.",
+                "best_price_max_extension_intervals": "Maksimalt antall ekstra intervaller per side (venstre og høyre kant). Hvert intervall er 15 minutter. Eksempel: 4 intervaller = opptil 1 times utvidelse per kant. Standard: 4",
+                "best_price_geometric_flex": "Ekstra fleksprosent for intervaller som faller innenfor en oppdaget prisdal (V-form). Når et dal-mønster oppdages for dagen, får intervaller innen dalsonen denne ekstra toleransen, slik at periodevarslingssystemet er mer tilbøyelig til å inkludere dem. 0 = deaktivert. Standard: 0",
+                "best_price_segment_forcing": "Når aktivert deles dager med W-formet priskurve (to daler adskilt av en sentral topp) ved den sentrale toppen. Periodedetektor kjøres uavhengig for hver dalside for å sikre at hvert dal får det påkrevde antallet perioder.",
+                "best_price_segment_min_periods": "Minimum antall bestprisperioder per dalside når W-form segment-tvinging er aktivert. Hver side må uavhengig produsere minst dette antallet perioder. Standard: 1"
+              }
+            }
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "peak_price": {
+          "title": "🔴 Toppprisperiode Innstillinger",
+          "description": "**Konfigurer innstillinger for Toppprisperiode binærsensor. Denne sensoren er aktiv i perioder med de høyeste strømprisene.**{entity_warning}{override_warning}\n\n---",
+          "sections": {
+            "period_settings": {
+              "name": "Periodeinnstillinger",
+              "description": "Konfigurer periodelengde og prisnivåbegrensninger.",
+              "data": {
+                "peak_price_min_period_length": "Minimum periodelengde",
+                "peak_price_min_level": "Prisnivåfilter",
+                "peak_price_max_level_gap_count": "Gaptoleranse"
+              },
+              "data_description": {
+                "peak_price_min_period_length": "Minimum varighet for at en periode skal regnes som 'topppris'. Topppris-advarsler er tillatt for kortere perioder (minimum 30 minutter sammenlignet med 60 minutter for beste pris) fordi korte dyre topper er verdt å advare om, selv om de er for korte for forbruksplanlegging.",
+                "peak_price_min_level": "Vis kun topprisperioder hvis de inneholder intervaller med prisnivåer ≥ valgt verdi. For eksempel: å velge '**Dyr**' betyr at perioden må ha minst étt '**Dyr**' eller '**Veldig dyr**' intervall. Dette sikrer at 'topppris'-perioder ikke bare er relativt dyre for dagen, men faktisk dyre i absolutte tall. Velg '**Alle**' for å vise topppriser uavhengig av deres absolutte prisnivå.",
+                "peak_price_max_level_gap_count": "Maksimalt antall påfølgende intervaller som kan avvike med nøyaktig étt nivåtrinn fra det nødvendige nivået. For eksempel: med '**Dyr**' filter og gapantall 1, aksepteres sekvensen '**Dyr**, **Dyr**, **Normal**, **Dyr**' (**Normal** er étt trinn under **Dyr**). Dette forhindrer at perioder blir delt opp av tilfeldige nivåavvik. **Merk:** For nivåavvik krever gaptoleranse perioder ≥90 minutter (6 intervaller) for å oppdage avvik effektivt. Samme toleranse bygger også bro over intervaller høyst 3 % utenfor den innstilte fleksibiliteten som fortsatt holder minsteavstanden til dagsgjennomsnittet, med eller uten nivåfilter. Standard: 1."
+              }
+            },
+            "flexibility_settings": {
+              "name": "Fleksibilitetsinnstillinger",
+              "description": "Konfigurer prissammenligningskriterier og filtrering.",
+              "data": {
+                "peak_price_flex": "Fleksibilitet",
+                "peak_price_min_distance_from_avg": "Minimumsavstand"
+              },
+              "data_description": {
+                "peak_price_flex": "Hvor langt under dagens maksimumspris en pris kan ligge og fortsatt regnes som 'topppris', i prosent av avstanden mellom dagens maksimumspris og dagens gjennomsnitt. Anbefaling: -15 til -20 med lemping aktivert (standard), eller -25 til -35 uten lemping. Maksimum: -50 (hard grense for pålitelig periodegjenkjenning). Merk: Negative verdier angir avstand under maksimum.",
+                "peak_price_min_distance_from_avg": "Sikrer at perioder er betydelig dyrere enn daglig gjennomsnitt, ikke bare marginalt over det. Dette filtrerer støy og forhindrer at litt-over-gjennomsnittet perioder markeres som 'topppris' på dager med flate priser. Høyere verdier = strengere filtrering (bare virkelig dyre perioder kvalifiserer). Standard: 5 betyr at perioder må være minst 5% over daglig gjennomsnitt."
+              }
+            },
+            "relaxation_and_target_periods": {
+              "name": "Lemping & målperioder",
+              "description": "Konfigurer automatisk filterlempelse og målperioder. Aktiver 'Prøv å oppnå minimum antall perioder' for å aktivere lemping.",
+              "data": {
+                "enable_min_periods_peak": "Prøv å oppnå minimum antall perioder",
+                "min_periods_peak": "Minimum antall perioder",
+                "relaxation_attempts_peak": "Antall lempingsforsøk"
+              },
+              "data_description": {
+                "enable_min_periods_peak": "Når aktivert vil filtrene gradvis bli lempeligere hvis det ikke blir funnet nok perioder. Dette forsøker å nå ønsket minimum antall perioder for å sikre at du blir advart om dyre perioder selv på dager med uvanlige prismønstre.",
+                "min_periods_peak": "Minimum antall topp-pris-perioder å sikte mot per dag. Filtre vil bli lempet trinn for trinn for å prøve å oppnå dette antallet. Kun aktiv når 'Prøv å oppnå minimum antall perioder' er aktivert. Standard: 1",
+                "relaxation_attempts_peak": "Hvor mange fleksnivåer (forsøk) som testes før vi gir opp. Hvert forsøk kjører alle filterkombinasjoner på det nye fleksnivået. Flere forsøk øker sjansen for ekstra toppprisperioder, men tar litt lengre tid."
+              }
+            },
+            "extension_settings": {
+              "name": "Utvidelse av perioderender",
+              "description": "Utvid eventuelt oppdagede topprisperioder ved begge ender for å inkludere tilstøtende svært dyre intervaller.",
+              "data": {
+                "peak_price_extend_to_very_expensive": "Utvid til svært dyre intervaller",
+                "peak_price_max_extension_intervals": "Maksimale utvidelsesintervaller",
+                "peak_price_geometric_flex": "Geometrisk fleksbonus",
+                "peak_price_segment_forcing": "M-form segment-tvinging",
+                "peak_price_segment_min_periods": "Perioder per segment"
+              },
+              "data_description": {
+                "peak_price_extend_to_very_expensive": "Når aktivert, utvider oppdagede topprisperioder seg utover for å inkludere tilstøtende intervaller med prisnivået 'Svært dyrt'. Dette fanger opp ekstremt dyre intervaller ved kantene av oppdagede perioder.",
+                "peak_price_max_extension_intervals": "Maksimalt antall ekstra intervaller per side (venstre og høyre kant). Hvert intervall er 15 minutter. Eksempel: 4 intervaller = opptil 1 times utvidelse per kant. Standard: 4",
+                "peak_price_geometric_flex": "Ekstra fleksprosent for intervaller som faller innenfor en oppdaget pristopp (Λ-form). Når et topp-mønster oppdages for dagen, får intervaller innen toppsonene denne ekstra toleransen, slik at periodevarslingssystemet er mer tilbøyelig til å inkludere dem. 0 = deaktivert. Standard: 0",
+                "peak_price_segment_forcing": "Når aktivert deles dager med M-formet priskurve (to topper adskilt av et sentralt dal) ved det sentrale dalet. Periodedetektor kjøres uavhengig for hver toppside for å sikre at hver topp får det påkrevde antallet perioder.",
+                "peak_price_segment_min_periods": "Minimum antall topprisperioder per toppside når M-form segment-tvinging er aktivert. Hver side må uavhengig produsere minst dette antallet perioder. Standard: 1"
+              }
+            }
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "price_trend": {
+          "title": "📈 Pristrendterskler",
+          "description": "**Konfigurer terskler for pristrendsensorer. Disse sensorene sammenligner nåværende pris med gjennomsnittet av de neste N timene for å bestemme om prisene stiger sterkt, stiger, er stabile, faller eller faller sterkt.**{entity_warning}",
+          "data": {
+            "price_trend_threshold_rising": "Stigende terskel",
+            "price_trend_threshold_strongly_rising": "Sterkt stigende terskel",
+            "price_trend_threshold_falling": "Fallende terskel",
+            "price_trend_threshold_strongly_falling": "Sterkt fallende terskel",
+            "price_trend_change_confirmation": "Trendendringsbekreftelse",
+            "price_trend_min_price_change": "Min. prisendring (trend)",
+            "price_trend_min_price_change_strongly": "Min. prisendring (sterk trend)"
+          },
+          "data_description": {
+            "price_trend_threshold_rising": "Prosentverdi som gjennomsnittet av de neste N timene må være over den nåværende prisen for å kvalifisere som 'stigende' trend. Eksempel: 3 betyr gjennomsnittet er minst 3% høyere → prisene vil stige. Typiske verdier: 3-10%. Standard: 3%",
+            "price_trend_threshold_strongly_rising": "Prosentverdi som gjennomsnittet av de neste N timene må være over den nåværende prisen for å kvalifisere som 'sterkt stigende' trend. Må være høyere enn stigende terskel. Typiske verdier: 6-20%. Standard: 9%",
+            "price_trend_threshold_falling": "Prosentverdi (negativ) som gjennomsnittet av de neste N timene må være under den nåværende prisen for å kvalifisere som 'synkende' trend. Eksempel: -3 betyr gjennomsnittet er minst 3% lavere → prisene vil falle. Typiske verdier: -3 til -10%. Standard: -3%",
+            "price_trend_threshold_strongly_falling": "Prosentverdi (negativ) som gjennomsnittet av de neste N timene må være under den nåværende prisen for å kvalifisere som 'sterkt synkende' trend. Må være lavere (mer negativ) enn fallende terskel. Typiske verdier: -6 til -20%. Standard: -9%",
+            "price_trend_change_confirmation": "Antall påfølgende 15-minutters intervaller som må bekrefte en ny trendretning før en trendendring rapporteres. Høyere verdier betyr mer stabilitet og færre falske endringer, lavere verdier betyr raskere oppdagelse. Område: 2 (30 min) til 6 (90 min). Standard: 3 (45 min)",
+            "price_trend_min_price_change": "Minste absolutte prisdifferanse (i ct/øre) som kreves for en 'stigende' eller 'synkende' trend. Forhindrer at minimale prisendringer utløser trender ved lave prisnivåer. Sett til 0 for å deaktivere (ren prosentmodus). Standard: 0,5",
+            "price_trend_min_price_change_strongly": "Minste absolutte prisdifferanse (i ct/øre) som kreves for en 'sterkt stigende' eller 'sterkt synkende' trend. Bør være høyere enn det vanlige trendminimum. Sett til 0 for å deaktivere. Standard: 1,5"
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "volatility": {
+          "title": "💨 Volatilitets-terskler",
+          "description": "**Konfigurer terskler for volatilitetsklassifisering.** Volatilitet måler relativ prisvariation ved hjelp av variasjonskoeffisienten (VK = standardavvik / gjennomsnitt × 100%). Disse tersklene er prosentverdier som fungerer på tvers av alle prisnivåer.\n\nBrukes av:\n• Volatilitetssensorer (klassifisering)\n• Trendsensorer (adaptiv terskel justering: &lt;moderat = mer følsom, ≥høy = mindre følsom){entity_warning}",
+          "data": {
+            "volatility_threshold_moderate": "Moderat terskel",
+            "volatility_threshold_high": "Høy terskel",
+            "volatility_threshold_very_high": "Veldig høy terskel"
+          },
+          "data_description": {
+            "volatility_threshold_moderate": "Variasjonskoeffisient (VK) der prisene anses som 'moderat volatile'. VK = (standardavvik / gjennomsnitt) × 100%. Eksempel: 15 betyr prissvingninger på ±15% rundt gjennomsnittet. Sensorer viser denne klassifiseringen, trendsensorer blir mer følsomme. Standard: 15%",
+            "volatility_threshold_high": "Variasjonskoeffisient (VK) der prisene anses som 'svært volatile'. Eksempel: 30 betyr prissvingninger på ±30% rundt gjennomsnittet. Større prishopp forventes, trendsensorer blir mindre følsomme. Standard: 30%",
+            "volatility_threshold_very_high": "Variasjonskoeffisient (VK) der prisene anses som 'veldig svært volatile'. Eksempel: 50 betyr ekstreme prissvingninger på ±50% rundt gjennomsnittet. På slike dager er sterke pristoppsannsynlige. Standard: 50%"
+          },
+          "submit": "↩ Lagre & tilbake"
+        },
+        "chart_data_export": {
+          "title": "📊 Diagram-dataeksport Sensor",
+          "description": "Diagram-dataeksport-sensoren gir prisdata som sensorattributter.\n\n⚠️ **Merk:** Denne sensoren er en legacy-funksjon for kompatibilitet med eldre verktøy.\n\n**Anbefalt for nye oppsett:** Bruk `electricity_prices.get_chartdata` **tjenesten direkte** - den er mer fleksibel, effektiv og den moderne Home Assistant-tilnærmingen.\n\n**Når denne sensoren gir mening:**\n\n✅ Dashboardverktøyet ditt kan **kun** lese attributter (ingen tjenestekall)\n✅ Du trenger statiske data som oppdateres automatisk\n❌ **Ikke for automatiseringer:** Bruk `electricity_prices.get_chartdata` direkte der - mer fleksibel og effektiv!\n\n---\n\n{sensor_status_info}",
+          "submit": "↩ Ok & tilbake"
+        },
+        "reset_to_defaults": {
+          "title": "🔄 Tilbakestill til standard",
+          "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
+          "data": {
+            "confirm_reset": "Ja, tilbakestill alt til standard"
+          },
+          "data_description": {
+            "confirm_reset": "La feltet stå tomt for å avbryte uten å endre noe."
+          },
+          "submit": "Tilbakestill nå"
+        }
+      },
+      "error": {
+        "no_active_subscription": "Ingen aktiv {provider}-kontrakt: {homes}. Du kan bare legge til hjem med en aktiv strømkontrakt.",
+        "subscription_expired": "{provider}-kontrakten har utløpt: {homes}. Du kan bare legge til hjem med en aktiv eller fremtidig strømkontrakt.",
+        "invalid_period_length": "Periodelengden må være minst 15 minutter (multipler av 15).",
+        "invalid_flex": "Fleksibilitetsprosent må være mellom -50% og +50%",
+        "invalid_best_price_distance": "Avstandsprosent må være mellom -50% og 0% (negativ = under gjennomsnitt)",
+        "invalid_peak_price_distance": "Avstandsprosent må være mellom 0% og 50% (positiv = over gjennomsnitt)",
+        "invalid_min_periods": "Minimumsantall perioder må være mellom 1 og 10",
+        "invalid_gap_count": "Gaptoleranse må være mellom 0 og 8",
+        "invalid_relaxation_attempts": "Lempingsforsøk må være mellom 1 og 12",
+        "invalid_price_rating_low": "Lav prisvurderingsgrense må være mellom -50% og -5%",
+        "invalid_price_rating_high": "Høy prisvurderingsgrense må være mellom 5% og 50%",
+        "invalid_price_rating_thresholds": "Lav grense må være mindre enn høy grense",
+        "invalid_volatility_threshold_moderate": "Moderat volatilitetsgrense må være mellom 5% og 25%",
+        "invalid_volatility_threshold_high": "Høy volatilitetsgrense må være mellom 20% og 40%",
+        "invalid_volatility_threshold_very_high": "Svært høy volatilitetsgrense må være mellom 35% og 80%",
+        "invalid_volatility_thresholds": "Grensene må være i stigende rekkefølge: moderat < høy < svært høy",
+        "invalid_price_trend_rising": "Stigende trendgrense må være mellom 1% og 50%",
+        "invalid_price_trend_falling": "Fallende trendgrense må være mellom -50% og -1%",
+        "invalid_price_trend_strongly_rising": "Sterkt stigende trendgrense må være mellom 2% og 100%",
+        "invalid_price_trend_strongly_falling": "Sterkt fallende trendgrense må være mellom -100% og -2%",
+        "invalid_trend_strongly_rising_less_than_rising": "Sterkt stigende-grense må være høyere enn stigende-grense",
+        "invalid_trend_strongly_falling_greater_than_falling": "Sterkt fallende-grense må være lavere (mer negativ) enn fallende-grense"
+      },
+      "abort": {
+        "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
+        "auth": "{provider} godtar ikke disse tilgangsdataene.",
+        "connection": "Kunne ikke koble til {provider}. Vennligst sjekk internettforbindelsen din.",
+        "rate_limited": "{provider} begrenser antall forespørsler akkurat nå. Tilkoblingen din fungerer; vent noen minutter og prøv igjen.",
+        "service_error": "{provider} ble nådd, men svarte med en feil. Dette er som regel et midlertidig problem hos {provider}; prøv igjen om noen minutter.",
+        "unknown": "Uventet feil",
+        "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
+        "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
+        "finished": "Konfigurasjon fullført."
+      }
+    },
     "time_travel": {
       "entry_type": "Tidsreisevisning",
       "initiate_flow": {
         "user": "Opprett tidsreisevisning"
       },
       "step": {
+        "home": {
+          "title": "Velg et hjem",
+          "description": "Hvilket hjem skal denne tidsreisevisningen vise?",
+          "data": {
+            "home_id": "Hjem"
+          },
+          "data_description": {
+            "home_id": "Visningen bruker prisene og innstillingene til dette hjemmet."
+          }
+        },
         "user": {
           "title": "Velg forskyvningsmodus",
           "description": "Hvordan skal denne tidsreisevisningen velge datoen sin?\n\n**Et antall dager tilbake** forskyver med et fast antall dager.\n\n**Samme dato i et tidligere år** sammenligner like dager på tvers av år.",
@@ -153,254 +473,14 @@
       },
       "abort": {
         "already_configured": "**En tidsreisevisning med denne eksakte tidsforskyvningen eksisterer allerede.**\n\nVelg en annen forskyvning.",
-        "reconfigure_successful": "Tidsreisevisning oppdatert."
+        "reconfigure_successful": "Tidsreisevisning oppdatert.",
+        "no_home": "En tidsreisevisning trenger et hjem. Legg til hjemmet først."
       }
     }
   },
   "options": {
     "step": {
       "init": {
-        "menu_options": {
-          "general_settings": "⚙️ Generelle innstillinger",
-          "display_settings": "💱 Valutavisning",
-          "current_interval_price_rating": "📊 Prisvurdering",
-          "price_level": "🏷️ Prisnivå",
-          "volatility": "💨 Prisvolatilitet",
-          "best_price": "💚 Beste prisperiode",
-          "peak_price": "🔴 Toppprisperiode",
-          "price_trend": "📈 Pristrend",
-          "chart_data_export": "📊 Diagramdata-eksportsensor",
-          "blueprints": "🧩 Blueprints",
-          "reset_to_defaults": "🔄 Tilbakestill til standard",
-          "finish": "⬅️ Tilbake"
-        }
-      },
-      "general_settings": {
-        "title": "⚙️ Generelle innstillinger",
-        "description": "**Konfigurer generelle innstillinger for Electricity Prices & Planning.**\n\n---\n\n**Bruker:** {account_name}",
-        "data": {
-          "extended_descriptions": "Utvidede beskrivelser",
-          "average_sensor_display": "Gjennomsnittssensor-visning"
-        },
-        "data_description": {
-          "extended_descriptions": "Styrer om entitetsattributter inkluderer detaljerte forklaringer og brukstips.\n\n• Deaktivert (standard): Bare kort beskrivelse\n• Aktivert: Detaljert forklaring + praktiske brukseksempler\n\nEksempel:\nDeaktivert = 1 attributt\nAktivert = 2 ekstra attributter",
-          "average_sensor_display": "Velg hvilket statistisk mål som skal vises i sensortilstanden for gjennomsnittspris-sensorer. Den andre verdien vises som attributt.\n\n• **Median (standard)**: Viser den 'typiske' prisen, motstandsdyktig mot ekstreme topper - best for visning og menneskelig tolkning\n• **Aritmetisk gjennomsnitt**: Viser det sanne matematiske gjennomsnittet inkludert alle priser - best når du trenger eksakte kostnadsberegninger\n\nFor automatiseringer, bruk attributtet `price_mean` eller `price_median` for å få tilgang til begge verdier uavhengig av denne innstillingen."
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "display_settings": {
-        "title": "💱 Valutavisningsinnstillinger",
-        "description": "_{step_progress}_\n\n**Konfigurer hvordan strømpriser vises - i basisvaluta (€, kr) eller underenhet (ct, øre).**\n\n---",
-        "data": {
-          "currency_display_mode": "Visningsmodus"
-        },
-        "data_description": {
-          "currency_display_mode": "Velg hvordan priser vises:\n\n• **Basisvaluta** (€/kWh, kr/kWh): Desimalverdier (f.eks. 0,25 €/kWh) - forskjeller synlige fra 3.-4. desimalplass\n• **Underenhet** (ct/kWh, øre/kWh): Større verdier (f.eks. 25,00 ct/kWh) - forskjeller allerede synlige fra 1. desimalplass\n\nStandard avhenger av valutaen din:\n• EUR → Underenhet (cent) - tysk/nederlandsk preferanse\n• NOK/SEK/DKK → Basisvaluta (kroner) - skandinavisk preferanse\n• USD/GBP → Basisvaluta\n\n**💡 Tips:** Ved valg av underenhet kan du aktivere den ekstra sensoren \"Nåværende strømpris (Energi-dashboard)\" (deaktivert som standard)."
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "current_interval_price_rating": {
-        "title": "📊 Prisvurderingsinnstillinger",
-        "description": "**Konfigurer terskler og stabilisering for prisvurderingsnivåer (lav/normal/høy) basert på sammenligning med etterfølgende 24-timers gjennomsnitt.**{entity_warning}",
-        "data": {
-          "price_rating_threshold_low": "Lav-terskel",
-          "price_rating_threshold_high": "Høy-terskel",
-          "price_rating_hysteresis": "Hysterese",
-          "price_rating_gap_tolerance": "Gap-toleranse"
-        },
-        "data_description": {
-          "price_rating_threshold_low": "Prosentverdi for hvor mye gjeldende pris må være under det etterfølgende 24-timers gjennomsnittet for å kvalifisere som 'lav' vurdering. Eksempel: -10 betyr minst 10% under gjennomsnitt. Sensorer med denne vurderingen indikerer gunstige tidsvinduer. Standard: -10%",
-          "price_rating_threshold_high": "Prosentverdi for hvor mye gjeldende pris må være over det etterfølgende 24-timers gjennomsnittet for å kvalifisere som 'høy' vurdering. Eksempel: 10 betyr minst 10% over gjennomsnitt. Sensorer med denne vurderingen advarer om dyre tidsvinduer. Standard: 10%",
-          "price_rating_hysteresis": "Prosentbånd rundt terskler for å unngå raske tilstandsendringer. Når vurderingen allerede er LAV, må prisen stige over (terskel + hysterese) for å bytte til NORMAL. Tilsvarende krever HØY at prisen faller under (terskel - hysterese) for å forlate tilstanden. Dette gir stabilitet for automatiseringer som reagerer på vurderingsendringer. Sett til 0 for å deaktivere. Standard: 2%",
-          "price_rating_gap_tolerance": "Maksimalt antall påfølgende intervaller som kan 'jevnes ut' hvis de avviker fra omkringliggende vurderinger. Små isolerte vurderingsendringer slås sammen med den dominerende nabogruppen. Dette gir stabilitet for automatiseringer ved å forhindre at korte vurderingstopper utløser unødvendige handlinger. Eksempel: 1 betyr at et enkelt 'normal'-intervall omgitt av 'høy'-intervaller korrigeres til 'høy'. Sett til 0 for å deaktivere. Standard: 1"
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "price_level": {
-        "title": "🏷️ Prisnivå-innstillinger",
-        "description": "**Konfigurer stabilisering for prisnivå-klassifiseringen (veldig billig/billig/normal/dyr/veldig dyr).**\n\nPriskilden gir et prisnivå for hvert intervall. Denne innstillingen jevner ut korte svingninger for å forhindre ustabilitet i automatiseringer.{entity_warning}",
-        "data": {
-          "price_level_gap_tolerance": "Gap-toleranse"
-        },
-        "data_description": {
-          "price_level_gap_tolerance": "Maksimalt antall påfølgende intervaller som kan 'jevnes ut' hvis de avviker fra omkringliggende prisnivåer. Små isolerte nivåendringer slås sammen med den dominerende nabogruppen. Eksempel: 1 betyr at et enkelt 'normal'-intervall omgitt av 'billig'-intervaller korrigeres til 'billig'. Sett til 0 for å deaktivere. Standard: 1"
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "best_price": {
-        "title": "💚 Beste Prisperiode Innstillinger",
-        "description": "**Konfigurer innstillinger for Beste Prisperiode binærsensor. Denne sensoren er aktiv i perioder med de laveste strømprisene.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Periodeinnstillinger",
-            "description": "Konfigurer periodelengde og prisnivåbegrensninger.",
-            "data": {
-              "best_price_min_period_length": "Minimum periodelengde",
-              "best_price_max_level": "Prisnivåfilter",
-              "best_price_max_level_gap_count": "Gaptoleranse"
-            },
-            "data_description": {
-              "best_price_min_period_length": "Minimum varighet for at en periode skal regnes som 'beste pris'. Lengre perioder er mer praktiske for å kjøre apparater som oppvaskmaskiner eller varmepumper. Beste pris-perioder krever minimum 60 minutter (sammenlignet med 30 minutter for topppris-advarsler) fordi de skal gi meningsfulle tidsvinduer for forbruksplanlegging, ikke bare kortvarige muligheter.",
-              "best_price_max_level": "Vis kun beste pris-perioder hvis de inneholder intervaller med prisnivåer ≤ valgt verdi. For eksempel: å velge '**Billig**' betyr at perioden må ha minst étt '**Veldig billig**' eller '**Billig**' intervall. Dette sikrer at 'beste pris'-perioder ikke bare er relativt billige for dagen, men faktisk billige i absolutte tall. Velg '**Alle**' for å vise beste priser uavhengig av deres absolutte prisnivå.",
-              "best_price_max_level_gap_count": "Maksimalt antall påfølgende intervaller som kan avvike med nøyaktig étt nivåtrinn fra det nødvendige nivået. For eksempel: med '**Billig**' filter og gapantall 1, aksepteres sekvensen '**Billig**, **Billig**, **Normal**, **Billig**' (**Normal** er étt trinn over **Billig**). Dette forhindrer at perioder blir delt opp av tilfeldige nivåavvik. **Merk:** For nivåavvik krever gaptoleranse perioder ≥90 minutter (6 intervaller) for å oppdage avvik effektivt. Samme toleranse bygger også bro over intervaller høyst 3 % utenfor den innstilte fleksibiliteten som fortsatt holder minsteavstanden til dagsgjennomsnittet, med eller uten nivåfilter. Standard: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Fleksibilitetsinnstillinger",
-            "description": "Konfigurer prissammenligningsgrenser og filtrering.",
-            "data": {
-              "best_price_flex": "Fleksibilitet",
-              "best_price_min_distance_from_avg": "Minimumsavstand"
-            },
-            "data_description": {
-              "best_price_flex": "Hvor langt over dagens minimumspris en pris kan ligge og fortsatt regnes som 'beste pris', i prosent av avstanden mellom dagens minimumspris og dagens gjennomsnitt. Anbefalt: 15-20 med lemping aktivert (standard), eller 25-35 uten lemping. Maksimum: 50 (hard grense for pålitelig periodegjenkjenning).",
-              "best_price_min_distance_from_avg": "Sikrer at perioder er betydelig billigere enn daglig gjennomsnitt, ikke bare marginalt under det. Dette filtrerer støy og forhindrer at litt-under-gjennomsnittet perioder markeres som 'beste pris' på dager med flate priser. Høyere verdier = strengere filtrering (bare virkelig billige perioder kvalifiserer). Standard: 5 betyr at perioder må være minst 5% under daglig gjennomsnitt."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Lemping & Målperioder",
-            "description": "Konfigurer automatisk filterlemping og målperiodeantall. Aktiver 'Oppnå minimumsantall' for å aktivere lemping.",
-            "data": {
-              "enable_min_periods_best": "Oppnå minimumsantall",
-              "min_periods_best": "Minimumsperioder",
-              "relaxation_attempts_best": "Lempingsforsøk"
-            },
-            "data_description": {
-              "enable_min_periods_best": "Når aktivert vil filtre gradvis bli lempet hvis ikke nok perioder blir funnet. Dette forsøker å nå det ønskede minimumsantall perioder, som kan inkludere mindre optimale tidsvinduer som beste pris-perioder.",
-              "min_periods_best": "Minimumsantall beste pris-perioder å sikte på per dag. Filtre vil bli lempet steg for steg for å forsøke å oppnå dette antallet. Kun aktiv når 'Oppnå minimumsantall' er aktivert. Standard: 1",
-              "relaxation_attempts_best": "Hvor mange fleksnivåer (forsøk) å prøve før man gir opp. Hvert forsøk kjører alle filterkombinasjoner på det nye fleksnivået. Flere forsøk øker sjansen for å finne flere perioder på bekostning av lengre behandlingstid."
-            }
-          },
-          "extension_settings": {
-            "name": "Utvidelse av perioderender",
-            "description": "Utvid eventuelt oppdagede bestprisperioder ved begge ender for å inkludere tilstøtende svært billige intervaller.",
-            "data": {
-              "best_price_extend_to_very_cheap": "Utvid til svært billige intervaller",
-              "best_price_max_extension_intervals": "Maksimale utvidelsesintervaller",
-              "best_price_geometric_flex": "Geometrisk fleksbonus",
-              "best_price_segment_forcing": "W-form segment-tvinging",
-              "best_price_segment_min_periods": "Perioder per segment"
-            },
-            "data_description": {
-              "best_price_extend_to_very_cheap": "Når aktivert, utvider oppdagede bestprisperioder seg utover for å inkludere tilstøtende intervaller med prisnivået 'Svært billig'. Dette fanger opp ekstremt billige intervaller ved kantene av oppdagede perioder.",
-              "best_price_max_extension_intervals": "Maksimalt antall ekstra intervaller per side (venstre og høyre kant). Hvert intervall er 15 minutter. Eksempel: 4 intervaller = opptil 1 times utvidelse per kant. Standard: 4",
-              "best_price_geometric_flex": "Ekstra fleksprosent for intervaller som faller innenfor en oppdaget prisdal (V-form). Når et dal-mønster oppdages for dagen, får intervaller innen dalsonen denne ekstra toleransen, slik at periodevarslingssystemet er mer tilbøyelig til å inkludere dem. 0 = deaktivert. Standard: 0",
-              "best_price_segment_forcing": "Når aktivert deles dager med W-formet priskurve (to daler adskilt av en sentral topp) ved den sentrale toppen. Periodedetektor kjøres uavhengig for hver dalside for å sikre at hvert dal får det påkrevde antallet perioder.",
-              "best_price_segment_min_periods": "Minimum antall bestprisperioder per dalside når W-form segment-tvinging er aktivert. Hver side må uavhengig produsere minst dette antallet perioder. Standard: 1"
-            }
-          }
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "peak_price": {
-        "title": "🔴 Toppprisperiode Innstillinger",
-        "description": "**Konfigurer innstillinger for Toppprisperiode binærsensor. Denne sensoren er aktiv i perioder med de høyeste strømprisene.**{entity_warning}{override_warning}\n\n---",
-        "sections": {
-          "period_settings": {
-            "name": "Periodeinnstillinger",
-            "description": "Konfigurer periodelengde og prisnivåbegrensninger.",
-            "data": {
-              "peak_price_min_period_length": "Minimum periodelengde",
-              "peak_price_min_level": "Prisnivåfilter",
-              "peak_price_max_level_gap_count": "Gaptoleranse"
-            },
-            "data_description": {
-              "peak_price_min_period_length": "Minimum varighet for at en periode skal regnes som 'topppris'. Topppris-advarsler er tillatt for kortere perioder (minimum 30 minutter sammenlignet med 60 minutter for beste pris) fordi korte dyre topper er verdt å advare om, selv om de er for korte for forbruksplanlegging.",
-              "peak_price_min_level": "Vis kun topprisperioder hvis de inneholder intervaller med prisnivåer ≥ valgt verdi. For eksempel: å velge '**Dyr**' betyr at perioden må ha minst étt '**Dyr**' eller '**Veldig dyr**' intervall. Dette sikrer at 'topppris'-perioder ikke bare er relativt dyre for dagen, men faktisk dyre i absolutte tall. Velg '**Alle**' for å vise topppriser uavhengig av deres absolutte prisnivå.",
-              "peak_price_max_level_gap_count": "Maksimalt antall påfølgende intervaller som kan avvike med nøyaktig étt nivåtrinn fra det nødvendige nivået. For eksempel: med '**Dyr**' filter og gapantall 1, aksepteres sekvensen '**Dyr**, **Dyr**, **Normal**, **Dyr**' (**Normal** er étt trinn under **Dyr**). Dette forhindrer at perioder blir delt opp av tilfeldige nivåavvik. **Merk:** For nivåavvik krever gaptoleranse perioder ≥90 minutter (6 intervaller) for å oppdage avvik effektivt. Samme toleranse bygger også bro over intervaller høyst 3 % utenfor den innstilte fleksibiliteten som fortsatt holder minsteavstanden til dagsgjennomsnittet, med eller uten nivåfilter. Standard: 1."
-            }
-          },
-          "flexibility_settings": {
-            "name": "Fleksibilitetsinnstillinger",
-            "description": "Konfigurer prissammenligningskriterier og filtrering.",
-            "data": {
-              "peak_price_flex": "Fleksibilitet",
-              "peak_price_min_distance_from_avg": "Minimumsavstand"
-            },
-            "data_description": {
-              "peak_price_flex": "Hvor langt under dagens maksimumspris en pris kan ligge og fortsatt regnes som 'topppris', i prosent av avstanden mellom dagens maksimumspris og dagens gjennomsnitt. Anbefaling: -15 til -20 med lemping aktivert (standard), eller -25 til -35 uten lemping. Maksimum: -50 (hard grense for pålitelig periodegjenkjenning). Merk: Negative verdier angir avstand under maksimum.",
-              "peak_price_min_distance_from_avg": "Sikrer at perioder er betydelig dyrere enn daglig gjennomsnitt, ikke bare marginalt over det. Dette filtrerer støy og forhindrer at litt-over-gjennomsnittet perioder markeres som 'topppris' på dager med flate priser. Høyere verdier = strengere filtrering (bare virkelig dyre perioder kvalifiserer). Standard: 5 betyr at perioder må være minst 5% over daglig gjennomsnitt."
-            }
-          },
-          "relaxation_and_target_periods": {
-            "name": "Lemping & målperioder",
-            "description": "Konfigurer automatisk filterlempelse og målperioder. Aktiver 'Prøv å oppnå minimum antall perioder' for å aktivere lemping.",
-            "data": {
-              "enable_min_periods_peak": "Prøv å oppnå minimum antall perioder",
-              "min_periods_peak": "Minimum antall perioder",
-              "relaxation_attempts_peak": "Antall lempingsforsøk"
-            },
-            "data_description": {
-              "enable_min_periods_peak": "Når aktivert vil filtrene gradvis bli lempeligere hvis det ikke blir funnet nok perioder. Dette forsøker å nå ønsket minimum antall perioder for å sikre at du blir advart om dyre perioder selv på dager med uvanlige prismønstre.",
-              "min_periods_peak": "Minimum antall topp-pris-perioder å sikte mot per dag. Filtre vil bli lempet trinn for trinn for å prøve å oppnå dette antallet. Kun aktiv når 'Prøv å oppnå minimum antall perioder' er aktivert. Standard: 1",
-              "relaxation_attempts_peak": "Hvor mange fleksnivåer (forsøk) som testes før vi gir opp. Hvert forsøk kjører alle filterkombinasjoner på det nye fleksnivået. Flere forsøk øker sjansen for ekstra toppprisperioder, men tar litt lengre tid."
-            }
-          },
-          "extension_settings": {
-            "name": "Utvidelse av perioderender",
-            "description": "Utvid eventuelt oppdagede topprisperioder ved begge ender for å inkludere tilstøtende svært dyre intervaller.",
-            "data": {
-              "peak_price_extend_to_very_expensive": "Utvid til svært dyre intervaller",
-              "peak_price_max_extension_intervals": "Maksimale utvidelsesintervaller",
-              "peak_price_geometric_flex": "Geometrisk fleksbonus",
-              "peak_price_segment_forcing": "M-form segment-tvinging",
-              "peak_price_segment_min_periods": "Perioder per segment"
-            },
-            "data_description": {
-              "peak_price_extend_to_very_expensive": "Når aktivert, utvider oppdagede topprisperioder seg utover for å inkludere tilstøtende intervaller med prisnivået 'Svært dyrt'. Dette fanger opp ekstremt dyre intervaller ved kantene av oppdagede perioder.",
-              "peak_price_max_extension_intervals": "Maksimalt antall ekstra intervaller per side (venstre og høyre kant). Hvert intervall er 15 minutter. Eksempel: 4 intervaller = opptil 1 times utvidelse per kant. Standard: 4",
-              "peak_price_geometric_flex": "Ekstra fleksprosent for intervaller som faller innenfor en oppdaget pristopp (Λ-form). Når et topp-mønster oppdages for dagen, får intervaller innen toppsonene denne ekstra toleransen, slik at periodevarslingssystemet er mer tilbøyelig til å inkludere dem. 0 = deaktivert. Standard: 0",
-              "peak_price_segment_forcing": "Når aktivert deles dager med M-formet priskurve (to topper adskilt av et sentralt dal) ved det sentrale dalet. Periodedetektor kjøres uavhengig for hver toppside for å sikre at hver topp får det påkrevde antallet perioder.",
-              "peak_price_segment_min_periods": "Minimum antall topprisperioder per toppside når M-form segment-tvinging er aktivert. Hver side må uavhengig produsere minst dette antallet perioder. Standard: 1"
-            }
-          }
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "price_trend": {
-        "title": "📈 Pristrendterskler",
-        "description": "**Konfigurer terskler for pristrendsensorer. Disse sensorene sammenligner nåværende pris med gjennomsnittet av de neste N timene for å bestemme om prisene stiger sterkt, stiger, er stabile, faller eller faller sterkt.**{entity_warning}",
-        "data": {
-          "price_trend_threshold_rising": "Stigende terskel",
-          "price_trend_threshold_strongly_rising": "Sterkt stigende terskel",
-          "price_trend_threshold_falling": "Fallende terskel",
-          "price_trend_threshold_strongly_falling": "Sterkt fallende terskel",
-          "price_trend_change_confirmation": "Trendendringsbekreftelse",
-          "price_trend_min_price_change": "Min. prisendring (trend)",
-          "price_trend_min_price_change_strongly": "Min. prisendring (sterk trend)"
-        },
-        "data_description": {
-          "price_trend_threshold_rising": "Prosentverdi som gjennomsnittet av de neste N timene må være over den nåværende prisen for å kvalifisere som 'stigende' trend. Eksempel: 3 betyr gjennomsnittet er minst 3% høyere → prisene vil stige. Typiske verdier: 3-10%. Standard: 3%",
-          "price_trend_threshold_strongly_rising": "Prosentverdi som gjennomsnittet av de neste N timene må være over den nåværende prisen for å kvalifisere som 'sterkt stigende' trend. Må være høyere enn stigende terskel. Typiske verdier: 6-20%. Standard: 9%",
-          "price_trend_threshold_falling": "Prosentverdi (negativ) som gjennomsnittet av de neste N timene må være under den nåværende prisen for å kvalifisere som 'synkende' trend. Eksempel: -3 betyr gjennomsnittet er minst 3% lavere → prisene vil falle. Typiske verdier: -3 til -10%. Standard: -3%",
-          "price_trend_threshold_strongly_falling": "Prosentverdi (negativ) som gjennomsnittet av de neste N timene må være under den nåværende prisen for å kvalifisere som 'sterkt synkende' trend. Må være lavere (mer negativ) enn fallende terskel. Typiske verdier: -6 til -20%. Standard: -9%",
-          "price_trend_change_confirmation": "Antall påfølgende 15-minutters intervaller som må bekrefte en ny trendretning før en trendendring rapporteres. Høyere verdier betyr mer stabilitet og færre falske endringer, lavere verdier betyr raskere oppdagelse. Område: 2 (30 min) til 6 (90 min). Standard: 3 (45 min)",
-          "price_trend_min_price_change": "Minste absolutte prisdifferanse (i ct/øre) som kreves for en 'stigende' eller 'synkende' trend. Forhindrer at minimale prisendringer utløser trender ved lave prisnivåer. Sett til 0 for å deaktivere (ren prosentmodus). Standard: 0,5",
-          "price_trend_min_price_change_strongly": "Minste absolutte prisdifferanse (i ct/øre) som kreves for en 'sterkt stigende' eller 'sterkt synkende' trend. Bør være høyere enn det vanlige trendminimum. Sett til 0 for å deaktivere. Standard: 1,5"
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "volatility": {
-        "title": "💨 Volatilitets-terskler",
-        "description": "**Konfigurer terskler for volatilitetsklassifisering.** Volatilitet måler relativ prisvariation ved hjelp av variasjonskoeffisienten (VK = standardavvik / gjennomsnitt × 100%). Disse tersklene er prosentverdier som fungerer på tvers av alle prisnivåer.\n\nBrukes av:\n• Volatilitetssensorer (klassifisering)\n• Trendsensorer (adaptiv terskel justering: &lt;moderat = mer følsom, ≥høy = mindre følsom){entity_warning}",
-        "data": {
-          "volatility_threshold_moderate": "Moderat terskel",
-          "volatility_threshold_high": "Høy terskel",
-          "volatility_threshold_very_high": "Veldig høy terskel"
-        },
-        "data_description": {
-          "volatility_threshold_moderate": "Variasjonskoeffisient (VK) der prisene anses som 'moderat volatile'. VK = (standardavvik / gjennomsnitt) × 100%. Eksempel: 15 betyr prissvingninger på ±15% rundt gjennomsnittet. Sensorer viser denne klassifiseringen, trendsensorer blir mer følsomme. Standard: 15%",
-          "volatility_threshold_high": "Variasjonskoeffisient (VK) der prisene anses som 'svært volatile'. Eksempel: 30 betyr prissvingninger på ±30% rundt gjennomsnittet. Større prishopp forventes, trendsensorer blir mindre følsomme. Standard: 30%",
-          "volatility_threshold_very_high": "Variasjonskoeffisient (VK) der prisene anses som 'veldig svært volatile'. Eksempel: 50 betyr ekstreme prissvingninger på ±50% rundt gjennomsnittet. På slike dager er sterke pristoppsannsynlige. Standard: 50%"
-        },
-        "submit": "↩ Lagre & tilbake"
-      },
-      "chart_data_export": {
-        "title": "📊 Diagram-dataeksport Sensor",
-        "description": "Diagram-dataeksport-sensoren gir prisdata som sensorattributter.\n\n⚠️ **Merk:** Denne sensoren er en legacy-funksjon for kompatibilitet med eldre verktøy.\n\n**Anbefalt for nye oppsett:** Bruk `electricity_prices.get_chartdata` **tjenesten direkte** - den er mer fleksibel, effektiv og den moderne Home Assistant-tilnærmingen.\n\n**Når denne sensoren gir mening:**\n\n✅ Dashboardverktøyet ditt kan **kun** lese attributter (ingen tjenestekall)\n✅ Du trenger statiske data som oppdateres automatisk\n❌ **Ikke for automatiseringer:** Bruk `electricity_prices.get_chartdata` direkte der - mer fleksibel og effektiv!\n\n---\n\n{sensor_status_info}",
-        "submit": "↩ Ok & tilbake"
-      },
-      "blueprints": {
         "title": "🧩 Blueprints for hvitevarer",
         "description": "Automasjons-blueprints for oppvaskmaskin, vaskemaskin og tørketrommel. Ingenting installeres før du velger det her.\n\nValgte blueprints installeres og **overskrives med hver nye versjon** av integrasjonen. Vil du endre en, kopierer du den under et annet navn.\n\nEn blueprint du velger bort, slettes. Bruker en automasjon den, blir den liggende og oppdateres ikke lenger. Det samme gjelder så lenge en automasjon er deaktivert.\n\nInnstillingen gjelder alle hjemmene dine.",
         "data": {
@@ -409,45 +489,7 @@
         "data_description": {
           "blueprints": "Du finner dem under **Innstillinger > Automasjoner og scener > Blueprints**."
         }
-      },
-      "reset_to_defaults": {
-        "title": "🔄 Tilbakestill til standard",
-        "description": "⚠️ **Advarsel:** Dette vil tilbakestille **ALLE** innstillinger til fabrikkstandard.\n\n**Hva vil bli tilbakestilt:**\n• Alle prisvurderingsterskler\n• Alle volatilitetsterskler\n• Alle pristrendterskler\n• Alle innstillinger for beste prisperiode\n• Alle innstillinger for toppprisperiode\n• Visningsinnstillinger\n• Generelle innstillinger\n\n**Hva vil IKKE bli tilbakestilt:**\n• Dine tilgangsdata\n• Valgt hjem\n• Valuta\n\n**💡 Tips:** Dette er nyttig hvis du vil starte på nytt etter å ha eksperimentert med innstillinger.",
-        "data": {
-          "confirm_reset": "Ja, tilbakestill alt til standard"
-        },
-        "data_description": {
-          "confirm_reset": "La feltet stå tomt for å avbryte uten å endre noe."
-        },
-        "submit": "Tilbakestill nå"
       }
-    },
-    "error": {
-      "invalid_period_length": "Periodelengden må være minst 15 minutter (multipler av 15).",
-      "invalid_flex": "Fleksibilitetsprosent må være mellom -50% og +50%",
-      "invalid_best_price_distance": "Avstandsprosent må være mellom -50% og 0% (negativ = under gjennomsnitt)",
-      "invalid_peak_price_distance": "Avstandsprosent må være mellom 0% og 50% (positiv = over gjennomsnitt)",
-      "invalid_min_periods": "Minimumsantall perioder må være mellom 1 og 10",
-      "invalid_gap_count": "Gaptoleranse må være mellom 0 og 8",
-      "invalid_relaxation_attempts": "Lempingsforsøk må være mellom 1 og 12",
-      "invalid_price_rating_low": "Lav prisvurderingsgrense må være mellom -50% og -5%",
-      "invalid_price_rating_high": "Høy prisvurderingsgrense må være mellom 5% og 50%",
-      "invalid_price_rating_thresholds": "Lav grense må være mindre enn høy grense",
-      "invalid_volatility_threshold_moderate": "Moderat volatilitetsgrense må være mellom 5% og 25%",
-      "invalid_volatility_threshold_high": "Høy volatilitetsgrense må være mellom 20% og 40%",
-      "invalid_volatility_threshold_very_high": "Svært høy volatilitetsgrense må være mellom 35% og 80%",
-      "invalid_volatility_thresholds": "Grensene må være i stigende rekkefølge: moderat < høy < svært høy",
-      "invalid_price_trend_rising": "Stigende trendgrense må være mellom 1% og 50%",
-      "invalid_price_trend_falling": "Fallende trendgrense må være mellom -50% og -1%",
-      "invalid_price_trend_strongly_rising": "Sterkt stigende trendgrense må være mellom 2% og 100%",
-      "invalid_price_trend_strongly_falling": "Sterkt fallende trendgrense må være mellom -100% og -2%",
-      "invalid_trend_strongly_rising_less_than_rising": "Sterkt stigende-grense må være høyere enn stigende-grense",
-      "invalid_trend_strongly_falling_greater_than_falling": "Sterkt fallende-grense må være lavere (mer negativ) enn fallende-grense"
-    },
-    "abort": {
-      "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
-      "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
-      "finished": "Konfigurasjon fullført."
     }
   },
   "entity": {
@@ -5469,9 +5511,6 @@
     "multiple_entries_no_entry_id": {
       "message": "Flere Electricity Prices oppføringer funnet. Vennligst angi 'entry_id' for å velge hvilken oppføring som skal brukes."
     },
-    "entry_missing_home_id": {
-      "message": "«{title}» har ikke noe hjem tilordnet. Slett denne oppføringen og legg til hjemmet på nytt."
-    },
     "missing_access_token": {
       "message": "«{title}» mangler tilgangsdataene til priskilden. Skriv dem inn på nytt for å fortsette."
     },
@@ -6742,11 +6781,6 @@
     }
   },
   "selector": {
-    "account_choice": {
-      "options": {
-        "new_account": "Legg til en annen konto"
-      }
-    },
     "day": {
       "options": {
         "yesterday": "I går",

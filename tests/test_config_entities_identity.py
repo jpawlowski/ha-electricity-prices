@@ -1,4 +1,4 @@
-"""The runtime setting entities build their unique IDs on the entry ID and sit on the home's device."""
+"""The runtime setting entities build their unique IDs on account and home and sit on the home's device."""
 
 from collections.abc import Iterator
 from unittest.mock import Mock, patch
@@ -11,9 +11,9 @@ from custom_components.electricity_prices.number.core import ElectricityPricesCo
 from custom_components.electricity_prices.number.definitions import NUMBER_ENTITY_DESCRIPTIONS
 from custom_components.electricity_prices.switch.core import ElectricityPricesConfigSwitch
 from custom_components.electricity_prices.switch.definitions import SWITCH_ENTITY_DESCRIPTIONS
+from tests.conftest import TEST_HOME_ID, TEST_USER_ID, make_home_config
 
-ENTRY_UNIQUE_ID = "user-123"
-ENTRY_ID = "01JENTRYID"
+HOME_UNIQUE_ID = f"tibber_{TEST_USER_ID}_{TEST_HOME_ID}"
 SUBENTRY_ID = "01JSUBENTRY"
 HOME_DEVICE_ID = "home-device-id"
 
@@ -45,16 +45,10 @@ def home_device_lookup() -> Iterator[Mock]:
         yield lookup
 
 
-def _coordinator(unique_id: str | None = ENTRY_UNIQUE_ID) -> Mock:
+def _coordinator() -> Mock:
     coordinator = Mock()
     coordinator.hass.config.language = "en"
-    coordinator.config_entry.unique_id = unique_id
-    coordinator.config_entry.entry_id = ENTRY_ID
-    coordinator.config_entry.data = {
-        "provider": "tibber",
-        "home_id": "home-1",
-        "home": {"name": "My House"},
-    }
+    coordinator.home_config = make_home_config(title="My House")
     coordinator.data = None
     coordinator.last_update_success = False
     return coordinator
@@ -80,30 +74,28 @@ def _entities(
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    ("unique_id", "with_subentry", "prefix"),
+    ("with_subentry", "prefix"),
     [
-        (ENTRY_UNIQUE_ID, False, "01JENTRYID_"),
-        (ENTRY_UNIQUE_ID, True, "01JENTRYID_01JSUBENTRY_"),
-        (None, False, "01JENTRYID_"),
-        (None, True, "01JENTRYID_01JSUBENTRY_"),
+        pytest.param(False, f"{HOME_UNIQUE_ID}_", id="home"),
+        pytest.param(True, f"{HOME_UNIQUE_ID}_01JSUBENTRY_", id="view"),
     ],
 )
-def test_unique_ids_are_built_on_the_entry_id(unique_id: str | None, with_subentry: bool, prefix: str) -> None:
-    """Number and switch unique IDs start with the entry ID like every other platform, whatever the entry's unique ID."""
-    entities = _entities(_coordinator(unique_id), _subentry() if with_subentry else None)
+def test_unique_ids_are_built_on_account_and_home(with_subentry: bool, prefix: str) -> None:
+    """Number and switch unique IDs name source, account and home, so they are the same after a new setup."""
+    entities = _entities(_coordinator(), _subentry() if with_subentry else None)
 
     assert [entity.unique_id for entity in entities] == [f"{prefix}{key}" for key in KEYS]
 
 
 @pytest.mark.unit
 def test_live_entities_sit_on_the_home_device() -> None:
-    """Every number and switch of the live entry reports the home device."""
+    """Every number and switch of a home reports the home device."""
     coordinator = _coordinator()
 
     for entity in _entities(coordinator):
         assert entity.device_info == build_device_info(coordinator)
         assert entity.device_info is not None
-        assert entity.device_info["identifiers"] == {(DOMAIN, ENTRY_UNIQUE_ID)}
+        assert entity.device_info["identifiers"] == {(DOMAIN, HOME_UNIQUE_ID)}
 
 
 @pytest.mark.unit
@@ -114,7 +106,7 @@ def test_view_entities_sit_on_the_view_device() -> None:
 
     for entity in _entities(coordinator, subentry):
         assert entity.device_info is not None
-        assert entity.device_info["identifiers"] == {(DOMAIN, f"{ENTRY_UNIQUE_ID}_{SUBENTRY_ID}")}
+        assert entity.device_info["identifiers"] == {(DOMAIN, f"{HOME_UNIQUE_ID}_{SUBENTRY_ID}")}
         assert entity.device_info["via_device_id"] == HOME_DEVICE_ID
 
 

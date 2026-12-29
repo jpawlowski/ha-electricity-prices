@@ -13,6 +13,7 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.entity_utils.device import entity_unique_id
 from custom_components.electricity_prices.service_actions.helpers import resolve_service_target
 from custom_components.electricity_prices.utils.chart_formatters import get_level_translation
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
@@ -69,12 +70,12 @@ _FILL: Final = {
 class _HomeEntities:
     """The home's (or view's) sensors the card refers to, found by the key in their unique ID."""
 
-    def __init__(self, registry: EntityRegistry, entry_id: str, subentry_id: str | None) -> None:
-        # The unique ID is `<entry>_<key>`, or `<entry>_<subentry>_<key>` for a view's entities
-        prefix = f"{entry_id}_{subentry_id}_" if subentry_id else f"{entry_id}_"
+    def __init__(self, registry: EntityRegistry, target: ServiceTarget) -> None:
+        prefix = entity_unique_id(target.coordinator.home_config.unique_id, "", target.subentry)
+        subentry_id = target.coordinator.subentry_id
         self._entries: dict[str, RegistryEntry] = {
             entity.unique_id.removeprefix(prefix): entity
-            for entity in async_entries_for_config_entry(registry, entry_id)
+            for entity in async_entries_for_config_entry(registry, target.entry.entry_id)
             if entity.config_subentry_id == subentry_id and entity.unique_id.startswith(prefix)
         }
 
@@ -128,9 +129,7 @@ async def async_build_apexcharts_card(
     if target.coordinator.headless:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="headless_view_has_no_entities")
     entry = target.entry
-    home = _HomeEntities(
-        async_get_entity_registry(hass), entry.entry_id, target.subentry.subentry_id if target.subentry else None
-    )
+    home = _HomeEntities(async_get_entity_registry(hass), target)
 
     clock_entity = home.entity_id("current_interval_price")
     day_suffix = "tomorrow" if day == "tomorrow" else "today"

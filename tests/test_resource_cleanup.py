@@ -293,6 +293,7 @@ class TestStorageCleanup:
         hass.config_entries.async_entries = MagicMock(return_value=[])
         config_entry = MagicMock()
         config_entry.entry_id = "test_entry_123"
+        config_entry.subentries = {"home": MagicMock()}
 
         # Mock Store
         mock_store = AsyncMock()
