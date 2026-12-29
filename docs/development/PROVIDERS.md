@@ -30,7 +30,7 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 
 The setup form, replacing the credentials, the interval pool, caching, quarter hours and the home's clock come from the shared
 code. So does asking only once for a zone that several homes are in (`coordinator/shared_prices.py`): a source with
-`offers_zones` is asked for whole days of the zone, and its answer must depend on nothing but the zone and the range.
+`offers_zones` is asked for whole days of the zone, and its answer must depend on nothing but the zone and the range. What it leaves out, it has to get elsewhere itself, if there is an elsewhere: nobody asks again for a part of a day.
 
 ## Adding a source
 

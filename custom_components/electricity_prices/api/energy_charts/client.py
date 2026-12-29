@@ -1,6 +1,8 @@
 """Day-ahead prices from the public API of Energy-Charts (Fraunhofer ISE)."""
 
+from collections import Counter
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 import json
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
@@ -20,6 +22,8 @@ REQUEST_TIMEOUT = 10
 
 QUARTER_HOUR = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
+# The first delivery day of quarter-hourly day-ahead prices begins then, in Central European Time
+QUARTER_HOURLY_SINCE = datetime(2025, 9, 30, 22, tzinfo=UTC)
 
 
 async def async_get_energy_charts_prices(
@@ -56,11 +60,25 @@ def parse_prices(body: str) -> list[SpotPrice]:
         msg = f"Energy-Charts sent prices in {unit!r} instead of {UNIT!r}"
         raise ElectricityPricesApiClientTransientError(msg)
 
+    hourly = _step(starts, before=True)
+    quarterly = _step(starts, before=False)
     result: list[SpotPrice] = []
-    for index, (start, price) in enumerate(spot):
-        # The last interval of an answer is as long as the one before it
-        neighbour = starts[index + 1] - start if index + 1 < len(starts) else start - starts[index - 1]
-        length = HOUR if neighbour == HOUR else QUARTER_HOUR
+    for start, price in spot:
         if price is not None:
-            result.append((start, start + length, price))
+            result.append((start, start + (hourly if start < QUARTER_HOURLY_SINCE else quarterly), price))
     return result
+
+
+def _step(starts: list[datetime], *, before: bool) -> timedelta:
+    """
+    Return how long the intervals are on one side of the change to quarter hours.
+
+    It is the most frequent distance between two of them, because an answer can have a gap: three quarter hours missing
+    make a distance of an hour. Where an answer does not show it, the date does.
+    """
+    side = [start for start in starts if (start < QUARTER_HOURLY_SINCE) is before]
+    distances = Counter(later - earlier for earlier, later in pairwise(side))
+    known = [length for length in (QUARTER_HOUR, HOUR) if distances[length]]
+    if not known:
+        return HOUR if before else QUARTER_HOUR
+    return max(known, key=lambda length: distances[length])

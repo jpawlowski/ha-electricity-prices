@@ -2,8 +2,7 @@
 
 import asyncio
 from datetime import date, datetime, timedelta
-from typing import Any
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
@@ -14,7 +13,6 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesHome,
     ElectricityPricesInterval,
 )
-from custom_components.electricity_prices.api.energy_charts import provider as energy_charts
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.coordinator.shared_prices import (
     MAX_DAYS_KEPT,
@@ -23,7 +21,6 @@ from custom_components.electricity_prices.coordinator.shared_prices import (
     ElectricityPricesReusedPrices,
     ElectricityPricesSharedPrices,
 )
-from homeassistant.util import dt as dt_util
 
 # Before the auction closes, so that an empty tomorrow is kept for a moment
 pytestmark = pytest.mark.freeze_time("2026-12-29T09:00:00+00:00")
@@ -233,66 +230,19 @@ async def test_an_empty_tomorrow_is_not_kept_once_the_auction_has_closed(freezer
     assert source.requests[1:] == [("DE-LU", _day(1).date(), _day(2).date())]
 
 
-@pytest.fixture
-def stand_in(monkeypatch: pytest.MonkeyPatch) -> list[tuple[datetime, datetime]]:
-    """Energy-Charts lacks an hour this evening, SMARD has everything; return what SMARD is asked for."""
-    hole = _day() + timedelta(hours=20)
-    asked: list[tuple[datetime, datetime]] = []
+async def test_a_day_with_a_gap_is_reused_for_a_moment(freezer: FrozenDateTimeFactory) -> None:
+    """A gap that stays must not cost a request at every call."""
+    source = _Source()
+    source.published = _day() + timedelta(hours=20)
+    shared = _shared(source)
 
-    async def from_energy_charts(*args: Any) -> list[tuple[datetime, datetime, float]]:
-        return [price for price in _spot(args[3], args[4]) if not hole <= price[0] < hole + timedelta(hours=1)]
+    for _ in range(3):
+        await shared.async_get_prices(HOME, _day(), _day(1))
+    assert len(source.requests) == 1
 
-    async def from_smard(*args: Any) -> list[tuple[datetime, datetime, float]]:
-        asked.append((args[3], args[4]))
-        return _spot(args[3], args[4])
-
-    monkeypatch.setattr(energy_charts, "async_get_energy_charts_prices", from_energy_charts)
-    monkeypatch.setattr(energy_charts, "async_get_smard_prices", from_smard)
-    return asked
-
-
-def _spot(start: datetime, end: datetime) -> list[tuple[datetime, datetime, float]]:
-    quarter = timedelta(minutes=15)
-    result = []
-    moment = start.astimezone(ZoneInfo("UTC"))
-    while moment < end:
-        result.append((moment, moment + quarter, 100.0))
-        moment += quarter
-    return result
-
-
-def _energy_charts() -> ElectricityPricesSharedPrices:
-    provider = energy_charts.ElectricityPricesEnergyChartsProvider(
-        {}, session=Mock(), user_agent="x", now=dt_util.utcnow
-    )
-    return _shared(provider)
-
-
-async def test_a_gap_a_whole_day_leaves_is_asked_for_exactly(stand_in: list[tuple[datetime, datetime]]) -> None:
-    """Asked for the day, Energy-Charts has the day; asked for the hour alone, it has nothing and SMARD stands in."""
-    shared = _energy_charts()
-    hole = _day() + timedelta(hours=20)
-    assert len(await shared.async_get_prices(HOME, _day(), _day(1))) == 92
-    assert not stand_in
-
-    assert len(await shared.async_get_prices(HOME, hole, hole + timedelta(hours=1))) == 96
-    assert stand_in == [(hole, hole + timedelta(hours=1))]
-
-    # What filled it is kept with the day
-    assert len(await shared.async_get_prices(HOME, _day(), _day(1))) == 96
-    assert len(stand_in) == 1
-
-
-async def test_a_gap_without_a_second_way_keeps_the_rest(
-    stand_in: list[tuple[datetime, datetime]], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    async def fail(*args: Any) -> list[tuple[datetime, datetime, float]]:
-        raise ElectricityPricesApiClientCommunicationError
-
-    monkeypatch.setattr(energy_charts, "async_get_smard_prices", fail)
-    hole = _day() + timedelta(hours=20)
-
-    assert len(await _energy_charts().async_get_prices(HOME, hole, hole + timedelta(hours=1))) == 92
+    freezer.tick(REUSE_INCOMPLETE)
+    await shared.async_get_prices(HOME, _day(), _day(1))
+    assert len(source.requests) == 2
 
 
 async def test_days_are_counted_as_the_source_counts_them() -> None:

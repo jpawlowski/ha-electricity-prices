@@ -75,7 +75,7 @@ The limits were compared with Tibber's levels on two days in November 2026. The 
 
 Tomorrow's prices are published around 13:00. The integration looks for them from then on every 15 minutes until it has them.
 
-- **Energy-Charts** is asked first. When it does not answer, the same prices come from **SMARD** for the next hour.
+- **Energy-Charts** is asked first. When it does not answer, the same prices come from **SMARD** for the next hour. Where its answer has gaps, SMARD fills them.
 - **Exchange rates** come from the [European Central Bank](https://www.ecb.europa.eu). A day is converted with the last rate from before its auction. Your supplier may use another rate, so expect small differences outside the euro.
 
 ## Limitations

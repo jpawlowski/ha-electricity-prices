@@ -98,7 +98,7 @@ async def test_get_price_returns_sixty_days(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hourly_billing: bool
 ) -> None:
     first = TODAY - timedelta(days=70)
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(first, [100.0] * (71 * 96)))
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(first, [100.0] * (72 * 96)))
     hass.config.country = "DE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})

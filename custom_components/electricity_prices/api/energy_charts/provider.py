@@ -1,8 +1,9 @@
 """Exchange prices of a bidding zone in the form every price source delivers."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, override
+from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesHome
 from custom_components.electricity_prices.api.exceptions import (
@@ -17,7 +18,7 @@ from custom_components.electricity_prices.api.provider import ElectricityPricesP
 from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
 from custom_components.electricity_prices.api.zones import ZONES
 
-from .client import async_get_energy_charts_prices
+from .client import QUARTER_HOUR, async_get_energy_charts_prices
 from .smard import async_get_smard_prices
 from .zones import SMARD_IDS
 
@@ -102,5 +103,65 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
             else:
                 self._paused_until = None
                 if prices:
-                    return prices
+                    return await self._async_fill_gaps(zone, start, end, prices)
         return await async_get_smard_prices(self._session, self._user_agent, zone, start, end)
+
+    async def _async_fill_gaps(
+        self, zone: ElectricityPricesZone, start: datetime, end: datetime, prices: list[SpotPrice]
+    ) -> list[SpotPrice]:
+        """
+        Return the prices of Energy-Charts with what SMARD has for the quarter hours that should be there too.
+
+        A failure of SMARD is none here: what Energy-Charts delivered is better than nothing.
+        """
+        gaps = _find_gaps(zone, start, end, prices, self._now())
+        if not gaps:
+            return prices
+        result = list(prices)
+        try:
+            for first, last in _join_near(gaps):
+                other = await async_get_smard_prices(self._session, self._user_agent, zone, first, last)
+                result += [price for price in other if any(begin <= price[0] < until for begin, until in gaps)]
+        except ElectricityPricesApiClientError as error:
+            _LOGGER.debug("SMARD cannot fill what Energy-Charts left out: %s", error)
+        return sorted(result)
+
+
+def _find_gaps(
+    zone: ElectricityPricesZone, start: datetime, end: datetime, prices: list[SpotPrice], now: datetime
+) -> list[tuple[datetime, datetime]]:
+    """
+    Return the parts of the range without a price that should have one.
+
+    Every day up to today should be complete, and tomorrow once a part of it is there; without one it is not published.
+    """
+    local = ZoneInfo(zone.timezone)
+    today = now.astimezone(local).date()
+    day = start.astimezone(local).date()
+    gaps: list[tuple[datetime, datetime]] = []
+    while day <= min((end - timedelta(microseconds=1)).astimezone(local).date(), today + timedelta(days=1)):
+        # In UTC, as differences between local times count the hours of the clock, also the one it skips
+        first = max(start.astimezone(UTC), datetime.combine(day, time(), local).astimezone(UTC))
+        last = min(end.astimezone(UTC), datetime.combine(day + timedelta(days=1), time(), local).astimezone(UTC))
+        there = [price for price in prices if price[1] > first and price[0] < last]
+        if day <= today or there:
+            reached = first
+            for begin, until, _ in there:
+                if begin - reached >= QUARTER_HOUR:
+                    gaps.append((reached, begin))
+                reached = max(reached, until)
+            if last - reached >= QUARTER_HOUR:
+                gaps.append((reached, last))
+        day += timedelta(days=1)
+    return gaps
+
+
+def _join_near(gaps: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """Return the ranges to ask SMARD for: gaps less than a week apart share its weekly files."""
+    ranges = [gaps[0]]
+    for first, last in gaps[1:]:
+        if first - ranges[-1][1] < timedelta(days=7):
+            ranges[-1] = (ranges[-1][0], last)
+        else:
+            ranges.append((first, last))
+    return ranges
