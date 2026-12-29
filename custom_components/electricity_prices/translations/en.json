@@ -576,7 +576,7 @@
         },
         "change_source": {
           "title": "🔁 Change price source",
-          "description": "Choose which home of another price source this home moves to. Its settings, price components, entity IDs, names and history stay.",
+          "description": "Choose which home of another price source this home moves to. Its settings, price components, entity IDs, names and history stay.{note}",
           "data": {
             "source_home": "New price source"
           },
@@ -647,10 +647,9 @@
         "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
         "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
         "finished": "Configuration completed.",
-        "no_other_source": "There is no home or price zone to move to. First add the other price source with **Add integration** and select no home there, then open this page again.",
+        "no_other_source": "There is no free home or price zone to move to.\n\n{details}",
         "source_changed": "✅ The home now takes its prices from {new_provider}.",
         "source_change_failed": "The price source could not be changed. The home still uses {provider}; the log says why.",
-        "source_unavailable": "{provider} is set up, but not available right now. Check it under Devices & services, then try again.",
         "source_change_not_now": "The change cannot start right now: one of the two price sources is not loaded. Check both under Devices & services, then try again. Nothing was changed.",
         "source_home_taken": "This home has been added to {new_provider} in the meantime. Nothing was changed.",
         "source_change_interrupted": "{new_provider} already holds a copy of this home from a change that was interrupted. Restart Home Assistant, which finishes it, then try again.",
@@ -7637,6 +7636,22 @@
       "options": {
         "several": "So one can stand in for another: the first is asked, the next only when that one fails or lacks prices.",
         "only_one": "Only one service has your price zone."
+      }
+    },
+    "move_source": {
+      "options": {
+        "none_set_up": "No other price source is set up.",
+        "taken": "{source}: every home of the account is already set up.",
+        "no_homes": "{source}: the account has no home.",
+        "failed": "{source}: could not be asked ({reason}).",
+        "reason_auth": "it no longer accepts the sign-in",
+        "reason_connection": "no connection",
+        "reason_rate_limited": "it is limiting requests right now",
+        "reason_service_error": "it answered with an error",
+        "reason_unknown": "unexpected error",
+        "reason_source_unavailable": "not available right now, see Devices & services",
+        "help_taken": "To move to a home that is already set up at the other source, remove it there first.",
+        "help_add": "To use a further source, add it with **Add integration** and select no home there. Then open this page again."
       }
     }
   }

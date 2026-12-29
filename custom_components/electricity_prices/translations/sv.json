@@ -576,7 +576,7 @@
         },
         "change_source": {
           "title": "🔁 Byt priskälla",
-          "description": "Välj vilket hem hos en annan priskälla det här hemmet ska flytta till. Inställningar, priskomponenter, entitets-ID:n, namn och historik behålls.",
+          "description": "Välj vilket hem hos en annan priskälla det här hemmet ska flytta till. Inställningar, priskomponenter, entitets-ID:n, namn och historik behålls.{note}",
           "data": {
             "source_home": "Ny priskälla"
           },
@@ -647,10 +647,9 @@
         "reset_cancelled": "Återställning avbruten. Inga ändringar gjordes i din konfiguration.",
         "reset_successful": "✅ Alla inställningar har återställts till fabriksstandard. Din konfiguration är nu som en ny installation.",
         "finished": "Konfiguration slutförd.",
-        "no_other_source": "Det finns inget hem eller elområde att flytta till. Lägg först till den andra priskällan med **Lägg till integration**, välj inget hem där och öppna sedan den här sidan igen.",
+        "no_other_source": "Det finns inget ledigt hem och inget elområde att flytta till.\n\n{details}",
         "source_changed": "✅ Hemmet hämtar nu sina priser från {new_provider}.",
         "source_change_failed": "Priskällan kunde inte bytas. Hemmet använder fortfarande {provider}; loggen säger varför.",
-        "source_unavailable": "{provider} är konfigurerad men inte tillgänglig just nu. Kontrollera under Enheter och tjänster och försök sedan igen.",
         "source_change_not_now": "Bytet kan inte börja just nu: en av de två priskällorna är inte inläst. Kontrollera båda under Enheter och tjänster och försök sedan igen. Inget har ändrats.",
         "source_home_taken": "Det här hemmet har under tiden lagts till hos {new_provider}. Ingenting ändrades.",
         "source_change_interrupted": "{new_provider} har redan en kopia av det här hemmet från ett byte som avbröts. Starta om Home Assistant, vilket slutför bytet, och försök sedan igen.",
@@ -7637,6 +7636,22 @@
       "options": {
         "several": "Därför kan en rycka in för en annan: den första tillfrågas, nästa först när den första inte svarar eller saknar priser.",
         "only_one": "Bara en tjänst har ditt elområde."
+      }
+    },
+    "move_source": {
+      "options": {
+        "none_set_up": "Ingen annan priskälla är inställd.",
+        "taken": "{source}: alla hem i kontot är redan inställda.",
+        "no_homes": "{source}: kontot har inget hem.",
+        "failed": "{source}: kunde inte tillfrågas ({reason}).",
+        "reason_auth": "inloggningen godtas inte längre",
+        "reason_connection": "ingen anslutning",
+        "reason_rate_limited": "begränsar antalet förfrågningar just nu",
+        "reason_service_error": "svarade med ett fel",
+        "reason_unknown": "oväntat fel",
+        "reason_source_unavailable": "inte tillgänglig just nu, se Enheter och tjänster",
+        "help_taken": "Vill du flytta till ett hem som redan är inställt hos den andra källan måste du först ta bort det där.",
+        "help_add": "En annan källa lägger du till med **Lägg till integration** utan att välja något hem där. Öppna sedan den här sidan igen."
       }
     }
   }

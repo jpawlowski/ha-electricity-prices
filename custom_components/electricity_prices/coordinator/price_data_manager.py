@@ -168,6 +168,13 @@ class ElectricityPricesPriceDataManager:
         return not self._historical and has_no_price_yet(contract, dt_util.now())
 
     @property
+    def known_account(self) -> tuple[datetime, ElectricityPricesAccount] | None:
+        """Return the account data there is, and when the source sent it."""
+        if self._account is None or self._last_user_update is None:
+            return None
+        return self._last_user_update, self._account
+
+    @property
     def account(self) -> ElectricityPricesAccount | None:
         """Return the cached account, or None before it was first fetched."""
         return self._account

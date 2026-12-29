@@ -4,10 +4,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.loader import Integration
 
-    from .api import ElectricityPricesPriceSource, ElectricityPricesProvider
+    from .api import ElectricityPricesAccount, ElectricityPricesPriceSource, ElectricityPricesProvider
     from .coordinator import ElectricityPricesDataUpdateCoordinator
     from .coordinator.interval_pool import ElectricityPricesIntervalPool
 
@@ -41,6 +43,10 @@ class ElectricityPricesData:
     """The homes by their subentry ID."""
     views: dict[str, ElectricityPricesHomeData] = field(default_factory=dict)
     """The time-travel views of all homes by their subentry ID (see time_travel.py)."""
+    asked_account: tuple[datetime, ElectricityPricesAccount] | None = None
+    """What the source last said about the account when another entry wanted to move a home here, and when."""
+    asked_account_at: datetime | None = None
+    """When it was last asked for that, whether or not it answered."""
 
     def homes_and_views(self) -> list[ElectricityPricesHomeData]:
         """Return everything that runs, homes first: the device of a view links to that of its home."""

@@ -576,7 +576,7 @@
         },
         "change_source": {
           "title": "🔁 Prijsbron wijzigen",
-          "description": "Kies naar welke woning van een andere prijsbron deze woning verhuist. Instellingen, prijsonderdelen, entiteits-ID's, namen en geschiedenis blijven behouden.",
+          "description": "Kies naar welke woning van een andere prijsbron deze woning verhuist. Instellingen, prijsonderdelen, entiteits-ID's, namen en geschiedenis blijven behouden.{note}",
           "data": {
             "source_home": "Nieuwe prijsbron"
           },
@@ -647,10 +647,9 @@
         "reset_cancelled": "Reset geannuleerd. Er zijn geen wijzigingen aangebracht in je configuratie.",
         "reset_successful": "✅ Alle instellingen zijn teruggezet naar fabrieksinstellingen. Je configuratie is nu als een nieuwe installatie.",
         "finished": "Configuratie voltooid.",
-        "no_other_source": "Er is geen woning of prijszone om naartoe te verhuizen. Voeg eerst de andere prijsbron toe met **Integratie toevoegen**, selecteer daar geen woning en open deze pagina opnieuw.",
+        "no_other_source": "Er is geen vrij huis en geen prijszone om naar over te stappen.\n\n{details}",
         "source_changed": "✅ De woning haalt zijn prijzen nu bij {new_provider}.",
         "source_change_failed": "De prijsbron kon niet worden gewijzigd. De woning gebruikt nog steeds {provider}; het logboek zegt waarom.",
-        "source_unavailable": "{provider} is ingesteld, maar nu niet beschikbaar. Controleer het onder Apparaten en diensten en probeer het daarna opnieuw.",
         "source_change_not_now": "De wijziging kan nu niet beginnen: een van de twee prijsbronnen is niet geladen. Controleer beide onder Apparaten en diensten en probeer het daarna opnieuw. Er is niets gewijzigd.",
         "source_home_taken": "Deze woning is ondertussen aan {new_provider} toegevoegd. Er is niets gewijzigd.",
         "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw.",
@@ -7637,6 +7636,22 @@
       "options": {
         "several": "Daarom kan de een voor de ander inspringen: de eerste wordt gevraagd, de volgende pas als die uitvalt of prijzen mist.",
         "only_one": "Maar één dienst heeft jouw prijszone."
+      }
+    },
+    "move_source": {
+      "options": {
+        "none_set_up": "Er is geen andere prijsbron ingesteld.",
+        "taken": "{source}: alle huizen van het account zijn al ingesteld.",
+        "no_homes": "{source}: het account heeft geen huis.",
+        "failed": "{source}: kon niet worden gevraagd ({reason}).",
+        "reason_auth": "de aanmelding wordt niet meer geaccepteerd",
+        "reason_connection": "geen verbinding",
+        "reason_rate_limited": "beperkt nu het aantal aanvragen",
+        "reason_service_error": "antwoordde met een fout",
+        "reason_unknown": "onverwachte fout",
+        "reason_source_unavailable": "nu niet beschikbaar, zie Apparaten en diensten",
+        "help_taken": "Wil je naar een huis dat bij de andere bron al is ingesteld, verwijder het daar dan eerst.",
+        "help_add": "Een andere bron voeg je toe met **Integratie toevoegen**, zonder daar een huis te kiezen. Open daarna deze pagina opnieuw."
       }
     }
   }

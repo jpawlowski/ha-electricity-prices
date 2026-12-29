@@ -576,7 +576,7 @@
         },
         "change_source": {
           "title": "🔁 Preisquelle wechseln",
-          "description": "Wähle, zu welchem Zuhause einer anderen Preisquelle dieses Zuhause wechselt. Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.",
+          "description": "Wähle, zu welchem Zuhause einer anderen Preisquelle dieses Zuhause wechselt. Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.{note}",
           "data": {
             "source_home": "Neue Preisquelle"
           },
@@ -647,10 +647,9 @@
         "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
         "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
         "finished": "Konfiguration abgeschlossen.",
-        "no_other_source": "Es gibt kein Zuhause und keine Gebotszone, zu der du wechseln kannst. Füge zuerst über **Integration hinzufügen** die andere Preisquelle hinzu, wähle dort kein Zuhause aus und öffne diese Seite dann erneut.",
+        "no_other_source": "Es gibt kein freies Zuhause und keine Preiszone, zu der du wechseln kannst.\n\n{details}",
         "source_changed": "✅ Das Zuhause bezieht seine Preise jetzt von {new_provider}.",
         "source_change_failed": "Die Preisquelle konnte nicht gewechselt werden. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll.",
-        "source_unavailable": "{provider} ist eingerichtet, aber gerade nicht verfügbar. Prüfe das unter Geräte & Dienste und versuche es dann erneut.",
         "source_change_not_now": "Der Wechsel kann gerade nicht beginnen: Eine der beiden Preisquellen ist nicht geladen. Prüfe beide unter Geräte & Dienste und versuche es dann erneut. Es wurde nichts geändert.",
         "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert.",
         "source_change_interrupted": "{new_provider} enthält von einem unterbrochenen Wechsel schon eine Kopie dieses Zuhauses. Starte Home Assistant neu, was ihn abschließt, und versuche es dann erneut.",
@@ -7637,6 +7636,22 @@
       "options": {
         "several": "Deshalb kann einer für den anderen einspringen: Gefragt wird der erste, der nächste erst, wenn dieser ausfällt oder Preise fehlen.",
         "only_one": "Für deine Preiszone gibt es nur einen Dienst."
+      }
+    },
+    "move_source": {
+      "options": {
+        "none_set_up": "Es ist keine andere Preisquelle eingerichtet.",
+        "taken": "{source}: Alle Zuhause des Kontos sind dort schon eingerichtet.",
+        "no_homes": "{source}: Das Konto hat kein Zuhause.",
+        "failed": "{source}: konnte nicht gefragt werden ({reason}).",
+        "reason_auth": "die Anmeldung wird nicht mehr akzeptiert",
+        "reason_connection": "keine Verbindung",
+        "reason_rate_limited": "begrenzt gerade die Anfragen",
+        "reason_service_error": "hat mit einem Fehler geantwortet",
+        "reason_unknown": "unerwarteter Fehler",
+        "reason_source_unavailable": "gerade nicht verfügbar, siehe Geräte & Dienste",
+        "help_taken": "Ein Zuhause, das bei der anderen Quelle schon eingerichtet ist, musst du dort zuerst entfernen.",
+        "help_add": "Eine weitere Quelle fügst du über **Integration hinzufügen** hinzu und wählst dort kein Zuhause aus. Öffne danach diese Seite erneut."
       }
     }
   }

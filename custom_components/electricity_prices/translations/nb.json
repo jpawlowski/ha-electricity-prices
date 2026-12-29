@@ -576,7 +576,7 @@
         },
         "change_source": {
           "title": "🔁 Bytt priskilde",
-          "description": "Velg hvilket hjem hos en annen priskilde dette hjemmet skal flytte til. Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.",
+          "description": "Velg hvilket hjem hos en annen priskilde dette hjemmet skal flytte til. Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.{note}",
           "data": {
             "source_home": "Ny priskilde"
           },
@@ -647,10 +647,9 @@
         "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
         "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
         "finished": "Konfigurasjon fullført.",
-        "no_other_source": "Det finnes ikke noe hjem eller prisområde å flytte til. Legg først til den andre priskilden med **Legg til integrasjon**, velg ikke noe hjem der, og åpne denne siden på nytt.",
+        "no_other_source": "Det finnes ingen ledig bolig og ikke noe prisområde å flytte til.\n\n{details}",
         "source_changed": "✅ Hjemmet henter nå prisene fra {new_provider}.",
         "source_change_failed": "Priskilden kunne ikke byttes. Hjemmet bruker fortsatt {provider}; loggen forklarer hvorfor.",
-        "source_unavailable": "{provider} er satt opp, men ikke tilgjengelig akkurat nå. Sjekk under Enheter og tjenester, og prøv deretter igjen.",
         "source_change_not_now": "Byttet kan ikke starte akkurat nå: en av de to priskildene er ikke lastet inn. Sjekk begge under Enheter og tjenester, og prøv deretter igjen. Ingenting er endret.",
         "source_home_taken": "Dette hjemmet er i mellomtiden lagt til hos {new_provider}. Ingenting ble endret.",
         "source_change_interrupted": "{new_provider} har allerede en kopi av dette hjemmet fra et bytte som ble avbrutt. Start Home Assistant på nytt, det fullfører byttet, og prøv deretter igjen.",
@@ -7637,6 +7636,22 @@
       "options": {
         "several": "Derfor kan én steppe inn for en annen: den første spørres, den neste bare når den første svikter eller mangler priser.",
         "only_one": "Bare én tjeneste har prisområdet ditt."
+      }
+    },
+    "move_source": {
+      "options": {
+        "none_set_up": "Ingen annen priskilde er satt opp.",
+        "taken": "{source}: alle boligene på kontoen er allerede satt opp.",
+        "no_homes": "{source}: kontoen har ingen bolig.",
+        "failed": "{source}: kunne ikke spørres ({reason}).",
+        "reason_auth": "innloggingen godtas ikke lenger",
+        "reason_connection": "ingen forbindelse",
+        "reason_rate_limited": "begrenser forespørslene akkurat nå",
+        "reason_service_error": "svarte med en feil",
+        "reason_unknown": "uventet feil",
+        "reason_source_unavailable": "ikke tilgjengelig nå, se Enheter og tjenester",
+        "help_taken": "Vil du flytte til en bolig som allerede er satt opp hos den andre kilden, må du fjerne den der først.",
+        "help_add": "En ny kilde legger du til med **Legg til integrasjon** uten å velge en bolig der. Åpne så denne siden igjen."
       }
     }
   }

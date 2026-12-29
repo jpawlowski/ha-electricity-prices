@@ -50,9 +50,20 @@ from .validators import async_check_credentials
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesPriceBasis
+    from custom_components.electricity_prices.api import (
+        ElectricityPricesAccount,
+        ElectricityPricesHome,
+        ElectricityPricesPriceBasis,
+        ElectricityPricesProvider,
+    )
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+
+# How long the account data an entry holds answers for it: the coordinator renews it once a day
+ACCOUNT_IS_RECENT = timedelta(days=1, hours=1)
+# How often a source whose homes are all in use is asked whether there is a new one
+ASK_AGAIN_AFTER = timedelta(hours=1)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -102,18 +113,30 @@ class ElectricityPricesSourceChange:
         return self.old_basis.has_exchange_price and not self.new_basis.has_exchange_price
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ElectricityPricesSourceWithoutTarget:
+    """Another source that offers nothing to move to, and why."""
+
+    name: str
+    why: str
+    """`taken` or `no_homes`, else why it could not be asked."""
+
+    @property
+    def failed(self) -> bool:
+        """Return whether it could not be asked."""
+        return self.why not in ("taken", "no_homes")
+
+
 async def async_list_targets(
     hass: HomeAssistant, entry: ConfigEntry
-) -> tuple[list[ElectricityPricesSourceTarget], tuple[str, str] | None]:
+) -> tuple[list[ElectricityPricesSourceTarget], list[ElectricityPricesSourceWithoutTarget]]:
     """
-    Return the homes of the other sources a home of this entry could move to.
+    Return the homes of the other sources a home of this entry could move to, and the sources that offer none.
 
-    Returns:
-        The targets, and a source that could not be asked: its name and why.
-
+    Those that were asked come first among the latter, so that the page says what is known before what is not.
     """
     targets: list[ElectricityPricesSourceTarget] = []
-    failure = None
+    without: list[ElectricityPricesSourceWithoutTarget] = []
     for other in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
         if other.entry_id == entry.entry_id:
             continue
@@ -122,18 +145,79 @@ async def async_list_targets(
             continue
         name = source_name(provider, hass.config.language)
         if other.state is not ConfigEntryState.LOADED:
-            failure = (name, "source_unavailable")
-            continue
-        account, error = await async_check_credentials(hass, provider, other.data)
-        if account is None:
-            failure = (name, error or "unknown")
+            without.append(ElectricityPricesSourceWithoutTarget(name=name, why="source_unavailable"))
             continue
         # Another home in a zone that is in use is a further home; a home of an account is there once
         used = set() if provider.offers_zones else {home.home_id for home in iter_home_configs(other)}
-        targets += [
-            ElectricityPricesSourceTarget(entry=other, home=home) for home in account.homes if home.id not in used
-        ]
-    return targets, failure
+        account, error = await _async_get_account(hass, other, provider, used)
+        if account is None:
+            without.append(ElectricityPricesSourceWithoutTarget(name=name, why=error or "unknown"))
+            continue
+        free = [ElectricityPricesSourceTarget(entry=other, home=home) for home in account.homes if home.id not in used]
+        if not free:
+            why = "taken" if account.homes else "no_homes"
+            without.append(ElectricityPricesSourceWithoutTarget(name=name, why=why))
+        targets += free
+    return targets, sorted(without, key=lambda source: source.failed)
+
+
+async def _async_get_account(
+    hass: HomeAssistant, entry: ConfigEntry, provider: type[ElectricityPricesProvider], used: set[str]
+) -> tuple[ElectricityPricesAccount | None, str | None]:
+    """
+    Return the account of a source, from what its entry holds where that is recent.
+
+    Price zones are known without asking anybody. The account of a source is asked where there is nothing recent, and
+    where all of its homes are in use, as one may be new; for that at most once in a while.
+
+    Returns:
+        The account and no error, or None and why the source could not be asked.
+
+    """
+    if provider.offers_zones:
+        return await async_check_credentials(hass, provider, entry.data)
+
+    data = entry.runtime_data
+    now = dt_util.utcnow()
+    known = max(
+        filter(None, [data.asked_account, *(home.coordinator.known_account for home in data.homes.values())]),
+        key=lambda each: each[0],
+        default=None,
+    )
+    recent = known if known and now - known[0] < ACCOUNT_IS_RECENT else None
+    if recent and (
+        any(home.id not in used for home in recent[1].homes)
+        or (data.asked_account_at and now - data.asked_account_at < ASK_AGAIN_AFTER)
+    ):
+        return recent[1], None
+
+    data.asked_account_at = now
+    account, error = await async_check_credentials(hass, provider, entry.data)
+    if account is not None:
+        data.asked_account = (now, account)
+        return account, None
+    # What is recent still holds: a source that does not answer now has not lost or gained a home for that
+    return (recent[1], None) if recent else (None, error)
+
+
+def format_sources(sources: list[ElectricityPricesSourceWithoutTarget], texts: Mapping[str, str]) -> list[str]:
+    """Return a line for each source that offers nothing to move to."""
+    key = f"component.{DOMAIN}.selector.move_source.options"
+    return [
+        "- "
+        + texts[f"{key}.{'failed' if source.failed else source.why}"].format(
+            source=source.name, reason=texts[f"{key}.reason_{source.why}"] if source.failed else ""
+        )
+        for source in sources
+    ]
+
+
+def format_no_target(sources: list[ElectricityPricesSourceWithoutTarget], texts: Mapping[str, str]) -> str:
+    """Return why there is nothing to move to, and what helps."""
+    key = f"component.{DOMAIN}.selector.move_source.options"
+    lines = "\n".join(format_sources(sources, texts)) or texts[f"{key}.none_set_up"]
+    helps = ["help_taken"] if any(source.why == "taken" for source in sources) else []
+    return "\n\n".join([lines, " ".join(texts[f"{key}.{each}"] for each in (*helps, "help_add"))])
 
 
 def check_can_change(

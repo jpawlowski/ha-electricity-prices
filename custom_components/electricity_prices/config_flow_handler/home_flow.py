@@ -133,6 +133,8 @@ from .source_change import (
     check_can_change,
     describe_change,
     format_change,
+    format_no_target,
+    format_sources,
 )
 
 if TYPE_CHECKING:
@@ -155,6 +157,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         self._zone: ElectricityPricesHome | None = None
         self._targets: dict[str, ElectricityPricesSourceTarget] = {}
         self._target: ElectricityPricesSourceTarget | None = None
+        # What the page of the targets says about the sources that could not be asked
+        self._targets_note = ""
 
     def _merge_section_data(self, user_input: dict[str, Any]) -> None:
         """
@@ -512,17 +516,21 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
 
     async def async_step_change_source(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Let the user choose the home of another source to move to."""
-        placeholders = {"provider": self._home_config.source_name(self.hass.config.language), "homes": ""}
+        placeholders = {"provider": self._home_config.source_name(self.hass.config.language), "homes": "", "note": ""}
         errors: dict[str, str] = {}
 
         if user_input is None or not self._targets:
-            targets, failure = await async_list_targets(self.hass, self._get_entry())
+            targets, without = await async_list_targets(self.hass, self._get_entry())
+            texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
             if not targets:
-                if failure is None:
-                    return self.async_abort(reason="no_other_source", description_placeholders=placeholders)
-                name, reason = failure
-                return self.async_abort(reason=reason, description_placeholders=placeholders | {"provider": name})
+                return self.async_abort(
+                    reason="no_other_source",
+                    description_placeholders=placeholders | {"details": format_no_target(without, texts)},
+                )
             self._targets = {target.key: target for target in targets}
+            failed = format_sources([source for source in without if source.failed], texts)
+            self._targets_note = "".join(f"\n{line}" for line in ["", *failed]) if failed else ""
+        placeholders["note"] = self._targets_note
 
         if user_input is not None:
             if (target := self._targets.get(user_input[CONF_SOURCE_HOME])) is None:
