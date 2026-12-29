@@ -291,27 +291,27 @@
     "price_trajectory_2h": {
       "description": "Price direction within the next 2-hour window",
       "long_description": "Compares the average of the first hour (4 intervals) with the average of the second hour (4 intervals) within the next 2-hour window. 'rising' = second half more expensive than first half — prices are climbing within the window. 'falling' = second half cheaper — prices are dropping within the window. Reveals the direction of price movement inside the outlook window. Rising/falling at ±3%, strongly at ±9% (configurable, volatility-adaptive).",
-      "usage_tips": "At a price minimum: price_outlook_2h may show 'falling' (because window average is below current), but price_trajectory_2h shows 'rising' (second half more expensive than first) — revealing the upcoming reversal. Power combination: 'outlook: falling + trajectory: rising' = you're AT the minimum, act now. 'outlook: falling + trajectory: falling' = prices still dropping, keep waiting."
+      "usage_tips": "Read it together with price_outlook_2h. Outlook 'falling' + trajectory 'rising' = the low point is close, in the first half of the window: wait for it, but not longer. Both 'falling' = it gets cheaper towards the end of the window, so wait. Both 'rising' = it only gets more expensive, start now."
     },
     "price_trajectory_3h": {
       "description": "Price direction within the next 3-hour window",
       "long_description": "Compares the average of the first 1.5 hours with the average of the second 1.5 hours within the next 3-hour window. 'rising' = prices are climbing over the 3h window; 'falling' = prices are dropping. Reveals the direction of price movement independent of the current price level. Rising/falling at ±3%, strongly at ±9% (configurable, volatility-adaptive).",
-      "usage_tips": "Appliance timing: 'outlook: strongly_falling + trajectory: rising' = you're at or past the minimum, the window average is low but prices are already recovering — start now. 'outlook: stable + trajectory: rising' = quiet market with an upward drift — no urgency but slight favor to starting now."
+      "usage_tips": "Read it together with price_outlook_3h. Outlook 'falling' + trajectory 'rising' = the low point is close, in the first half of the window: wait for it, but not longer. Both 'falling' = it gets cheaper towards the end of the window, so wait. Both 'rising' = it only gets more expensive, start now."
     },
     "price_trajectory_4h": {
       "description": "Price direction within the next 4-hour window",
       "long_description": "Compares the average of the first 2 hours with the average of the second 2 hours within the next 4-hour window. 'rising' = prices are climbing over the 4h window; 'falling' = prices are dropping. Complementary to price_outlook_4h: outlook answers 'is NOW cheap vs the window average?', trajectory answers 'are prices rising or falling within the window?'. Rising/falling at ±3%, strongly at ±9% (configurable, volatility-adaptive).",
-      "usage_tips": "Heat pump charging: 'rising' = first half window is cheaper, charge now before prices climb. 'falling' = second half window is cheaper, wait if you can. 'stable' = prices flat throughout 4h — charge when convenient. Combine with outlook: if both rising, very strong signal to act now."
+      "usage_tips": "Read it together with price_outlook_4h. Outlook 'falling' + trajectory 'rising' = the low point is close, in the first half of the window: wait for it, but not longer. Both 'falling' = it gets cheaper towards the end of the window, so wait. Both 'rising' = it only gets more expensive, start now."
     },
     "price_trajectory_5h": {
       "description": "Price direction within the next 5-hour window",
       "long_description": "Compares the average of the first 2.5 hours with the average of the second 2.5 hours within the next 5-hour window. 'rising' = prices are climbing over the 5h window; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9% (configurable, volatility-adaptive).",
-      "usage_tips": "Eco/long cycles: combine both sensors — 'outlook: rising + trajectory: rising' = clear signal to start the long program now. 'outlook: falling + trajectory: rising' = you're near the bottom, good time to start before costs climb. 'outlook: falling + trajectory: falling' = wait, still getting cheaper."
+      "usage_tips": "Read it together with price_outlook_5h. Outlook 'falling' + trajectory 'rising' = the low point is close, in the first half of the window: wait for it, but not longer. Both 'falling' = it gets cheaper towards the end of the window, so wait. Both 'rising' = it only gets more expensive, start now."
     },
     "price_trajectory_6h": {
       "description": "Price direction within the next 6-hour window",
       "long_description": "Compares the average of the first 3 hours with the average of the second 3 hours within the next 6-hour window. 'rising' = prices are climbing over the 6h window; 'falling' = prices are dropping. Rising/falling at ±3%, strongly at ±9% (configurable, volatility-adaptive).",
-      "usage_tips": "Evening/overnight planning: 'falling' at evening peak = overnight will be cheaper, postpone. 'rising' in the morning = current morning prices are the day's low — good time for high consumption. Pairs well with daily volatility sensors to decide if 6h window optimization is worthwhile."
+      "usage_tips": "Read it together with price_outlook_6h. Outlook 'falling' + trajectory 'rising' = the low point is close, in the first half of the window: wait for it, but not longer. Both 'falling' = it gets cheaper towards the end of the window, so wait. Both 'rising' = it only gets more expensive, start now."
     },
     "price_trajectory_8h": {
       "description": "Price direction within the next 8-hour window",
@@ -374,8 +374,8 @@
     },
     "data_lifecycle_status": {
       "description": "Current state of price data lifecycle and caching",
-      "long_description": "Shows whether the integration is using cached data or fresh data from the API. Displays current lifecycle state: 'cached' (using stored data), 'fresh' (just fetched from API), 'refreshing' (currently fetching), 'searching_tomorrow' (actively polling for tomorrow's data after 13:00), 'turnover_pending' (within 15 minutes of midnight, 23:45-00:00), or 'error' (fetch failed). Includes comprehensive attributes like cache age, next API poll time, data completeness, and API call statistics. Also shows 'awaiting_subscription' while your {provider} contract has not started yet (no prices exist then, so nothing is fetched) and 'subscription_ended' once it ended (the entities stay on the last day of the contract).",
-      "usage_tips": "Use this diagnostic sensor to understand data freshness and API call patterns. Check 'cache_age' attribute to see how old the current data is. Monitor 'next_api_poll' to know when the next update is scheduled. Use 'data_completeness' to see if yesterday/today/tomorrow data is available. The 'api_calls_today' counter helps track API usage. Perfect for troubleshooting or understanding the integration's behavior."
+      "long_description": "Shows whether the integration is using cached data or fresh data from the API. Displays current lifecycle state: 'cached' (using stored data), 'fresh' (just fetched from API), 'refreshing' (currently fetching), 'searching_tomorrow' (actively polling for tomorrow's data after 13:00), 'turnover_pending' (within 15 minutes of midnight, 23:45-00:00), or 'error' (fetch failed). Its attributes say whether tomorrow's prices are there, when the next request follows, and how many there were today. Also shows 'awaiting_subscription' while your {provider} contract has not started yet (no prices exist then, so nothing is fetched) and 'subscription_ended' once it ended (the entities stay on the last day of the contract).",
+      "usage_tips": "Use this diagnostic sensor to see how fresh the prices are. 'tomorrow_available' says whether tomorrow's prices are there, 'next_api_poll' when the source is asked next, and 'updates_today' how often it was asked today. Useful for troubleshooting."
     },
     "best_price_end_time": {
       "description": "When the current or next best price period ends",

@@ -295,10 +295,10 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         This is for price_trajectory_Xh sensors. Answers: "Are prices rising or falling
         within the next Xh window?" — revealing turning points that price_outlook_Xh misses.
 
-        Example at a price minimum (12:00):
-        - price_outlook_4h: "strongly_falling" (Ø next 4h is below current high)
+        Example shortly before a price minimum:
+        - price_outlook_4h: "strongly_falling" (Ø next 4h is below the price now)
         - price_trajectory_4h: "rising" (second half is more expensive than first half)
-        → Combined signal: act now, reversal is coming within the window.
+        → Combined signal: the minimum comes soon, in the first half of the window.
 
         Args:
             hours: Number of hours in the window (must be >= 2)

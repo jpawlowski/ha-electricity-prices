@@ -291,27 +291,27 @@
     "price_trajectory_2h": {
       "description": "Prijsrichting binnen het volgende 2-uurs venster",
       "long_description": "Vergelijkt het gemiddelde van het eerste uur met het gemiddelde van het tweede uur binnen het volgende venster van 2 uur. 'rising' = de tweede helft is duurder dan de eerste, de prijzen stijgen; 'falling' = de tweede helft is goedkoper, de prijzen dalen. Toont de richting van de prijsbeweging, los van het huidige prijsniveau. Stijgend/dalend bij ±3%, sterk bij ±9% (instelbaar, afhankelijk van de volatiliteit).",
-      "usage_tips": "Bij een prijsdieptepunt: price_outlook_2h kan 'falling' tonen (het gemiddelde van het venster ligt onder de huidige prijs), terwijl price_trajectory_2h al 'rising' toont. Samen betekent dat: je zit op het dieptepunt, schakel nu in."
+      "usage_tips": "Lees dit samen met price_outlook_2h. Vooruitzicht 'falling' + verloop 'rising' = het dieptepunt is dichtbij, in de eerste helft van het venster: wacht erop, maar niet langer. Beide 'falling' = het wordt goedkoper tegen het einde van het venster, dus wacht. Beide 'rising' = het wordt alleen maar duurder, start nu."
     },
     "price_trajectory_3h": {
       "description": "Prijsrichting binnen het volgende 3-uurs venster",
       "long_description": "Vergelijkt het gemiddelde van de eerste 1,5 uur met het gemiddelde van de volgende 1,5 uur binnen het volgende venster van 3 uur. 'rising' = de tweede helft is duurder dan de eerste, de prijzen stijgen; 'falling' = de tweede helft is goedkoper, de prijzen dalen. Toont de richting van de prijsbeweging, los van het huidige prijsniveau. Stijgend/dalend bij ±3%, sterk bij ±9% (instelbaar, afhankelijk van de volatiliteit).",
-      "usage_tips": "Bij een prijsdieptepunt: price_outlook_3h kan 'falling' tonen (het gemiddelde van het venster ligt onder de huidige prijs), terwijl price_trajectory_3h al 'rising' toont. Samen betekent dat: je zit op het dieptepunt, schakel nu in."
+      "usage_tips": "Lees dit samen met price_outlook_3h. Vooruitzicht 'falling' + verloop 'rising' = het dieptepunt is dichtbij, in de eerste helft van het venster: wacht erop, maar niet langer. Beide 'falling' = het wordt goedkoper tegen het einde van het venster, dus wacht. Beide 'rising' = het wordt alleen maar duurder, start nu."
     },
     "price_trajectory_4h": {
       "description": "Prijsrichting binnen het volgende 4-uurs venster",
       "long_description": "Vergelijkt het gemiddelde van de eerste 2 uur met het gemiddelde van de volgende 2 uur binnen het volgende venster van 4 uur. 'rising' = de tweede helft is duurder dan de eerste, de prijzen stijgen; 'falling' = de tweede helft is goedkoper, de prijzen dalen. Toont de richting van de prijsbeweging, los van het huidige prijsniveau. Stijgend/dalend bij ±3%, sterk bij ±9% (instelbaar, afhankelijk van de volatiliteit).",
-      "usage_tips": "Bij een prijsdieptepunt: price_outlook_4h kan 'falling' tonen (het gemiddelde van het venster ligt onder de huidige prijs), terwijl price_trajectory_4h al 'rising' toont. Samen betekent dat: je zit op het dieptepunt, schakel nu in."
+      "usage_tips": "Lees dit samen met price_outlook_4h. Vooruitzicht 'falling' + verloop 'rising' = het dieptepunt is dichtbij, in de eerste helft van het venster: wacht erop, maar niet langer. Beide 'falling' = het wordt goedkoper tegen het einde van het venster, dus wacht. Beide 'rising' = het wordt alleen maar duurder, start nu."
     },
     "price_trajectory_5h": {
       "description": "Prijsrichting binnen het volgende 5-uurs venster",
       "long_description": "Vergelijkt het gemiddelde van de eerste 2,5 uur met het gemiddelde van de volgende 2,5 uur binnen het volgende venster van 5 uur. 'rising' = de tweede helft is duurder dan de eerste, de prijzen stijgen; 'falling' = de tweede helft is goedkoper, de prijzen dalen. Toont de richting van de prijsbeweging, los van het huidige prijsniveau. Stijgend/dalend bij ±3%, sterk bij ±9% (instelbaar, afhankelijk van de volatiliteit).",
-      "usage_tips": "Bij een prijsdieptepunt: price_outlook_5h kan 'falling' tonen (het gemiddelde van het venster ligt onder de huidige prijs), terwijl price_trajectory_5h al 'rising' toont. Samen betekent dat: je zit op het dieptepunt, schakel nu in."
+      "usage_tips": "Lees dit samen met price_outlook_5h. Vooruitzicht 'falling' + verloop 'rising' = het dieptepunt is dichtbij, in de eerste helft van het venster: wacht erop, maar niet langer. Beide 'falling' = het wordt goedkoper tegen het einde van het venster, dus wacht. Beide 'rising' = het wordt alleen maar duurder, start nu."
     },
     "price_trajectory_6h": {
       "description": "Prijsrichting binnen het volgende 6-uurs venster",
       "long_description": "Vergelijkt het gemiddelde van de eerste 3 uur met het gemiddelde van de volgende 3 uur binnen het volgende venster van 6 uur. 'rising' = de tweede helft is duurder dan de eerste, de prijzen stijgen; 'falling' = de tweede helft is goedkoper, de prijzen dalen. Toont de richting van de prijsbeweging, los van het huidige prijsniveau. Stijgend/dalend bij ±3%, sterk bij ±9% (instelbaar, afhankelijk van de volatiliteit).",
-      "usage_tips": "Bij een prijsdieptepunt: price_outlook_6h kan 'falling' tonen (het gemiddelde van het venster ligt onder de huidige prijs), terwijl price_trajectory_6h al 'rising' toont. Samen betekent dat: je zit op het dieptepunt, schakel nu in."
+      "usage_tips": "Lees dit samen met price_outlook_6h. Vooruitzicht 'falling' + verloop 'rising' = het dieptepunt is dichtbij, in de eerste helft van het venster: wacht erop, maar niet langer. Beide 'falling' = het wordt goedkoper tegen het einde van het venster, dus wacht. Beide 'rising' = het wordt alleen maar duurder, start nu."
     },
     "price_trajectory_8h": {
       "description": "Prijsrichting binnen het volgende 8-uurs venster",
@@ -374,8 +374,8 @@
     },
     "data_lifecycle_status": {
       "description": "Huidige status van prijsgegevenslevenscyclus en caching",
-      "long_description": "Toont of de integratie gebruikmaakt van gecachte gegevens of verse gegevens van de API. Toont huidige levenscyclusstatus: 'cached' (gebruikt opgeslagen gegevens), 'fresh' (net opgehaald van API), 'refreshing' (momenteel aan het ophalen), 'searching_tomorrow' (actief aan het zoeken naar morgengegevens na 13:00), 'turnover_pending' (binnen 15 minuten voor middernacht, 23:45-00:00), of 'error' (ophalen mislukt). Bevat uitgebreide attributen zoals cache-leeftijd, volgende API-poll-tijd, gegevensvolledigheid en API-aanroepstatistieken. Toont ook 'awaiting_subscription' zolang je {provider}-contract nog niet is gestart (er bestaan dan geen prijzen, dus er wordt niets opgehaald) en 'subscription_ended' zodra het is beëindigd (de entiteiten blijven op de laatste dag van het contract staan).",
-      "usage_tips": "Gebruik deze diagnostische sensor om gegevensfrisheid en API-aanroeppatronen te begrijpen. Controleer het 'cache_age'-attribuut om te zien hoe oud de huidige gegevens zijn. Monitor 'next_api_poll' om te weten wanneer de volgende update is gepland. Gebruik 'data_completeness' om te zien of gisteren/vandaag/morgen gegevens beschikbaar zijn. De 'api_calls_today'-teller helpt API-gebruik bij te houden. Perfect voor probleemoplossing of begrip van integratiegedrag."
+      "long_description": "Toont of de integratie gebruikmaakt van gecachte gegevens of verse gegevens van de API. Toont huidige levenscyclusstatus: 'cached' (gebruikt opgeslagen gegevens), 'fresh' (net opgehaald van API), 'refreshing' (momenteel aan het ophalen), 'searching_tomorrow' (actief aan het zoeken naar morgengegevens na 13:00), 'turnover_pending' (binnen 15 minuten voor middernacht, 23:45-00:00), of 'error' (ophalen mislukt). De attributen zeggen of de prijzen voor morgen er zijn, wanneer de volgende aanvraag volgt en hoeveel het er vandaag waren. Toont ook 'awaiting_subscription' zolang je {provider}-contract nog niet is gestart (er bestaan dan geen prijzen, dus er wordt niets opgehaald) en 'subscription_ended' zodra het is beëindigd (de entiteiten blijven op de laatste dag van het contract staan).",
+      "usage_tips": "Gebruik deze diagnosesensor om te zien hoe actueel de prijzen zijn. 'tomorrow_available' zegt of de prijzen voor morgen er zijn, 'next_api_poll' wanneer de bron opnieuw wordt gevraagd, en 'updates_today' hoe vaak dat vandaag gebeurde. Handig bij het zoeken naar fouten."
     },
     "best_price_end_time": {
       "description": "Wanneer de huidige of volgende goedkope periode eindigt",
