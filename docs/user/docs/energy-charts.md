@@ -1,5 +1,5 @@
 ---
-sidebar_label: ⚡ Service: Energy-Charts
+sidebar_label: "⚡ Service: Energy-Charts"
 ---
 
 # Energy-Charts

@@ -1,5 +1,5 @@
 ---
-sidebar_label: 🌤️ Fixed Tariff: Use Plenty
+sidebar_label: "🌤️ Fixed Tariff: Use Plenty"
 ---
 
 # Use electricity when there is plenty of it
