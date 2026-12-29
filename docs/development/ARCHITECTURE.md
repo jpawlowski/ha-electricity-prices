@@ -26,6 +26,7 @@ custom_components/electricity_prices/
 ├── services.yaml            # Service action definitions (legacy filename)
 ├── api/                     # Price sources: provider.py (the interface), account.py, interval.py, exceptions.py
 │   ├── tibber/              # One folder per source (see PROVIDERS.md)
+│   ├── octopus_germany/     # Tariffs of Octopus Energy Germany
 │   └── energy_charts/       # Exchange prices from Energy-Charts, SMARD and the rates of the ECB
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
@@ -94,7 +95,7 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
 2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. The account (homes, contract, currency) is
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
    for intervals it does not hold yet.
-3. **Complete.** For a source with exchange prices, `coordinator/exchange_prices.py` adds the home's price components
+3. **Complete.** For a source without price levels, `coordinator/price_completion.py` adds them, and for exchange prices the home's price components
    (`logic/price/formula.py`) and the price level (`logic/price/level.py`). Other sources deliver both.
 4. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through
    `enrich_price_info_with_differences()` (`logic/price/rating.py`). It compares each price with the trailing 24-hour

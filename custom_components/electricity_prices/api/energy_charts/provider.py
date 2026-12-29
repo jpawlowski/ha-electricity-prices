@@ -38,6 +38,7 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
     name = "Energy-Charts"
     url = "https://www.energy-charts.info"
     exchange_prices = True
+    states_levels = False
     data_credit = "Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0)"
     home_details = frozenset({"price_area_code"})
 

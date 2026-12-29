@@ -6,6 +6,7 @@
         "description": "Hvor skal prisene komme fra?",
         "menu_options": {
           "tibber": "Tibber",
+          "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts"
         }
       },
@@ -52,6 +53,45 @@
           "access_token": "Et nytt personlig tilgangstoken fra Tibbers utviklerside som er lenket ovenfor. Hjemmene, entitetene og innstillingene dine forblir som de er."
         },
         "submit": "Oppdater token"
+      },
+      "octopus_germany": {
+        "title": "Logg inn hos Octopus Energy Germany",
+        "description": "For kunder hos Octopus Energy i Tyskland med fast, tidsavhengig eller dynamisk strømavtale. Skriv inn innloggingen til Octopus-appen eller -nettstedet.\n\n⚠️ **Denne kilden er ny.** Den er ennå ikke testet med en ekte konto, så sammenlign prisene med avtalen din. Octopus har varslet at denne typen innlogging forsvinner på et tidspunkt.",
+        "data": {
+          "email": "E-post",
+          "password": "Passord"
+        },
+        "data_description": {
+          "email": "E-postadressen til Octopus-kontoen din.",
+          "password": "Home Assistant lagrer passordet, fordi Octopus ber om det igjen med jevne mellomrom."
+        },
+        "submit": "Logg inn"
+      },
+      "reauth_octopus_germany": {
+        "title": "Logg inn hos Octopus på nytt",
+        "description": "Octopus Energy Germany godtar ikke lenger innloggingen. Skriv inn den gjeldende innloggingen din for å fortsette å bruke denne integrasjonen.",
+        "data": {
+          "email": "E-post",
+          "password": "Passord"
+        },
+        "data_description": {
+          "email": "E-postadressen til Octopus-kontoen din.",
+          "password": "Home Assistant lagrer passordet, fordi Octopus ber om det igjen med jevne mellomrom. Hjemmene, entitetene og innstillingene dine forblir som de er."
+        },
+        "submit": "Logg inn"
+      },
+      "reconfigure_octopus_germany": {
+        "title": "Bytt innlogging",
+        "description": "Skriv inn den gjeldende innloggingen til den tilkoblede Octopus-kontoen.",
+        "data": {
+          "email": "E-post",
+          "password": "Passord"
+        },
+        "data_description": {
+          "email": "E-postadressen til Octopus-kontoen din.",
+          "password": "Home Assistant lagrer passordet, fordi Octopus ber om det igjen med jevne mellomrom. Hjemmene, entitetene og innstillingene dine forblir som de er."
+        },
+        "submit": "Logg inn"
       },
       "energy_charts": {
         "title": "Børspriser fra Energy-Charts",

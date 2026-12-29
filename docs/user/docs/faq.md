@@ -24,7 +24,7 @@ Yes. Select all of them during setup, or add one later with **Add home** on the 
 
 ### Does this work without a Tibber subscription?
 
-Yes. If your contract follows the electricity exchange, use [Energy-Charts](energy-charts.md) as the price source and enter the fees of your supplier and your grid. You need no account for it. It covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands.
+Yes. Customers of [Octopus Energy Germany](octopus-germany.md) can use the login of the Octopus app. If you have another contract that follows the electricity exchange, use [Energy-Charts](energy-charts.md) as the price source and enter the fees of your supplier and your grid. You need no account for it. It covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands.
 
 For Tibber as the price source, you need an active Tibber contract and an API token from [developer.tibber.com](https://developer.tibber.com/).
 
@@ -84,7 +84,7 @@ This means **all intervals meet your criteria** (very cheap day!):
 
 ### Prices are in wrong currency or wrong units
 
-**Currency** is determined by your Tibber subscription or your price zone (cannot be changed).
+**Currency** is determined by your contract or your price zone (cannot be changed).
 
 **Display mode** (base vs. subunit) is configurable:
 - Change it in the [settings of your home](configuration.md#settings-of-a-home), under **Currency Display**

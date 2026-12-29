@@ -4,7 +4,7 @@ comments: false
 
 # User Documentation
 
-Welcome to **Electricity Prices & Planning**, an integration for Home Assistant! It brings quarter-hourly electricity prices into Home Assistant, from Tibber or for any other contract that follows the [electricity exchange](energy-charts.md), and helps you plan around them: price ratings, best and peak price periods, forecasts and trends, scheduling actions, blueprints and dashboard cards of its own.
+Welcome to **Electricity Prices & Planning**, an integration for Home Assistant! It brings quarter-hourly electricity prices into Home Assistant, from Tibber, [Octopus Energy Germany](octopus-germany.md) or for any other contract that follows the [electricity exchange](energy-charts.md), and helps you plan around them: price ratings, best and peak price periods, forecasts and trends, scheduling actions, blueprints and dashboard cards of its own.
 
 :::info Not affiliated with Tibber
 This is an independent, community-maintained integration. It is **not** an official Tibber product and is **not** affiliated with or endorsed by Tibber AS.

@@ -1,4 +1,4 @@
-"""Turns the exchange prices in the interval pool into the prices and levels of a home."""
+"""Adds to the prices in the interval pool what their source does not deliver: price components and levels."""
 
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -12,22 +12,22 @@ if TYPE_CHECKING:
     from custom_components.electricity_prices.logic.price.formula import ElectricityPricesFormula
 
 
-def complete_exchange_prices(
+def complete_prices(
     intervals: Iterable[Mapping[str, Any]],
     history: Iterable[Mapping[str, Any]],
-    formula: ElectricityPricesFormula,
+    formula: ElectricityPricesFormula | None,
     zone: tzinfo,
 ) -> list[dict[str, Any]]:
     """
-    Return the intervals with the price to pay as `total`, its components and its level.
+    Return the intervals with their level and, for exchange prices, the price to pay as `total` and its components.
 
-    The exchange price stays in `energy`, and everything is worked out from it, so completed intervals can be completed
+    An exchange price stays in `energy`, and everything is worked out from it, so completed intervals can be completed
     again after a setting changed.
 
     Args:
         intervals: Intervals in the form of the pool, sorted by start.
         history: The intervals before them that the levels compare with; those in both count once.
-        formula: The price components of the home.
+        formula: The price components of the home, or None where the source delivers the price to pay.
         zone: The time zone of the home, in which the windows of the formula are given.
 
     """
@@ -37,10 +37,12 @@ def complete_exchange_prices(
         for interval in group:
             starts_at = interval["startsAt"]
             moment = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
-            spot = interval["energy"]
-            total = formula.total(spot, moment.astimezone(zone))
             start = moment.astimezone(UTC)
-            completed[start] = {**interval, "total": total, "tax": round(total - spot, 6)}
+            completed[start] = dict(interval)
+            if formula is not None:
+                spot = interval["energy"]
+                total = formula.total(spot, moment.astimezone(zone))
+                completed[start] |= {"total": total, "tax": round(total - spot, 6)}
             if is_wanted:
                 wanted.append(start)
 

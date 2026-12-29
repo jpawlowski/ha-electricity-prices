@@ -6,6 +6,7 @@
         "description": "Waar moeten de prijzen vandaan komen?",
         "menu_options": {
           "tibber": "Tibber",
+          "octopus_germany": "Octopus Energy Germany",
           "energy_charts": "Energy-Charts"
         }
       },
@@ -52,6 +53,45 @@
           "access_token": "Een nieuwe persoonlijke toegangstoken van de hierboven gelinkte Tibber-ontwikkelaarspagina. Je huizen, entiteiten en instellingen blijven zoals ze zijn."
         },
         "submit": "Token bijwerken"
+      },
+      "octopus_germany": {
+        "title": "Aanmelden bij Octopus Energy Germany",
+        "description": "Voor klanten van Octopus Energy in Duitsland met een vast, tijdsafhankelijk of dynamisch stroomcontract. Voer de inloggegevens van de Octopus-app of -website in.\n\n⚠️ **Deze bron is nieuw.** Ze is nog niet met een echt account getest, dus vergelijk de prijzen met je contract. Octopus heeft aangekondigd dat deze manier van aanmelden op een gegeven moment verdwijnt.",
+        "data": {
+          "email": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "email": "Het e-mailadres van je Octopus-account.",
+          "password": "Home Assistant slaat het wachtwoord op, omdat Octopus er regelmatig opnieuw om vraagt."
+        },
+        "submit": "Aanmelden"
+      },
+      "reauth_octopus_germany": {
+        "title": "Opnieuw aanmelden bij Octopus",
+        "description": "Octopus Energy Germany accepteert de aanmelding niet meer. Voer je huidige inloggegevens in om deze integratie te blijven gebruiken.",
+        "data": {
+          "email": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "email": "Het e-mailadres van je Octopus-account.",
+          "password": "Home Assistant slaat het wachtwoord op, omdat Octopus er regelmatig opnieuw om vraagt. Je woningen, entiteiten en instellingen blijven zoals ze zijn."
+        },
+        "submit": "Aanmelden"
+      },
+      "reconfigure_octopus_germany": {
+        "title": "Inloggegevens vervangen",
+        "description": "Voer de huidige inloggegevens van het gekoppelde Octopus-account in.",
+        "data": {
+          "email": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "email": "Het e-mailadres van je Octopus-account.",
+          "password": "Home Assistant slaat het wachtwoord op, omdat Octopus er regelmatig opnieuw om vraagt. Je woningen, entiteiten en instellingen blijven zoals ze zijn."
+        },
+        "submit": "Aanmelden"
       },
       "energy_charts": {
         "title": "Beursprijzen van Energy-Charts",
