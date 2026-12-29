@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Prisnivåer finnes bare for prisen du betaler. Utelat dem når du søker etter innmatingsprisen."
+    },
+    "feed_in_without_periods": {
+      "message": "Beste og høyeste prisperioder finnes bare for prisen du betaler. Utelat periodefilteret for innmatingsprisen."
     }
   },
   "services": {

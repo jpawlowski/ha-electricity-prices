@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Prisnivåer finns bara för priset du betalar. Utelämna dem när du söker efter inmatningspriset."
+    },
+    "feed_in_without_periods": {
+      "message": "Bästa och högsta prisperioder finns bara för priset du betalar. Utelämna periodfiltret för inmatningspriset."
     }
   },
   "services": {

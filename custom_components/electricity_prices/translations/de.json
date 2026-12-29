@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Preisniveaus gibt es nur für den Preis, den du bezahlst. Lass sie weg, wenn du nach dem Einspeisepreis suchst."
+    },
+    "feed_in_without_periods": {
+      "message": "Best- und Peak-Price-Perioden gibt es nur für den Preis, den du bezahlst. Lass den Periodenfilter beim Einspeisepreis weg."
     }
   },
   "services": {

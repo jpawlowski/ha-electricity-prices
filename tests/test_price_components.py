@@ -187,7 +187,19 @@ def test_a_limited_entry_replaces_the_general_one(moment: datetime, fee: float) 
             0.121 * 1.2,
             id="on-a-percentage",
         ),
-        pytest.param([{"kind": "percentage", "value": 10, "vat": False}], 0.1 * 1.2 + 0.01, id="without-vat"),
+        pytest.param(
+            [
+                {"kind": "grid_fee", "value": 0.08, "vat": False},
+                {"kind": "percentage", "value": 10, "base": ["grid_fee"], "vat": False},
+            ],
+            0.1 * 1.2 + 0.088,
+            id="follows-an-amount-without-vat",
+        ),
+        pytest.param(
+            [{"kind": "percentage", "value": 10}, {"kind": "fixed_energy", "value": 0.2}],
+            0.2 * 1.1 * 1.2,
+            id="above-the-fixed-price",
+        ),
         pytest.param([{"kind": "percentage", "value": 10, "base": ["levy"]}], 0.1 * 1.2, id="on-nothing"),
         pytest.param(
             [

@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Prijsniveaus bestaan alleen voor de prijs die je betaalt. Laat ze weg als je op de terugleverprijs zoekt."
+    },
+    "feed_in_without_periods": {
+      "message": "Beste en piekprijsperiodes bestaan alleen voor de prijs die je betaalt. Laat het periodefilter weg bij de terugleverprijs."
     }
   },
   "services": {

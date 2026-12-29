@@ -18,7 +18,7 @@ The feed-in price starts from the exchange price. A **fixed payment** takes its 
 | **Percentage on the exchange price** | Added to it; enter `-10` if you get 90 % |
 | **Bonus** | Raises the price |
 | **Deduction by the supplier**, **Feed-in grid fee**, **Other deduction** | Lower the price. Enter positive amounts |
-| **Percentage on other entries** | Percent of a [subtotal](price-components.md#percentages-on-a-subtotal). Enter a negative one for a deduction |
+| **Percentage on other entries** | Percent of a [subtotal](price-components.md#percentages-on-a-subtotal). It has the sign of what it refers to: 10 % of a deduction is another deduction, while a share taken from the whole price is negative, such as `-7` |
 | **VAT paid to you** | Percent on everything marked for it. Leave it out if you get the price without VAT |
 
 | Switch | Effect |
@@ -62,7 +62,7 @@ data:
 response_variable: discharge
 ```
 
-`get_price` returns the feed-in price of an interval as `feed_in`, and `get_chartdata` delivers it with `price_source: feed_in`. The field is missing where nothing says what you get, for example outside of the times of a fixed payment if your source does not tell the exchange price.
+`get_price` returns the feed-in price of an interval as `feed_in`, and `get_chartdata` delivers it with `price_source: feed_in`, though not together with `period_filter`: best and peak price periods are those of the price you pay. The field is missing where nothing says what you get, for example outside of the times of a fixed payment if your source does not tell the exchange price.
 
 ## Example: use, store or feed in
 

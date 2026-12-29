@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Price levels only exist for the price you pay. Leave them out when you search by the feed-in price."
+    },
+    "feed_in_without_periods": {
+      "message": "Best and peak price periods only exist for the price you pay. Leave out the period filter for the feed-in price."
     }
   },
   "services": {

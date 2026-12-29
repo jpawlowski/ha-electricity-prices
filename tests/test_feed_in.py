@@ -60,6 +60,18 @@ def _model(*components: dict[str, Any], **switches: bool) -> ElectricityPricesFe
             0.093,
             id="share-of-the-subtotal",
         ),
+        pytest.param(
+            [{"kind": "percentage", "value": -10}, {"kind": "fixed_energy", "value": 0.08, "vat": False}],
+            0.1,
+            0.072,
+            id="share-of-the-fixed-payment",
+        ),
+        pytest.param(
+            [{"kind": "grid_fee", "value": 0.01}, {"kind": "percentage", "value": 10, "base": ["grid_fee"]}],
+            0.1,
+            0.089,
+            id="charge-on-a-deduction",
+        ),
         pytest.param([{"kind": "fixed_energy", "value": 0.0778, "vat": False}], -0.5, 0.0778, id="eeg"),
         pytest.param(
             [{"kind": "fixed_energy", "value": 0.0778, "vat": False}], None, 0.0778, id="eeg-without-exchange"
@@ -166,6 +178,15 @@ async def test_actions_can_look_for_the_feed_in_price(hass: HomeAssistant, entry
     assert later["price_comparison"]["start_now"]["price_mean"] == 6.0, "a run right now is compared by the same price"
     with pytest.raises(ServiceValidationError, match="Price levels"):
         await find("find_cheapest_block", max_price_level="cheap")
+
+    chart: dict[str, Any] = {"day": ["today"], "price_source": "feed_in"}
+    drawn = await hass.services.async_call(DOMAIN, "get_chartdata", chart, blocking=True, return_response=True)
+    assert drawn is not None
+    assert next(iter(drawn["data"]))["price_per_kwh"] == 0.11
+    with pytest.raises(ServiceValidationError, match="price periods"):
+        await hass.services.async_call(
+            DOMAIN, "get_chartdata", {**chart, "period_filter": "best_price"}, blocking=True, return_response=True
+        )
 
     answer = await hass.services.async_call(
         DOMAIN,

@@ -118,7 +118,7 @@ class ElectricityPricesComponent:
         name: What the user calls it, for display only.
         threshold: For `support`, the exchange price above which it starts.
         base: For `percentage`, what it refers to: `BASE_ENERGY` and `BASE_KINDS`. Empty means everything above it.
-        vat: Whether VAT comes on top of an amount or a `percentage`. Of the other percentages, it always does.
+        vat: Whether VAT comes on top of an amount. Percentages follow the amounts they refer to.
         windows: The times of day it is limited to. Empty means all day, as for the other limits.
         weekdays: The days of the week it is limited to, 0 for Monday.
         months: The months it is limited to.
@@ -274,7 +274,7 @@ class ElectricityPricesPriceModel:
                     }.get(part.kind, amount),
                 )
             )
-        return _with_percentages(result, vat)
+        return _with_percentages(result)
 
     def price(self, moment: datetime, source_price: float, exchange_price: float | None) -> float:
         """Return the price at a moment, see `parts()`."""
@@ -326,20 +326,18 @@ class ElectricityPricesFeedInModel:
                     KIND.PERCENTAGE: 0.0,
                 }
                 parts.append((part, signed.get(part.kind, -amount)))
-        price = sum(amount for _, amount in _with_percentages(parts, vat))
+        price = sum(amount for _, amount in _with_percentages(parts))
         return round(max(0.0, price) if self.never_negative else price, PRICE_DECIMALS)
 
 
-def _with_percentages(parts: list[_Part], vat: float) -> list[_Part]:
+def _with_percentages(parts: list[_Part]) -> list[_Part]:
     """
     Return the parts with the amounts of the percentages filled in.
 
-    All amounts have VAT, which makes no difference: a percentage of a net price plus VAT is that percentage of the price
-    with VAT. One on which there is no VAT is reduced to the net price.
+    A percentage refers to amounts as they count in the price, so it has VAT where they have.
 
     Args:
-        parts: The price of the source and every component that counts, in the order of the list, with VAT.
-        vat: The factor that adds VAT.
+        parts: The price of the source and every component that counts, in the order of the list.
 
     """
     result: list[_Part] = []
@@ -347,12 +345,13 @@ def _with_percentages(parts: list[_Part], vat: float) -> list[_Part]:
         if part is None or part.kind != KIND.PERCENTAGE:
             result.append((part, amount))
             continue
-        base = (
-            sum(value for other, value in parts if _is_in(other, part.base))
-            if part.base
-            else (sum(value for _, value in result[:index]))
-        )
-        result.append((part, base * (part.value or 0.0) / 100 / (1 if part.vat else vat)))
+        if part.base:
+            base = sum(value for other, value in parts if _is_in(other, part.base))
+        else:
+            # A fixed price is the energy, wherever it is in the list
+            later = (value for other, value in parts[index:] if other and other.kind == KIND.FIXED_ENERGY)
+            base = sum(value for _, value in result) + sum(later)
+        result.append((part, base * (part.value or 0.0) / 100))
     return result
 
 

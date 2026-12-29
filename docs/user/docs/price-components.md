@@ -30,7 +30,7 @@ The list starts with what households in your country usually pay, without amount
 | **Type** | What the entry is, see below |
 | **Name** | Optional. Without one, the entry is named after its type and times |
 | **Value** | The amount per kWh, in the unit you chose under [Currency Display](config-currency.md). For some types in percent |
-| **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT. Percentages always refer to net prices |
+| **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT. It only matters for amounts, not for percentages |
 | **Time windows**, **Days of the week**, **Months** | Limits the entry to these times. Empty means always |
 | **First day**, **Last day** | When the amount is valid. Empty means no limit |
 
@@ -95,6 +95,8 @@ Leave **Based on** empty for the subtotal of everything **above** the entry in t
 | Grid fee | 3 ct | |
 | Percentage on other components | 5.1127 % | |
 | VAT | 21 % | |
+
+A percentage refers to the amounts as they count in your price. If VAT is added to those, the percentage has it too.
 
 A percentage can refer to another one: put the second below the first and leave **Based on** empty. VAT is not part of the subtotal; it comes on top of all entries marked for it, wherever it is in the list.
 
