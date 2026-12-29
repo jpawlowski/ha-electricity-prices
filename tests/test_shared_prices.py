@@ -230,6 +230,20 @@ async def test_an_empty_tomorrow_is_not_kept_once_the_auction_has_closed(freezer
     assert source.requests[1:] == [("DE-LU", _day(1).date(), _day(2).date())]
 
 
+async def test_a_tomorrow_known_in_part_is_not_kept_either(freezer: FrozenDateTimeFactory) -> None:
+    """East of Central European Time, its first hour belongs to the auction of today."""
+    freezer.move_to("2026-12-29T12:05:00+00:00")
+    source = _Source()
+    source.published = _day(1) + timedelta(hours=1)
+    shared = _shared(source)
+    await shared.async_get_prices(HOME, _day(), _day(2))
+
+    source.published = _day(2)
+    prices = await shared.async_get_prices(HOME, _day(), _day(2))
+
+    assert len(prices) == 2 * 96
+
+
 async def test_a_day_with_a_gap_is_reused_for_a_moment(freezer: FrozenDateTimeFactory) -> None:
     """A gap that stays must not cost a request at every call."""
     source = _Source()

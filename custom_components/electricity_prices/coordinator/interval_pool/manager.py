@@ -54,9 +54,9 @@ def _normalize_starts_at(starts_at: datetime | str) -> str:
 
 
 def _merge_intervals(cached: list[dict[str, Any]], fetched: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return both in the order of time, each moment once, what was fetched now in place of what was cached."""
-    by_moment = {datetime.fromisoformat(each["startsAt"]): each for each in cached}
-    by_moment.update({datetime.fromisoformat(each["startsAt"]): dict(each) for each in fetched})
+    """Return both in the order of time, each moment once. The cache wins, as it keeps what it has for the next call."""
+    by_moment = {datetime.fromisoformat(each["startsAt"]): dict(each) for each in fetched}
+    by_moment.update({datetime.fromisoformat(each["startsAt"]): each for each in cached})
     return [by_moment[moment] for moment in sorted(by_moment)]
 
 

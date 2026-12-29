@@ -1,6 +1,5 @@
 """Day-ahead prices from the public API of Energy-Charts (Fraunhofer ISE)."""
 
-from collections import Counter
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 import json
@@ -73,12 +72,12 @@ def _step(starts: list[datetime], *, before: bool) -> timedelta:
     """
     Return how long the intervals are on one side of the change to quarter hours.
 
-    It is the most frequent distance between two of them, because an answer can have a gap: three quarter hours missing
-    make a distance of an hour. Where an answer does not show it, the date does.
+    One that does not start on the hour is enough for quarter hours, because an answer can have gaps: three quarter hours
+    missing make a distance of an hour. Where an answer does not show it, the date does.
     """
     side = [start for start in starts if (start < QUARTER_HOURLY_SINCE) is before]
-    distances = Counter(later - earlier for earlier, later in pairwise(side))
-    known = [length for length in (QUARTER_HOUR, HOUR) if distances[length]]
-    if not known:
-        return HOUR if before else QUARTER_HOUR
-    return max(known, key=lambda length: distances[length])
+    if any(start.minute for start in side):
+        return QUARTER_HOUR
+    if any(later - earlier == HOUR for earlier, later in pairwise(side)):
+        return HOUR
+    return HOUR if before else QUARTER_HOUR

@@ -182,6 +182,17 @@ def test_three_missing_quarter_hours_are_not_taken_for_an_hour() -> None:
 
 
 @pytest.mark.unit
+def test_one_quarter_hour_tells_the_length_of_all() -> None:
+    """Most of an answer can be missing, so the distances left say little."""
+    answer = energy_charts_answer(TODAY, [1.0] * 4)
+    answer["unix_seconds"] = [int((TODAY + timedelta(minutes=minute)).timestamp()) for minute in (0, 60, 120, 135)]
+
+    prices = parse_prices(json.dumps(answer))
+
+    assert [end - start for start, end, _ in prices] == [timedelta(minutes=15)] * 4
+
+
+@pytest.mark.unit
 def test_an_answer_across_the_change_keeps_both_lengths() -> None:
     change = datetime(2025, 10, 1, tzinfo=BERLIN)
     starts = [change - timedelta(hours=2), change - timedelta(hours=1)]

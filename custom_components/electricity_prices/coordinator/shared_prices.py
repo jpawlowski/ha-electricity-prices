@@ -174,7 +174,7 @@ class ElectricityPricesSharedPrices:
         self._days.pop((home_id, day), None)
         if _covers(intervals, day, zone):
             self._days[home_id, day] = _Day(intervals, now + REUSE)
-        elif intervals or not (_is_auctioned(now) and _midnight(day, zone) > now):
+        elif not (_is_auctioned(now) and _midnight(day, zone) > now):
             self._days[home_id, day] = _Day(intervals, now + REUSE_INCOMPLETE)
         while len(self._days) > MAX_DAYS_KEPT:
             del self._days[next(iter(self._days))]

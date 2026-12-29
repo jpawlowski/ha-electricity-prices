@@ -112,7 +112,8 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
         """
         Return the prices of Energy-Charts with what SMARD has for the quarter hours that should be there too.
 
-        A failure of SMARD is none here: what Energy-Charts delivered is better than nothing.
+        A failure of SMARD is none here, even if a caller wants nothing but the gap: what Energy-Charts delivered is
+        better than nothing.
         """
         gaps = _find_gaps(zone, start, end, prices, self._now())
         if not gaps:
@@ -123,7 +124,7 @@ class ElectricityPricesEnergyChartsProvider(ElectricityPricesProvider):
                 other = await async_get_smard_prices(self._session, self._user_agent, zone, first, last)
                 result += [price for price in other if any(begin <= price[0] < until for begin, until in gaps)]
         except ElectricityPricesApiClientError as error:
-            _LOGGER.debug("SMARD cannot fill what Energy-Charts left out: %s", error)
+            _LOGGER.info("SMARD cannot fill what Energy-Charts left out: %s", error)
         return sorted(result)
 
 
