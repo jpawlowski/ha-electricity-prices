@@ -302,3 +302,35 @@ def test_a_running_period_stays_when_the_clocks_go_back() -> None:
     )
 
     assert attributes["start"] == period["start"]
+
+
+def _transformed(now: datetime, starts: list[datetime]) -> dict:
+    """Return what the transformer finds for these quarter hours, dearer in the first hour of each day."""
+    home_config = Mock(options={}, feed_in_model=ElectricityPricesFeedInModel(), feed_in_period_settings={})
+    intervals = [{"startsAt": start, "total": 0.2, "feed_in": 0.05 + (start.hour == 0) * 0.1} for start in starts]
+    transformer = ElectricityPricesDataTransformer(home_config, Mock(), Mock(), ElectricityPricesTimeService(now))
+    return transformer.transform_data({"price_info": intervals, "currency": "EUR"})["feedInPeriods"]
+
+
+@pytest.mark.integration
+def test_today_known_in_part_has_no_best_time() -> None:
+    """Without the prices of the auction, the first hour is all there is once that day has begun."""
+    yesterday = DAY - timedelta(days=1)
+
+    found = _transformed(_at(0, 5), _quarters(yesterday) + _quarters(DAY)[:4])
+
+    assert [period["start"].date() for period in found["periods"]] == [yesterday]
+    assert DAY.isoformat() not in found["reasons"]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "starts",
+    [
+        pytest.param(_quarters(DAY)[:40] + _quarters(DAY)[41:], id="a-gap-at-ten"),
+        pytest.param(_quarters(DAY)[:4] + _quarters(DAY)[48:], id="a-new-installation-without-the-morning"),
+    ],
+)
+def test_today_counts_when_known_to_its_end(starts: list[datetime]) -> None:
+    """A gap within the day does not switch the day off."""
+    assert _transformed(_at(12), starts)["periods"]

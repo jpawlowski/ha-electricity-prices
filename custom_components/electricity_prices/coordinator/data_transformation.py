@@ -5,14 +5,15 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices import const as _const
-from custom_components.electricity_prices.coordinator.helpers import get_tomorrow_status
+from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from custom_components.electricity_prices.logic.feed_in_periods import find_feed_in_periods
 from custom_components.electricity_prices.logic.period_handlers.day_pattern import detect_day_patterns
 from custom_components.electricity_prices.logic.price.rating import enrich_price_info_with_differences
+from custom_components.electricity_prices.logic.time import as_utc
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from datetime import datetime
+    from datetime import date, datetime
 
     from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
@@ -314,19 +315,28 @@ class ElectricityPricesDataTransformer:
         """
         Return the best times to feed in and why days have none, by the date of the day.
 
-        A day after today counts only once its auction has decided all of it: east of Central European Time, the first
-        hours of tomorrow are known before that and would get a highest price of their own.
+        A day counts only once it is known as far as its auction decides, also once it is today: east of Central European
+        Time, the first hours of a day are known before that and would get a highest price of their own. A gap within a
+        day does not matter.
         """
         model = self.home_config.feed_in_model
+        timed = [
+            (start, interval.get("feed_in"))
+            for interval in intervals
+            if (start := self.time.get_interval_time(interval)) is not None
+        ]
+        ends: dict[date, datetime] = {}
+        for start, _ in timed:
+            end = as_utc(start) + self.time.get_interval_duration()
+            ends[start.date()] = max(end, ends.get(start.date(), end))
         today = self.time.now().date()
-        tomorrow_known = get_tomorrow_status({"priceInfo": intervals}, time=self.time) == "full"
+        decided = {
+            day
+            for day, end in ends.items()
+            if end >= as_utc(get_market_day_end(self.time.get_home_day_boundaries((day - today).days)[1]))
+        }
         periods, reasons = find_feed_in_periods(
-            (
-                (start, interval.get("feed_in"))
-                for interval in intervals
-                if (start := self.time.get_interval_time(interval)) is not None
-                and (start.date() <= today or tomorrow_known)
-            ),
+            ((start, price) for start, price in timed if start.date() in decided),
             currency=currency,
             pays_fixed=model.pays_fixed if model else lambda _: False,
             **self.home_config.feed_in_period_settings,
