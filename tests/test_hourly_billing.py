@@ -83,10 +83,22 @@ def test_feeding_in_can_be_billed_differently(
     assert (completed["energy"], completed["feed_in"]) == (energy, feed_in)
 
 
+def test_an_hour_that_lacks_a_quarter_has_no_price() -> None:
+    """The mean of the rest would look right and be wrong. The quarter hours themselves are fine."""
+    gap = _intervals()[:3]
+
+    assert _complete(gap, hourly=True) == []
+    [first, *_] = _complete(gap, feed_in=ElectricityPricesFeedInModel(hourly=True))
+    assert first["energy"] == 0.04
+    assert "feed_in" not in first
+
+
 def test_the_hour_that_is_there_twice() -> None:
     """When the clock goes back, two hours have the same local time."""
     first = datetime(2026, 10, 25, 0, tzinfo=UTC)
-    prices = {first + timedelta(minutes=15 * index): {"energy": float(index // 4)} for index in range(8)}
+    prices = {
+        first + timedelta(minutes=15 * index): dict.fromkeys(("total", "energy"), index // 4) for index in range(8)
+    }
 
     assert [mean["energy"] for mean in average_hours(prices).values()] == [0.0, 1.0]
 

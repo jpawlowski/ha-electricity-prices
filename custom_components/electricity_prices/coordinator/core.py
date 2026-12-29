@@ -44,6 +44,7 @@ from custom_components.electricity_prices.time_travel import (
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
+from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.price_lookup import find_price_data_for_interval
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -57,7 +58,7 @@ from .lifecycle import ElectricityPricesLifecycle
 from .listeners import ElectricityPricesListenerManager
 from .midnight_handler import ElectricityPricesMidnightHandler
 from .periods import ElectricityPricesPeriodCalculator
-from .price_completion import clock_hour, complete_prices
+from .price_completion import complete_prices
 from .price_data_manager import ElectricityPricesPriceDataManager
 from .repairs import ElectricityPricesRepairManager
 from .time_service import ElectricityPricesTimeService
@@ -499,17 +500,17 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         """
         around: list[dict[str, Any]] = []
-        around_called = False
         if self.home_config.averages_hours:
             # The pool compares times of the home by the clock on the wall
             zone = self.home_config.time_zone
-            around, around_called = await self.interval_pool.get_intervals(
-                clock_hour(start_time).astimezone(zone),
-                clock_hour(end_time + timedelta(minutes=59, seconds=59)).astimezone(zone),
+            around, api_called = await self.interval_pool.get_intervals(
+                clock_hour_key(start_time).astimezone(zone),
+                clock_hour_key(end_time + timedelta(minutes=59, seconds=59)).astimezone(zone),
                 track_degraded=False,
             )
-        intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
-        api_called = api_called or around_called
+            intervals = self.interval_pool.get_cached_intervals(start_time, end_time)
+        else:
+            intervals, api_called = await self.interval_pool.get_intervals(start_time, end_time, track_degraded=False)
         completed = self._complete_prices(intervals, around)
         return [{key: value for key, value in each.items() if key != "source"} for each in completed], api_called
 

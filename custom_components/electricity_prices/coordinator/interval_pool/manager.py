@@ -787,6 +787,10 @@ class ElectricityPricesIntervalPool:
 
         return False
 
+    def get_cached_intervals(self, start_time: datetime, end_time: datetime) -> list[dict[str, Any]]:
+        """Return what the pool holds of a range from start (inclusive) to end (exclusive), without a request."""
+        return self._get_cached_intervals(start_time.isoformat(), end_time.isoformat())
+
     def _get_cached_intervals(
         self,
         start_time_iso: str,

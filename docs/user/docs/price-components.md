@@ -130,7 +130,7 @@ Both end at a monthly amount of energy. The integration does not know what you u
 
 ## Price levels
 
-Once you add components, the integration works out the [price levels](energy-charts.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
+Once you add components or turn on billing by the hour, the integration works out the [price levels](energy-charts.md#price-levels) itself, also for Tibber: the levels of the source belong to its own price.
 
 ## Limitations
 

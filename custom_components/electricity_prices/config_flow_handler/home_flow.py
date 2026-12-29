@@ -94,10 +94,11 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
-from custom_components.electricity_prices.coordinator.price_completion import average_hours, clock_hour
+from custom_components.electricity_prices.coordinator.price_completion import average_hours
 from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
 from custom_components.electricity_prices.logic.price.templates import get_component_template, get_feed_in_template
 from custom_components.electricity_prices.time_travel import build_log_prefix
+from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig, iter_home_configs
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
@@ -610,7 +611,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             start = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
             sources[start.astimezone(UTC)] = interval.get("source") or interval
         if hourly:
-            source = average_hours(sources).get(clock_hour(now))
+            source = average_hours(sources).get(clock_hour_key(now))
         else:
             source = next(
                 (each for start, each in sources.items() if start <= now < start + timedelta(minutes=15)), None

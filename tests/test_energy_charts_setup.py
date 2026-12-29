@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+import re
 from typing import Any
 from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
@@ -248,12 +249,24 @@ async def test_a_contract_that_bills_by_the_hour(
     assert answer is not None
     assert [round(each["total"], 6) for each in answer["price_info"]] == [0.11, 0.13]
 
+    aioclient_mock.get(re.compile("https://www.smard.de/.*"), json={"timestamps": []})
+    requests = aioclient_mock.call_count
+    unpublished = {
+        "start_time": datetime(2026, 12, 29, 23, 30, tzinfo=BERLIN),
+        "end_time": datetime(2026, 12, 31, tzinfo=BERLIN),
+    }
+    await hass.services.async_call(DOMAIN, "get_price", unpublished, blocking=True, return_response=True)
+    hourly = aioclient_mock.call_count - requests
+
     result = await _open_components(hass, entry)
     await hass.config_entries.subentries.async_configure(
         result["flow_id"], {"components": components, "hourly_billing": False}
     )
     await hass.async_block_till_done()
     assert _price(hass) == pytest.approx(4.0 + 1), "the quarter hours are still known"
+    requests = aioclient_mock.call_count
+    await hass.services.async_call(DOMAIN, "get_price", unpublished, blocking=True, return_response=True)
+    assert aioclient_mock.call_count - requests == hourly, "billing by the hour needs no further request"
 
 
 async def test_a_mistake_keeps_the_form_open(hass: HomeAssistant, entry: ConfigEntry) -> None:

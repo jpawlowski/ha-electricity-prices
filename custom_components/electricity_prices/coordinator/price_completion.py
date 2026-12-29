@@ -6,6 +6,7 @@ from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.logic.price.level import calculate_levels
+from custom_components.electricity_prices.utils.average import clock_hour_key
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -21,16 +22,14 @@ SOURCE_KEYS = ("total", "energy", "tax", "level")
 """What the price components and hourly billing change in an interval."""
 
 AVERAGED_KEYS = ("total", "energy", "tax")
-
-
-def clock_hour(moment: datetime) -> datetime:
-    """Return the start of the clock hour of a moment, in UTC."""
-    return moment.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+QUARTERS_PER_HOUR = 4
 
 
 def average_hours(prices: Mapping[datetime, Mapping[str, Any]]) -> dict[datetime, dict[str, float]]:
     """
     Return the mean prices of each clock hour, by its start in UTC.
+
+    An hour that lacks a quarter is left out: its mean would look right and be wrong.
 
     Args:
         prices: What the source said about each interval, by its start.
@@ -40,8 +39,12 @@ def average_hours(prices: Mapping[datetime, Mapping[str, Any]]) -> dict[datetime
     for start, price in prices.items():
         for key in AVERAGED_KEYS:
             if (value := price.get(key)) is not None:
-                hours[clock_hour(start)][key].append(value)
-    return {hour: {key: round(fmean(each), 6) for key, each in values.items()} for hour, values in hours.items()}
+                hours[clock_hour_key(start)][key].append(value)
+    return {
+        hour: {key: round(fmean(each), 6) for key, each in values.items() if len(each) == QUARTERS_PER_HOUR}
+        for hour, values in hours.items()
+        if len(values["total"]) == QUARTERS_PER_HOUR
+    }
 
 
 def complete_prices(
@@ -70,7 +73,7 @@ def complete_prices(
         has_exchange_price: Whether `energy` is the price at the exchange.
         states_levels: Whether the source states levels. They hold for its own price only.
         hourly: Whether each quarter hour costs the mean of its clock hour. The components come on top of the mean, so
-            they can still change within the hour. Both groups together have to hold whole hours.
+            they can still change within the hour. An hour that is not whole in both groups together is left out.
 
     """
     given: dict[datetime, tuple[datetime, Mapping[str, Any]]] = {}
@@ -93,16 +96,19 @@ def complete_prices(
     changes_price = model.changes_price or hourly
     for start, (moment, interval) in given.items():
         source = sources[start]
-        mean = {**source, **means.get(clock_hour(start), {})}
-        base = mean if hourly else source
+        mean = means.get(clock_hour_key(start))
+        if hourly and mean is None:
+            continue
+        base = {**source, **(mean or {})} if hourly else source
         result = {
             key: value for key, value in interval.items() if key not in {*SOURCE_KEYS, "source", "feed_in"}
         } | base
         completed[start] = result
         local = moment.astimezone(zone)
         if feed_in is not None:
-            exchange_price = (mean if feed_in.hourly else source).get("energy") if has_exchange_price else None
-            if (paid := feed_in.price(local, exchange_price)) is not None:
+            paid_for = mean if feed_in.hourly else source
+            exchange_price = paid_for.get("energy") if has_exchange_price and paid_for else None
+            if paid_for is not None and (paid := feed_in.price(local, exchange_price)) is not None:
                 result["feed_in"] = paid
         if changes_price:
             energy = base.get("energy")
@@ -112,11 +118,11 @@ def complete_prices(
                 result["tax"] = round(total - energy, 6)
 
     if states_levels and not changes_price:
-        return [completed[start] for start in wanted]
+        return [completed[start] for start in wanted if start in completed]
     starts = sorted(completed)
     levels = calculate_levels([(start, completed[start]["total"]) for start in starts])
     for start, level in zip(starts, levels, strict=True):
         completed[start].pop("level", None)
         if level is not None:
             completed[start]["level"] = level
-    return [completed[start] for start in wanted]
+    return [completed[start] for start in wanted if start in completed]
