@@ -5,6 +5,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices import const as _const
+from custom_components.electricity_prices.logic.feed_in_periods import find_feed_in_periods
 from custom_components.electricity_prices.logic.period_handlers.day_pattern import detect_day_patterns
 from custom_components.electricity_prices.logic.price.rating import enrich_price_info_with_differences
 
@@ -297,6 +298,9 @@ class ElectricityPricesDataTransformer:
                 period_intervals, transformed_data.get("dayPatterns")
             )
 
+        if self.home_config.feed_in_model is not None:
+            transformed_data["feedInPeriods"] = self._feed_in_periods(enriched_intervals, currency)
+
         # Cache the transformed data
         self._cached_transformed_data = transformed_data
         self._last_transformation_config = self._get_current_transformation_config()
@@ -304,6 +308,19 @@ class ElectricityPricesDataTransformer:
         self._last_source_data_timestamp = source_data_timestamp
 
         return transformed_data
+
+    def _feed_in_periods(self, intervals: list[dict[str, Any]], currency: str) -> dict[str, Any]:
+        """Return the best times to feed in and why days have none, by the date of the day."""
+        periods, reasons = find_feed_in_periods(
+            (
+                (start, interval.get("feed_in"))
+                for interval in intervals
+                if (start := self.time.get_interval_time(interval)) is not None
+            ),
+            currency=currency,
+            **self.home_config.feed_in_period_settings,
+        )
+        return {"periods": periods, "reasons": {day.isoformat(): reason for day, reason in reasons.items()}}
 
     def invalidate_cache(self) -> None:
         """Invalidate transformation cache."""

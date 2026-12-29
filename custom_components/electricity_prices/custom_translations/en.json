@@ -647,6 +647,21 @@
       "long_description": "Shows where the 5-interval rolling average centered on the next interval sits in the combined today+tomorrow price ranking (up to 192 slots). Falls back to today-only when tomorrow's data isn't available. Attributes: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Broadest hourly look-ahead: 'If next_hour_price_rank_today_tomorrow < 10, the upcoming hour is among the cheapest of the two-day window'."
     },
+    "best_feed_in_next_start_time": {
+      "description": "When the next best time to feed in starts",
+      "long_description": "Start of the current or next best feed-in period",
+      "usage_tips": "Schedule charging so that the battery is full by then"
+    },
+    "best_feed_in_end_time": {
+      "description": "When the current or next best time to feed in ends",
+      "long_description": "End of the current or next best feed-in period",
+      "usage_tips": "Use it to stop discharging the battery"
+    },
+    "best_feed_in_remaining_minutes": {
+      "description": "How long the current best time to feed in still lasts",
+      "long_description": "Minutes until the current best feed-in period ends, 0 outside of one",
+      "usage_tips": "Spread the discharge power over the time that is left"
+    },
     "feed_in_price": {
       "description": "What you get right now per kWh you feed into the grid",
       "long_description": "Works out from the exchange price or your fixed payment and the components in the settings of the home. A negative value means that you pay for feeding in",
@@ -743,6 +758,11 @@
       "description": "Whether realtime consumption monitoring is active",
       "long_description": "Indicates if realtime electricity consumption monitoring is enabled and active for your {provider} home. This requires compatible metering hardware (e.g., {provider} Pulse) and an active subscription.",
       "usage_tips": "Use this to verify that realtime consumption data is available. Enable notifications if this changes to 'off' unexpectedly, indicating potential hardware or connectivity issues."
+    },
+    "best_feed_in_period": {
+      "description": "Whether now is one of the best times to feed stored energy into the grid",
+      "long_description": "On while the feed-in price is close to the highest of the day. Off while it is zero or below, and on days whose prices hardly differ, for example with a fixed payment; the attribute no_period_reason says why",
+      "usage_tips": "Turn it into a discharge command for your battery, with its own limits for the charge level"
     },
     "feed_in_costs_money": {
       "description": "Whether you pay for feeding into the grid right now",

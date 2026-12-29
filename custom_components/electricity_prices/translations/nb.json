@@ -760,14 +760,18 @@
             "components": "Komponenter",
             "hourly": "Avtalen min betaler per time",
             "stops_when_negative": "Ingen betaling når børsprisen er negativ",
-            "never_negative": "Jeg betaler aldri for å mate inn"
+            "never_negative": "Jeg betaler aldri for å mate inn",
+            "period_min_length": "Korteste innmatingstid",
+            "period_share": "Hvor nær høyeste pris"
           },
           "data_description": {
             "enabled": "Slå på for å få sensorene for innmatingsprisen.",
             "components": "En oppføring uten verdi gjør ingenting. Skriv inn fradrag som positive beløp. Begrens en oppføring til tider eller datoer når beløpet endres.",
             "hourly": "For avtaler som bruker den gjennomsnittlige børsprisen for hver klokketime i stedet for prisen for hvert kvarter.",
             "stops_when_negative": "For avtaler og lover som ikke gir betaling da, for eksempel § 51 EEG for nyere anlegg i Tyskland.",
-            "never_negative": "Da faller ikke prisen under null."
+            "never_negative": "Da faller ikke prisen under null.",
+            "period_min_length": "Kortere tider forlenges med de beste nabokvarterene.",
+            "period_share": "Et kvarter teller hvis prisen ligger innenfor denne andelen av spennet mellom dagens laveste og høyeste pris, regnet fra den høyeste. Mindre er mer kresent."
           },
           "submit": "↩ Lagre og gå tilbake"
         },
@@ -5267,6 +5271,84 @@
           }
         }
       },
+      "best_feed_in_next_start_time": {
+        "name": "Beste innmating starter",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          },
+          "icon_color": {
+            "name": "Ikonfarge"
+          },
+          "period_duration_minutes": {
+            "name": "Periodevarighet (min)"
+          },
+          "remaining_minutes": {
+            "name": "Gjenstående minutter"
+          },
+          "next_in_minutes": {
+            "name": "Minutter til neste start"
+          }
+        }
+      },
+      "best_feed_in_end_time": {
+        "name": "Beste innmating slutter",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          },
+          "icon_color": {
+            "name": "Ikonfarge"
+          },
+          "period_duration_minutes": {
+            "name": "Periodevarighet (min)"
+          },
+          "remaining_minutes": {
+            "name": "Gjenstående minutter"
+          },
+          "next_in_minutes": {
+            "name": "Minutter til neste start"
+          }
+        }
+      },
+      "best_feed_in_remaining_minutes": {
+        "name": "Beste innmating gjenværende tid",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          },
+          "icon_color": {
+            "name": "Ikonfarge"
+          },
+          "period_duration_minutes": {
+            "name": "Periodevarighet (min)"
+          },
+          "remaining_minutes": {
+            "name": "Gjenstående minutter"
+          },
+          "next_in_minutes": {
+            "name": "Minutter til neste start"
+          }
+        }
+      },
       "feed_in_price": {
         "name": "Innmatingspris",
         "state_attributes": {
@@ -5793,6 +5875,53 @@
           },
           "usage_tips": {
             "name": "Brukstips"
+          }
+        }
+      },
+      "best_feed_in_period": {
+        "name": "Beste innmatingsperiode",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "Slutt"
+          },
+          "duration_minutes": {
+            "name": "Varighet (min)"
+          },
+          "price_mean": {
+            "name": "Gjennomsnittspris"
+          },
+          "price_min": {
+            "name": "Laveste pris"
+          },
+          "price_max": {
+            "name": "Høyeste pris"
+          },
+          "periods": {
+            "name": "Perioder"
+          },
+          "period_count_today": {
+            "name": "Perioder i dag"
+          },
+          "period_count_tomorrow": {
+            "name": "Perioder i morgen"
+          },
+          "no_period_reason": {
+            "name": "Hvorfor det ikke er noen periode i dag"
+          },
+          "icon_color": {
+            "name": "Ikonfarge"
           }
         }
       },

@@ -1,7 +1,7 @@
 ---
 id: 20261229-feed-in-price
-status: accepted
-rule: .agents/instructions/electricity.entities.instructions.md
+status: superseded
+superseded-by: 20261229-feed-in-best-periods
 ---
 
 # The feed-in price belongs to the home, with a small set of entities

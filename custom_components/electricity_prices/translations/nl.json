@@ -760,14 +760,18 @@
             "components": "Onderdelen",
             "hourly": "Mijn contract vergoedt per uur",
             "stops_when_negative": "Geen vergoeding bij een negatieve beursprijs",
-            "never_negative": "Ik betaal nooit voor terugleveren"
+            "never_negative": "Ik betaal nooit voor terugleveren",
+            "period_min_length": "Kortste teruglevertijd",
+            "period_share": "Hoe dicht bij de hoogste prijs"
           },
           "data_description": {
             "enabled": "Zet dit aan om de sensoren voor de terugleverprijs te krijgen.",
             "components": "Een regel zonder waarde doet niets. Voer aftrekposten in als positieve bedragen. Beperk een regel tot tijden of datums als het bedrag verandert.",
             "hourly": "Voor contracten die de gemiddelde beursprijs van elk klokuur gebruiken in plaats van de prijs van elk kwartier.",
             "stops_when_negative": "Voor contracten en wetten die dan niets betalen, bijvoorbeeld § 51 EEG voor nieuwere installaties in Duitsland.",
-            "never_negative": "De prijs zakt dan niet onder nul."
+            "never_negative": "De prijs zakt dan niet onder nul.",
+            "period_min_length": "Kortere tijden worden verlengd met de beste aangrenzende kwartieren.",
+            "period_share": "Een kwartier telt als de prijs binnen dit deel van het verschil tussen de laagste en hoogste dagprijs ligt, gerekend vanaf de hoogste. Kleiner is selectiever."
           },
           "submit": "↩ Opslaan en terug"
         },
@@ -5267,6 +5271,84 @@
           }
         }
       },
+      "best_feed_in_next_start_time": {
+        "name": "Beste Teruglevering Start",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          },
+          "icon_color": {
+            "name": "Pictogramkleur"
+          },
+          "period_duration_minutes": {
+            "name": "Duur van de periode (min)"
+          },
+          "remaining_minutes": {
+            "name": "Resterende minuten"
+          },
+          "next_in_minutes": {
+            "name": "Minuten tot de volgende start"
+          }
+        }
+      },
+      "best_feed_in_end_time": {
+        "name": "Beste Teruglevering Einde",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          },
+          "icon_color": {
+            "name": "Pictogramkleur"
+          },
+          "period_duration_minutes": {
+            "name": "Duur van de periode (min)"
+          },
+          "remaining_minutes": {
+            "name": "Resterende minuten"
+          },
+          "next_in_minutes": {
+            "name": "Minuten tot de volgende start"
+          }
+        }
+      },
+      "best_feed_in_remaining_minutes": {
+        "name": "Beste Teruglevering Resterende Tijd",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          },
+          "icon_color": {
+            "name": "Pictogramkleur"
+          },
+          "period_duration_minutes": {
+            "name": "Duur van de periode (min)"
+          },
+          "remaining_minutes": {
+            "name": "Resterende minuten"
+          },
+          "next_in_minutes": {
+            "name": "Minuten tot de volgende start"
+          }
+        }
+      },
       "feed_in_price": {
         "name": "Terugleverprijs",
         "state_attributes": {
@@ -5793,6 +5875,53 @@
           },
           "usage_tips": {
             "name": "Gebruikstips"
+          }
+        }
+      },
+      "best_feed_in_period": {
+        "name": "Beste Terugleverperiode",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "duration_minutes": {
+            "name": "Duur (min)"
+          },
+          "price_mean": {
+            "name": "Gemiddelde prijs"
+          },
+          "price_min": {
+            "name": "Laagste prijs"
+          },
+          "price_max": {
+            "name": "Hoogste prijs"
+          },
+          "periods": {
+            "name": "Periodes"
+          },
+          "period_count_today": {
+            "name": "Periodes vandaag"
+          },
+          "period_count_tomorrow": {
+            "name": "Periodes morgen"
+          },
+          "no_period_reason": {
+            "name": "Waarom er vandaag geen periode is"
+          },
+          "icon_color": {
+            "name": "Pictogramkleur"
           }
         }
       },

@@ -97,6 +97,7 @@ TIME_SENSITIVE_ENTITY_KEYS = frozenset(
         # Binary sensors that check if current time is in a period
         "peak_price_period",
         "best_price_period",
+        "best_feed_in_period",
         # Binary sensors for current intra-day price phase
         "in_rising_price_phase",
         "in_falling_price_phase",
@@ -106,6 +107,8 @@ TIME_SENSITIVE_ENTITY_KEYS = frozenset(
         "best_price_next_start_time",
         "peak_price_end_time",
         "peak_price_next_start_time",
+        "best_feed_in_end_time",
+        "best_feed_in_next_start_time",
         # Current price phase timing sensors (phase boundaries only change at interval boundaries)
         "current_price_phase_end_time",
         "current_price_phase_duration",
@@ -150,6 +153,7 @@ MINUTE_UPDATE_ENTITY_KEYS = frozenset(
         "best_price_remaining_minutes",
         "best_price_progress",
         "best_price_next_in_minutes",
+        "best_feed_in_remaining_minutes",
         # Peak Price countdown/progress sensors (need minute updates)
         "peak_price_remaining_minutes",
         "peak_price_progress",

@@ -59,7 +59,7 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
         - next_in_minutes: Active period → minutes to next-next | No active → minutes to next | None if no more
 
         Args:
-            period_type: "best_price" or "peak_price"
+            period_type: "best_price", "peak_price" or "best_feed_in"
             value_type: "end_time", "remaining_minutes", "progress", "next_start_time", "next_in_minutes"
 
         Returns:
@@ -72,8 +72,10 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
             return None
 
         # Get period data from coordinator
-        periods_data = self.coordinator_data.get("pricePeriods", {})
-        period_data = periods_data.get(period_type)
+        if period_type == "best_feed_in":
+            period_data = self.coordinator_data.get("feedInPeriods")
+        else:
+            period_data = self.coordinator_data.get("pricePeriods", {}).get(period_type)
 
         if not period_data or not period_data.get("periods"):
             # No periods available - return 0 for numeric sensors, None for timestamps

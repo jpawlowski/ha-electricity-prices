@@ -136,7 +136,7 @@ def get_timing_sensor_icon(
 
     """
     # Unknown state: Show help icon for all timing sensors
-    if value is None and key.startswith(("best_price_", "peak_price_")):
+    if value is None and key.startswith(("best_price_", "peak_price_", "best_feed_in_")):
         return "mdi:help-circle-outline"
 
     # Progress sensors: Circle-slice icons for visual progress indication

@@ -60,6 +60,20 @@ PRICE_PERIOD = (
     attribute("flat_days_detected"),
     attribute("relaxation_incomplete"),
 )
+# Best feed-in period: the current or next time to feed in, or why today has none
+FEED_IN_PERIOD = (
+    attribute("start", history=True),
+    attribute("end", history=True),
+    attribute("duration_minutes", history=True),
+    attribute("price_mean", history=True),
+    attribute("price_min", history=True),
+    attribute("price_max", history=True),
+    attribute("periods"),
+    attribute("period_count_today", history=True),
+    attribute("period_count_tomorrow", history=True),
+    attribute("no_period_reason", history=True),
+    attribute("icon_color"),
+)
 # The price phases only say when the current phase starts and ends, which the price data already tells
 PHASE_BOUNDS = (attribute("start"), attribute("end"))
 CONNECTION = (
@@ -76,7 +90,7 @@ TOMORROW_DATA = (attribute("intervals_available", history=True), attribute("data
 PRICE_DEPENDENT_DIAGNOSTIC_KEYS = frozenset({"tomorrow_data_available"})
 
 # They only exist for a home that feeds into the grid
-FEED_IN_BINARY_SENSOR_KEYS = frozenset({"feed_in_costs_money", "consumption_earns_money"})
+FEED_IN_BINARY_SENSOR_KEYS = frozenset({"best_feed_in_period", "feed_in_costs_money", "consumption_earns_money"})
 
 ENTITY_DESCRIPTIONS = (
     ElectricityPricesBinarySensorDescription(
@@ -109,6 +123,12 @@ ENTITY_DESCRIPTIONS = (
         translation_key="in_flat_price_phase",
         attributes=PHASE_BOUNDS,
         fallback_icon="mdi:trending-neutral",
+    ),
+    ElectricityPricesBinarySensorDescription(
+        key="best_feed_in_period",
+        translation_key="best_feed_in_period",
+        attributes=FEED_IN_PERIOD,
+        fallback_icon="mdi:battery-arrow-up",
     ),
     ElectricityPricesBinarySensorDescription(
         key="feed_in_costs_money",

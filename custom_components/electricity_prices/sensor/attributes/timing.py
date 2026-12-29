@@ -43,7 +43,7 @@ def _is_timing_or_volatility_sensor(key: str) -> bool:
     if key.endswith("_volatility"):
         return True
     # best/peak price timing sensors
-    if key.startswith(("best_price_", "peak_price_")) and any(
+    if key.startswith(("best_price_", "peak_price_", "best_feed_in_")) and any(
         suffix in key for suffix in ["end_time", "remaining_minutes", "progress", "next_start_time", "next_in_minutes"]
     ):
         return True

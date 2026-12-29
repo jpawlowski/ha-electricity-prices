@@ -20,6 +20,7 @@ from .attributes import (
     get_price_intervals_attributes,
     get_tomorrow_data_available_attributes,
 )
+from .feed_in_attributes import get_feed_in_period_attributes
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -108,6 +109,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
         state_getters = {
             "peak_price_period": self._peak_price_state,
             "best_price_period": self._best_price_state,
+            "best_feed_in_period": self._best_feed_in_state,
             "in_rising_price_phase": lambda: self._in_phase_state("rising"),
             "in_falling_price_phase": lambda: self._in_phase_state("falling"),
             "in_flat_price_phase": lambda: self._in_phase_state("flat"),
@@ -139,6 +141,17 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             return False  # No period found = sensor is off
         time = self.coordinator.time
         return time.is_time_in_period(start, end)
+
+    def _best_feed_in_state(self) -> bool | None:
+        """Return True if now is one of the best times to feed in."""
+        if not self.coordinator.data:
+            return None
+        attrs = self._get_sensor_attributes() or {}
+        start = attrs.get("start")
+        end = attrs.get("end")
+        if not start or not end:
+            return False
+        return self.coordinator.time.is_current_interval(start, end)
 
     def _peak_price_state(self) -> bool | None:
         """Return True if the current time is within a peak price period."""
@@ -243,6 +256,10 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
                 reverse_sort=False,
                 time=self.coordinator.time,
                 home_config=self.coordinator.home_config,
+            )
+        if key == "best_feed_in_period":
+            return get_feed_in_period_attributes(
+                self.coordinator.data, time=self.coordinator.time, home_config=self.coordinator.home_config
             )
         if key == "tomorrow_data_available":
             return self._get_tomorrow_data_available_attributes()

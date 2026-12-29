@@ -13,6 +13,7 @@ from custom_components.electricity_prices.const import (
     COUNTRY_CURRENCY,
     SUBENTRY_TYPE_HOME,
 )
+from custom_components.electricity_prices.logic.feed_in_periods import DEFAULT_MIN_PERIOD_LENGTH, DEFAULT_SHARE
 from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponent,
     ElectricityPricesFeedInModel,
@@ -122,6 +123,15 @@ class ElectricityPricesHomeConfig:
             never_negative=bool(options.get("never_negative")),
             hourly=bool(options.get("hourly")),
         )
+
+    @property
+    def feed_in_period_settings(self) -> dict[str, int]:
+        """Return the settings of the best times to feed in, as `find_feed_in_periods()` takes them."""
+        options = self.options.get(CONF_FEED_IN) or {}
+        return {
+            "min_length": int(options.get("period_min_length", DEFAULT_MIN_PERIOD_LENGTH)),
+            "share": int(options.get("period_share", DEFAULT_SHARE)),
+        }
 
     @property
     def unique_id(self) -> str:

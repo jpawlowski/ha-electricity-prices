@@ -106,7 +106,7 @@ def get_timing_sensor_color(key: str, state_value: Any) -> str | None:
         CSS color variable string or None
 
     """
-    is_best_price = key.startswith("best_price_")
+    is_best_price = key.startswith(("best_price_", "best_feed_in_"))
 
     if not (is_best_price or key.startswith("peak_price_")):
         return None

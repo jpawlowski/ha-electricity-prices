@@ -760,14 +760,18 @@
             "components": "Komponenter",
             "hourly": "Mitt avtal betalar per timme",
             "stops_when_negative": "Ingen ersättning när börspriset är negativt",
-            "never_negative": "Jag betalar aldrig för att mata in"
+            "never_negative": "Jag betalar aldrig för att mata in",
+            "period_min_length": "Kortaste inmatningstid",
+            "period_share": "Hur nära det högsta priset"
           },
           "data_description": {
             "enabled": "Slå på för att få sensorerna för inmatningspriset.",
             "components": "En post utan värde gör ingenting. Ange avdrag som positiva belopp. Begränsa en post till tider eller datum när beloppet ändras.",
             "hourly": "För avtal som använder det genomsnittliga börspriset för varje klocktimme i stället för priset för varje kvart.",
             "stops_when_negative": "För avtal och lagar som inte ger något då, till exempel § 51 EEG för nyare anläggningar i Tyskland.",
-            "never_negative": "Priset faller då inte under noll."
+            "never_negative": "Priset faller då inte under noll.",
+            "period_min_length": "Kortare tider förlängs med de bästa angränsande kvartarna.",
+            "period_share": "En kvart räknas om priset ligger inom den här andelen av spannet mellan dagens lägsta och högsta pris, räknat från det högsta. Mindre är mer kräsen."
           },
           "submit": "↩ Spara och gå tillbaka"
         },
@@ -5267,6 +5271,84 @@
           }
         }
       },
+      "best_feed_in_next_start_time": {
+        "name": "Bästa inmatning startar",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstämpel"
+          },
+          "description": {
+            "name": "Beskrivning"
+          },
+          "usage_tips": {
+            "name": "Användningstips"
+          },
+          "icon_color": {
+            "name": "Ikonfärg"
+          },
+          "period_duration_minutes": {
+            "name": "Periodens längd (min)"
+          },
+          "remaining_minutes": {
+            "name": "Återstående minuter"
+          },
+          "next_in_minutes": {
+            "name": "Minuter till nästa start"
+          }
+        }
+      },
+      "best_feed_in_end_time": {
+        "name": "Bästa inmatning slutar",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstämpel"
+          },
+          "description": {
+            "name": "Beskrivning"
+          },
+          "usage_tips": {
+            "name": "Användningstips"
+          },
+          "icon_color": {
+            "name": "Ikonfärg"
+          },
+          "period_duration_minutes": {
+            "name": "Periodens längd (min)"
+          },
+          "remaining_minutes": {
+            "name": "Återstående minuter"
+          },
+          "next_in_minutes": {
+            "name": "Minuter till nästa start"
+          }
+        }
+      },
+      "best_feed_in_remaining_minutes": {
+        "name": "Bästa inmatning återstående tid",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstämpel"
+          },
+          "description": {
+            "name": "Beskrivning"
+          },
+          "usage_tips": {
+            "name": "Användningstips"
+          },
+          "icon_color": {
+            "name": "Ikonfärg"
+          },
+          "period_duration_minutes": {
+            "name": "Periodens längd (min)"
+          },
+          "remaining_minutes": {
+            "name": "Återstående minuter"
+          },
+          "next_in_minutes": {
+            "name": "Minuter till nästa start"
+          }
+        }
+      },
       "feed_in_price": {
         "name": "Inmatningspris",
         "state_attributes": {
@@ -5793,6 +5875,53 @@
           },
           "usage_tips": {
             "name": "Användningstips"
+          }
+        }
+      },
+      "best_feed_in_period": {
+        "name": "Bästa inmatningsperiod",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstämpel"
+          },
+          "description": {
+            "name": "Beskrivning"
+          },
+          "usage_tips": {
+            "name": "Användningstips"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "Slut"
+          },
+          "duration_minutes": {
+            "name": "Varaktighet (min)"
+          },
+          "price_mean": {
+            "name": "Medelpris"
+          },
+          "price_min": {
+            "name": "Lägsta pris"
+          },
+          "price_max": {
+            "name": "Högsta pris"
+          },
+          "periods": {
+            "name": "Perioder"
+          },
+          "period_count_today": {
+            "name": "Perioder idag"
+          },
+          "period_count_tomorrow": {
+            "name": "Perioder imorgon"
+          },
+          "no_period_reason": {
+            "name": "Varför det inte finns någon period i dag"
+          },
+          "icon_color": {
+            "name": "Ikonfärg"
           }
         }
       },

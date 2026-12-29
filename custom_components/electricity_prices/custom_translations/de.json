@@ -647,6 +647,21 @@
       "long_description": "Zeigt, wo der auf das nächste Intervall zentrierte gleitende 5-Intervall-Durchschnitt in der kombinierten heute+morgen-Rangliste liegt (bis zu 192 Slots). Fällt auf nur heute zurück. Attribute: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Weitester Stundenvorausblick: 'Wenn next_hour_price_rank_today_tomorrow < 10, ist die kommende Stunde eine der günstigsten im Zweitages-Fenster'."
     },
+    "best_feed_in_next_start_time": {
+      "description": "Wann die nächste beste Einspeisezeit beginnt",
+      "long_description": "Beginn des laufenden oder nächsten besten Einspeise-Zeitraums",
+      "usage_tips": "Plane das Laden so, dass der Speicher bis dahin voll ist"
+    },
+    "best_feed_in_end_time": {
+      "description": "Wann die laufende oder nächste beste Einspeisezeit endet",
+      "long_description": "Ende des laufenden oder nächsten besten Einspeise-Zeitraums",
+      "usage_tips": "Beende damit das Entladen des Speichers"
+    },
+    "best_feed_in_remaining_minutes": {
+      "description": "Wie lange die laufende beste Einspeisezeit noch dauert",
+      "long_description": "Minuten bis zum Ende des laufenden besten Einspeise-Zeitraums, außerhalb davon 0",
+      "usage_tips": "Verteile die Entladeleistung auf die verbleibende Zeit"
+    },
     "feed_in_price": {
       "description": "Was du gerade je eingespeister kWh bekommst",
       "long_description": "Ergibt sich aus dem Börsenpreis oder deiner festen Vergütung und den Bestandteilen in den Einstellungen des Zuhauses. Ein negativer Wert heißt, dass du fürs Einspeisen bezahlst",
@@ -743,6 +758,11 @@
       "description": "Ob die Echtzeit-Verbrauchsüberwachung aktiv ist",
       "long_description": "Zeigt an, ob die Echtzeit-Stromverbrauchsüberwachung für dein {provider}-Zuhause aktiviert und aktiv ist. Dies erfordert kompatible Messhardware (z. B. {provider} Pulse) und ein aktives Abonnement.",
       "usage_tips": "Verwende dies, um zu überprüfen, ob Echtzeit-Verbrauchsdaten verfügbar sind. Aktiviere Benachrichtigungen, falls dies unerwartet auf 'Aus' wechselt, was auf potenzielle Hardware- oder Verbindungsprobleme hinweist."
+    },
+    "best_feed_in_period": {
+      "description": "Ob jetzt eine der besten Zeiten ist, gespeicherte Energie einzuspeisen",
+      "long_description": "An, solange der Einspeisepreis nahe am höchsten des Tages liegt. Aus bei null oder darunter und an Tagen, an denen sich die Preise kaum unterscheiden, zum Beispiel bei fester Vergütung; das Attribut no_period_reason sagt, warum",
+      "usage_tips": "Nutze ihn als Entladebefehl für deinen Speicher, mit eigenen Grenzen für den Ladestand"
     },
     "feed_in_costs_money": {
       "description": "Ob du gerade fürs Einspeisen bezahlst",
