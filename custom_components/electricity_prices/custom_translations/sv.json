@@ -291,27 +291,27 @@
     "price_trajectory_2h": {
       "description": "Prisutveckling inom nästa 2-timmars fönster",
       "long_description": "Jämför genomsnittet för den första timmen med genomsnittet för den andra timmen inom det kommande 2-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
-      "usage_tips": "Vid en prisbotten: price_outlook_2h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_2h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
+      "usage_tips": "Läs den tillsammans med price_outlook_2h. Utsikt 'falling' + utveckling 'rising' = bottennivån är nära, i fönstrets första halva: vänta på den, men inte längre. Båda 'falling' = det blir billigare mot slutet av fönstret, så vänta. Båda 'rising' = det blir bara dyrare, börja nu."
     },
     "price_trajectory_3h": {
       "description": "Prisutveckling inom nästa 3-timmars fönster",
       "long_description": "Jämför genomsnittet för de första 1,5 timmarna med genomsnittet för de följande 1,5 timmarna inom det kommande 3-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
-      "usage_tips": "Vid en prisbotten: price_outlook_3h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_3h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
+      "usage_tips": "Läs den tillsammans med price_outlook_3h. Utsikt 'falling' + utveckling 'rising' = bottennivån är nära, i fönstrets första halva: vänta på den, men inte längre. Båda 'falling' = det blir billigare mot slutet av fönstret, så vänta. Båda 'rising' = det blir bara dyrare, börja nu."
     },
     "price_trajectory_4h": {
       "description": "Prisutveckling inom nästa 4-timmars fönster",
       "long_description": "Jämför genomsnittet för de första 2 timmarna med genomsnittet för de följande 2 timmarna inom det kommande 4-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
-      "usage_tips": "Vid en prisbotten: price_outlook_4h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_4h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
+      "usage_tips": "Läs den tillsammans med price_outlook_4h. Utsikt 'falling' + utveckling 'rising' = bottennivån är nära, i fönstrets första halva: vänta på den, men inte längre. Båda 'falling' = det blir billigare mot slutet av fönstret, så vänta. Båda 'rising' = det blir bara dyrare, börja nu."
     },
     "price_trajectory_5h": {
       "description": "Prisutveckling inom nästa 5-timmars fönster",
       "long_description": "Jämför genomsnittet för de första 2,5 timmarna med genomsnittet för de följande 2,5 timmarna inom det kommande 5-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
-      "usage_tips": "Vid en prisbotten: price_outlook_5h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_5h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
+      "usage_tips": "Läs den tillsammans med price_outlook_5h. Utsikt 'falling' + utveckling 'rising' = bottennivån är nära, i fönstrets första halva: vänta på den, men inte längre. Båda 'falling' = det blir billigare mot slutet av fönstret, så vänta. Båda 'rising' = det blir bara dyrare, börja nu."
     },
     "price_trajectory_6h": {
       "description": "Prisutveckling inom nästa 6-timmars fönster",
       "long_description": "Jämför genomsnittet för de första 3 timmarna med genomsnittet för de följande 3 timmarna inom det kommande 6-timmarsfönstret. 'rising' = andra halvan är dyrare än den första, priserna stiger; 'falling' = andra halvan är billigare, priserna faller. Visar prisrörelsens riktning oberoende av den aktuella prisnivån. Stigande/fallande vid ±3 %, starkt vid ±9 % (kan ställas in, beroende på volatiliteten).",
-      "usage_tips": "Vid en prisbotten: price_outlook_6h kan visa 'falling' (fönstrets genomsnitt ligger under det aktuella priset), medan price_trajectory_6h redan visar 'rising'. Tillsammans betyder det: du är vid botten, slå på nu."
+      "usage_tips": "Läs den tillsammans med price_outlook_6h. Utsikt 'falling' + utveckling 'rising' = bottennivån är nära, i fönstrets första halva: vänta på den, men inte längre. Båda 'falling' = det blir billigare mot slutet av fönstret, så vänta. Båda 'rising' = det blir bara dyrare, börja nu."
     },
     "price_trajectory_8h": {
       "description": "Prisutveckling inom nästa 8-timmars fönster",
@@ -374,8 +374,8 @@
     },
     "data_lifecycle_status": {
       "description": "Aktuellt tillstånd för prisdatans livscykel och cachning",
-      "long_description": "Visar om integrationen använder cachade data eller färska data från API:et. Visar det aktuella tillståndet: 'cached' (använder lagrade data), 'fresh' (nyss hämtat från API:et), 'refreshing' (hämtar just nu), 'searching_tomorrow' (söker aktivt efter morgondagens data efter 13:00), 'turnover_pending' (inom 15 minuter före midnatt, 23:45-00:00) eller 'error' (hämtningen misslyckades). Innehåller attribut som cachens ålder, nästa API-förfrågan, datans fullständighet och statistik över API-anrop. Visar också 'awaiting_subscription' så länge ditt {provider}-avtal inte har startat än (då finns inga priser, så inget hämtas) och 'subscription_ended' när det har avslutats (entiteterna blir kvar på avtalets sista dag).",
-      "usage_tips": "Använd den här diagnossensorn för att förstå hur färska data är och hur API:et anropas. Attributet 'cache_age' visar hur gamla de aktuella uppgifterna är, 'next_api_poll' när nästa uppdatering är planerad och 'data_completeness' om data för igår, idag och imorgon finns. Räknaren 'api_calls_today' visar API-användningen. Användbar vid felsökning."
+      "long_description": "Visar om integrationen använder cachade data eller färska data från API:et. Visar det aktuella tillståndet: 'cached' (använder lagrade data), 'fresh' (nyss hämtat från API:et), 'refreshing' (hämtar just nu), 'searching_tomorrow' (söker aktivt efter morgondagens data efter 13:00), 'turnover_pending' (inom 15 minuter före midnatt, 23:45-00:00) eller 'error' (hämtningen misslyckades). Attributen säger om priserna för i morgon finns, när nästa förfrågan kommer och hur många det har varit i dag. Visar också 'awaiting_subscription' så länge ditt {provider}-avtal inte har startat än (då finns inga priser, så inget hämtas) och 'subscription_ended' när det har avslutats (entiteterna blir kvar på avtalets sista dag).",
+      "usage_tips": "Använd den här diagnossensorn för att se hur färska priserna är. 'tomorrow_available' säger om priserna för i morgon finns, 'next_api_poll' när källan tillfrågas nästa gång och 'updates_today' hur ofta den har tillfrågats i dag. Användbar vid felsökning."
     },
     "best_price_end_time": {
       "description": "När nuvarande eller nästa billigperiod slutar",

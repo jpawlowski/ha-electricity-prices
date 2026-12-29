@@ -35,7 +35,7 @@ All outlook sensors share the **same base: your current 15-minute price**. They 
 - If 1h shows `falling` but 6h shows `rising`: near-term prices are below your current price, but looking at the full 6h window (which includes expensive evening hours), the overall average is above your current price
 - Larger windows smooth out short-term fluctuations — a 30-minute price spike affects the 1h average more than the 6h average
 
-**⚠️ At a price minimum, outlook sensors can be misleading!** If you're at the minimum and prices are about to rise, `price_outlook_3h` may still show `strongly_falling` because the cheap minimum pulls the 3h average below your current high price. Use `price_trajectory_3h` to see the direction *within* the window.
+**`falling` does not say when it gets cheaper.** It means that the average ahead is below your current price: the low point may come in a quarter hour or at the end of the window. Use `price_trajectory_3h` to see the direction *within* the window.
 :::
 
 **States:** Each sensor has one of five states:
@@ -103,14 +103,14 @@ These sensors compare the **first half** of the future window against the **seco
 **States:** Same 5-level scale as outlook sensors (`strongly_falling` → `strongly_rising`).
 
 :::info Why trajectory sensors complement outlook sensors
-**At a price minimum** — the exact moment you should act — `price_outlook_3h` may show `strongly_falling` because the cheap minimum pulls the entire 3h average below your current high price. But `price_trajectory_3h` shows `rising` because the second half (after the minimum) is more expensive than the first half.
+The outlook compares the coming window with your price **now**, the trajectory compares its two halves with **each other**. Together they say whether waiting pays, and roughly how long.
 
 | Combination | Interpretation |
 |-------------|----------------|
-| Outlook `falling` + Trajectory `rising` | **You're AT the minimum** — act now |
-| Outlook `falling` + Trajectory `falling` | Prices still dropping — wait |
-| Outlook `rising` + Trajectory `rising` | Strong signal to act now |
-| Outlook `rising` + Trajectory `falling` | Short spike, then cheaper — wait |
+| Outlook `falling` + Trajectory `rising` | **The low point is close**, in the first half of the window — wait for it, but not longer |
+| Outlook `falling` + Trajectory `falling` | It gets cheaper towards the end of the window — wait |
+| Outlook `rising` + Trajectory `rising` | It only gets more expensive — act now |
+| Outlook `rising` + Trajectory `falling` | Prices jump first and ease later — act now, or wait until the peak is over |
 :::
 
 **Key attributes:**
