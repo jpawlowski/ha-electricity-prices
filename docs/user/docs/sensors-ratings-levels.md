@@ -83,15 +83,11 @@ stateDiagram-v2
 
 ### Key Attributes
 
-The names differ between the sensors:
-
 | Attribute | Sensors | Description | Example |
 |-----------|---------|-------------|---------|
 | `diff_percent` | Current Price Rating | Percentage difference from trailing average | `-12.5` |
-| `level_id` | Current Price Rating | The rating in uppercase | `LOW` |
-| `level_value` | Current Price Rating | The rating as a number: -1 (LOW), 0 (NORMAL), 1 (HIGH) | `-1` |
-| `rating_id` | Next, previous and hour ratings | The rating in uppercase | `LOW` |
-| `rating_value` | Next, previous and hour ratings | The rating as a number: -1 (LOW), 0 (NORMAL), 1 (HIGH) | `-1` |
+| `rating_id` | All but the ratings of a whole day | The rating in uppercase | `LOW` |
+| `rating_value` | All but the ratings of a whole day | The rating as a number: -1 (LOW), 0 (NORMAL), 1 (HIGH) | `-1` |
 
 ### Usage in Automations
 

@@ -66,7 +66,7 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
 
         Returns:
             - datetime for end_time/next_start_time
-            - float for remaining_minutes/next_in_minutes/progress (or 0 when not active)
+            - float for remaining_minutes/progress (0 when not active) and next_in_minutes
             - None if no relevant period data available
 
         """
@@ -80,8 +80,8 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
             period_data = self.coordinator_data.get("pricePeriods", {}).get(period_type)
 
         if not period_data or not period_data.get("periods"):
-            # No periods available - return 0 for numeric sensors, None for timestamps
-            return 0 if value_type in ("remaining_minutes", "progress", "next_in_minutes") else None
+            # Nothing is running, and there is no next period either: 0 minutes until it would read as "starts now"
+            return 0 if value_type in ("remaining_minutes", "progress") else None
 
         period_summaries = period_data["periods"]
         time = self.coordinator.time

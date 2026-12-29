@@ -25,13 +25,13 @@ Prices within the rising/falling range are reported as `stable`.
 
 ## Volatility-adaptive thresholds
 
-On high-volatility days, the thresholds automatically widen to prevent the trend sensor from flickering constantly due to natural price variation. The effective threshold is scaled based on the day's [volatility level](config-volatility.md):
+The thresholds adapt to how much prices vary, so that the trend sensors do not flicker on volatile days and still react on calm ones. The effective threshold is scaled based on the day's [volatility level](config-volatility.md):
 
-- **Low volatility**: Thresholds used as-is
-- **Moderate volatility**: Thresholds slightly widened
-- **High / Very High volatility**: Thresholds significantly widened
+- **Low volatility**: 0.6 times the threshold
+- **Moderate volatility**: the threshold as you set it
+- **High / Very High volatility**: 1.4 times the threshold
 
-This means the same `rising` threshold (3%) may correspond to a 5% effective threshold on a volatile day. The scaling is automatic — you only need to configure the baseline values here.
+A `rising` threshold of 3% is therefore 1.8% on a calm day and 4.2% on a volatile one. The scaling is automatic — you only need to configure the baseline values here.
 
 ## Adjusting for your market
 

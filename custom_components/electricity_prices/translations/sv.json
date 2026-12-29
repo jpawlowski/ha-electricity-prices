@@ -1682,12 +1682,6 @@
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
           },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
-          },
           "icon_color": {
             "name": "Ikonfärg"
           }
@@ -1719,12 +1713,6 @@
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
           },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
-          },
           "icon_color": {
             "name": "Ikonfärg"
           }
@@ -1755,12 +1743,6 @@
           },
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
-          },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
           },
           "icon_color": {
             "name": "Ikonfärg"
@@ -2003,12 +1985,6 @@
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
           },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
-          },
           "icon_color": {
             "name": "Ikonfärg"
           }
@@ -2040,12 +2016,6 @@
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
           },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
-          },
           "icon_color": {
             "name": "Ikonfärg"
           }
@@ -2076,12 +2046,6 @@
           },
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
-          },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
           },
           "icon_color": {
             "name": "Ikonfärg"
@@ -2120,12 +2084,6 @@
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
           },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
-          },
           "icon_color": {
             "name": "Ikonfärg"
           }
@@ -2162,12 +2120,6 @@
           },
           "diff_percent": {
             "name": "Avvikelse från medelvärdet (%)"
-          },
-          "level_id": {
-            "name": "Prisnivå (ID)"
-          },
-          "level_value": {
-            "name": "Prisnivå (värde)"
           },
           "icon_color": {
             "name": "Ikonfärg"

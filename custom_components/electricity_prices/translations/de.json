@@ -677,7 +677,7 @@
         },
         "price_trend": {
           "title": "📈 Preistrend-Schwellenwerte",
-          "description": "**Konfiguriere Schwellenwerte für Preistrend-Sensoren.** Diese Sensoren vergleichen den aktuellen Preis mit dem Durchschnitt der nächsten N Stunden, um festzustellen, ob die Preise steigen, fallen oder stabil sind.\n\n**5-Stufen-Skala:** Nutzt stark_fallend (-2), fallend (-1), stabil (0), steigend (+1), stark_steigend (+2) für Automations-Vergleiche über das trend_value Attribut.{entity_warning}",
+          "description": "**Konfiguriere Schwellenwerte für Preistrend-Sensoren.** Diese Sensoren vergleichen den aktuellen Preis mit dem Durchschnitt der nächsten N Stunden, um festzustellen, ob die Preise steigen, fallen oder stabil sind.\n\n**5-Stufen-Skala:** Nutzt strongly_falling (-2), falling (-1), stable (0), rising (+1), strongly_rising (+2) für Automations-Vergleiche über das Attribut trend_value.{entity_warning}",
           "data": {
             "price_trend_threshold_rising": "Steigend-Schwelle",
             "price_trend_threshold_strongly_rising": "Stark steigend-Schwelle",
@@ -1682,12 +1682,6 @@
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
           },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
-          },
           "icon_color": {
             "name": "Symbolfarbe"
           }
@@ -1719,12 +1713,6 @@
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
           },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
-          },
           "icon_color": {
             "name": "Symbolfarbe"
           }
@@ -1755,12 +1743,6 @@
           },
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
-          },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
           },
           "icon_color": {
             "name": "Symbolfarbe"
@@ -2003,12 +1985,6 @@
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
           },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
-          },
           "icon_color": {
             "name": "Symbolfarbe"
           }
@@ -2040,12 +2016,6 @@
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
           },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
-          },
           "icon_color": {
             "name": "Symbolfarbe"
           }
@@ -2076,12 +2046,6 @@
           },
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
-          },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
           },
           "icon_color": {
             "name": "Symbolfarbe"
@@ -2120,12 +2084,6 @@
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
           },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
-          },
           "icon_color": {
             "name": "Symbolfarbe"
           }
@@ -2162,12 +2120,6 @@
           },
           "diff_percent": {
             "name": "Abweichung vom Durchschnitt (%)"
-          },
-          "level_id": {
-            "name": "Preisniveau (ID)"
-          },
-          "level_value": {
-            "name": "Preisniveau (Wert)"
           },
           "icon_color": {
             "name": "Symbolfarbe"
