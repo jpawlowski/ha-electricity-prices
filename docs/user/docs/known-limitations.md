@@ -22,9 +22,9 @@ Tibber limits the number of requests per API token. If other integrations use th
 
 The integration reads electricity prices and the details of your home. It does not read your consumption or live readings from a Tibber Pulse. The **Realtime Consumption Enabled** (`realtime_consumption_enabled`) sensor only shows whether real-time consumption is turned on for your home. You need a Tibber electricity contract and an API token; see [Does this work without a Tibber subscription?](faq.md#does-this-work-without-a-tibber-subscription)
 
-## One entry per Tibber home
+## Homes are added by hand and cannot be paused
 
-Each Tibber home is added separately and gets its own entry, its own device and its own entities. With more than one home, actions need the `entry_id` of the home they should use. See [Adding additional homes](configuration.md#adding-additional-homes) and [Actions](actions.md).
+A home that is new in your Tibber account does not appear by itself; add it as described in [Adding another home](configuration.md#adding-another-home). A single home cannot be disabled: you can disable the whole account, or remove the home. With more than one home, actions need to know which one to use. See [Choosing the home](actions.md#choosing-the-home).
 
 ## No prices before or after your contract
 

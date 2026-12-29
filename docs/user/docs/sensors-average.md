@@ -87,8 +87,8 @@ The median shows you what price level was **typical** during that period, while 
 You can choose which value is displayed in the sensor state:
 
 1. Go to **Settings → Devices & Services → Electricity Prices**
-2. Click **Configure** on your home
-3. Navigate to **Step 6: Average Sensor Display Settings**
+2. Select the gear icon next to your home
+3. Select **⚙️ General Settings**
 4. Choose between:
    - **Median** (default) - Shows typical price level, resistant to spikes
    - **Arithmetic Mean** - Shows actual mathematical average

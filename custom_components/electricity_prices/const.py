@@ -45,7 +45,7 @@ from custom_components.electricity_prices.logic.const import (  # noqa: F401 - R
 from homeassistant.const import CURRENCY_DOLLAR, CURRENCY_EURO, UnitOfPower, UnitOfTime
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 DOMAIN = "electricity_prices"
 LOGGER = logging.getLogger(__package__)
@@ -116,6 +116,10 @@ CONF_ACCOUNT_ID = "account_id"
 CONF_ACCOUNT_NAME = "account_name"
 CONF_HOME = "home"
 CONF_HOME_ID = "home_id"
+CONF_OPTIONS = "options"
+
+# Subentry type key. Must match the `config_subentries.<type>` key in the translations
+SUBENTRY_TYPE_HOME = "home"
 
 # Integration name should match manifest.json
 DEFAULT_NAME = "Electricity Prices & Planning"
@@ -485,7 +489,7 @@ def get_default_options(currency_code: str | None) -> dict[str, Any]:
     }
 
 
-def get_display_unit_factor(config_entry: ConfigEntry) -> int:
+def get_display_unit_factor(home_config: ElectricityPricesHomeConfig) -> int:
     """
     Get multiplication factor for converting base to display currency.
 
@@ -493,20 +497,20 @@ def get_display_unit_factor(config_entry: ConfigEntry) -> int:
     This function returns the conversion factor based on user configuration.
 
     Args:
-        config_entry: ConfigEntry with currency_display_mode option
+        home_config: ElectricityPricesHomeConfig with currency_display_mode option
 
     Returns:
         100 for subunit currency display, 1 for base currency display
 
     Example:
         price_base = 0.2534  # Internal: 0.2534 €/kWh
-        factor = get_display_unit_factor(config_entry)
-        precision = get_display_precision(config_entry)
+        factor = get_display_unit_factor(home_config)
+        precision = get_display_precision(home_config)
         display_value = round(price_base * factor, precision)
         # → 25.34 ct/kWh (subunit, 2 decimals) or 0.2534 €/kWh (base, 4 decimals)
 
     """
-    display_mode = config_entry.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
+    display_mode = home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
     return 100 if display_mode == DISPLAY_MODE_SUBUNIT else 1
 
 
@@ -515,7 +519,7 @@ DISPLAY_PRECISION_SUBUNIT = 2  # Decimal places for subunit currency (ct, øre)
 DISPLAY_PRECISION_BASE = 4  # Decimal places for base currency (€, kr)
 
 
-def get_display_precision(config_entry: ConfigEntry) -> int:
+def get_display_precision(home_config: ElectricityPricesHomeConfig) -> int:
     """
     Get decimal precision for rounding prices in the configured display currency.
 
@@ -527,29 +531,29 @@ def get_display_precision(config_entry: ConfigEntry) -> int:
     - Base: 4 decimals (preserves full API precision for EUR/NOK/SEK prices)
 
     Args:
-        config_entry: ConfigEntry with currency_display_mode option
+        home_config: ElectricityPricesHomeConfig with currency_display_mode option
 
     Returns:
         2 for subunit currency, 4 for base currency
 
     """
-    display_mode = config_entry.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
+    display_mode = home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
     return DISPLAY_PRECISION_SUBUNIT if display_mode == DISPLAY_MODE_SUBUNIT else DISPLAY_PRECISION_BASE
 
 
-def get_display_unit_string(config_entry: ConfigEntry, currency_code: str | None) -> str:
+def get_display_unit_string(home_config: ElectricityPricesHomeConfig, currency_code: str | None) -> str:
     """
     Get unit string for display based on configuration.
 
     Args:
-        config_entry: ConfigEntry with currency_display_mode option
+        home_config: ElectricityPricesHomeConfig with currency_display_mode option
         currency_code: ISO 4217 currency code
 
     Returns:
         Formatted unit string (e.g., 'ct/kWh' or '€/kWh')
 
     """
-    display_mode = config_entry.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
+    display_mode = home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
 
     if display_mode == DISPLAY_MODE_SUBUNIT:
         return format_price_unit_subunit(currency_code)

@@ -4,7 +4,7 @@ sidebar_label: 💱 Currency Display
 
 # 💱 Currency Display
 
-**Settings → Devices & Services → Electricity Prices → Configure → 💱 Currency Display**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **💱 Currency Display**
 
 ---
 

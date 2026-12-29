@@ -8,7 +8,7 @@ from custom_components.electricity_prices.coordinator.helpers import get_interva
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 from .helpers import add_alternate_average_attribute
 
@@ -23,7 +23,7 @@ def add_next_avg_attributes(
     *,
     time: ElectricityPricesTimeService,
     cached_data: dict | None = None,
-    config_entry: ElectricityPricesConfigEntry | None = None,
+    home_config: ElectricityPricesHomeConfig | None = None,
 ) -> None:
     """
     Add attributes for next N hours average price sensors.
@@ -34,7 +34,7 @@ def add_next_avg_attributes(
         coordinator: The data update coordinator
         time: ElectricityPricesTimeService instance (required)
         cached_data: Optional cached data dictionary for median values
-        config_entry: Optional config entry for user preferences
+        home_config: Settings of the home for user preferences
 
     """
     # Extract hours from sensor key (e.g., "next_avg_3h" -> 3)
@@ -67,13 +67,13 @@ def add_next_avg_attributes(
         attributes["hours"] = hours
 
         # Add alternate average attribute if available in cached_data
-        if cached_data and config_entry:
+        if cached_data and home_config:
             base_key = f"next_avg_{hours}h"
             add_alternate_average_attribute(
                 attributes,
                 cached_data,
                 base_key,
-                config_entry=config_entry,
+                home_config=home_config,
             )
 
 
@@ -82,7 +82,7 @@ def get_future_prices(
     max_intervals: int | None = None,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> list[dict] | None:
     """
     Get future price data for multiple upcoming intervals.
@@ -91,7 +91,7 @@ def get_future_prices(
         coordinator: The data update coordinator.
         max_intervals: Maximum number of future intervals to return.
         time: ElectricityPricesTimeService instance (required).
-        config_entry: Config entry to get display unit configuration.
+        home_config: Settings of the home to get display unit configuration.
 
     Returns:
         List of upcoming price intervals with timestamps and prices.
@@ -137,8 +137,8 @@ def get_future_prices(
 
             # Convert to display currency unit based on configuration
             price_major = float(price_data["total"])
-            factor = get_display_unit_factor(config_entry)
-            precision = get_display_precision(config_entry)
+            factor = get_display_unit_factor(home_config)
+            precision = get_display_precision(home_config)
             price_display = round(price_major * factor, precision)
 
             future_prices.append(

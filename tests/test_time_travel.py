@@ -41,11 +41,11 @@ from custom_components.electricity_prices.time_travel import (
     iter_time_travel_subentries,
     max_selectable_days,
     max_selectable_years,
-    subentry_storage_id,
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
 from homeassistant.util import dt as dt_util
+from tests.conftest import make_home_config
 
 TZ = ZoneInfo("Europe/Berlin")
 
@@ -483,8 +483,7 @@ def test_unique_ids_are_scoped_per_view() -> None:
     Test entity unique IDs of a view cannot collide with the live entry's.
 
     Scenario: Same entity key for the live entry and for two views.
-    Expected: Three distinct IDs, and the live one is unchanged from the plain
-        "<entry_id>_<key>" form that existing installations already have.
+    Expected: Three distinct IDs, and the live one is the plain "<base>_<key>".
     """
     live = entity_unique_id("entry123", "current_interval_price")
     view_a = entity_unique_id("entry123", "current_interval_price", _make_subentry("01JVIEWAAA"))
@@ -492,19 +491,6 @@ def test_unique_ids_are_scoped_per_view() -> None:
 
     assert live == "entry123_current_interval_price"
     assert len({live, view_a, view_b}) == 3
-
-
-@pytest.mark.unit
-def test_storage_ids_are_scoped_per_view() -> None:
-    """
-    Test each view gets its own interval pool storage.
-
-    Scenario: Live entry and a view ask for their storage ID.
-    Expected: The live entry keeps the bare entry ID (existing storage stays
-        valid), the view gets its own.
-    """
-    assert subentry_storage_id("entry123", None) == "entry123"
-    assert subentry_storage_id("entry123", _make_subentry()) == "entry123_01JSUBENTRY"
 
 
 @pytest.mark.unit
@@ -543,12 +529,12 @@ def test_flow_rejects_useless_offsets() -> None:
     Expected: Distinct errors for both, so the user is corrected in the form
         rather than ending up with a permanently unavailable view.
     """
-    from custom_components.electricity_prices.config_flow_handler.subentry_flow import (  # noqa: PLC0415
-        ElectricityPricesSubentryFlowHandler,
+    from custom_components.electricity_prices.config_flow_handler.view_flow import (  # noqa: PLC0415
+        ElectricityPricesViewFlowHandler,
         _normalize_offset,
     )
 
-    handler = ElectricityPricesSubentryFlowHandler()
+    handler = ElectricityPricesViewFlowHandler()
     handler._real_now = dt_util.now  # noqa: SLF001 - no entry behind the bare handler
 
     nothing = handler._validate(_normalize_offset({CONF_VIRTUAL_TIME_OFFSET_DAYS: 0}, MODE_DAYS))  # noqa: SLF001
@@ -589,12 +575,12 @@ def test_flow_rejects_every_shape_of_zero_offset(label: str, user_input: dict, m
     Expected: All rejected. Such a view would carry its own device, entities and
         interval pool while showing exactly what the live device shows.
     """
-    from custom_components.electricity_prices.config_flow_handler.subentry_flow import (  # noqa: PLC0415
-        ElectricityPricesSubentryFlowHandler,
+    from custom_components.electricity_prices.config_flow_handler.view_flow import (  # noqa: PLC0415
+        ElectricityPricesViewFlowHandler,
         _normalize_offset,
     )
 
-    handler = ElectricityPricesSubentryFlowHandler()
+    handler = ElectricityPricesViewFlowHandler()
 
     assert handler._validate(_normalize_offset(user_input, mode)) == {"base": "no_time_offset"}, label  # noqa: SLF001
 
@@ -616,12 +602,12 @@ def test_flow_accepts_offsets_that_move_the_clock(label: str, user_input: dict, 
     Scenario: Offsets that shift the clock without moving the date.
     Expected: Accepted - only a shift of exactly nothing is refused.
     """
-    from custom_components.electricity_prices.config_flow_handler.subentry_flow import (  # noqa: PLC0415
-        ElectricityPricesSubentryFlowHandler,
+    from custom_components.electricity_prices.config_flow_handler.view_flow import (  # noqa: PLC0415
+        ElectricityPricesViewFlowHandler,
         _normalize_offset,
     )
 
-    handler = ElectricityPricesSubentryFlowHandler()
+    handler = ElectricityPricesViewFlowHandler()
     handler._real_now = dt_util.now  # noqa: SLF001 - no entry behind the bare handler
 
     assert handler._validate(_normalize_offset(user_input, mode)) == {}, label  # noqa: SLF001
@@ -637,7 +623,7 @@ def test_flow_normalizes_offset_input() -> None:
     Expected: Days, hours and minutes come back negative; seconds are dropped
         because the integration works on 15-minute intervals.
     """
-    from custom_components.electricity_prices.config_flow_handler.subentry_flow import _normalize_offset  # noqa: PLC0415
+    from custom_components.electricity_prices.config_flow_handler.view_flow import _normalize_offset  # noqa: PLC0415
 
     offsets = _normalize_offset(
         {
@@ -659,7 +645,7 @@ def test_flow_clears_the_inactive_mode_offset() -> None:
     Expected: Only the year offset is kept, so the stored data can never shift
         the clock twice.
     """
-    from custom_components.electricity_prices.config_flow_handler.subentry_flow import _normalize_offset  # noqa: PLC0415
+    from custom_components.electricity_prices.config_flow_handler.view_flow import _normalize_offset  # noqa: PLC0415
 
     offsets = _normalize_offset(
         {CONF_VIRTUAL_TIME_OFFSET_DAYS: -30, CONF_VIRTUAL_TIME_OFFSET_YEARS: -1},
@@ -676,55 +662,28 @@ def test_flow_clears_the_inactive_mode_offset() -> None:
 
 @pytest.mark.unit
 def test_view_title_is_built_on_the_home_device_name() -> None:
-    """
-    Test a view is named after the home as its device shows it, not after the entry.
-
-    Scenario: A home with an app nickname. Home Assistant titles the config entry by
-        address, while the home's device carries the nickname.
-    Expected: The view's title starts with the nickname, so it reads as the same home
-        as the device sitting next to it in the integration page - it used to start
-        with the address and looked like a different home.
-    """
-    from unittest.mock import MagicMock  # noqa: PLC0415
-
-    from custom_components.electricity_prices.config_flow_handler.subentry_flow import (  # noqa: PLC0415
-        ElectricityPricesSubentryFlowHandler,
-    )
+    """A view reads as the same home as the device next to it, also with a parenthesis in the home's name."""
+    from custom_components.electricity_prices.config_flow_handler.view_flow import ElectricityPricesViewFlowHandler  # noqa: PLC0415
     from custom_components.electricity_prices.entity_utils.device import build_device_info  # noqa: PLC0415
 
-    entry_data = {
-        "provider": "tibber",
-        "home_id": "home-1",
-        "home": {"name": "Musterstraße", "address": "Musterstraße 1, Musterstadt"},
-    }
-    parent_entry = MagicMock()
-    parent_entry.title = "Musterstraße 1, Musterstadt"
-    parent_entry.data = entry_data
-
-    coordinator = Mock()
-    coordinator.config_entry.data = entry_data
-    coordinator.config_entry.unique_id = "home-1"
+    home_config = make_home_config(title="Haus (Ferien)", home={"address": "Musterstraße 1, Musterstadt"})
+    coordinator = Mock(home_config=home_config)
     coordinator.hass.config.language = "en"
-
-    handler = ElectricityPricesSubentryFlowHandler()
-    handler.hass = MagicMock()
+    handler = ElectricityPricesViewFlowHandler()
+    handler.hass = Mock(data={})
     handler.hass.config.language = "en"
-    handler.hass.data = {}
 
     title = handler._build_title(  # noqa: SLF001
-        parent_entry,
+        home_config,
         {
             CONF_VIRTUAL_TIME_OFFSET_MODE: MODE_DAYS,
             CONF_VIRTUAL_TIME_OFFSET_DAYS: -6,
             CONF_HEADLESS: True,
         },
     )
-    home_device_name = build_device_info(coordinator).name
 
-    assert home_device_name == "Musterstraße"
-    assert title.startswith("Musterstraße ("), title
-    assert not title.startswith("Musterstraße 1"), "view still named after the entry title"
-    assert title.endswith("[headless]")
+    assert build_device_info(coordinator).name == "Haus (Ferien)"
+    assert title == "Haus (Ferien) (6 days ago) [headless]"
 
 
 # ---------------------------------------------------------------------------
@@ -799,21 +758,3 @@ def test_view_midnight_arrives_late_when_shifted_by_hours() -> None:
 
     # Three hours after real midnight, the shifted date finally rolls over.
     assert _turnover_needed_at(datetime(2026, 8, 23, 3, 0, tzinfo=UTC)) is True
-
-
-@pytest.mark.unit
-def test_view_title_keeps_a_parenthesis_in_the_home_name() -> None:
-    """
-    Test an app nickname containing "(...)" survives into the view title.
-
-    Scenario: A home nicknamed "Haus (Ferien)".
-    Expected: The whole nickname is kept. The old builder stripped everything from
-        the first " (" onwards to trim a suffix off the entry title, which cut such
-        a nickname down to "Haus".
-    """
-    from custom_components.electricity_prices.entity_utils.device import home_display_name  # noqa: PLC0415
-
-    parent_entry = Mock()
-    parent_entry.data = {"provider": "tibber", "home_id": "home-1", "home": {"name": "Haus (Ferien)"}}
-
-    assert home_display_name(parent_entry) == "Haus (Ferien)"

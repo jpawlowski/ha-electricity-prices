@@ -17,7 +17,6 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from homeassistant.config_entries import ConfigSubentry
 
     from .definitions import ElectricityPricesSwitchEntityDescription
 
@@ -51,10 +50,9 @@ class ElectricityPricesConfigSwitch(ElectricityPricesConfigEntity, SwitchEntity,
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesSwitchEntityDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the config switch entity."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
 
         # Initialize with None - will be set in async_added_to_hass
         self._attr_is_on: bool | None = None
@@ -99,7 +97,7 @@ class ElectricityPricesConfigSwitch(ElectricityPricesConfigEntity, SwitchEntity,
 
     def _get_value_from_options(self) -> bool:
         """Get the current value from options flow or default."""
-        options = self.coordinator.config_entry.options
+        options = self.coordinator.home_config.options
         section = options.get(self.entity_description.config_section, {})
         value = section.get(
             self.entity_description.config_key,

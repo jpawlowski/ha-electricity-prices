@@ -20,29 +20,28 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
-    from homeassistant.config_entries import ConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 
 def get_price_value(
     price: float,
     *,
     in_euro: bool | None = None,
-    config_entry: ConfigEntry | ElectricityPricesConfigEntry | None = None,
+    home_config: ElectricityPricesHomeConfig | None = None,
 ) -> float:
     """
     Convert price based on unit.
 
     NOTE: This function supports two modes for backward compatibility:
     1. Legacy mode: in_euro=True/False (hardcoded conversion)
-    2. New mode: config_entry (config-driven conversion)
+    2. New mode: home_config (config-driven conversion)
 
-    New code should use get_display_unit_factor(config_entry) directly.
+    New code should use get_display_unit_factor(home_config) directly.
 
     Args:
         price: Price value to convert.
         in_euro: (Legacy) If True, return in base currency; if False, in subunit currency.
-        config_entry: (New) Config entry to get display unit configuration.
+        home_config: Settings of the home to get display unit configuration.
 
     Returns:
         Price in requested unit (major or subunit currency units).
@@ -52,10 +51,10 @@ def get_price_value(
     if in_euro is not None:
         return price if in_euro else round(price * 100, 2)
 
-    # New mode: use config_entry
-    if config_entry is not None:
-        factor = get_display_unit_factor(config_entry)
-        precision = get_display_precision(config_entry)
+    # New mode: use home_config
+    if home_config is not None:
+        factor = get_display_unit_factor(home_config)
+        precision = get_display_precision(home_config)
         return round(price * factor, precision)
 
     # Fallback: default to subunit currency (backward compatibility)

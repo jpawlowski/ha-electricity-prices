@@ -26,7 +26,6 @@ if TYPE_CHECKING:
 
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from homeassistant.config_entries import ConfigSubentry
 
     from .definitions import ElectricityPricesBinarySensorDescription
 
@@ -44,10 +43,9 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesBinarySensorDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the binary_sensor class."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
         self._state_getter: Callable | None = self._get_value_getter()
         self._time_sensitive_remove_listener: Callable | None = None
         # State change detection for call-avoidance optimization (see sensor/core.py for rationale)
@@ -129,7 +127,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             self.coordinator.data,
             reverse_sort=False,
             time=self.coordinator.time,
-            config_entry=self.coordinator.config_entry,
+            home_config=self.coordinator.home_config,
         )
         if not attrs:
             return False  # Should not happen, but safety fallback
@@ -148,7 +146,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             self.coordinator.data,
             reverse_sort=True,
             time=self.coordinator.time,
-            config_entry=self.coordinator.config_entry,
+            home_config=self.coordinator.home_config,
         )
         if not attrs:
             return False  # Should not happen, but safety fallback
@@ -230,14 +228,14 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
                 self.coordinator.data,
                 reverse_sort=True,
                 time=self.coordinator.time,
-                config_entry=self.coordinator.config_entry,
+                home_config=self.coordinator.home_config,
             )
         if key == "best_price_period":
             return get_price_intervals_attributes(
                 self.coordinator.data,
                 reverse_sort=False,
                 time=self.coordinator.time,
-                config_entry=self.coordinator.config_entry,
+                home_config=self.coordinator.home_config,
             )
         if key == "tomorrow_data_available":
             return self._get_tomorrow_data_available_attributes()
@@ -350,7 +348,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
                 self.entity_description.key,
                 self.entity_description.translation_key,
                 self.hass,
-                config_entry=self.coordinator.config_entry,
+                home_config=self.coordinator.home_config,
                 sensor_attrs=sensor_attrs,
                 is_on=self.is_on,
                 time=self.coordinator.time,

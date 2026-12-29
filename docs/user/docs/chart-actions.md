@@ -30,7 +30,7 @@ Actions for generating chart data and ApexCharts configurations from your Tibber
 ```yaml
 service: electricity_prices.get_chartdata
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: ["today", "tomorrow"]
     output_format: array_of_objects
 response_variable: chart_data
@@ -64,7 +64,7 @@ response_variable: chart_data
 
 | Parameter        | Description                                 | Default                 |
 | ---------------- | ------------------------------------------- | ----------------------- |
-| `entry_id`       | Config entry ID (optional — auto-selects if only one home) | Auto |
+| `device_id`      | Device of the home or view (optional with only one home) | Auto |
 | `day`            | Days to include: yesterday, today, tomorrow | `["today", "tomorrow"]` |
 | `output_format`  | `array_of_objects` or `array_of_arrays`     | `array_of_objects`      |
 | `resolution`     | `interval` (15-min) or `hourly` (clock hour) | `interval`              |
@@ -82,7 +82,7 @@ Omit the `day` parameter to get a dynamic 48-hour rolling window that automatica
 ```yaml
 service: electricity_prices.get_chartdata
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     # Omit 'day' for rolling window
     output_format: array_of_objects
 response_variable: chart_data
@@ -106,7 +106,7 @@ Get best price periods as summaries instead of intervals:
 ```yaml
 service: electricity_prices.get_chartdata
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     period_filter: best_price # or peak_price
     day: ["today", "tomorrow"]
     include_level: true
@@ -124,7 +124,7 @@ response_variable: periods
 ```yaml
 service: electricity_prices.get_chartdata
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     level_filter: ["VERY_CHEAP", "CHEAP"] # Only cheap periods
     rating_level_filter: ["LOW"] # Only low-rated prices
     insert_nulls: segments # Add nulls at segment boundaries
@@ -152,7 +152,7 @@ By default, charts use the **total** price (energy + taxes + fees) as the main p
 ```yaml
 service: electricity_prices.get_chartdata
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: ["today", "tomorrow"]
     price_source: energy # main price = spot price only
 response_variable: chart_data
@@ -188,7 +188,7 @@ You can include the raw energy price (spot price) and/or tax component in chart 
 ```yaml
 service: electricity_prices.get_chartdata
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: ["today", "tomorrow"]
     include_energy: true
     include_tax: true
@@ -244,7 +244,7 @@ The generated YAML needs ApexCharts Card 3.0.0 or later; versions 2.5.0 and 2.5.
 ```yaml
 action: electricity_prices.get_apexcharts_yaml
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: today  # Optional: yesterday, today, tomorrow, rolling_window, rolling_window_autozoom, switchable
     level_type: rating_level  # or "level" for 5-level classification
     resolution: switchable  # Optional: interval, hourly, switchable

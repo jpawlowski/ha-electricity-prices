@@ -16,7 +16,6 @@ from homeassistant.core import callback
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from homeassistant.config_entries import ConfigSubentry
 
     from .definitions import ElectricityPricesNumberEntityDescription
 
@@ -55,10 +54,9 @@ class ElectricityPricesConfigNumber(ElectricityPricesConfigEntity, RestoreNumber
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesNumberEntityDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the config number entity."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
 
         # Initialize with None - will be set in async_added_to_hass
         self._attr_native_value: float | None = None
@@ -104,7 +102,7 @@ class ElectricityPricesConfigNumber(ElectricityPricesConfigEntity, RestoreNumber
 
     def _get_value_from_options(self) -> float:
         """Get the current value from options flow or default."""
-        options = self.coordinator.config_entry.options
+        options = self.coordinator.home_config.options
         section = options.get(self.entity_description.config_section, {})
         value = section.get(
             self.entity_description.config_key,

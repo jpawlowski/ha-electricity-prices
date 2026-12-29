@@ -60,7 +60,6 @@ if TYPE_CHECKING:
 
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from homeassistant.config_entries import ConfigSubentry
 
 HOURS_IN_DAY = 24
 LAST_HOUR_OF_DAY = 23
@@ -96,10 +95,9 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesSensorDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the sensor class."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
         # Cached data for attributes (e.g., median values)
         self.cached_data: dict[str, Any] = {}
         # Instantiate calculators
@@ -153,7 +151,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         if not self.entity_description.state_is_average:
             self._apply_recorder_exclusions()
             return
-        display_mode = self.coordinator.config_entry.options.get(
+        display_mode = self.coordinator.home_config.options.get(
             CONF_AVERAGE_SENSOR_DISPLAY,
             DEFAULT_AVERAGE_SENSOR_DISPLAY,
         )
@@ -425,8 +423,8 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
                 break
 
         # Return in configured display currency units
-        precision = get_display_precision(self.coordinator.config_entry)
-        result = get_price_value(value, config_entry=self.coordinator.config_entry)
+        precision = get_display_precision(self.coordinator.home_config)
+        result = get_price_value(value, home_config=self.coordinator.home_config)
         return round(result, precision)
 
     def _get_daily_aggregated_value(
@@ -464,11 +462,11 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             return aggregate_level_data(day_intervals)
         if value_type == "rating":
             # Get thresholds from config
-            threshold_low = self.coordinator.config_entry.options.get(
+            threshold_low = self.coordinator.home_config.options.get(
                 CONF_PRICE_RATING_THRESHOLD_LOW,
                 DEFAULT_PRICE_RATING_THRESHOLD_LOW,
             )
-            threshold_high = self.coordinator.config_entry.options.get(
+            threshold_high = self.coordinator.home_config.options.get(
                 CONF_PRICE_RATING_THRESHOLD_HIGH,
                 DEFAULT_PRICE_RATING_THRESHOLD_HIGH,
             )
@@ -504,8 +502,8 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             return None
 
         # Return in configured display currency units
-        precision = get_display_precision(self.coordinator.config_entry)
-        result = get_price_value(value, config_entry=self.coordinator.config_entry)
+        precision = get_display_precision(self.coordinator.home_config)
+        result = get_price_value(value, home_config=self.coordinator.home_config)
         return round(result, precision)
 
     def _translate_rating_level(self, level: str) -> str:
@@ -536,11 +534,11 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             return None
 
         # Get display unit factor (100 for minor, 1 for major)
-        factor = get_display_unit_factor(self.coordinator.config_entry)
-        precision = get_display_precision(self.coordinator.config_entry)
+        factor = get_display_unit_factor(self.coordinator.home_config)
+        precision = get_display_precision(self.coordinator.home_config)
 
         # Get user preference for display (mean or median)
-        display_pref = self.coordinator.config_entry.options.get(
+        display_pref = self.coordinator.home_config.options.get(
             CONF_AVERAGE_SENSOR_DISPLAY, DEFAULT_AVERAGE_SENSOR_DISPLAY
         )
 
@@ -599,9 +597,9 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
 
         # Get volatility thresholds from config
         thresholds = {
-            "threshold_moderate": self.coordinator.config_entry.options.get("volatility_threshold_moderate", 5.0),
-            "threshold_high": self.coordinator.config_entry.options.get("volatility_threshold_high", 15.0),
-            "threshold_very_high": self.coordinator.config_entry.options.get("volatility_threshold_very_high", 30.0),
+            "threshold_moderate": self.coordinator.home_config.options.get("volatility_threshold_moderate", 5.0),
+            "threshold_high": self.coordinator.home_config.options.get("volatility_threshold_high", 15.0),
+            "threshold_very_high": self.coordinator.home_config.options.get("volatility_threshold_very_high", 30.0),
         }
 
         # Get prices based on volatility type
@@ -691,7 +689,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             if isinstance(result, tuple):
                 avg, median = result
                 # Get user preference for state display
-                display_pref = self.coordinator.config_entry.options.get(
+                display_pref = self.coordinator.home_config.options.get(
                     CONF_AVERAGE_SENSOR_DISPLAY,
                     DEFAULT_AVERAGE_SENSOR_DISPLAY,
                 )
@@ -744,7 +742,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
                 return format_price_unit_base(currency)
 
             # Get unit based on user configuration (major or minor)
-            return get_display_unit_string(self.coordinator.config_entry, currency)
+            return get_display_unit_string(self.coordinator.home_config, currency)
 
         # For all other sensors, use unit from entity description
         return self.entity_description.native_unit_of_measurement
@@ -757,7 +755,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             self.coordinator.data,
             reverse_sort=False,
             time=self.coordinator.time,
-            config_entry=self.coordinator.config_entry,
+            home_config=self.coordinator.home_config,
         )
         if not attrs:
             return False
@@ -777,7 +775,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             self.coordinator.data,
             reverse_sort=True,
             time=self.coordinator.time,
-            config_entry=self.coordinator.config_entry,
+            home_config=self.coordinator.home_config,
         )
         if not attrs:
             return False
@@ -863,10 +861,10 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
 
         # Interval price sensors: full data precision (subunit→2, base→4)
         if self.entity_description.key in self._INTERVAL_PRICE_KEYS:
-            return get_display_precision(self.coordinator.config_entry)
+            return get_display_precision(self.coordinator.home_config)
 
         # All other MONETARY sensors: reduced precision (subunit→1, base→2)
-        return get_display_precision(self.coordinator.config_entry) // 2
+        return get_display_precision(self.coordinator.home_config) // 2
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -885,7 +883,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
                 entity_key=self.entity_description.key,
                 translation_key=self.entity_description.translation_key,
                 hass=self.hass,
-                config_entry=self.coordinator.config_entry,
+                home_config=self.coordinator.home_config,
                 coordinator_data=self.coordinator.data,
                 sensor_attrs=sensor_attrs,
                 time=time,
@@ -948,7 +946,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             coordinator=self.coordinator,
             native_value=self.native_value,
             cached_data=cached_data,
-            config_entry=self.coordinator.config_entry,
+            home_config=self.coordinator.home_config,
         )
 
     def _get_rolling_hour_level_for_cached_data(self, key: str) -> str | None:
@@ -1010,7 +1008,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
 
     async def _refresh_chart_metadata(self) -> None:
         """Rebuild the chart metadata from this sensor's own coordinator."""
-        response, error = build_chart_response(self.coordinator, chart_metadata_params(self.coordinator.config_entry))
+        response, error = build_chart_response(self.coordinator, chart_metadata_params(self.coordinator.home_config))
         self._chart_metadata_response = response
         time = self.coordinator.time
         self._chart_metadata_last_update = time.now()

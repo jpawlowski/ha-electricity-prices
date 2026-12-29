@@ -19,6 +19,7 @@ from custom_components.electricity_prices.coordinator.price_data_manager import 
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
 from custom_components.electricity_prices.logic.subscription import PHASE_ACTIVE
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
+from tests.conftest import make_home_config
 
 _LOG = ElectricityPricesLogAdapter(logging.getLogger(__name__), "[Test]")
 
@@ -94,6 +95,7 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         setattr(coordinator, name, getattr(real, name))
     coordinator.data = {"priceInfo": []}
     coordinator.last_exception = None
+    coordinator.home_config = make_home_config(options={})
     entry = SimpleNamespace(
         entry_id="entry1",
         version=1,
@@ -101,25 +103,28 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         domain="electricity_prices",
         title="Home",
         state="loaded",
-        data={"provider": "tibber"},
-        options={},
-        runtime_data=SimpleNamespace(coordinator=coordinator, subentries={}),
+        data={"provider": "tibber", "account_id": "account-1", "account_name": "login"},
+        subentries={},
+        runtime_data=SimpleNamespace(
+            homes={"home1": SimpleNamespace(coordinator=coordinator, subentry_id="home1")}, views={}
+        ),
     )
 
     result = await async_get_config_entry_diagnostics(MagicMock(), entry)  # type: ignore[arg-type] - Test stub.
 
-    assert result["coordinator"]["update_timestamps"] == {
+    [home] = result["homes"]
+    assert home["coordinator"]["update_timestamps"] == {
         "price": PRICE_UPDATE.isoformat(),
         "user": USER_UPDATE.isoformat(),
         "last_coordinator_update": TIMER_RUN.isoformat(),
     }
-    assert result["coordinator"]["lifecycle"] == {
+    assert home["coordinator"]["lifecycle"] == {
         "state": "fresh",
         "is_fetching": False,
         "api_calls_today": 3,
         "last_api_call_date": "2026-03-01",
     }
-    assert result["cache_status"] == {
+    assert home["cache_status"] == {
         "user_data_cached": True,
         "has_price_data": True,
         "transformer_cache_valid": True,

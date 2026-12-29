@@ -81,8 +81,8 @@ class ElectricityPricesVolatilityCalculator(ElectricityPricesBaseCalculator):
         price_mean = calculate_mean(prices_to_analyze)
 
         # Convert to display currency unit based on configuration
-        factor = get_display_unit_factor(self.config_entry)
-        precision = get_display_precision(self.config_entry)
+        factor = get_display_unit_factor(self.home_config)
+        precision = get_display_precision(self.home_config)
         spread_display = spread * factor
 
         # Calculate volatility level AND coefficient of variation
@@ -187,8 +187,8 @@ class ElectricityPricesVolatilityCalculator(ElectricityPricesBaseCalculator):
             return None
 
         # Convert to display units for attribute storage
-        factor = get_display_unit_factor(self.config_entry)
-        precision = get_display_precision(self.config_entry)
+        factor = get_display_unit_factor(self.home_config)
+        precision = get_display_precision(self.home_config)
         price_attr_key = self._get_subject_price_attr_key(subject)
 
         self._last_percentile_rank_attributes = {

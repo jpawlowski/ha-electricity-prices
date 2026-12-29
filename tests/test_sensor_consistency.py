@@ -17,6 +17,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntityDescription
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
+from tests.conftest import make_home_config
 
 if TYPE_CHECKING:
     from unittest.mock import Mock as MockType
@@ -37,7 +38,7 @@ def create_mock_coordinator() -> Mock:
 
     Includes all attributes required by ElectricityPricesEntity.__init__:
     - hass.config.language (for translations)
-    - config_entry.data, .unique_id, .entry_id (for device info)
+    - home_config (for unique ID and device info)
     - get_user_profile() (for home information)
     """
     coordinator = Mock(spec=ElectricityPricesDataUpdateCoordinator)
@@ -49,10 +50,9 @@ def create_mock_coordinator() -> Mock:
     coordinator.hass.config.language = "en"
 
     # Mock config_entry for entity initialization
-    coordinator.config_entry = Mock()
-    coordinator.config_entry.data = {"provider": "tibber"}
-    coordinator.config_entry.entry_id = "test_entry_id"
-    coordinator.config_entry.unique_id = "test_home_id"
+    coordinator.config_entry = Mock(entry_id="test_entry_id", data={"provider": "tibber"})
+    coordinator.home_config = make_home_config()
+    coordinator.view = None
 
     # Mock user profile method
     coordinator.get_user_profile.return_value = {

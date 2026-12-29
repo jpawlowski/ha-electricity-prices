@@ -11,16 +11,17 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.util import dt as dt_util
 
 from .api.redaction import REDACT_KEYS, REDACTED
+from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_HOME_ID
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
 from .utils.providers import get_provider
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import ElectricityPricesConfigEntry, ElectricityPricesSubentryData
+    from .data import ElectricityPricesConfigEntry, ElectricityPricesHomeData
 
 
-def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> dict[str, Any]:
+def _view_diagnostics(view: ElectricityPricesHomeData) -> dict[str, Any]:
     """
     Describe one time-travel view for the diagnostics download.
 
@@ -35,8 +36,8 @@ def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> 
     price_info = (coordinator.data or {}).get("priceInfo", [])
 
     return {
-        "subentry_id": subentry_id,
-        "title": view.subentry.title,
+        "subentry_id": view.subentry_id,
+        "title": coordinator.view.title if coordinator.view else None,
         "mode": shift.describe(),
         "offset": {
             "days": shift.days,
@@ -45,8 +46,8 @@ def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> 
             "minutes": shift.minutes,
         },
         "headless": coordinator.headless,
-        "realistic_tomorrow": uses_realistic_tomorrow(view.subentry),
-        "tomorrow_arrival_hour": tomorrow_arrival_hour(view.subentry),
+        "realistic_tomorrow": uses_realistic_tomorrow(coordinator.view),
+        "tomorrow_arrival_hour": tomorrow_arrival_hour(coordinator.view),
         "now_real": real_now.isoformat(),
         # None means the target date does not exist today (29 February in a
         # non-leap target year) - the view is deliberately unavailable.
@@ -77,8 +78,9 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a config entry."""
     data = _collect_entry_diagnostics(entry)
     # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
-    secrets = {str(entry.data.get("home_id", "")), entry.title}
-    secrets.update(view.subentry.title for view in entry.runtime_data.subentries.values())
+    secrets = {entry.title, entry.data[CONF_ACCOUNT_ID], entry.data[CONF_ACCOUNT_NAME]}
+    for subentry in entry.subentries.values():
+        secrets |= {subentry.title, subentry.data[CONF_HOME_ID]}
     return _scrub_strings(
         async_redact_data(data, REDACT_KEYS | get_provider(entry).redact_keys), {value for value in secrets if value}
     )
@@ -99,12 +101,6 @@ def _scrub_strings(value: Any, secrets: set[str]) -> Any:
 
 def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str, Any]:
     """Collect the raw diagnostics of a config entry, before redaction."""
-    coordinator = entry.runtime_data.coordinator
-    lifecycle = coordinator.lifecycle
-
-    # Get period metadata from coordinator data
-    price_periods = coordinator.data.get("pricePeriods", {}) if coordinator.data else {}
-
     return {
         "entry": {
             "entry_id": entry.entry_id,
@@ -113,8 +109,34 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             "domain": entry.domain,
             "title": entry.title,
             "state": str(entry.state),
-            "home_id": entry.data.get("home_id", ""),
         },
+        "homes": [
+            _home_diagnostics(
+                home,
+                [
+                    view
+                    for view in entry.runtime_data.views.values()
+                    if view.coordinator.home_config.subentry_id == home.subentry_id
+                ],
+            )
+            for home in entry.runtime_data.homes.values()
+        ],
+    }
+
+
+def _home_diagnostics(home: ElectricityPricesHomeData, views: list[ElectricityPricesHomeData]) -> dict[str, Any]:
+    """Describe one home with its time-travel views."""
+    coordinator = home.coordinator
+    lifecycle = coordinator.lifecycle
+
+    # Get period metadata from coordinator data
+    price_periods = coordinator.data.get("pricePeriods", {}) if coordinator.data else {}
+
+    return {
+        "subentry_id": home.subentry_id,
+        "title": coordinator.home_config.title,
+        "home_id": coordinator.home_config.home_id,
+        "options": dict(coordinator.home_config.options),
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
             "update_interval": str(coordinator.update_interval),
@@ -143,12 +165,6 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
                 "metadata": price_periods.get("peak_price", {}).get("metadata", {}),
             },
         },
-        "config": {
-            "options": dict(entry.options),
-        },
-        "time_travel_views": [
-            _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.subentries.items()
-        ],
         "cache_status": {
             "user_data_cached": coordinator.account is not None,
             "has_price_data": coordinator.data is not None and "priceInfo" in (coordinator.data or {}),
@@ -158,4 +174,5 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
         "error": {
             "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
         },
+        "time_travel_views": [_view_diagnostics(view) for view in views],
     }

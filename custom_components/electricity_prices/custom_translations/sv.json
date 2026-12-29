@@ -80,7 +80,7 @@
     },
     "average_price_today": {
       "description": "Typiskt elpris för idag per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh för nuvarande dag från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
+      "long_description": "Visar priset per kWh för nuvarande dag från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
       "usage_tips": "Använd detta som baslinje för att jämföra nuvarande priser. För beräkningar använd: {{ state_attr('sensor.average_price_today', 'price_mean') }}"
     },
     "lowest_price_tomorrow": {
@@ -95,7 +95,7 @@
     },
     "average_price_tomorrow": {
       "description": "Typiskt elpris för imorgon per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh för morgondagen från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Denna sensor blir otillgänglig tills morgondagens data publiceras av {provider} (vanligtvis runt 13:00-14:00 CET).",
+      "long_description": "Visar priset per kWh för morgondagen från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Denna sensor blir otillgänglig tills morgondagens data publiceras av {provider} (vanligtvis runt 13:00-14:00 CET).",
       "usage_tips": "Använd detta som baslinje för att jämföra morgondagens priser och planera konsumtion. Jämför med dagens median för att se om morgondagen kommer att bli dyrare eller billigare totalt sett."
     },
     "yesterday_price_level": {
@@ -130,12 +130,12 @@
     },
     "trailing_price_average": {
       "description": "Typiskt elpris för de senaste 24 timmarna per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh beräknat från de senaste 24 timmarna. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Uppdateras var 15:e minut.",
+      "long_description": "Visar priset per kWh beräknat från de senaste 24 timmarna. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut. Uppdateras var 15:e minut.",
       "usage_tips": "Använd statusvärdet för att se den typiska nuvarande prisnåvån. För kostnadsberäkningar använd: {{ state_attr('sensor.trailing_price_average', 'price_mean') }}"
     },
     "leading_price_average": {
       "description": "Typiskt elpris för nästa 24 timmar per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh beräknat från nästa 24 timmar. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar förväntad prisnåvå). Du kan ändra detta i integrationsinstllningarna för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
+      "long_description": "Visar priset per kWh beräknat från nästa 24 timmar. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar förväntad prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
       "usage_tips": "Använd statusvärdet för att se den typiska kommande prisnåvån. För kostnadsberäkningar använd: {{ state_attr('sensor.leading_price_average', 'price_mean') }}"
     },
     "trailing_price_min": {
@@ -698,74 +698,74 @@
   "number": {
     "best_price_flex_override": {
       "description": "Hur långt över dagens minimipris ett pris får ligga och ändå räknas som 'bästa pris', i procent av avståndet mellan dagens minimipris och dagens medelpris. Rekommenderas: 15-20 med lättnad aktiverad (standard), eller 25-35 utan lättnad. Maximum: 50 (hårt tak för tillförlitlig perioddetektering).",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Flexibilitet'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Flexibilitet'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Aktivera denna entitet för att dynamiskt justera bästa pris-detektering via automatiseringar, t.ex. högre flexibilitet för kritiska laster eller striktare krav för flexibla apparater."
     },
     "best_price_min_distance_override": {
       "description": "Minsta procentuella avstånd under dagligt genomsnitt. Intervaller måste vara så långt under genomsnittet för att kvalificera som 'bästa pris'. Hjälper att skilja äkta lågprisperioder från genomsnittspriser.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minimiavstånd'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minimiavstånd'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Öka värdet för striktare bästa pris-kriterier. Minska om för få perioder detekteras."
     },
     "best_price_min_period_length_override": {
       "description": "Minsta periodlängd i 15-minuters intervaller. Perioder kortare än detta rapporteras inte. Exempel: 2 = minst 30 minuter.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta periodlängd'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta periodlängd'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Anpassa till typisk apparatkörtid: 2 (30 min) för snabbprogram, 4-8 (1-2 timmar) för normala cykler, 8+ för långa ECO-program."
     },
     "best_price_min_periods_override": {
       "description": "Minsta antal bästa pris-perioder att hitta dagligen. När lättnad är aktiverad kommer systemet automatiskt att justera kriterierna för att uppnå detta antal.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta antal perioder'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta antal perioder'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Ställ in detta på antalet tidskritiska uppgifter du har dagligen. Exempel: 2 för två tvattmaskinskörningar."
     },
     "best_price_relaxation_attempts_override": {
       "description": "Antal försök att gradvis lätta på kriterierna för att uppnå minsta periodantal. Varje försök ökar flexibiliteten med 3 procent. Vid 0 används endast baskriterier.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Lättnadsförsök'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Lättnadsförsök'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Högre värden gör perioddetektering mer adaptiv för dagar med stabila priser. Ställ in på 0 för att tvinga strikta kriterier utan lättnad."
     },
     "best_price_gap_count_override": {
       "description": "Maximalt antal dyrare intervaller som kan tillåtas mellan billiga intervaller medan de fortfarande räknas som en sammanhängande period. Vid 0 måste billiga intervaller vara påföljande.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Glaptolerans'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Glaptolerans'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Öka detta för apparater med variabel last (t.ex. värmepumpar) som kan tolerera korta dyrare intervaller. Ställ in på 0 för kontinuerligt billiga perioder."
     },
     "peak_price_flex_override": {
       "description": "Hur långt under dagens maximipris ett pris får ligga och ändå räknas som 'topppris', i procent av avståndet mellan dagens maximipris och dagens medelpris. Samma rekommendationer som för bästa pris-flexibilitet.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Flexibilitet'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Flexibilitet'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Använd detta för att justera topppris-tröskeln vid körtid för automatiseringar som undviker förbrukning under dyra timmar."
     },
     "peak_price_min_distance_override": {
       "description": "Minsta procentuella avstånd över dagligt genomsnitt. Intervaller måste vara så långt över genomsnittet för att kvalificera som 'topppris'.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minimiavstånd'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minimiavstånd'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Öka värdet för att endast fånga extrema pristoppar. Minska för att inkludera fler högpristider."
     },
     "peak_price_min_period_length_override": {
       "description": "Minsta periodlängd i 15-minuters intervaller för topppriser. Kortare pristoppar rapporteras inte som perioder.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta periodlängd'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta periodlängd'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Kortare värden fångar korta pristoppar. Längre värden fokuserar på ihållande högprisperioder."
     },
     "peak_price_min_periods_override": {
       "description": "Minsta antal topppris-perioder att hitta dagligen.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta antal perioder'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Minsta antal perioder'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Ställ in detta baserat på hur många högprisperioder du vill fånga per dag för automatiseringar."
     },
     "peak_price_relaxation_attempts_override": {
       "description": "Antal försök att lätta på kriterierna för att uppnå minsta antal topppris-perioder.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Lättnadsförsök'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Lättnadsförsök'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Öka detta om inga perioder hittas på dagar med stabila priser. Ställ in på 0 för att tvinga strikta kriterier."
     },
     "peak_price_gap_count_override": {
       "description": "Maximalt antal billigare intervaller som kan tillåtas mellan dyra intervaller medan de fortfarande räknas som en topppris-period.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Glaptolerans'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Glaptolerans'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Högre värden fångar längre högprisperioder även med korta prisdipp. Ställ in på 0 för strikt sammanhängande topppriser."
     }
   },
   "switch": {
     "best_price_enable_relaxation_override": {
       "description": "När aktiverad lättas kriterierna automatiskt för att uppnå minsta periodantal. När inaktiverad rapporteras endast perioder som uppfyller strikta kriterier (möjligen noll perioder på dagar med stabila priser).",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Uppnå minimiantal'-inställningen från alternativ-dialogen för bästa pris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Uppnå minimiantal'-inställningen från inställningarna för hemmet för bästa pris-periodberäkningar.",
       "usage_tips": "Aktivera detta för garanterade dagliga automatiseringsmöjligheter. Inaktivera om du endast vill ha riktigt billiga perioder, även om det innebär inga perioder vissa dagar."
     },
     "peak_price_enable_relaxation_override": {
       "description": "När aktiverad lättas kriterierna automatiskt för att uppnå minsta periodantal. När inaktiverad rapporteras endast äkta pristoppar.",
-      "long_description": "När denna entitet är aktiverad överskriver värdet 'Uppnå minimiantal'-inställningen från alternativ-dialogen för topppris-periodberäkningar.",
+      "long_description": "När denna entitet är aktiverad överskriver värdet 'Uppnå minimiantal'-inställningen från inställningarna för hemmet för topppris-periodberäkningar.",
       "usage_tips": "Aktivera detta för konsekventa topppris-varningar. Inaktivera för att endast fånga extrema pristoppar."
     }
   },

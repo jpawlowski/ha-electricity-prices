@@ -7,7 +7,7 @@ from custom_components.electricity_prices.coordinator.helpers import get_interva
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 from .helpers import add_alternate_average_attribute
 
@@ -46,7 +46,7 @@ def add_average_price_attributes(
     *,
     time: ElectricityPricesTimeService,
     cached_data: dict | None = None,
-    config_entry: ElectricityPricesConfigEntry | None = None,
+    home_config: ElectricityPricesHomeConfig | None = None,
 ) -> None:
     """
     Add attributes for trailing and leading average/min/max price sensors.
@@ -57,7 +57,7 @@ def add_average_price_attributes(
         coordinator: The data update coordinator
         time: ElectricityPricesTimeService instance (required)
         cached_data: Optional cached data dictionary for median values
-        config_entry: Optional config entry for user preferences
+        home_config: Settings of the home for user preferences
 
     """
     # Determine if this is trailing or leading
@@ -103,11 +103,11 @@ def add_average_price_attributes(
         attributes["interval_count"] = len(intervals_in_window)
 
         # Add alternate average attribute for average sensors if available in cached_data
-        if cached_data and config_entry and "average" in key:
+        if cached_data and home_config and "average" in key:
             base_key = key.replace("_average", "")
             add_alternate_average_attribute(
                 attributes,
                 cached_data,
                 base_key,
-                config_entry=config_entry,
+                home_config=home_config,
             )

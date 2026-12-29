@@ -18,12 +18,10 @@ Versions 2.5.0 and 2.5.1 of ApexCharts Card draw empty charts with the data of t
 `<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
-:::info Finding your Entry ID (`entry_id`)
-Every example below contains `entry_id: YOUR_CONFIG_ENTRY_ID`. This value identifies which Tibber home (integration instance) the action targets.
+:::info Choosing the home (`device_id`)
+Every example below contains `device_id: YOUR_DEVICE_ID`. It says which home the chart shows, and you can leave it out if you only have one.
 
-**In the Action UI (Developer Tools → Actions or the automation editor):** The `entry_id` field is a **dropdown** — just select your Tibber home and HA fills in the correct ID automatically.
-
-**In YAML:** Go to **Settings → Devices & Services**, find the **Electricity Prices** card, open the **⋮** (three-dot) menu, and choose **"Copy Config Entry ID"**. Paste the copied value in place of `YOUR_CONFIG_ENTRY_ID`.
+In the action UI, select your home in the field **Home or time-travel view**. For YAML, do the same and then switch to YAML mode to copy the line. More in [Choosing the home](actions.md#choosing-the-home).
 :::
 
 ## Overview
@@ -57,7 +55,7 @@ All examples use `level_type: level`, so the chart colors match the price level 
 ```yaml
 action: electricity_prices.get_apexcharts_yaml
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: rolling_window_autozoom
     level_type: level
     highlight_best_price: true
@@ -97,7 +95,7 @@ data:
 ```yaml
 action: electricity_prices.get_apexcharts_yaml
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: today
     level_type: level
     highlight_best_price: true
@@ -129,7 +127,7 @@ data:
 ```yaml
 action: electricity_prices.get_apexcharts_yaml
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: tomorrow
     level_type: level
     highlight_best_price: true
@@ -160,7 +158,7 @@ Wrap the card in a `visibility` condition on the **Tomorrow's Data Available** b
 ```yaml
 action: electricity_prices.get_apexcharts_yaml
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: rolling_window
     level_type: level
     highlight_best_price: true
@@ -193,7 +191,7 @@ data:
 ```yaml
 action: electricity_prices.get_apexcharts_yaml
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     day: switchable
     level_type: level
     highlight_best_price: true

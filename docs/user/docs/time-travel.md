@@ -43,7 +43,7 @@ Yearly mode only appears once a full year of quarter-hourly price data exists (s
 
 **Headless** (off by default) — see [Headless views](#headless-views).
 
-The view's name is the home's own device name plus the offset, e.g. `My House (7 days ago)` — so a view reads as the same home as the device it sits next to, even when the config entry is titled differently (Home Assistant titles it by address, while the device shows your Tibber app nickname). You can rename the device afterwards; the integration will not overwrite a name you set yourself.
+The view's name is the home's own device name plus the offset, e.g. `My House (7 days ago)` — so a view reads as the same home as the device it sits next to. You can rename the device afterwards; the integration will not overwrite a name you set yourself.
 
 ## Tomorrow realism
 
@@ -60,18 +60,18 @@ Turn it off if you want the full historical range at all times — for a compari
 
 A view normally creates the full set of entities — the same 100+ sensors the live device has. Three comparison views therefore add several hundred entities.
 
-A **headless** view creates only its diagnostic sensors. It still fetches and caches its data, and that data stays reachable through the [actions](actions.md) — point any of them at the view with the `view_id` parameter (see [Using a view from an action](#using-a-view-from-an-action)). `get_chartdata` returns the view's series directly, so a headless view works fine as a chart source while keeping the entity list manageable. Their name carries a `[headless]` marker.
+A **headless** view creates only its diagnostic sensors. It still fetches and caches its data, and that data stays reachable through the [actions](actions.md) — point any of them at the view with the `device_id` parameter (see [Using a view from an action](#using-a-view-from-an-action)). `get_chartdata` returns the view's series directly, so a headless view works fine as a chart source while keeping the entity list manageable. Their name carries a `[headless]` marker.
 
 `get_apexcharts_yaml` is the one exception: the card it generates references its data by entity ID, and a headless view has none. Use `get_chartdata` for those, or make the view non-headless if you want a generated card.
 
 ## Using a view from an action
 
-Every price-reading action takes a **`view_id`** parameter. Pass a view's device and the action answers as that view: its clock decides what "now" means, and its own cached prices are used.
+Every price-reading action takes a **`device_id`** parameter for the home. Pass a view's device instead, and the action answers as that view: its clock decides what "now" means, and its own cached prices are used.
 
 ```yaml
 action: electricity_prices.find_cheapest_block
 data:
-  view_id: 0a1b2c3d4e5f...     # the view's device
+  device_id: 0a1b2c3d4e5f...     # the view's device
   search_scope: next_24h
   duration:
     hours: 1
@@ -82,21 +82,13 @@ With a `-7 days` view this searches *last week's* next 24 hours. That is the who
 
 Relative ranges (`next_24h`, `remaining_today`, `search_start_offset_minutes`, and the default range) all follow the view's clock. Absolute ranges (`search_start`, `search_start_time`) are taken literally, so you can also point a view at a specific historical window.
 
-The picker lists only your time-travel views — the home itself is already what the `entry_id` field selects. Leave `view_id` empty for live data.
+The picker lists your homes and their views. The view already says which home it belongs to, so there is nothing else to set.
 
-**You do not need `entry_id` as well.** A view belongs to exactly one home, so picking the view already says which home. Setting both is fine as long as they agree — handy when you had already selected a home before adding the view.
-
-:::caution With several homes, the view picker lists them all
-Home Assistant can only filter a device picker by integration, not by whatever you chose in another field. So if you have more than one home, the `view_id` dropdown shows the views of *every* home — including ones that do not match the `entry_id` above it.
-
-Picking a mismatched pair is rejected with an error naming both homes, rather than resolved in favour of one of them; either choice would silently answer for a home you did not ask about. The fix is either to pick a view of the home in `entry_id`, or simply to clear `entry_id` — the view already identifies its home.
-:::
-
-The parameter is available on `get_price`, `get_chartdata`, `get_apexcharts_yaml`, `find_cheapest_block`, `find_most_expensive_block`, `find_cheapest_hours`, `find_most_expensive_hours`, `find_cheapest_schedule` and `plan_charging`. Account-level actions (`refresh_user_data`) have no use for it.
+The parameter is available on `get_price`, `get_chartdata`, `get_apexcharts_yaml`, `find_cheapest_block`, `find_most_expensive_block`, `find_cheapest_hours`, `find_most_expensive_hours`, `find_cheapest_schedule` and `plan_charging`. `refresh_user_data` takes a whole account instead.
 
 ## Knowing what you are looking at
 
-At a glance, each device page states its timeline under **Model ID**: `Live` for a home, `Time-Travel View` for a view, and `Time-Travel View [headless]` for one that carries diagnostics only. Those stay in English on purpose — the `view_id` picker filters on them, and a picker's filter cannot follow your language. Headless views are offered in that picker just like any other; only `get_apexcharts_yaml` turns them down, for the reason given above.
+At a glance, each device page states its timeline under **Model ID**: `Live` for a home, `Time-Travel View` for a view, and `Time-Travel View [headless]` for one that carries diagnostics only. Those stay in English on purpose — the pickers in the appliance blueprints filter on them, and a picker's filter cannot follow your language. Actions offer headless views just like any other; only `get_apexcharts_yaml` turns them down, for the reason given above.
 
 For the details, every device — live or a view — carries diagnostic sensors describing what it is showing, in your language and with the exact offset. They are disabled by default; enable them under **Settings → Devices & Services → Electricity Prices → Entities**.
 
@@ -125,9 +117,9 @@ Because a view also needs the two days before its own date for trailing averages
 
 ## Changing or removing a view
 
-**Settings → Devices & Services → Electricity Prices → (view) → Configure** changes the offset and behaviour. The offset mode stays fixed; add a second view if you want to compare modes.
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to the view, changes the offset and behaviour. The offset mode stays fixed; add a second view if you want to compare modes.
 
-Changing a view reloads the integration entry, so its entities briefly become unavailable. Deleting a view removes its entities, its device and its cached data.
+Changing a view reloads the integration entry, so its entities briefly become unavailable. Deleting a view removes its entities, its device and its cached data. Deleting a home deletes its views as well.
 
 ## Notes
 

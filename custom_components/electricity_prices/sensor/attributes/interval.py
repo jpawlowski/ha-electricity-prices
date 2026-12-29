@@ -39,7 +39,7 @@ from custom_components.electricity_prices.utils.price_lookup import find_level_r
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 from .helpers import add_alternate_average_attribute
 from .metadata import get_current_interval_data
@@ -154,7 +154,7 @@ def _add_clock_hour_attributes(
     hour_offset: int,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """
     Add the average of the clock hour (:00-:59), like the Tibber app shows it.
@@ -167,7 +167,7 @@ def _add_clock_hour_attributes(
         all_prices: Price intervals (yesterday, today, tomorrow)
         hour_offset: 0 (clock hour containing now), 1 (next clock hour)
         time: ElectricityPricesTimeService instance (required)
-        config_entry: Config entry for display unit and precision
+        home_config: Settings of the home for display unit and precision
 
     """
     hour_start, hour_end = clock_hour_bounds(time.get_current_interval_start(), hour_offset)
@@ -177,7 +177,7 @@ def _add_clock_hour_attributes(
         for interval in all_prices
         if (starts_at := time.get_interval_time(interval)) is not None and clock_hour_key(starts_at) == target
     ]
-    mean, median = aggregate_average_data(hour_intervals, config_entry)
+    mean, median = aggregate_average_data(hour_intervals, home_config)
     if mean is None:
         return
     attributes["clock_hour_start"] = hour_start.isoformat()
@@ -197,14 +197,14 @@ def _add_outlook_attributes(
     coordinator: ElectricityPricesDataUpdateCoordinator,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """Add the price outlook (see _build_outlook_attributes), built again only when its inputs change."""
     data = coordinator.data or {}
     # The objects themselves, compared by identity (never by content: they're large): new data
     # and new options are new objects, and a list replaced inside the data (a debug action)
     # counts as new too. Then the quarter hour, by value
-    objects = (data, data.get("priceInfo"), data.get("pricePeriods"), config_entry.options)
+    objects = (data, data.get("priceInfo"), data.get("pricePeriods"), home_config.options)
     now = time.get_current_interval_start()
     cached = _OUTLOOK_CACHE.get(coordinator)
     if cached is not None:
@@ -212,7 +212,7 @@ def _add_outlook_attributes(
         if cached_now == now and all(a is b for a, b in zip(cached_objects, objects, strict=True)):
             attributes.update(outlook)
             return
-    outlook = _build_outlook_attributes(coordinator, time=time, config_entry=config_entry)
+    outlook = _build_outlook_attributes(coordinator, time=time, home_config=home_config)
     _OUTLOOK_CACHE[coordinator] = ((objects, now), outlook)
     attributes.update(outlook)
 
@@ -221,7 +221,7 @@ def _build_outlook_attributes(
     coordinator: ElectricityPricesDataUpdateCoordinator,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> dict[str, Any]:
     """
     Return the price outlook shaped like a weather forecast: clock hours and parts of the day.
@@ -239,9 +239,9 @@ def _build_outlook_attributes(
     all_prices = get_intervals_for_day_offsets(coordinator.data, [-2, -1, 0, 1], time=time)
     now = time.get_current_interval_start()
 
-    factor = get_display_unit_factor(config_entry)
-    precision = get_display_precision(config_entry)
-    options = config_entry.options
+    factor = get_display_unit_factor(home_config)
+    precision = get_display_precision(home_config)
+    options = home_config.options
     # Same thresholds as the volatility sensors, so a day here never disagrees with them
     volatility_thresholds = get_volatility_thresholds(options)
 
@@ -271,7 +271,7 @@ def _build_outlook_attributes(
 
     def entry(block: ElectricityPricesOutlookBlock) -> dict[str, Any]:
         """Return a block's entry."""
-        mean, median = aggregate_average_data(block.intervals, config_entry)
+        mean, median = aggregate_average_data(block.intervals, home_config)
         prices = [float(interval["total"]) for interval in block.intervals if "total" in interval]
         item: dict[str, Any] = {"start": block.start.isoformat(), "end": block.end.isoformat()}
         if block.part:
@@ -317,7 +317,7 @@ def _build_outlook_attributes(
     # and highest price where they fall in view, of the whole day, not of the piece shown
     yesterday_start, yesterday_end = time.get_day_boundaries("yesterday")
     yesterday_intervals = get_intervals_for_day_offsets(coordinator.data, [-1], time=time)
-    mean, median = aggregate_average_data(yesterday_intervals, config_entry)
+    mean, median = aggregate_average_data(yesterday_intervals, home_config)
     priced = [interval for interval in yesterday_intervals if "total" in interval]
     lowest = min(priced, key=lambda interval: float(interval["total"])) if priced else None
     highest = max(priced, key=lambda interval: float(interval["total"])) if priced else None
@@ -442,7 +442,7 @@ def _add_energy_tax_attributes(
     attributes: dict,
     interval_data: dict | None,
     *,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """
     Add energy_price and tax attributes from interval data.
@@ -453,14 +453,14 @@ def _add_energy_tax_attributes(
     Args:
         attributes: Dictionary to add attributes to
         interval_data: Price interval data dict (may contain energy/tax fields)
-        config_entry: Config entry for display unit preference
+        home_config: Settings of the home for display unit preference
 
     """
     if not interval_data:
         return
 
-    factor = get_display_unit_factor(config_entry)
-    precision = get_display_precision(config_entry)
+    factor = get_display_unit_factor(home_config)
+    precision = get_display_precision(home_config)
 
     energy = interval_data.get("energy")
     if energy is not None:
@@ -479,7 +479,7 @@ def add_current_interval_price_attributes(
     cached_data: dict,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> None:
     """
     Add attributes for current interval price sensors.
@@ -491,7 +491,7 @@ def add_current_interval_price_attributes(
         native_value: The current native value of the sensor
         cached_data: Dictionary containing cached sensor data
         time: ElectricityPricesTimeService instance (required)
-        config_entry: Config entry for user preferences
+        home_config: Settings of the home for user preferences
 
     """
     # Get interval data and handle timestamp overrides
@@ -504,7 +504,7 @@ def add_current_interval_price_attributes(
         _add_rolling_window_attributes(attributes, all_prices, hour_offset, time=time)
         if key in ("current_hour_average_price", "next_hour_average_price"):
             # The clock hour (:00-:59) alongside, for those who want both
-            _add_clock_hour_attributes(attributes, all_prices, hour_offset, time=time, config_entry=config_entry)
+            _add_clock_hour_attributes(attributes, all_prices, hour_offset, time=time, home_config=home_config)
 
     # Add icon_color for price sensors (based on their price level)
     if key in [
@@ -519,10 +519,10 @@ def add_current_interval_price_attributes(
             add_icon_color_attribute(attributes, key="price_level", state_value=level)
 
         # Add energy_price and tax attributes from raw API data
-        _add_energy_tax_attributes(attributes, interval_data, config_entry=config_entry)
+        _add_energy_tax_attributes(attributes, interval_data, home_config=home_config)
 
         if key == "current_interval_price":
-            _add_outlook_attributes(attributes, coordinator, time=time, config_entry=config_entry)
+            _add_outlook_attributes(attributes, coordinator, time=time, home_config=home_config)
     elif key in ["current_hour_average_price", "next_hour_average_price"]:
         # For hour-based price sensors, get level from cached_data
         level = cached_data.get("rolling_hour_level")
@@ -534,7 +534,7 @@ def add_current_interval_price_attributes(
             attributes,
             cached_data,
             f"rolling_hour_{ROLLING_HOUR_OFFSETS[key]}",
-            config_entry=config_entry,
+            home_config=home_config,
         )
 
     # Add price level attributes for all level sensors

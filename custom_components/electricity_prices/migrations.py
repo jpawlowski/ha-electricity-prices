@@ -8,7 +8,6 @@ notify users about breaking changes that require manual action.
 Separation of concerns:
 - This module: One-time upgrade migrations (entity renames, breaking changes)
 - coordinator/repairs.py: Runtime repairs (API issues, missing data)
-- __init__.py _migrate_config_options(): Config option format changes
 """
 
 import logging

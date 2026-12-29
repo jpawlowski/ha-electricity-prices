@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from custom_components.electricity_prices.const import DOMAIN
+from .helpers import resolve_service_target
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
@@ -35,7 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 DEBUG_CLEAR_TOMORROW_SERVICE_NAME = "debug_clear_tomorrow"
 DEBUG_CLEAR_TOMORROW_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id"): str,
+        probatio.Optional("device_id"): str,
     }
 )
 
@@ -53,16 +53,7 @@ async def handle_debug_clear_tomorrow(call: ServiceCall) -> ServiceResponse:
     """
     hass = call.hass
 
-    # Get entry_id from call data or use first available
-    entry_id = call.data.get("entry_id")
-
-    loaded = hass.config_entries.async_loaded_entries(DOMAIN)
-    entry = next((e for e in loaded if e.entry_id == entry_id), None) if entry_id else next(iter(loaded), None)
-
-    if entry is None:
-        return {"success": False, "error": "No loaded config entry found"}
-
-    coordinator: ElectricityPricesDataUpdateCoordinator = entry.runtime_data.coordinator
+    coordinator = resolve_service_target(hass, call.data.get("device_id", "")).coordinator
 
     # Get pool manager from coordinator
     pool = coordinator.interval_pool

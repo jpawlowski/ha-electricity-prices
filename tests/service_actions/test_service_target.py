@@ -7,38 +7,48 @@ target decides three things at once: which clock defines "now", which pool the p
 come from, and which coordinator data the periods were built from. Getting any of them
 from the live entry while the others come from the view would silently mix timelines.
 
-Views are addressed by device, because that is what a user picks; subentry IDs are
+Both are addressed by device, because that is what a user picks; subentry IDs are
 internal.
 """
 
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.service_actions.helpers import (
     ServiceTarget,
     resolve_search_range,
     resolve_service_target,
 )
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.exceptions import ServiceValidationError
 
 BERLIN = ZoneInfo("Europe/Berlin")
+HOME: Any = {
+    "subentry_type": SUBENTRY_TYPE_HOME,
+    "title": "My House",
+    "unique_id": None,
+    "data": MappingProxyType({}),
+}
 
 LIVE_NOW = datetime(2026, 7, 27, 14, 47, 0, 167996, tzinfo=BERLIN)
 VIEW_OFFSET = timedelta(days=7)
 
 
-def _coordinator(now: datetime, *, headless: bool = False) -> SimpleNamespace:
+def _coordinator(
+    now: datetime, *, headless: bool = False, view: Any = None, title: str = "My House"
+) -> SimpleNamespace:
     return SimpleNamespace(
         time=SimpleNamespace(now=lambda: now),
         data={"priceInfo": [{"marker": "from-this-coordinator"}]},
         headless=headless,
+        view=view,
+        home_config=SimpleNamespace(title=title),
     )
 
 
@@ -49,23 +59,30 @@ def _entry(views: dict[str, Any] | None = None) -> SimpleNamespace:
         domain=DOMAIN,
         state=ConfigEntryState.LOADED,
         title="My House",
+        disabled_by=None,
+        subentries={"home_1": ConfigSubentry(subentry_id="home_1", **HOME)},
         runtime_data=SimpleNamespace(
-            coordinator=live,
-            subentries=views or {},
+            homes={"home_1": SimpleNamespace(coordinator=live, subentry_id="home_1")},
+            views=views or {},
+            homes_and_views=lambda: [SimpleNamespace(coordinator=live, subentry_id="home_1"), *(views or {}).values()],
         ),
     )
 
 
 def _view(subentry_id: str = "sub_1", *, headless: bool = False) -> SimpleNamespace:
     return SimpleNamespace(
-        subentry=SimpleNamespace(subentry_id=subentry_id, title="7 days ago"),
-        coordinator=_coordinator(LIVE_NOW - VIEW_OFFSET, headless=headless),
+        subentry_id=subentry_id,
+        coordinator=_coordinator(
+            LIVE_NOW - VIEW_OFFSET,
+            headless=headless,
+            view=SimpleNamespace(subentry_id=subentry_id, title="7 days ago"),
+        ),
     )
 
 
 def _hass(entry: SimpleNamespace) -> MagicMock:
     hass = MagicMock()
-    hass.config_entries.async_loaded_entries.return_value = [entry]
+    hass.config_entries.async_entries.return_value = [entry]
     hass.config_entries.async_get_entry.side_effect = lambda entry_id: entry if entry_id == entry.entry_id else None
     return hass
 
@@ -76,7 +93,7 @@ def _device(entry_id: str | None = "entry_1", subentry_id: str | None = "sub_1")
     return SimpleNamespace(config_entry_id=entry_id, config_subentry_id=subentry_id)
 
 
-def _resolve(hass: MagicMock, entry_id: str = "", view: str = "", device: Any = ..., owner: Any = ...) -> ServiceTarget:
+def _resolve(hass: MagicMock, device_id: str = "", device: Any = ..., owner: Any = ...) -> ServiceTarget:
     """Resolve a target with the device lookup stubbed to return `device` and its owner."""
     device = _device() if device is ... else device
     owner = SimpleNamespace(entry_id=device.config_entry_id) if owner is ... and device is not None else owner
@@ -84,7 +101,7 @@ def _resolve(hass: MagicMock, entry_id: str = "", view: str = "", device: Any = 
         "custom_components.electricity_prices.service_actions.helpers.dr.async_get_device_and_config_entry_for_domain",
         return_value=(device, None if owner is ... else owner),
     ):
-        return resolve_service_target(hass, entry_id, view)
+        return resolve_service_target(hass, device_id)
 
 
 class TestTargetingTheHome:
@@ -97,7 +114,7 @@ class TestTargetingTheHome:
 
         assert target.is_view is False
         assert target.subentry is None
-        assert target.coordinator is entry.runtime_data.coordinator
+        assert target.coordinator is entry.runtime_data.homes["home_1"].coordinator
 
     def test_home_device_also_means_live(self) -> None:
         """Picking the home's own device is not an error - it is the live data.
@@ -106,18 +123,16 @@ class TestTargetingTheHome:
         plainly means "not a view".
         """
         entry = _entry({"sub_1": _view()})
-        target = _resolve(_hass(entry), view="device_home", device=_device(subentry_id=None))
+        target = _resolve(_hass(entry), device_id="device_home", device=_device(subentry_id="home_1"))
 
         assert target.is_view is False
-        assert target.coordinator is entry.runtime_data.coordinator
+        assert target.coordinator is entry.runtime_data.homes["home_1"].coordinator
 
     def test_no_loaded_entry_names_the_unloaded_one(self) -> None:
         """An entry that exists but is not loaded is reported as not loaded, not as missing."""
         entry = _entry()
         entry.state = ConfigEntryState.SETUP_RETRY
         hass = _hass(entry)
-        hass.config_entries.async_loaded_entries.return_value = []
-        hass.config_entries.async_entries.return_value = [entry]
 
         with pytest.raises(ServiceValidationError) as err:
             _resolve(hass, device=None)
@@ -128,7 +143,6 @@ class TestTargetingTheHome:
     def test_no_entry_at_all_asks_to_set_up(self) -> None:
         """With nothing configured, the caller is told to set the integration up."""
         hass = _hass(_entry())
-        hass.config_entries.async_loaded_entries.return_value = []
         hass.config_entries.async_entries.return_value = []
 
         with pytest.raises(ServiceValidationError) as err:
@@ -145,10 +159,10 @@ class TestTargetingAView:
         view = _view()
         entry = _entry({"sub_1": view})
 
-        target = _resolve(_hass(entry), view="device_view")
+        target = _resolve(_hass(entry), device_id="device_view")
 
         assert target.is_view is True
-        assert target.subentry is view.subentry
+        assert target.subentry is view.coordinator.view
         assert target.coordinator is view.coordinator
         assert target.entry is entry, "the entry stays the home, only the data source shifts"
 
@@ -156,31 +170,9 @@ class TestTargetingAView:
         """ "Now" for a view is its own shifted clock."""
         entry = _entry({"sub_1": _view()})
 
-        target = _resolve(_hass(entry), view="device_view")
+        target = _resolve(_hass(entry), device_id="device_view")
 
         assert target.now(BERLIN) == LIVE_NOW - VIEW_OFFSET
-
-    def test_entry_id_may_be_omitted_when_a_view_is_given(self) -> None:
-        """The view's device identifies the entry, so passing it again is optional."""
-        entry = _entry({"sub_1": _view()})
-
-        target = _resolve(_hass(entry), view="device_view")
-
-        assert target.entry is entry
-
-    def test_matching_entry_id_alongside_a_view_is_accepted(self) -> None:
-        """Naming the home the view belongs to is redundant, not a conflict.
-
-        With several homes a caller has usually already set entry_id before picking a
-        view; making them clear it again would be busywork for a call that says the
-        same thing twice.
-        """
-        view = _view()
-        entry = _entry({"sub_1": view})
-
-        target = _resolve(_hass(entry), entry_id="entry_1", view="device_view")
-
-        assert target.coordinator is view.coordinator
 
 
 class TestTargetingErrors:
@@ -189,50 +181,35 @@ class TestTargetingErrors:
     def test_unknown_device_is_rejected(self) -> None:
         """A device Home Assistant does not know cannot be resolved."""
         with pytest.raises(ServiceValidationError):
-            _resolve(_hass(_entry()), view="device_gone", device=None)
+            _resolve(_hass(_entry()), device_id="device_gone", device=None)
 
     def test_device_of_another_integration_is_rejected(self) -> None:
         """A device ID taken from another integration is rejected as an unknown device."""
         with pytest.raises(ServiceValidationError) as raised:
-            _resolve(_hass(_entry()), view="device_foreign", device=_device(entry_id="entry_1"), owner=None)
+            _resolve(_hass(_entry()), device_id="device_foreign", device=_device(entry_id="entry_1"), owner=None)
 
-        assert raised.value.translation_key == "invalid_view_device"
+        assert raised.value.translation_key == "invalid_device"
 
-    def test_mismatched_entry_and_view_is_rejected(self) -> None:
-        """A view belonging to another home must not silently win over entry_id.
-
-        Resolving in favour of either one would answer for a home the caller did not
-        ask about.
-        """
-        entry = _entry({"sub_1": _view()})
-
-        with pytest.raises(ServiceValidationError):
-            _resolve(_hass(entry), entry_id="entry_other", view="device_view")
-
-    def test_mismatch_error_names_both_homes(self) -> None:
-        """The message must say which two homes collide.
-
-        A device selector cannot be filtered by the config entry chosen in another
-        field, so with several homes the picker lists every home's views and this is
-        reachable straight from the UI. "They disagree" alone would leave the caller
-        guessing which of the two fields is the wrong one.
-        """
-        entry = _entry({"sub_1": _view()})
+    @pytest.mark.parametrize("state", [ConfigEntryState.LOADED, ConfigEntryState.SETUP_RETRY])
+    def test_several_homes_need_a_device(self, state: ConfigEntryState) -> None:
+        """Which home is meant must not depend on whether the other account is loaded."""
+        first, second = _entry(), _entry()
+        second.state = state
+        hass = _hass(first)
+        hass.config_entries.async_entries.return_value = [first, second]
 
         with pytest.raises(ServiceValidationError) as raised:
-            _resolve(_hass(entry), entry_id="entry_other", view="device_view")
+            _resolve(hass, device=None)
 
-        placeholders = raised.value.translation_placeholders or {}
-        assert placeholders["view_home"] == "My House"
-        # Unknown IDs fall back to the raw value rather than dropping the detail
-        assert placeholders["entry_home"] == "entry_other"
+        assert raised.value.translation_key == "several_homes_no_device_id"
+        assert raised.value.translation_placeholders is None, "Home Assistant logs the error, and homes are addresses"
 
     def test_view_that_is_not_set_up_is_rejected(self) -> None:
         """A device can outlive its view - the removed view has no data to answer with."""
         entry = _entry(views={})
 
         with pytest.raises(ServiceValidationError):
-            _resolve(_hass(entry), view="device_view")
+            _resolve(_hass(entry), device_id="device_view")
 
 
 class TestViewClockDrivesSearchRanges:
@@ -241,7 +218,7 @@ class TestViewClockDrivesSearchRanges:
     def test_relative_scope_is_relative_to_the_view(self) -> None:
         """ "Next 24h" on a view means the view's next 24 hours, a week ago."""
         entry = _entry({"sub_1": _view()})
-        target = _resolve(_hass(entry), view="device_view")
+        target = _resolve(_hass(entry), device_id="device_view")
 
         start, end = resolve_search_range({"search_scope": "next_24h"}, target.now(BERLIN), BERLIN)
 
@@ -252,7 +229,7 @@ class TestViewClockDrivesSearchRanges:
     def test_default_range_ends_at_the_views_tomorrow(self) -> None:
         """With no range given, "end of tomorrow" is the view's tomorrow, not the real one."""
         entry = _entry({"sub_1": _view()})
-        target = _resolve(_hass(entry), view="device_view")
+        target = _resolve(_hass(entry), device_id="device_view")
 
         _start, end = resolve_search_range({}, target.now(BERLIN), BERLIN)
 
@@ -262,7 +239,7 @@ class TestViewClockDrivesSearchRanges:
         """The same call against live and against a view differ by exactly the offset."""
         entry = _entry({"sub_1": _view()})
         live = _resolve(_hass(entry), device=None)
-        view = _resolve(_hass(entry), view="device_view")
+        view = _resolve(_hass(entry), device_id="device_view")
 
         live_start, _ = resolve_search_range({"search_scope": "next_24h"}, live.now(BERLIN), BERLIN)
         view_start, _ = resolve_search_range({"search_scope": "next_24h"}, view.now(BERLIN), BERLIN)
@@ -277,7 +254,7 @@ class TestHeadlessViews:
         """Data-returning actions must work on it - that is what it is for."""
         entry = _entry({"sub_1": _view(headless=True)})
 
-        target = _resolve(_hass(entry), view="device_view")
+        target = _resolve(_hass(entry), device_id="device_view")
 
         assert target.is_view is True
         assert target.coordinator.headless is True
@@ -288,7 +265,6 @@ def test_service_target_time_is_the_targets_coordinator_clock() -> None:
     coordinator = _coordinator(datetime(2020, 1, 1, tzinfo=UTC))
     target = ServiceTarget(
         entry=SimpleNamespace(title="x"),
-        subentry=None,
         coordinator=coordinator,
     )
 

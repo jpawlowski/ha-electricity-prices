@@ -7,7 +7,7 @@ from custom_components.electricity_prices.utils.price_lookup import find_price_d
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from homeassistant.core import HomeAssistant
 
 
@@ -40,14 +40,14 @@ class ElectricityPricesBaseCalculator:
         return self._coordinator.hass
 
     @property
-    def config_entry(self) -> ElectricityPricesConfigEntry:
-        """Get config entry."""
-        return self._coordinator.config_entry
+    def home_config(self) -> ElectricityPricesHomeConfig:
+        """Get the settings and identity of the home."""
+        return self._coordinator.home_config
 
     @property
     def config(self) -> Any:
         """Get configuration options."""
-        return self.config_entry.options
+        return self.home_config.options
 
     @property
     def coordinator_data(self) -> dict[str, Any]:

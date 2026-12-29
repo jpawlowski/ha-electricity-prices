@@ -39,8 +39,7 @@ _PRICE_ENTITY_PARAMS: dict[str, type] = {
 
 GET_PRICE_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id", default=""): cv.string,
-        probatio.Optional("view_id", default=""): cv.string,
+        probatio.Optional("device_id", default=""): cv.string,
         probatio.Required("start_time"): or_entity_ref(cv.datetime),
         probatio.Required("end_time"): or_entity_ref(cv.datetime),
     }
@@ -55,7 +54,7 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
     The pool intelligently caches intervals and only fetches missing data from the API.
 
     Args:
-        call: Service call with entry_id, start_time, and end_time
+        call: Service call with device_id, start_time, and end_time
 
     Returns:
         Dict with price data and metadata
@@ -69,23 +68,15 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
     # Resolve entity references
     data, resolved_refs = resolve_entity_references(hass, call.data, _PRICE_ENTITY_PARAMS)
 
-    entry_id: str = data.get("entry_id", "")
-    view_device_id: str = data.get("view_id", "")
+    device_id: str = data.get("device_id", "")
     start_time: datetime = data["start_time"]
     end_time: datetime = data["end_time"]
 
     # Validate and get entry data
-    target = resolve_service_target(hass, entry_id, view_device_id)
-    entry = target.entry
+    target = resolve_service_target(hass, device_id)
     coordinator = target.coordinator
 
-    # Get home_id from entry
-    home_id = entry.data.get("home_id")
-    if not home_id:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="missing_home_id",
-        )
+    home_id = coordinator.home_config.home_id
 
     home_tz = ZoneInfo(resolve_home_timezone(coordinator))
     start_time = localize_to_home_tz(start_time, home_tz)
@@ -99,8 +90,8 @@ async def handle_get_price(call: ServiceCall) -> ServiceResponse:
         )
 
     _LOGGER.debug(
-        "get_price service called: entry_id=%s, home_id=%s, range=%s to %s",
-        entry_id,
+        "get_price service called: device_id=%s, home_id=%s, range=%s to %s",
+        device_id,
         partial_redact(home_id),
         start_time,
         end_time,

@@ -1,4 +1,4 @@
-"""Subentry config flow for creating time-travel views."""
+"""Subentry flow for electricity_prices: add or change a time-travel view of a home."""
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -6,6 +6,7 @@ import probatio
 
 from custom_components.electricity_prices.const import (
     CONF_HEADLESS,
+    CONF_HOME_ID,
     CONF_REALISTIC_TOMORROW,
     CONF_TOMORROW_ARRIVAL_HOUR,
     CONF_VIRTUAL_TIME_OFFSET_DAYS,
@@ -17,7 +18,6 @@ from custom_components.electricity_prices.const import (
     DEFAULT_REALISTIC_TOMORROW,
     DEFAULT_TOMORROW_ARRIVAL_HOUR,
 )
-from custom_components.electricity_prices.entity_utils.device import home_display_name
 from custom_components.electricity_prices.time_travel import (
     MODE_DAYS,
     MODE_YEARLY,
@@ -26,6 +26,11 @@ from custom_components.electricity_prices.time_travel import (
     build_time_shift,
     max_selectable_days,
     max_selectable_years,
+)
+from custom_components.electricity_prices.utils.home_config import (
+    ElectricityPricesHomeConfig,
+    home_config_of_view,
+    iter_home_configs,
 )
 from custom_components.electricity_prices.utils.translations import get_custom_translation
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
@@ -43,23 +48,24 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
+from .schemas import get_home_schema
+
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from homeassistant.config_entries import ConfigEntry
+    from custom_components.electricity_prices.data import ElectricityPricesData
 
 # Form key of the hours/minutes duration input (not persisted as-is: it is
 # normalized into the CONF_VIRTUAL_TIME_OFFSET_* keys before storing).
 CONF_TIME_OFFSET = "time_offset"
 
 
-class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
+class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
     """
-    Handle subentry flows for electricity_prices (time-travel views).
+    Handle subentry flows for time-travel views.
 
-    The flow is already scoped to a config entry - `self._get_entry()` returns
-    the home the view belongs to, so there is nothing to pick. Creation asks for
-    the offset mode first (days vs. same date in an earlier year), then for the
+    Creation asks for the home when the account has several, then for
+    the offset mode (days vs. same date in an earlier year), then for the
     offset itself and the view's behaviour; reconfigure jumps straight to the
     latter, keeping the mode fixed so the view keeps its identity.
     """
@@ -68,15 +74,27 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
         """Initialize the flow."""
         super().__init__()
         self._mode: str = MODE_DAYS
+        self._home_config: ElectricityPricesHomeConfig | None = None
 
     def _real_now(self) -> datetime:
-        """Return the real now on the home's clock, once the home's entry has learned its timezone."""
-        runtime_data = getattr(self._get_entry(), "runtime_data", None)
+        """Return the real now on the home's clock, once the running home has learned its timezone."""
+        runtime_data: ElectricityPricesData | None = getattr(self._get_entry(), "runtime_data", None)
         now = dt_util.now()
-        return now.astimezone(runtime_data.coordinator.time.time_zone) if runtime_data is not None else now
+        if runtime_data is None or self._home_config is None:
+            return now
+        home = runtime_data.homes.get(self._home_config.subentry_id)
+        return now.astimezone(home.coordinator.time.time_zone) if home else now
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Pick the offset mode for a new time-travel view."""
+        """Pick the offset mode for a new time-travel view, once its home is known."""
+        if self._home_config is None:
+            homes = list(iter_home_configs(self._get_entry()))
+            if not homes:
+                return self.async_abort(reason="no_home")
+            if len(homes) > 1:
+                return await self.async_step_home()
+            [self._home_config] = homes
+
         today = self._real_now().date()
         years_available = max_selectable_years(today)
 
@@ -109,9 +127,26 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
             ),
         )
 
+    async def async_step_home(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Pick the home of a new time-travel view."""
+        homes = {home_config.home_id: home_config for home_config in iter_home_configs(self._get_entry())}
+        if user_input is not None:
+            self._home_config = homes.get(user_input[CONF_HOME_ID])
+            return await self.async_step_user()
+
+        return self.async_show_form(
+            step_id="home",
+            data_schema=get_home_schema(
+                [SelectOptionDict(value=home_id, label=home.title) for home_id, home in homes.items()]
+            ),
+        )
+
     async def async_step_offset(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Configure the offset and behaviour of a new time-travel view."""
         parent_entry = self._get_entry()
+        home_config = self._home_config
+        if home_config is None:
+            return self.async_abort(reason="no_home")
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -119,12 +154,12 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
             errors = self._validate(offsets)
 
             if not errors:
-                unique_id = self._build_unique_id(parent_entry, offsets)
+                unique_id = self._build_unique_id(home_config, offsets)
                 if any(subentry.unique_id == unique_id for subentry in parent_entry.subentries.values()):
                     return self.async_abort(reason="already_configured")
 
-                data = _build_data(offsets, self._mode, user_input)
-                title = self._build_title(parent_entry, data)
+                data = {CONF_HOME_ID: home_config.home_id, **_build_data(offsets, self._mode, user_input)}
+                title = self._build_title(home_config, data)
                 return self.async_create_entry(
                     title=title,
                     data=data,
@@ -144,6 +179,9 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
         """Update an existing time-travel view."""
         parent_entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
+        self._home_config = home_config = home_config_of_view(parent_entry, subentry)
+        if home_config is None:
+            return self.async_abort(reason="no_home")
         self._mode = MODE_YEARLY if subentry.data.get(CONF_VIRTUAL_TIME_OFFSET_MODE) == MODE_YEARLY else MODE_DAYS
         errors: dict[str, str] = {}
 
@@ -152,7 +190,7 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
             errors = self._validate(offsets)
 
             if not errors:
-                unique_id = self._build_unique_id(parent_entry, offsets)
+                unique_id = self._build_unique_id(home_config, offsets)
                 clashes = any(
                     other.unique_id == unique_id and other.subentry_id != subentry.subentry_id
                     for other in parent_entry.subentries.values()
@@ -167,7 +205,7 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
                     parent_entry,
                     subentry,
                     unique_id=unique_id,
-                    title=self._build_title(parent_entry, data),
+                    title=self._build_title(home_config, data),
                     data_updates=data,
                 )
 
@@ -307,15 +345,15 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
             return f"{real_now:%Y-%m-%d %H:%M} -> unavailable (no such date in the target year)"
         return f"{real_now:%Y-%m-%d %H:%M} -> {shifted:%Y-%m-%d %H:%M}"
 
-    def _build_unique_id(self, parent_entry: ConfigEntry, offsets: _Offsets) -> str:
+    def _build_unique_id(self, home_config: ElectricityPricesHomeConfig, offsets: _Offsets) -> str:
         """Build a unique ID identifying this home plus offset combination."""
         primary = f"y{offsets.years}" if self._mode == MODE_YEARLY else f"d{offsets.days}"
-        return f"{parent_entry.unique_id}_hist_{primary}h{offsets.hours}m{offsets.minutes}"
+        return f"{home_config.home_id}_hist_{primary}h{offsets.hours}m{offsets.minutes}"
 
-    def _build_title(self, parent_entry: ConfigEntry, data: dict[str, Any]) -> str:
+    def _build_title(self, home_config: ElectricityPricesHomeConfig, data: dict[str, Any]) -> str:
         """Build the view title: home name, offset description, headless marker."""
         description = self._format_offset_description(data)
-        title = f"{_base_title(parent_entry)} ({description})"
+        title = f"{home_config.title} ({description})"
         if data.get(CONF_HEADLESS):
             title = f"{title} [headless]"
         return title
@@ -427,18 +465,3 @@ def _build_data(offsets: _Offsets, mode: str, user_input: dict[str, Any]) -> dic
         CONF_TOMORROW_ARRIVAL_HOUR: int(user_input.get(CONF_TOMORROW_ARRIVAL_HOUR, DEFAULT_TOMORROW_ARRIVAL_HOUR)),
         CONF_HEADLESS: bool(user_input.get(CONF_HEADLESS, DEFAULT_HEADLESS)),
     }
-
-
-def _base_title(parent_entry: ConfigEntry) -> str:
-    """Return the name to build a view's title on: the home's, as its device shows it.
-
-    Deliberately not the config entry title. The two diverge as soon as the home has
-    an app nickname - the entry is titled by address, the device by nickname - and a
-    view built on the entry title then read as a different home than the one it
-    belongs to, sitting right next to it in the integration page.
-
-    No suffix is stripped here either. That used to guard against a title already
-    carrying a "(...)" part, but it would just as happily cut an app nickname like
-    "Haus (Ferien)" down to "Haus".
-    """
-    return home_display_name(parent_entry)

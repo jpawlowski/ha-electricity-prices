@@ -11,32 +11,40 @@ After [installing](installation.md) the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. **Enter your API token** from [developer.tibber.com](https://developer.tibber.com/settings/access-token)
-5. **Select your Tibber home** from the dropdown (if you have multiple)
-6. Click **Submit** — the integration starts fetching price data
+4. **Select where the prices come from**: Tibber
+5. **Enter your API token** from [developer.tibber.com](https://developer.tibber.com/settings/access-token)
+6. **Select your homes** — those with a running or upcoming contract are already selected
+7. Select **Add homes** — the integration starts fetching price data
 
-The integration will immediately create sensors for your home. Data typically arrives within 1–2 minutes.
+Each home gets its own device with its own sensors. Data typically arrives within 1–2 minutes.
 
-### Adding Additional Homes
+### Adding Another Home
 
-If you have multiple Tibber homes (e.g., different locations):
+You connect a Tibber account once. To add another home of the same account later:
 
 1. Go to **Settings → Devices & Services → Electricity Prices**
-2. Click **Configure** → **Add another home**
-3. Select the additional home from the dropdown
-4. Each home gets its own set of sensors with unique entity IDs
+2. Select **Add home**
+3. Select the home and confirm
 
-## Options Menu
+For a home that belongs to a different Tibber account, select **Add service** on the same page and enter that account's token.
 
-After initial setup, open the configuration menu at:
+### Replacing the API Token
 
-**Settings → Devices & Services → Electricity Prices → Configure**
+Open the **⋮** menu of the account and select **Reconfigure**. The new token has to belong to the same Tibber account. If Tibber no longer accepts the old token, Home Assistant asks you for a new one by itself. Your homes, entities and settings stay as they are.
+
+## Settings of a Home
+
+Every home has its own settings. Open them at:
+
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home
+
+The gear icon next to the account is for something else: there you select the [appliance blueprints](automation-examples.md), which apply to all homes.
 
 A menu appears with all configuration sections. Pick any section, adjust settings, then return to the menu — there is no required order. All sections have sensible defaults and can be revisited independently at any time.
 
 ```mermaid
 graph LR
-    Menu["⚙️ Configure"]
+    Menu["⚙️ Settings of the home"]
     Menu --> GS["⚙️ General Settings"]
     Menu --> DS["💱 Currency Display"]
     Menu --> PR["📊 Price Rating"]

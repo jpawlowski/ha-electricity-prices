@@ -4,7 +4,7 @@ sidebar_label: 📊 Chart Data Export
 
 # 📊 Chart Data Export Sensor (Legacy)
 
-**Settings → Devices & Services → Electricity Prices → Configure → 📊 Chart Data Export**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **📊 Chart Data Export**
 
 ---
 

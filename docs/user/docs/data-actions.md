@@ -12,7 +12,7 @@ Actions for fetching raw price data and managing integration state.
 
 | Parameter | Description | Required |
 |-----------|-------------|----------|
-| `entry_id` | Config entry ID | Yes |
+| `device_id` | Device of the home or time-travel view, see [Choosing the home](actions.md#choosing-the-home) | Only with several homes |
 | `start_time` | Start of the time range | Yes |
 | `end_time` | End of the time range | Yes |
 
@@ -24,7 +24,7 @@ Actions for fetching raw price data and managing integration state.
 ```yaml
 service: electricity_prices.get_price
 data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
+    device_id: YOUR_DEVICE_ID
     start_time: "2025-11-01T00:00:00"
     end_time: "2025-11-02T00:00:00"
 response_variable: price_data
@@ -104,10 +104,10 @@ Check `success` first. `success: true` with an empty `price_info` means **the re
 
 ```yaml
 service: electricity_prices.refresh_user_data
-data:
-    entry_id: YOUR_CONFIG_ENTRY_ID
 ```
 
 </details>
+
+If you have connected several Tibber accounts, select one in the action UI, or pass its ID as `entry_id`. All homes of the account are refreshed.
 
 **Note:** User data is cached for 24 hours. Trigger this action only when you need immediate updates (e.g., after changing Tibber subscriptions).

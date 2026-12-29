@@ -19,7 +19,7 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `async_get_account()` | Checks the credentials and returns the account with its homes                      |
 | `async_get_prices()`  | Returns the prices of one home for a range                                         |
 
-The setup form, reauthentication, the interval pool, caching, quarter hours and the home's clock come from the shared
+The setup form, replacing the credentials, the interval pool, caching, quarter hours and the home's clock come from the shared
 code.
 
 ## Adding a source
@@ -27,7 +27,8 @@ code.
 1. Copy `api/tibber/` to `api/<key>/` and adapt it, or start from the example in the tests.
 2. Add the class to `PROVIDERS` in `api/__init__.py`. With more than one source, the setup asks which one to use.
 3. Add the texts to all five files in `translations/`: `config.step.provider.menu_options.<key>`, `config.step.<key>`
-   and, if it has credentials, `config.step.reauth_<key>`. Home Assistant reads them only from there.
+   and, if it has credentials, `config.step.reauth_<key>` and `config.step.reconfigure_<key>`. Home Assistant reads
+   them only from there.
 4. Test the translation of its answers as `tests/test_tibber_provider.py` does.
 
 A source that needs more than the two requests, or a home detail no other has, changes the shared interface: add the

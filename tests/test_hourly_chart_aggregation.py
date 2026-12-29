@@ -13,7 +13,7 @@ BASE = datetime(2026, 10, 13, 5, 0, tzinfo=dt_util.get_default_time_zone())
 
 
 def _coordinator(display: str) -> SimpleNamespace:
-    return SimpleNamespace(config_entry=SimpleNamespace(options={"average_sensor_display": display}))
+    return SimpleNamespace(home_config=SimpleNamespace(options={"average_sensor_display": display}))
 
 
 def _intervals(prices: list[float], start: datetime = BASE) -> list[dict]:

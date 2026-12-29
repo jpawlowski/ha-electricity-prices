@@ -1,6 +1,7 @@
 ---
 id: 20261206-no-reconfigure-flow
-status: rejected
+status: superseded
+superseded-by: 20261216-account-entry-home-subentry
 ---
 
 # No reconfigure flow on a home's entry

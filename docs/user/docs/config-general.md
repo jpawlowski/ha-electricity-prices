@@ -4,7 +4,7 @@ sidebar_label: ⚙️ General Settings
 
 # ⚙️ General Settings
 
-**Settings → Devices & Services → Electricity Prices → Configure → ⚙️ General Settings**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **⚙️ General Settings**
 
 ---
 

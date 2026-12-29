@@ -109,10 +109,10 @@ class ElectricityPricesDailyStatCalculator(ElectricityPricesBaseCalculator):
             # Compute and cache energy/tax averages for attribute builders
             self._cache_energy_tax_averages(price_intervals)
             # Convert to display currency units based on config
-            precision = get_display_precision(self.coordinator.config_entry)
-            avg_result = round(get_price_value(value, config_entry=self.coordinator.config_entry), precision)
+            precision = get_display_precision(self.coordinator.home_config)
+            avg_result = round(get_price_value(value, home_config=self.coordinator.home_config), precision)
             median_result = (
-                round(get_price_value(median, config_entry=self.coordinator.config_entry), precision)
+                round(get_price_value(median, home_config=self.coordinator.home_config), precision)
                 if median is not None
                 else None
             )
@@ -128,8 +128,8 @@ class ElectricityPricesDailyStatCalculator(ElectricityPricesBaseCalculator):
                 break
 
         # Return in configured display currency units
-        precision = get_display_precision(self.coordinator.config_entry)
-        result = get_price_value(value, config_entry=self.coordinator.config_entry)
+        precision = get_display_precision(self.coordinator.home_config)
+        result = get_price_value(value, home_config=self.coordinator.home_config)
         return round(result, precision)
 
     def get_daily_aggregated_value(

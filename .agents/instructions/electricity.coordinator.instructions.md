@@ -21,6 +21,12 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 
 ## Traps
 
+- **Read a home's settings and identity from `ElectricityPricesHomeConfig` (`utils/home_config.py`), never from the entry
+  or its subentry.** It is the one place that knows where they are stored; `tests/test_home_config.py` checks it. A view
+  reads those of its home.
+  Source: docs/development/decisions/20261216-account-entry-home-subentry.md
+- **"Live" means `coordinator.view is None`, not that there is no subentry**: homes and views are both subentries.
+
 - **Only `api/<provider>/` may name a price source or read its raw answers.** Everything else works with the types of
   `api/`; how to add a source: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
   Source: docs/development/decisions/20261216-one-folder-per-price-source.md
@@ -45,8 +51,7 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
   (`get_subscription_last_interval_start()`), never to a second before midnight.** Quarter-hour rounding turns
   23:59:59 into the next day, which has no prices.
 - **Bump `MINOR_VERSION` in `config_flow_handler/user_flow.py` for a config entry change, and keep each migration in
-  its module.** One-time upgrades and entry versions in `migrations.py`, option format changes in
-  `_migrate_config_options()`, runtime issues in `coordinator/repairs.py`, fix flows in `repairs.py`; only existing
+  its module.** One-time upgrades and entry versions in `migrations.py`, runtime issues in `coordinator/repairs.py`, fix flows in `repairs.py`; only existing
   entries see the upgrade notice.
 - **A notice that only informs is created with `is_fixable=True`, listed in `migrations.NOTICES` and answered with
   `ConfirmRepairFlow` in `repairs.py`.** An ignorable issue stays in the registry for good. Its translation has

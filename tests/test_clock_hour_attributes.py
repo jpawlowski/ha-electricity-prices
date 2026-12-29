@@ -30,7 +30,7 @@ def test_repeated_hour_at_dst_fall_back_uses_only_its_own_intervals(berlin: Zone
         intervals,
         0,
         time=ElectricityPricesTimeService(reference_time=now),
-        config_entry=CONFIG_ENTRY,  # type: ignore[arg-type]
+        home_config=CONFIG_ENTRY,  # type: ignore[arg-type]
     )
 
     assert attributes["clock_hour_price_mean"] == 3.0

@@ -19,7 +19,7 @@ from custom_components.electricity_prices.logic.price_window import (
     calculate_window_statistics,
     find_cheapest_contiguous_window,
 )
-from custom_components.electricity_prices.utils.currency import get_entry_currency
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.entity_resolver import or_entity_ref, resolve_entity_references
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -80,8 +80,7 @@ MIN_ENERGY_KWH = 0.001
 MAX_ENERGY_KWH = 1000
 
 _COMMON_BLOCK_SCHEMA = {
-    probatio.Optional("entry_id", default=""): cv.string,
-    probatio.Optional("view_id", default=""): cv.string,
+    probatio.Optional("device_id", default=""): cv.string,
     probatio.Required("duration"): or_entity_ref(
         probatio.All(cv.positive_time_period, probatio.Range(min=timedelta(minutes=1), max=timedelta(hours=12))),
     ),
@@ -256,8 +255,7 @@ async def _handle_find_block(
     # Resolve entity references (e.g., "input_number.wash_duration" → 90 minutes)
     data, resolved_refs = resolve_entity_references(hass, call.data, COMMON_BLOCK_ENTITY_PARAMS)
 
-    entry_id: str = data.get("entry_id", "")
-    view_device_id: str = data.get("view_id", "")
+    device_id: str = data.get("device_id", "")
     duration_td: timedelta = data["duration"]
     use_base_unit: bool = data.get("use_base_unit", False)
     max_price_level: str | None = data.get("max_price_level")
@@ -277,18 +275,13 @@ async def _handle_find_block(
     # Note: rebind to coordinator_data — `data` (the resolved service call
     # data) is still needed below for validate_search_params() and
     # apply_must_finish_by(), which read search-range parameters from it.
-    target = resolve_service_target(hass, entry_id, view_device_id)
+    target = resolve_service_target(hass, device_id)
     entry = target.entry
     coordinator = target.coordinator
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
 
-    home_id = entry.data.get("home_id")
-    if not home_id:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="missing_home_id",
-        )
+    home_id = coordinator.home_config.home_id
 
     # Resolve timezone
     home_timezone = resolve_home_timezone(coordinator)
@@ -340,9 +333,9 @@ async def _handle_find_block(
     )
 
     # Determine currency and unit
-    currency = get_entry_currency(entry)
-    unit_factor = 1 if use_base_unit else get_display_unit_factor(entry)
-    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+    currency = get_home_currency(entry, coordinator.home_config)
+    unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
+    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
 
     if not fetch_ok:
         # Price data unavailable (API outage on uncached range). Return a well-formed

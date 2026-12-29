@@ -265,14 +265,12 @@ def _calculate_metadata(
 
 
 ATTR_DAY: Final = "day"
-ATTR_ENTRY_ID: Final = "entry_id"
-ATTR_VIEW: Final = "view_id"
+ATTR_DEVICE_ID: Final = "device_id"
 
 # Service schema
 CHARTDATA_SERVICE_SCHEMA: Final = probatio.Schema(
     {
-        probatio.Optional(ATTR_ENTRY_ID, default=""): str,
-        probatio.Optional(ATTR_VIEW, default=""): str,
+        probatio.Optional(ATTR_DEVICE_ID, default=""): str,
         probatio.Optional(ATTR_DAY): probatio.All(
             probatio.Coerce(list), [probatio.In(["yesterday", "today", "tomorrow"])]
         ),
@@ -540,10 +538,10 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
             include_tax = True
 
     # Get thresholds from config for rating aggregation
-    threshold_low = coordinator.config_entry.options.get(
+    threshold_low = coordinator.home_config.options.get(
         CONF_PRICE_RATING_THRESHOLD_LOW, DEFAULT_PRICE_RATING_THRESHOLD_LOW
     )
-    threshold_high = coordinator.config_entry.options.get(
+    threshold_high = coordinator.home_config.options.get(
         CONF_PRICE_RATING_THRESHOLD_HIGH, DEFAULT_PRICE_RATING_THRESHOLD_HIGH
     )
 

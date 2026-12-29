@@ -69,8 +69,8 @@ class ElectricityPricesIntervalCalculator(ElectricityPricesBaseCalculator):
             # Return in base currency if in_euro=True, otherwise in display unit
             if in_euro:
                 return price
-            factor = get_display_unit_factor(self.config_entry)
-            precision = get_display_precision(self.config_entry)
+            factor = get_display_unit_factor(self.home_config)
+            precision = get_display_precision(self.home_config)
             return round(price * factor, precision)
 
         if value_type == "level":

@@ -13,8 +13,10 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.entity_utils.device import entity_unique_id
 from custom_components.electricity_prices.service_actions.helpers import resolve_service_target
 from custom_components.electricity_prices.utils.chart_formatters import get_level_translation
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_registry import async_entries_for_config_entry, async_get as async_get_entity_registry
@@ -69,12 +71,12 @@ _FILL: Final = {
 class _HomeEntities:
     """The home's (or view's) sensors the card refers to, found by the key in their unique ID."""
 
-    def __init__(self, registry: EntityRegistry, entry_id: str, subentry_id: str | None) -> None:
-        # The unique ID is `<entry>_<key>`, or `<entry>_<subentry>_<key>` for a view's entities
-        prefix = f"{entry_id}_{subentry_id}_" if subentry_id else f"{entry_id}_"
+    def __init__(self, registry: EntityRegistry, target: ServiceTarget) -> None:
+        prefix = entity_unique_id(target.coordinator.home_config.unique_id, "", target.subentry)
+        subentry_id = target.coordinator.subentry_id
         self._entries: dict[str, RegistryEntry] = {
             entity.unique_id.removeprefix(prefix): entity
-            for entity in async_entries_for_config_entry(registry, entry_id)
+            for entity in async_entries_for_config_entry(registry, target.entry.entry_id)
             if entity.config_subentry_id == subentry_id and entity.unique_id.startswith(prefix)
         }
 
@@ -121,16 +123,12 @@ async def async_build_apexcharts_card(
     language = data.get("language") or hass.config.language or "en"
     await async_load_translations(hass, language)
 
-    view_id: str = data.get("view_id", "")
     if target is None:
-        target = resolve_service_target(hass, data.get("entry_id", ""), view_id)
+        target = resolve_service_target(hass, data.get("device_id", ""))
     # A generated card references its data by entity ID; a headless view has no entities to reference
     if target.coordinator.headless:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="headless_view_has_no_entities")
-    entry = target.entry
-    home = _HomeEntities(
-        async_get_entity_registry(hass), entry.entry_id, target.subentry.subentry_id if target.subentry else None
-    )
+    home = _HomeEntities(async_get_entity_registry(hass), target)
 
     clock_entity = home.entity_id("current_interval_price")
     day_suffix = "tomorrow" if day == "tomorrow" else "today"
@@ -154,7 +152,7 @@ async def async_build_apexcharts_card(
         labels={key: label("dashboard", key) for key in ("outlook", "today", "tomorrow", "two_days")},
         ahead_header=ahead_header,
     )
-    use_subunit = get_display_unit_factor(entry) == 100
+    use_subunit = get_display_unit_factor(target.coordinator.home_config) == 100
     highlight_best = data.get("highlight_best_price", True)
     highlight_peak = data.get("highlight_peak_price", False)
     overlays = [
@@ -164,8 +162,7 @@ async def async_build_apexcharts_card(
     ]
     plan = ElectricityPricesSeriesPlan(
         source=ElectricityPricesChartSource(
-            entry_id=entry.entry_id,
-            view_id=view_id,
+            device_id=target.device_id(hass),
             days=view.days,
             price_source=price_source,
             subunit=use_subunit,
@@ -186,7 +183,9 @@ async def async_build_apexcharts_card(
     if day in ("yesterday", "today", "tomorrow"):
         chart_title = f"{chart_title} - {label('selector', 'day', 'options', day)}"
 
-    price_unit = get_display_unit_string(entry, target.coordinator.data.get("currency", "EUR"))
+    price_unit = get_display_unit_string(
+        target.coordinator.home_config, get_home_currency(target.entry, target.coordinator.home_config)
+    )
     metadata = home.entry("chart_metadata")
     metadata_entity = metadata.entity_id if metadata and view.scaled_by_metadata else None
     price_axis: dict[str, Any] = {"id": "price"}
@@ -256,5 +255,5 @@ async def async_build_apexcharts_card(
 
     if notify:
         metadata_disabled = view.scaled_by_metadata and (metadata is None or metadata.disabled_by is not None)
-        await async_notify_issues(hass, entry.entry_id, language, metadata_disabled=metadata_disabled)
+        await async_notify_issues(hass, target.coordinator.subentry_id, language, metadata_disabled=metadata_disabled)
     return card

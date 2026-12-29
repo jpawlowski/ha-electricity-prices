@@ -4,37 +4,34 @@ Electricity Prices provides **actions** (formerly called "services") that you ca
 
 Behind the scenes, YAML still uses the `service:` key — but the UI calls them "actions".
 
-## Finding Your Config Entry ID
+## Choosing the Home
 
-Most actions accept an optional `entry_id` parameter that identifies the **config entry** (= integration instance) of the Tibber home you want to query. **If you only have one home configured, you can omit `entry_id` entirely** — the integration auto-selects your only config entry. If you have multiple homes, you need to specify which one.
+**If you only have one home, you can leave this out** — the action uses it. With several homes, an action needs to know which one you mean: pass the device of the home as `device_id`. Without it, the action stops with an error, even while one of them is not loaded.
 
-### In the Action UI — no lookup needed
+### In the action UI — no lookup needed
 
-When you use the action through the Home Assistant interface (Developer Tools → Actions, or the Action picker inside the automation / script editor), the `entry_id` field renders as a **dropdown list** showing all your configured Electricity Prices instances. Just select your home from the drop-down and Home Assistant fills in the correct ID automatically. You never have to deal with the raw ID string.
+In **Developer Tools → Actions** and in the automation and script editor, the field **Home or time-travel view** is a device picker. Select your home, and Home Assistant fills in the ID.
 
-### In YAML — copy from the integration menu
+### In YAML — let Home Assistant fill it in
 
-When you write YAML directly (automations, scripts, Lovelace dashboard cards), you need the actual ID string. The quickest way to get it:
+The quickest way to the ID is to select the home in the action UI and then switch to YAML mode: the `device_id` line is what you need. Put it wherever you see `YOUR_DEVICE_ID` in the YAML examples.
 
-1. Go to **Settings → Devices & Services**
-2. Find the **Electricity Prices** integration card
-3. Click the **⋮** (three-dot) menu on the card
-4. Choose **"Copy Config Entry ID"**
-5. Paste the value wherever you see `YOUR_CONFIG_ENTRY_ID` in the YAML examples
+In automations and scripts you can also look it up from any entity of the home, without copying an ID:
 
-The ID looks like a long alphanumeric string, for example `01JKPC7AB3EF4GH5IJ6KL7MN8P`.
+```yaml
+data:
+    device_id: "{{ device_id('sensor.<home_name>_current_electricity_price') }}"
+```
 
-:::tip Multiple homes?
-If you have configured more than one Tibber home, each home has its own config entry ID. Repeat the steps above for each integration card to get the individual IDs.
+:::info One action works with the account
+`refresh_user_data` refreshes a whole Tibber account with all its homes. It takes the account as `entry_id`, and only needs it if you have connected more than one.
 :::
 
 ## Asking a Time-Travel View Instead
 
-Every price-reading action also accepts an optional **`view_id`** parameter. Pass the device of a [time-travel view](time-travel.md) and the action answers as that view — on the view's clock, from the view's cached prices — instead of live. It renders as a device picker listing only your views; the home itself is what `entry_id` above selects.
+The same `device_id` field also takes the device of a [time-travel view](time-travel.md). The action then answers as that view — on the view's clock, from the view's cached prices — instead of live.
 
-This is what lets you rehearse an automation against a day whose prices you already know: point the same action at a `-7 days` view and `next_24h` means last week's next 24 hours.
-
-Leave `view_id` empty for live data. When you do pick a view, `entry_id` is redundant — the view already identifies its home — but harmless as long as the two agree. See [Using a view from an action](time-travel.md#using-a-view-from-an-action) for details.
+This is what lets you rehearse an automation against a day whose prices you already know: point the same action at a `-7 days` view and `next_24h` means last week's next 24 hours. See [Using a view from an action](time-travel.md#using-a-view-from-an-action) for details.
 
 ## All Actions at a Glance
 

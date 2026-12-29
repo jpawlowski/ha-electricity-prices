@@ -28,7 +28,7 @@ from custom_components.electricity_prices.logic.price_window import (
     find_cheapest_n_intervals,
     group_intervals_into_segments,
 )
-from custom_components.electricity_prices.utils.currency import get_entry_currency
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.entity_resolver import or_entity_ref, resolve_entity_references
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -100,8 +100,7 @@ _CHARGING_ENTITY_PARAMS: dict[str, type] = {
 
 PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id", default=""): cv.string,
-        probatio.Optional("view_id", default=""): cv.string,
+        probatio.Optional("device_id", default=""): cv.string,
         probatio.Optional("battery_capacity_kwh"): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.1, max=1000.0)),
         ),
@@ -652,8 +651,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     must_reach_soc_value = validated["must_reach_soc_kwh"]
     must_reach_soc_kwh = float(must_reach_soc_value) if must_reach_soc_value is not None else None
 
-    entry_id = data.get("entry_id", "")
-    view_device_id = data.get("view_id", "")
+    device_id: str = data.get("device_id", "")
     max_charge_power_w = int(data["max_charge_power_w"])
     min_charge_power_w = int(data["min_charge_power_w"]) if "min_charge_power_w" in data else None
     charge_power_steps_w = [int(step) for step in data.get("charge_power_steps_w", [])] or None
@@ -675,12 +673,13 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     max_cycles_per_day = int(data["max_cycles_per_day"]) if "max_cycles_per_day" in data else None
 
     if current_soc_kwh >= target_soc_kwh - 1e-6:
-        entry = resolve_service_target(hass, entry_id, view_device_id).entry
-        currency = get_entry_currency(entry)
-        price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+        target = resolve_service_target(hass, device_id)
+        home_config = target.coordinator.home_config
+        currency = get_home_currency(target.entry, target.coordinator.home_config)
+        price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(home_config, currency)
         response: dict[str, Any] = {
             "success": True,
-            "home_id": entry.data.get("home_id", ""),
+            "home_id": home_config.home_id,
             "intervals_found": False,
             "reason": "already_at_target",
             "battery": _build_battery_info(
@@ -702,17 +701,12 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
 
     requested_energy_needed_grid_kwh = calculate_energy_needed(current_soc_kwh, target_soc_kwh, charging_efficiency)
 
-    target = resolve_service_target(hass, entry_id, view_device_id)
+    target = resolve_service_target(hass, device_id)
     entry = target.entry
     coordinator = target.coordinator
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
-    home_id = entry.data.get("home_id")
-    if not home_id:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="missing_home_id",
-        )
+    home_id = coordinator.home_config.home_id
 
     validate_price_level_range(min_price_level, max_price_level)
     validate_search_params(data)
@@ -722,9 +716,9 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     now = target.now(home_tz)
     search_start, search_end = resolve_search_range(effective_data, now, home_tz)
 
-    currency = get_entry_currency(entry)
-    unit_factor = 1 if use_base_unit else get_display_unit_factor(entry)
-    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+    currency = get_home_currency(entry, coordinator.home_config)
+    unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
+    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
     expected_discharge_price_base = (
         float(data["expected_discharge_price"]) / unit_factor if "expected_discharge_price" in data else None
     )

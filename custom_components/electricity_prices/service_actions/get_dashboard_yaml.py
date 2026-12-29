@@ -77,8 +77,7 @@ APEXCHARTS_RESOLUTIONS: Final = {
 
 DASHBOARD_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id", default=""): cv.string,
-        probatio.Optional("view_id", default=""): cv.string,
+        probatio.Optional("device_id", default=""): cv.string,
         # Default: every chart, each with both resolutions (switchable in the card)
         probatio.Optional("charts", default=list(CHARTS)): probatio.All(cv.ensure_list, [probatio.In(list(CHARTS))]),
         probatio.Optional("chart_resolutions", default=list(RESOLUTIONS)): probatio.All(
@@ -309,7 +308,7 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
 
     """
     hass = call.hass
-    target = resolve_service_target(hass, call.data.get("entry_id", ""), call.data.get("view_id", ""))
+    target = resolve_service_target(hass, call.data.get("device_id", ""))
     # Every card references entities; a headless view has none
     if target.coordinator.headless:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="headless_view_has_no_entities")
@@ -321,7 +320,7 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
     labels = _merged(get_translation(["dashboard"], "en") or {}, get_translation(["dashboard"], language) or {})
     labels["connection_lost"] = labels["connection_lost"].format(provider=get_provider(target.entry).name)
 
-    subentry_id = target.subentry.subentry_id if target.subentry else None
+    subentry_id = target.coordinator.subentry_id
     home_entries = {
         entity.translation_key: entity
         for entity in er.async_entries_for_config_entry(er.async_get(hass), target.entry.entry_id)
@@ -335,7 +334,7 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
     template = await hass.async_add_executor_job(_load_template)
     resolver = _Resolver(
         hass,
-        {"entry_id": target.entry.entry_id, "view_id": call.data.get("view_id", ""), "language": language},
+        {"device_id": target.device_id(hass), "language": language},
         entities,
         labels,
         check_custom_cards_installed(hass),
@@ -358,7 +357,7 @@ async def handle_dashboard_yaml(call: ServiceCall) -> dict[str, Any]:
     response.update({name: sorted(items) for name, items in lists.items() if items})
     if resolver.missing_cards:
         response["missing_cards"] = {card: CUSTOM_CARDS[card] for card in sorted(resolver.missing_cards)}
-    await _async_notify(hass, f"electricity_prices_dashboard_{target.entry.entry_id}", labels, response)
+    await _async_notify(hass, f"electricity_prices_dashboard_{target.coordinator.subentry_id}", labels, response)
     return response
 
 

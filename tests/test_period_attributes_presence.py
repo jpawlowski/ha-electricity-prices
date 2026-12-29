@@ -73,7 +73,7 @@ def test_calculation_summary_on_a_day_without_any_period() -> None:
     coordinator_data = {"pricePeriods": {"best_price": {"periods": [yesterday_period], "metadata": metadata}}}
 
     attributes = get_price_intervals_attributes(
-        coordinator_data, time=ElectricityPricesTimeService(reference_time=now), reverse_sort=False, config_entry=Mock()
+        coordinator_data, time=ElectricityPricesTimeService(reference_time=now), reverse_sort=False, home_config=Mock()
     )
     assert attributes is not None
 

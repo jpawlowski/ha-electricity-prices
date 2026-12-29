@@ -20,12 +20,7 @@ Tomorrow's prices are published by Tibber around **13:00 CET** (12:00 UTC in win
 
 ### Can I use multiple Tibber homes?
 
-Yes! Use the **"Add another home"** option:
-
-1. Settings → Devices & Services → Electricity Prices
-2. Click "Configure" → "Add another home"
-3. Select additional home from dropdown
-4. Each home gets separate sensors with unique entity IDs
+Yes. Select all of them during setup, or add one later with **Add home** on the page of the integration. Each home gets its own device, sensors and settings. See [Adding another home](configuration.md#adding-another-home).
 
 ### Does this work without a Tibber subscription?
 
@@ -94,7 +89,7 @@ This means **all intervals meet your criteria** (very cheap day!):
 **Currency** is determined by your Tibber subscription (cannot be changed).
 
 **Display mode** (base vs. subunit) is configurable:
-- Configure in: `Settings > Devices & Services > Electricity Prices > Configure`
+- Change it in the [settings of your home](configuration.md#settings-of-a-home), under **Currency Display**
 - Options:
   - **Base currency**: €/kWh, kr/kWh (stored at 4 decimal places, default display: 2 decimals, e.g., 0.25)
   - **Subunit**: ct/kWh, øre/kWh (stored at 2 decimal places, default display: 1 decimal, e.g., 25.3)

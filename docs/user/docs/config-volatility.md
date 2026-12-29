@@ -4,7 +4,7 @@ sidebar_label: 💨 Price Volatility
 
 # 💨 Price Volatility Thresholds
 
-**Settings → Devices & Services → Electricity Prices → Configure → 💨 Price Volatility**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **💨 Price Volatility**
 
 ---
 

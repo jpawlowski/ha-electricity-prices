@@ -21,6 +21,7 @@ from custom_components.electricity_prices.service_actions.find_most_expensive_bl
 from custom_components.electricity_prices.service_actions.helpers import ServiceTarget
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
+from tests.conftest import make_home_config
 
 MIDNIGHT = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 
@@ -46,20 +47,22 @@ def _install_target(
         requests.append((start_time, end_time))
         return [iv for iv in intervals if start_time <= datetime.fromisoformat(iv["startsAt"]) < end_time], False
 
+    home_config = make_home_config(home_id="home_1", options={})
+    prices = SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))
     entry = SimpleNamespace(
-        data={"home_id": "home_1"},
-        options={},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"})),
+        runtime_data=SimpleNamespace(homes={home_config.subentry_id: prices}),
     )
     coordinator = SimpleNamespace(
+        view=None,
+        home_config=home_config,
         async_get_intervals=_get_intervals,
         time=SimpleNamespace(now=lambda: now),
         headless=False,
         data={"priceInfo": intervals},
     )
-    target = ServiceTarget(entry=entry, subentry=None, coordinator=coordinator)
-    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
+    target = ServiceTarget(entry=entry, coordinator=coordinator)
+    monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _device_id="": target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     return requests
 

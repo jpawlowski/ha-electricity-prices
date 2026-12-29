@@ -61,7 +61,10 @@ the sensor platform is built: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
   must not go unavailable with the data, and every repeated state belongs in its history.
 - **Rename an entity key through `ENTITY_KEY_RENAMES` in `migrations.py`.** It moves the unique ID
   and keeps the entity ID, history and customisations; a bare rename orphans the old entity. It matches unique IDs
-  that start with `{entry_id}_` (`{entry_id}_{subentry_id}_` for a view), which every platform builds on.
+  that start with `{entry_id}_`, which none does any more: adapt it to `home_config.unique_id` with the first rename.
+- **Build a unique ID with `entity_unique_id()` and add entities with `config_subentry_id=home.subentry_id`.** The ID
+  starts with source, account and home, never with the entry ID; without the subentry, the device lands on the account.
+  Source: docs/development/decisions/20261216-account-entry-home-subentry.md
 - **Read the time from `coordinator.time` (or the `time` service passed in), never `dt_util.now()`.** A time-travel
   view runs the same entities on a moved clock.
   Source: docs/development/decisions/20261123-time-travel-moved-clock.md

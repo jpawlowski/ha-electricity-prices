@@ -92,7 +92,7 @@ class ElectricityPricesRollingHourCalculator(ElectricityPricesBaseCalculator):
 
         # Handle price aggregation - return tuple directly
         if value_type == "price":
-            return aggregate_average_data(window_data, self.config_entry)
+            return aggregate_average_data(window_data, self.home_config)
 
         # Map other value types to aggregation functions
         aggregators = {

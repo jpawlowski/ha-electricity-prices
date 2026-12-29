@@ -43,7 +43,7 @@ def test_evening_period_ending_at_midnight_does_not_satisfy_the_next_day() -> No
         max_relaxation_attempts=11,
         should_show_callback=lambda _: True,
         time=ElectricityPricesTimeService(datetime(2026, 10, 13, 15, 15, tzinfo=TZ)),
-        config_entry=Mock(),
+        home_config=Mock(),
     )
 
     starts_on_the_14th = [

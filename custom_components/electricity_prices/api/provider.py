@@ -40,7 +40,7 @@ class ElectricityPricesProvider(ABC):
     The async methods raise the exceptions of `api.exceptions` and nothing else.
 
     Attributes:
-        key: Identifies the source in config entries and names its setup steps: `<key>` and `reauth_<key>`.
+        key: Identifies the source in config entries and names its steps: `<key>`, `reauth_<key>` and `reconfigure_<key>`.
         name: The name users know it by, not translated.
         url: Where the user manages the account; linked from the device page.
         credentials: What the user enters to connect, in the order of the form. Empty for a source without login.

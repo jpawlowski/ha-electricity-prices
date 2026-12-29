@@ -65,8 +65,9 @@ Once installed and restarted, add the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
-5. Select your Tibber home
-6. The integration will start fetching price data
+4. Select **Tibber** as the source of the prices
+5. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
+6. Select your Tibber homes
+7. The integration will start fetching price data
 
 See the [Configuration Guide](configuration.md) for detailed setup options.

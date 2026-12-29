@@ -134,9 +134,9 @@ If you prefer not to use the Marketplace:
 
 Follow the setup wizard:
 
-1. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
-2. Select your Tibber home
-3. Select **Submit**
+1. Select **Tibber** as the source of the prices
+2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
+3. Select your Tibber homes and confirm
 
 #### Option 2: Manual Configuration
 
@@ -302,12 +302,13 @@ automation:
 
 | Name             | Required | Description                                                                     |
 | ---------------- | -------- | ------------------------------------------------------------------------------- |
+| Price source     | Yes      | Where the prices come from: Tibber                                              |
 | Tibber API token | Yes      | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
-| Tibber home      | Yes      | The home whose prices you want                                                  |
+| Homes            | Yes      | The homes whose prices you want; you can add more later                         |
 
 ### After Setup (Options)
 
-Open **Settings** → **Devices & Services** → **Electricity Prices & Planning** → **Configure**. There you set general and currency display options, the thresholds for price rating, price level, volatility and trend, and how best and peak price periods are found.
+Open **Settings** → **Devices & Services** → **Electricity Prices & Planning** and select the gear icon next to your home. There you set general and currency display options, the thresholds for price rating, price level, volatility and trend, and how best and peak price periods are found.
 
 📖 **[Configuration guide →](https://jpawlowski.github.io/ha-electricity-prices/user/configuration)**
 

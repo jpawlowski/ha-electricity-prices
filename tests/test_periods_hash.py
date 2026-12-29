@@ -161,7 +161,7 @@ class TestPeriodConfigNormalization:
             max_relaxation_attempts: int,
             should_show_callback: Any,
             time: Any,
-            config_entry: Any,
+            home_config: Any,
             day_patterns_by_date: Any,
         ) -> dict[str, Any]:
             captured_calls.append(

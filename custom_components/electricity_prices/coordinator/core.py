@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     )
     from custom_components.electricity_prices.coordinator.interval_pool import ElectricityPricesIntervalPool
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from homeassistant.config_entries import ConfigSubentry
 
     from .listeners import TimeServiceCallback
@@ -40,6 +41,7 @@ from custom_components.electricity_prices.time_travel import (
     build_log_prefix,
     get_time_shift,
     is_headless,
+    subentry_storage_id,
     tomorrow_arrival_hour,
     uses_realistic_tomorrow,
 )
@@ -170,7 +172,7 @@ def get_connection_state(coordinator: ElectricityPricesDataUpdateCoordinator) ->
 
 
 class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Enhanced coordinator with main/subentry pattern and comprehensive caching."""
+    """Enhanced coordinator for one home or one view of it, with comprehensive caching."""
 
     config_entry: ElectricityPricesConfigEntry
 
@@ -178,20 +180,22 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self,
         hass: HomeAssistant,
         config_entry: ElectricityPricesConfigEntry,
+        home_config: ElectricityPricesHomeConfig,
         provider: ElectricityPricesProvider,
         interval_pool: ElectricityPricesIntervalPool,
-        subentry: ConfigSubentry | None = None,
+        view: ConfigSubentry | None = None,
     ) -> None:
         """
         Initialize the coordinator.
 
         Args:
             hass: HomeAssistant instance.
-            config_entry: The config entry this coordinator belongs to.
+            config_entry: The config entry of the account.
+            home_config: The home whose prices this coordinator serves.
             provider: The price source, set up with the credentials of the entry.
             interval_pool: IntervalPool serving this coordinator's price data.
-            subentry: Optional time-travel subentry. When given, the coordinator
-                runs on a clock shifted by the subentry's configured offset, and
+            view: The time-travel view this coordinator serves, or None for the home itself. For a view it
+                runs on a clock shifted by the view's configured offset, and
                 keeps its own storage separate from the live coordinator's.
 
         """
@@ -203,28 +207,25 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             update_interval=UPDATE_INTERVAL,
         )
 
-        self.subentry = subentry
-        self._time_shift = get_time_shift(subentry)
-        self._headless = is_headless(subentry)
-        self._withhold_tomorrow = uses_realistic_tomorrow(subentry) and not self._time_shift.is_live
-        self._tomorrow_arrival_hour = tomorrow_arrival_hour(subentry)
+        self.view = view
+        self._time_shift = get_time_shift(view)
+        self._headless = is_headless(view)
+        self._withhold_tomorrow = uses_realistic_tomorrow(view)
+        self._tomorrow_arrival_hour = tomorrow_arrival_hour(view)
 
-        # Get home_id from config entry
-        self._home_id = config_entry.data.get("home_id", "")
-        self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, subentry))
-        if not self._home_id:
-            self._log.error("No home_id found in config entry %s", config_entry.entry_id)
+        self.home_config = home_config
+        self._home_id = home_config.home_id
+        self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, view))
 
         # Use the interval pool serving this coordinator. Time-travel subentries get
         # their own pool so their historical window is not garbage-collected by the
         # live coordinator's protected range (and vice versa).
         self.interval_pool = interval_pool
 
-        # Storage for persistence - scoped per subentry so views don't share caches
-        storage_key = f"{DOMAIN}.{config_entry.entry_id}"
-        if subentry is not None:
-            storage_key = f"{storage_key}.{subentry.subentry_id}"
-        self._store = Store(hass, STORAGE_VERSION, storage_key)
+        # Storage for persistence - scoped per view so they don't share caches
+        self._store = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{subentry_storage_id(config_entry.entry_id, self.subentry_id)}"
+        )
 
         # Initialize time service (single source of truth for all time operations).
         # Always create through _time_service_for() so the time-travel offset is
@@ -246,12 +247,12 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         )
         # Create period calculator BEFORE data transformer (transformer needs it in lambda)
         self._period_calculator = ElectricityPricesPeriodCalculator(
-            config_entry=config_entry,
+            home_config=self.home_config,
             log=self._log,
             get_config_override_fn=self.get_config_override,
         )
         self._data_transformer = ElectricityPricesDataTransformer(
-            config_entry=config_entry,
+            home_config=self.home_config,
             log=self._log,
             calculate_periods_fn=self._period_calculator.calculate_periods_for_price_info,
             time=self.time,
@@ -259,7 +260,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._repair_manager = ElectricityPricesRepairManager(
             hass=hass,
             entry_id=config_entry.entry_id,
-            home_name=config_entry.title,
+            subentry_id=self.home_config.subentry_id,
+            home_name=self.home_config.title,
             provider_name=provider.name,
             log=self._log,
             enabled=not self.is_time_travel,
@@ -268,7 +270,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # Push the initial TimeService into every helper (pool, ...)
         self._propagate_time_service(self.time)
 
-        # Register options update listener to invalidate config caches
+        # Fires for every change of the entry, also those of another home
+        self._applied_options = self.home_config.options
         config_entry.async_on_unload(config_entry.add_update_listener(self._handle_options_update))
 
         # True if the entities were created while the subscription had not started (see lock_entity_phase)
@@ -284,7 +287,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         # Runtime config overrides from config entities (number/switch)
         # Structure: {"section_name": {"config_key": value, ...}, ...}
-        # When set, these override the corresponding options from config_entry.options
+        # When set, these override the corresponding options of the home
         self._config_overrides: dict[str, dict[str, Any]] = {}
 
         # Start timers
@@ -396,8 +399,13 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
     @property
     def is_time_travel(self) -> bool:
-        """Return True if this coordinator serves a shifted (historical) clock."""
-        return not self._time_shift.is_live
+        """Return True if this coordinator serves a time-travel view, on a shifted (historical) clock."""
+        return self.view is not None
+
+    @property
+    def subentry_id(self) -> str:
+        """Return the ID of the subentry this coordinator serves: the view, or else the home."""
+        return self.view.subentry_id if self.view else self.home_config.subentry_id
 
     @property
     def time_shift(self) -> TimeShift:
@@ -508,7 +516,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return self._period_calculator.has_cached_periods
 
     async def _handle_options_update(self, _hass: HomeAssistant, _config_entry: ElectricityPricesConfigEntry) -> None:
-        """Handle options update by invalidating config caches and re-transforming data."""
+        """Apply changed settings of this home by invalidating config caches and re-transforming data."""
+        if self.home_config.options == self._applied_options:
+            return
+        self._applied_options = self.home_config.options
         self._log.debug("Options update triggered, re-transforming data")
         self._data_transformer.invalidate_config_cache()
         self._period_calculator.invalidate_config_cache()
@@ -538,7 +549,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         Set a runtime config override value.
 
-        These overrides take precedence over options from config_entry.options
+        These overrides take precedence over options of the home
         and are used by number/switch entities for runtime configuration.
 
         Args:
@@ -561,7 +572,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         Remove a runtime config override value.
 
-        After removal, the value from config_entry.options will be used again.
+        After removal, the value from the options of the home will be used again.
 
         Args:
             config_key: The configuration key to remove
@@ -884,7 +895,14 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
         Also saves cache to persist any unsaved changes. Repair issues stay: they are
         linked to the config entry, so Home Assistant removes them with the entry.
+
+        Home Assistant calls this once more after the entry was unloaded. The second call does
+        nothing, or it would write back a cache that unloading has just removed.
         """
+        if self._shutdown_requested:
+            return
+        await super().async_shutdown()
+
         # Cancel all timers first
         self._listener_manager.cancel_timers()
 
@@ -1000,7 +1018,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                     {
                         "home_id": self._home_id,
                         "entry_id": self.config_entry.entry_id,
-                        "subentry_id": self.subentry.subentry_id if self.subentry else None,
+                        "subentry_id": self.subentry_id,
                         "interval_count": len(result["priceInfo"]),
                     },
                 )

@@ -1,9 +1,10 @@
 """Form schemas for the electricity_prices config, options and reauth flows."""
 
 from custom_components.electricity_prices.config_flow_handler.schemas.config import (
-    get_account_choice_schema,
+    CONF_HOMES,
     get_credentials_schema,
-    get_select_home_schema,
+    get_home_schema,
+    get_homes_schema,
 )
 from custom_components.electricity_prices.config_flow_handler.schemas.options import (
     get_blueprints_schema,
@@ -25,19 +26,20 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_clas
 from custom_components.electricity_prices.config_flow_handler.schemas.price_trend import get_price_trend_schema
 
 __all__ = [
+    "CONF_HOMES",
     "ConfigOverrides",
-    "get_account_choice_schema",
     "get_best_price_schema",
     "get_blueprints_schema",
     "get_chart_data_export_schema",
     "get_credentials_schema",
     "get_display_settings_schema",
+    "get_home_schema",
+    "get_homes_schema",
     "get_options_init_schema",
     "get_peak_price_schema",
     "get_price_level_schema",
     "get_price_rating_schema",
     "get_price_trend_schema",
     "get_reset_to_defaults_schema",
-    "get_select_home_schema",
     "get_volatility_schema",
 ]

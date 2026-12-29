@@ -39,12 +39,12 @@ custom_components/electricity_prices/
 │   ├── cache.py             # Persistent user data and timestamps
 │   ├── repairs.py           # Runtime repair issues
 │   ├── helpers.py, constants.py
-├── config_flow_handler/     # user_flow.py, options_flow.py, subentry_flow.py, schemas/, validators/
+├── config_flow_handler/     # user_flow.py, home_flow.py, view_flow.py, options_flow.py, schemas/, validators/
 ├── sensor/                  # core.py, definitions.py, value_getters.py, calculators/, attributes/
 ├── binary_sensor/           # core.py, definitions.py, attributes.py
 ├── number/, switch/         # Runtime overrides of period settings
 ├── entity/                  # ElectricityPricesEntity (base.py), base of every entity
-├── entity_utils/            # device.py (the one DeviceInfo of an entry), attribute, icon, colour and window helpers
+├── entity_utils/            # device.py (the one DeviceInfo of a home or view), attribute, icon, colour and window helpers
 ├── logic/                   # Computation without Home Assistant, called by coordinator/ and service_actions/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
 │   ├── charging/            # The plan_charging solver
@@ -61,6 +61,18 @@ custom_components/electricity_prices/
 └── brand/                   # Brand images
 ```
 
+## Accounts, homes and views
+
+```text
+config entry = account at one price source (credentials)
+├── subentry "home"         one per home: its settings, device, entities, coordinator and interval pool
+└── subentry "time_travel"  a view of one home at another time, with a coordinator and pool of its own
+```
+
+`entry.runtime_data` (`data.py`) holds both as `homes` and `views`, by subentry ID. Settings and identity of a home are
+read through `ElectricityPricesHomeConfig` (`utils/home_config.py`) only. Why:
+[the decision record](decisions/20261216-account-entry-home-subentry.md).
+
 ## Data flow
 
 ```text
@@ -76,8 +88,9 @@ data_transformation.py: enrich every interval, detect day patterns, calculate pe
 coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_actions/, cards
 ```
 
-1. **Setup.** `async_setup()` registers the service actions; `async_setup_entry()` creates the price source, the
-   interval pool and the coordinator, and forwards the four platforms.
+1. **Setup.** `async_setup()` registers the service actions; `async_setup_entry()` creates the price source of
+   the account, an interval pool and a coordinator for each home and each time-travel view, and forwards the four
+   platforms. A home that fails leaves the others running; setup is retried when all of them fail.
 2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. The account (homes, contract, currency) is
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
    for intervals it does not hold yet.
@@ -120,7 +133,7 @@ its prices into the quarter hours the pool stores. [`PROVIDERS.md`](PROVIDERS.md
 
 ### Interval pool
 
-`coordinator/interval_pool/` keeps every fetched interval in its own store file per entry: `fetcher.py` checks
+`coordinator/interval_pool/` keeps every fetched interval in a store file per home and view: `fetcher.py` checks
 coverage and fetches the gaps, `index.py` looks intervals up by timestamp, `garbage_collector.py` evicts what lies
 outside the protected window, `storage.py` persists the pool, and `manager.py` ties it together. Prices live only
 here; [`CACHING.md`](CACHING.md) has the storage layout. The pool fetches from the price source it was built with and

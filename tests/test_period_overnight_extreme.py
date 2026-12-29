@@ -51,7 +51,7 @@ def _best_price_periods(prices: list[dict]) -> list[tuple[str, str]]:
         max_relaxation_attempts=11,
         should_show_callback=lambda _: True,
         time=ElectricityPricesTimeService(datetime(2026, 12, 19, 15, 15, tzinfo=TZ)),
-        config_entry=Mock(),
+        home_config=Mock(),
     )
     return [
         (p["start"].strftime("%d %H:%M"), p["end"].strftime("%d %H:%M"))

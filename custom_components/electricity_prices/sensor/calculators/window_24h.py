@@ -51,10 +51,10 @@ class ElectricityPricesWindow24hCalculator(ElectricityPricesBaseCalculator):
             if value is None:
                 return None
             # Convert to display currency units based on config
-            precision = get_display_precision(self.coordinator.config_entry)
-            mean_result = round(get_price_value(value, config_entry=self.coordinator.config_entry), precision)
+            precision = get_display_precision(self.coordinator.home_config)
+            mean_result = round(get_price_value(value, home_config=self.coordinator.home_config), precision)
             median_result = (
-                round(get_price_value(median, config_entry=self.coordinator.config_entry), precision)
+                round(get_price_value(median, home_config=self.coordinator.home_config), precision)
                 if median is not None
                 else None
             )
@@ -66,6 +66,6 @@ class ElectricityPricesWindow24hCalculator(ElectricityPricesBaseCalculator):
             return None
 
         # Return in configured display currency units
-        precision = get_display_precision(self.coordinator.config_entry)
-        result = get_price_value(value, config_entry=self.coordinator.config_entry)
+        precision = get_display_precision(self.coordinator.home_config)
+        result = get_price_value(value, home_config=self.coordinator.home_config)
         return round(result, precision)

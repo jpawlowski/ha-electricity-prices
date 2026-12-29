@@ -145,7 +145,7 @@ These parameters are available across all scheduling actions:
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `entry_id` | Config entry ID. Auto-selects if you only have one home. | Auto |
+| `device_id` | Device of the home or time-travel view. Not needed if you only have one home. | Auto |
 | `include_current_interval` | Include the partially elapsed 15-minute interval at the start of the search? Applies wherever you specify a start: `remaining_today`, `next_24h`, `next_48h`, the default (no scope), `search_start`, `search_start_time`, and `search_start_offset_minutes`. Has no effect for `today` or `tomorrow` (those always cover the full calendar day). See [Interval alignment](#interval-alignment). | `true` |
 | `min_price_level` | Only consider intervals at or above this Tibber level | — |
 | `max_price_level` | Only consider intervals at or below this Tibber level | — |

@@ -84,8 +84,8 @@ async def _set_up_example(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) 
     assert result["menu_options"] == ["tibber", "example"]
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "example"})
-    assert result["step_id"] == "select_home"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"home_id": "DK1"})
+    assert result["step_id"] == "homes"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DK1"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return result["result"]
@@ -98,7 +98,7 @@ async def test_the_example_is_set_up_and_shows_prices(hass: HomeAssistant, monke
     entry = await _set_up_example(hass, monkeypatch)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.unique_id == "example_public_DK1"
+    assert entry.unique_id == "example_public"
     assert entry.data["provider"] == "example"
 
     entities = {
@@ -114,7 +114,7 @@ async def test_the_example_is_set_up_and_shows_prices(hass: HomeAssistant, monke
     assert connection is not None
     assert connection.state == STATE_ON
 
-    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.unique_id), entry.entry_id)
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, "example_public_DK1"), entry.entry_id)
     assert device is not None
     assert device.manufacturer == "Example"
 

@@ -114,10 +114,10 @@ condition:
 
 ### Configuration
 
-Rating thresholds can be adjusted in the options flow:
+Rating thresholds can be adjusted in the settings of your home:
 
-1. Go to **Settings → Devices & Services → Electricity Prices → Configure**
-2. Navigate to **Price Rating Thresholds**
+1. Go to **Settings → Devices & Services → Electricity Prices** and select the gear icon next to your home
+2. Select **📊 Price Rating**
 3. Adjust LOW/HIGH thresholds, hysteresis, and gap tolerance
 
 See [Price Rating Thresholds](config-price-rating.md) for details.

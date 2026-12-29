@@ -99,7 +99,7 @@ def test_outlook_names_the_homes_time_zone_and_yesterdays_span() -> None:
     data = {"priceInfo": _berlin_days(datetime(2026, 12, 12, tzinfo=BERLIN), 3)}
     attributes: dict = {}
 
-    _add_outlook_attributes(attributes, Mock(data=data), time=time, config_entry=Mock(options={}))
+    _add_outlook_attributes(attributes, Mock(data=data), time=time, home_config=Mock(options={}))
 
     assert attributes["home_time_zone"] == "Europe/Berlin"
     yesterday = attributes["outlook_yesterday"]

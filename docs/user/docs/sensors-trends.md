@@ -343,11 +343,11 @@ Both sensor families provide future price information, but serve different purpo
 
 ## Configuration
 
-Trend thresholds can be adjusted in the options flow:
+Trend thresholds can be adjusted in the settings of your home:
 
 1. Go to **Settings → Devices & Services → Electricity Prices**
-2. Click **Configure** on your home
-3. Navigate to **📈 Price Trend Thresholds**
+2. Select the gear icon next to your home
+3. Select **📈 Price Trend**
 4. Adjust the rising/falling and strongly rising/falling percentages
 
 The thresholds are **volatility-adaptive**: on days with high price volatility, thresholds are widened automatically to prevent constant state changes. This means the trend sensors give more stable readings during volatile market conditions.

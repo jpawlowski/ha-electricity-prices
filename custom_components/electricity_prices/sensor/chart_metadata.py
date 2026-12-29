@@ -7,12 +7,12 @@ from custom_components.electricity_prices.const import CONF_CURRENCY_DISPLAY_MOD
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 
-def chart_metadata_params(config_entry: ElectricityPricesConfigEntry) -> dict[str, Any]:
+def chart_metadata_params(home_config: ElectricityPricesHomeConfig) -> dict[str, Any]:
     """Return the get_chartdata parameters of the chart_metadata sensor: metadata only, in the display unit."""
-    display_mode = config_entry.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
+    display_mode = home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
     return {
         "metadata": "only",
         "subunit_currency": display_mode == DISPLAY_MODE_SUBUNIT,

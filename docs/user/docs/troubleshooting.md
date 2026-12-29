@@ -54,8 +54,8 @@ If the sensors stay "Unknown" even though tomorrow's prices are available and a 
 
 If prices show in the wrong currency or wrong unit (EUR vs ct):
 
-1. Go to **Settings → Devices & Services → Electricity Prices → Configure**
-2. Check the **Currency Display** step
+1. Go to **Settings → Devices & Services → Electricity Prices** and select the gear icon next to your home
+2. Select **💱 Currency Display**
 3. Choose between base units (EUR, NOK, SEK) and sub-units (ct, øre)
 
 Note: The currency is determined by your Tibber account's home country and cannot be changed — only the display unit (base vs. sub-unit) is configurable.
@@ -65,7 +65,7 @@ Note: The currency is determined by your Tibber account's home country and canno
 If the Best Price Period or Peak Price Period binary sensors never turn on:
 
 1. **Check your flex settings**: A flex value that's too low may filter out all intervals. Try increasing it (e.g., from 10% to 20%).
-2. **Enable relaxation**: In the options flow, enable relaxation for the affected period type. This automatically increases flex until periods are found.
+2. **Enable relaxation**: In the settings of your home, enable relaxation for the affected period type. This automatically increases flex until periods are found.
 3. **Check daily price variation**: On days with very flat prices (low volatility), periods may not meet the threshold criteria. This is expected behavior — the integration correctly identifies that no intervals stand out.
 
 See the [Period Calculation Guide](period-calculation.md) for detailed configuration advice.

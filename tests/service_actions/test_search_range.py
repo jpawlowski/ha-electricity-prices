@@ -432,7 +432,7 @@ class TestSchemaValidation:
         """Block schema allows negative day offsets."""
         result = self._validate_block_schema(
             {
-                "entry_id": "test",
+                "device_id": "test",
                 "duration": timedelta(hours=1),
                 "search_start_day_offset": -3,
                 "search_end_day_offset": -1,
@@ -445,7 +445,7 @@ class TestSchemaValidation:
         """Block schema allows negative offset minutes."""
         result = self._validate_block_schema(
             {
-                "entry_id": "test",
+                "device_id": "test",
                 "duration": timedelta(hours=1),
                 "search_start_offset_minutes": -1440,
                 "search_end_offset_minutes": -60,
@@ -459,7 +459,7 @@ class TestSchemaValidation:
         with pytest.raises(probatio.Invalid):
             self._validate_block_schema(
                 {
-                    "entry_id": "test",
+                    "device_id": "test",
                     "duration": timedelta(hours=1),
                     "search_start_day_offset": -8,
                 }
@@ -470,7 +470,7 @@ class TestSchemaValidation:
         with pytest.raises(probatio.Invalid):
             self._validate_block_schema(
                 {
-                    "entry_id": "test",
+                    "device_id": "test",
                     "duration": timedelta(hours=1),
                     "search_start_day_offset": 3,
                 }
@@ -480,7 +480,7 @@ class TestSchemaValidation:
         """Hours schema allows negative day offsets."""
         result = self._validate_hours_schema(
             {
-                "entry_id": "test",
+                "device_id": "test",
                 "duration": timedelta(hours=2),
                 "search_start_day_offset": -7,
                 "search_end_day_offset": -5,
@@ -492,7 +492,7 @@ class TestSchemaValidation:
         """Hours schema allows negative offset minutes."""
         result = self._validate_hours_schema(
             {
-                "entry_id": "test",
+                "device_id": "test",
                 "duration": timedelta(hours=2),
                 "search_start_offset_minutes": -10080,
                 "search_end_offset_minutes": -60,
@@ -505,7 +505,7 @@ class TestSchemaValidation:
         with pytest.raises(probatio.Invalid):
             self._validate_hours_schema(
                 {
-                    "entry_id": "test",
+                    "device_id": "test",
                     "duration": timedelta(hours=2),
                     "search_start_offset_minutes": -10081,
                 }

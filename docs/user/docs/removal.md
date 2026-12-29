@@ -4,26 +4,28 @@ comments: false
 
 # Removing the integration
 
-Removing the integration takes three steps: delete the entry of each Tibber home, clean up what still refers to the integration, then delete the integration's files.
+Removing the integration takes three steps: delete the entry of your Tibber account, clean up what still refers to the integration, then delete the integration's files.
 
 :::tip Only want to pause it?
-Disable the home's entry instead: in the entry's ⋮ menu, select **Disable**. The integration then stops fetching and drops the prices it stored, and fetches fresh ones when you enable the entry again.
+Disable the account instead: in its ⋮ menu, select **Disable**. The integration then stops fetching and drops the prices it stored, and fetches fresh ones when you enable it again.
 :::
 
-## Delete each Tibber home
+## Delete the account
 
-Each Tibber home you added is its own entry. Repeat these steps for every home:
+If you connected several Tibber accounts, repeat these steps for each:
 
 1. Go to **Settings** > **Devices & services** and select **Electricity Prices & Planning**.
-2. Next to the home, open the ⋮ menu and select **Delete**.
+2. Next to the account, open the ⋮ menu and select **Delete**.
 3. Confirm.
 
-Deleting a home's entry also removes:
+Deleting the account also removes, for every home in it:
 
 - The home's device and all its entities.
 - The home's [time-travel views](time-travel.md), with their devices and entities.
-- The repair issues about this home, such as missing tomorrow prices, rate limiting or an outage of the Tibber API.
+- The repair issues about the home, such as missing tomorrow prices, rate limiting or an outage of the Tibber API.
 - The price data the integration stored for the home and for each of its views.
+
+To remove only one home, open the ⋮ menu next to that home and select **Delete**. The rest of the account stays.
 
 A notice about an earlier update, such as renamed entities, is not tied to the home and can stay under **Settings** > **Repairs**. Open it and confirm it to remove it.
 

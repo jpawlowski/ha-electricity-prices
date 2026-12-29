@@ -91,7 +91,7 @@ def test_single_evening_peak_stays_one_period(prices_2026_12_06: list[dict]) -> 
         max_relaxation_attempts=11,
         should_show_callback=lambda _: True,
         time=ElectricityPricesTimeService(datetime(2026, 12, 6, 16, 15, tzinfo=TZ)),
-        config_entry=Mock(),
+        home_config=Mock(),
     )
 
     periods = [(p["start"].strftime("%H:%M"), p["end"].strftime("%H:%M")) for p in result["periods"]]

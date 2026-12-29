@@ -35,45 +35,27 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Electricity Prices binary sensor based on a config entry."""
-    # Before the subscription starts there are no prices: only the diagnostic
-    # binary sensors exist (see sensor/__init__.py).
-    coordinator = entry.runtime_data.coordinator
     unavailable = unavailable_home_details(entry)
-    entity_descriptions = [description for description in ENTITY_DESCRIPTIONS if description.key not in unavailable]
-    live_descriptions = [
-        entity_description
-        for entity_description in entity_descriptions
-        if coordinator.has_price_entities
-        or (
-            entity_description.entity_category == EntityCategory.DIAGNOSTIC
-            and entity_description.key not in PRICE_DEPENDENT_DIAGNOSTIC_KEYS
-        )
-    ]
+    available = [description for description in ENTITY_DESCRIPTIONS if description.key not in unavailable]
 
-    async_add_entities(
-        ElectricityPricesBinarySensor(
-            coordinator=coordinator,
-            entity_description=entity_description,
-        )
-        for entity_description in live_descriptions
-    )
-
-    # One set of entities per time-travel view, each on its own coordinator and
-    # its own device. config_subentry_id is what files that device under the
-    # subentry instead of the config entry.
-    for subentry_id, view in entry.runtime_data.subentries.items():
-        # Headless views expose diagnostic sensors only (see sensor/__init__.py).
-        if view.coordinator.headless:
+    for home in entry.runtime_data.homes_and_views():
+        coordinator = home.coordinator
+        # Headless views expose diagnostic sensors only (see sensor/__init__.py)
+        if coordinator.headless:
             continue
 
+        # Before the subscription starts there are no prices: only the diagnostic
+        # binary sensors exist (see sensor/__init__.py)
+        descriptions = [
+            description
+            for description in available
+            if coordinator.has_price_entities
+            or (
+                description.entity_category == EntityCategory.DIAGNOSTIC
+                and description.key not in PRICE_DEPENDENT_DIAGNOSTIC_KEYS
+            )
+        ]
         async_add_entities(
-            (
-                ElectricityPricesBinarySensor(
-                    coordinator=view.coordinator,
-                    entity_description=entity_description,
-                    subentry=view.subentry,
-                )
-                for entity_description in entity_descriptions
-            ),
-            config_subentry_id=subentry_id,
+            (ElectricityPricesBinarySensor(coordinator, description) for description in descriptions),
+            config_subentry_id=home.subentry_id,
         )

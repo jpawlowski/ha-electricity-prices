@@ -19,7 +19,7 @@ from custom_components.electricity_prices.logic.price_window import (
     calculate_window_statistics,
     find_cheapest_contiguous_window,
 )
-from custom_components.electricity_prices.utils.currency import get_entry_currency
+from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.entity_resolver import (
     or_entity_ref,
     resolve_entity_references,
@@ -91,8 +91,7 @@ _TASK_SCHEMA = probatio.Schema(
 
 FIND_CHEAPEST_SCHEDULE_SERVICE_SCHEMA = probatio.Schema(
     {
-        probatio.Optional("entry_id", default=""): cv.string,
-        probatio.Optional("view_id", default=""): cv.string,
+        probatio.Optional("device_id", default=""): cv.string,
         probatio.Required("tasks"): probatio.All(
             [_TASK_SCHEMA],
             probatio.Length(min=1, max=4),
@@ -395,8 +394,7 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
     data_dict, resolved_refs = _resolve_schedule_entity_refs(hass, call.data)
 
     tasks_raw: list[dict[str, Any]] = data_dict["tasks"]
-    entry_id: str = data_dict.get("entry_id", "")
-    view_device_id: str = data_dict.get("view_id", "")
+    device_id: str = data_dict.get("device_id", "")
     gap_minutes: int = data_dict.get("gap_minutes", 0)
     use_base_unit: bool = data_dict.get("use_base_unit", False)
     max_price_level: str | None = data_dict.get("max_price_level")
@@ -420,18 +418,13 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
     # Round gap up to nearest quarter interval
     gap_intervals = math.ceil(gap_minutes / INTERVAL_MINUTES) if gap_minutes > 0 else 0
 
-    target = resolve_service_target(hass, entry_id, view_device_id)
+    target = resolve_service_target(hass, device_id)
     entry = target.entry
     coordinator = target.coordinator
     coordinator_data = target.data
     rating_lookup = build_rating_lookup(coordinator_data)
 
-    home_id = entry.data.get("home_id")
-    if not home_id:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="missing_home_id",
-        )
+    home_id = coordinator.home_config.home_id
 
     home_timezone = resolve_home_timezone(coordinator)
     home_tz = ZoneInfo(home_timezone)
@@ -496,9 +489,9 @@ async def handle_find_cheapest_schedule(call: ServiceCall) -> ServiceResponse:
         service_label=service_label,
     )
 
-    currency = get_entry_currency(entry)
-    unit_factor = 1 if use_base_unit else get_display_unit_factor(entry)
-    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(entry, currency)
+    currency = get_home_currency(entry, coordinator.home_config)
+    unit_factor = 1 if use_base_unit else get_display_unit_factor(coordinator.home_config)
+    price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(coordinator.home_config, currency)
 
     if not fetch_ok:
         # Price data unavailable (API outage on uncached range). Return a well-formed

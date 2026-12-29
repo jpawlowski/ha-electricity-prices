@@ -4,7 +4,7 @@ sidebar_label: 💚 Best Price Period
 
 # 💚 Best Price Period
 
-**Settings → Devices & Services → Electricity Prices → Configure → 💚 Best Price Period**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **💚 Best Price Period**
 
 ---
 

@@ -5,7 +5,7 @@ The dashboard comes from the `get_dashboard_yaml` action; design notes live in `
 
 ## Tibber demo account
 
-Tibber provides a public demo token with a fictional home ("Vitahuset", shown as "Winterfell Castle 1", Sweden, SEK):
+Tibber provides a public demo token with a fictional home ("Vitahuset", Sweden, SEK):
 
 ```text
 3A77EECF61BD445F47241A5A36202185C35AF3AF58609E19B53F3A8872AD7BE1-1

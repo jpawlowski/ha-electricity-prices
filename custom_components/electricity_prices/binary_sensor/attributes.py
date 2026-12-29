@@ -17,9 +17,9 @@ _BASE_PRECISION = 4  # Decimal places for base currency
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
     from homeassistant.core import HomeAssistant
 
 
@@ -104,7 +104,7 @@ def get_price_intervals_attributes(
     *,
     time: ElectricityPricesTimeService,
     reverse_sort: bool,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
 ) -> dict | None:
     """
     Build attributes for period-based sensors (best/peak price).
@@ -121,7 +121,7 @@ def get_price_intervals_attributes(
         coordinator_data: Coordinator data dict
         time: ElectricityPricesTimeService instance (required)
         reverse_sort: True for peak_price (highest first), False for best_price (lowest first)
-        config_entry: Config entry for display unit configuration
+        home_config: Settings of the home for display unit configuration
 
     Returns:
         Attributes dict with current/next period and all periods list
@@ -186,7 +186,7 @@ def get_price_intervals_attributes(
 
     # Build final attributes (use filtered_periods for display)
     return build_final_attributes_simple(
-        current_period, filtered_periods, time=time, config_entry=config_entry, period_metadata=period_metadata
+        current_period, filtered_periods, time=time, home_config=home_config, period_metadata=period_metadata
     )
 
 
@@ -451,7 +451,7 @@ def build_final_attributes_simple(
     period_summaries: list[dict],
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
     period_metadata: dict | None = None,
 ) -> dict:
     """
@@ -480,7 +480,7 @@ def build_final_attributes_simple(
         current_period: The current or next period (already complete from coordinator)
         period_summaries: All period summaries from coordinator
         time: ElectricityPricesTimeService instance (required)
-        config_entry: Config entry for display unit configuration
+        home_config: Settings of the home for display unit configuration
         period_metadata: Metadata from coordinator's period calculation (relaxation diagnostics)
 
     Returns:
@@ -492,7 +492,7 @@ def build_final_attributes_simple(
     timestamp = now.replace(minute=current_minute, second=0, microsecond=0)
 
     # Get display unit factor (100 for subunit, 1 for base currency)
-    factor = get_display_unit_factor(config_entry)
+    factor = get_display_unit_factor(home_config)
 
     if current_period:
         # Build attributes in priority order using helper methods
@@ -549,7 +549,7 @@ def build_sync_extra_state_attributes(
     hass: HomeAssistant,
     *,
     time: ElectricityPricesTimeService,
-    config_entry: ElectricityPricesConfigEntry,
+    home_config: ElectricityPricesHomeConfig,
     sensor_attrs: dict | None = None,
     is_on: bool | None = None,
 ) -> dict | None:
@@ -563,7 +563,7 @@ def build_sync_extra_state_attributes(
         translation_key: Translation key for entity
         hass: Home Assistant instance
         time: ElectricityPricesTimeService instance (required)
-        config_entry: Config entry with options (keyword-only)
+        home_config: Settings of the home with options (keyword-only)
         sensor_attrs: Sensor-specific attributes (keyword-only)
         is_on: Binary sensor state (keyword-only)
 
@@ -597,7 +597,7 @@ def build_sync_extra_state_attributes(
         "binary_sensor",
         translation_key,
         hass,
-        config_entry,
+        home_config,
         position="end",
     )
 

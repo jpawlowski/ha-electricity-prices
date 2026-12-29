@@ -1,20 +1,11 @@
 get_price:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     start_time:
       required: true
       example: "2025-11-01T00:00:00+01:00"
@@ -27,21 +18,12 @@ get_price:
         datetime:
 get_apexcharts_yaml:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     day:
       required: false
       example: today
@@ -111,21 +93,12 @@ get_apexcharts_yaml:
             - sv
 get_dashboard_yaml:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     charts:
       required: false
       default:
@@ -178,21 +151,12 @@ get_chartdata:
   fields:
     general:
       fields:
-        entry_id:
-          required: false
-          example: "1234567890abcdef"
-          selector:
-            config_entry:
-              integration: electricity_prices
-        view_id:
+        device_id:
           required: false
           selector:
             device:
               filter:
                 - integration: electricity_prices
-                  model_id: Time-Travel View
-                - integration: electricity_prices
-                  model_id: Time-Travel View [headless]
     selection:
       collapsed: true
       fields:
@@ -400,21 +364,12 @@ refresh_user_data:
 
 find_cheapest_block:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -587,21 +542,12 @@ find_cheapest_block:
 
 find_most_expensive_block:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -774,21 +720,12 @@ find_most_expensive_block:
 
 find_cheapest_hours:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -955,21 +892,12 @@ find_cheapest_hours:
 
 find_most_expensive_hours:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -1136,21 +1064,12 @@ find_most_expensive_hours:
 
 find_cheapest_schedule:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     tasks:
       required: true
       example: '[{"name": "dishwasher", "duration": "02:00:00"}, {"name": "washing_machine", "duration": "01:30:00"}]'
@@ -1312,21 +1231,12 @@ find_cheapest_schedule:
 
 plan_charging:
   fields:
-    entry_id:
-      required: false
-      example: "1234567890abcdef"
-      selector:
-        config_entry:
-          integration: electricity_prices
-    view_id:
+    device_id:
       required: false
       selector:
         device:
           filter:
             - integration: electricity_prices
-              model_id: Time-Travel View
-            - integration: electricity_prices
-              model_id: Time-Travel View [headless]
     battery:
       collapsed: false
       fields:
@@ -1669,9 +1579,9 @@ plan_charging:
 
 debug_clear_tomorrow:
   fields:
-    entry_id:
+    device_id:
       required: false
-      example: "1234567890abcdef"
       selector:
-        config_entry:
-          integration: electricity_prices
+        device:
+          filter:
+            - integration: electricity_prices

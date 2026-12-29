@@ -193,7 +193,7 @@ If you're currently using this sensor and the consumer can call actions, conside
 # New approach (action)
 - service: electricity_prices.get_chartdata
   data:
-      entry_id: YOUR_CONFIG_ENTRY_ID
+      device_id: YOUR_DEVICE_ID
       day: ["today", "tomorrow"]
       output_format: array_of_objects
   response_variable: chart_data

@@ -464,13 +464,15 @@ blueprint:
       icon: mdi:currency-eur
       collapsed: true
       input:
-        entry_id:
+        home_device:
           name: Home
           description: Only needed if you have more than one home.
           default: ""
           selector:
-            config_entry:
-              integration: electricity_prices
+            device:
+              filter:
+                - integration: electricity_prices
+                  model_id: Live
 
     notifications:
       name: Notifications
@@ -927,7 +929,7 @@ variables:
     {{ ('opened' if appliance_type == 'dishwasher' else 'emptied') if door_means == 'auto' else door_means }}
   cancel_button: !input cancel_button
   door_hint_minutes: !input door_hint_minutes
-  entry_id: !input entry_id
+  home_device: !input home_device
   notify_devices: !input notify_devices
   notify_devices_finished: !input notify_devices_finished
   only_home: !input only_home
@@ -2114,7 +2116,7 @@ actions:
               query: >-
                 {% set data = {
                      'duration': '%02d:%02d:00' | format(block_seconds // 3600, (block_seconds % 3600) // 60),
-                     'entry_id': entry_id,
+                     'device_id': home_device,
                      'allow_relaxation': false} %}
                 {% if pinned_end > 0 %}
                   {% set from = ([as_timestamp(now()), pinned_end - duration_seconds] | max // 900) * 900 %}
@@ -2174,7 +2176,7 @@ actions:
                   - action: electricity_prices.find_cheapest_block
                     data: >-
                       {{ {'duration': '%02d:%02d:00' | format(span_count // 4, (span_count % 4) * 15),
-                           'entry_id': query.entry_id, 'allow_relaxation': false,
+                           'device_id': query.device_id, 'allow_relaxation': false,
                            'search_start': (span_from | as_datetime | as_local).isoformat(),
                            'search_end': ((span_from + span_count * 900) | as_datetime | as_local).isoformat()} }}
                     response_variable: span
@@ -2213,7 +2215,7 @@ actions:
                 then:
                   - action: electricity_prices.find_cheapest_block
                     data: >-
-                      {{ {'duration': query.duration, 'entry_id': query.entry_id, 'allow_relaxation': false,
+                      {{ {'duration': query.duration, 'device_id': query.device_id, 'allow_relaxation': false,
                            'search_start': pick,
                            'search_end': ((as_timestamp(pick) + block_seconds) | as_datetime | as_local).isoformat()} }}
                     response_variable: night_plan
@@ -2279,7 +2281,7 @@ actions:
                     data: >-
                       {% set length = tail_seconds - 900 %}
                       {{ {'duration': '%02d:%02d:00' | format(length // 3600, (length % 3600) // 60),
-                          'entry_id': query.entry_id, 'allow_relaxation': false,
+                          'device_id': query.device_id, 'allow_relaxation': false,
                           'search_start': deadline,
                           'must_finish_by': ((as_timestamp(deadline) + 10800 + length) | as_datetime
                                              | as_local).isoformat()} }}
@@ -2314,7 +2316,7 @@ actions:
                   - action: electricity_prices.find_cheapest_block
                     data: >-
                       {% set start = as_timestamp(day.window.start) %}
-                      {{ {'duration': query.duration, 'entry_id': query.entry_id, 'allow_relaxation': false,
+                      {{ {'duration': query.duration, 'device_id': query.device_id, 'allow_relaxation': false,
                           'search_start': day.window.start,
                           'search_end': ((start + block_seconds) | as_datetime | as_local).isoformat()} }}
                     response_variable: washing

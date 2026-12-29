@@ -24,11 +24,6 @@ Quick reference for terms used throughout the documentation.
 
 ## C
 
-**Config Entry ID** (also: `entry_id`)
-: A unique identifier assigned by Home Assistant to each configured integration instance. When this integration is used with multiple Tibber homes, each home gets its own Config Entry ID. All actions (`get_chartdata`, `get_apexcharts_yaml`, etc.) require this value as the `entry_id` parameter so that Home Assistant knows which home to query.
-  - **In the Action UI**: The field appears as a dropdown — select your home and HA fills in the ID automatically.
-  - **In YAML**: Go to **Settings → Devices & Services**, find the **Electricity Prices** card, open the **⋮** menu, and choose **"Copy Config Entry ID"**.
-
 **Currency Display Mode**
 : Configurable setting for how prices are shown. Choose base currency (€, kr) or subunit (ct, øre). Smart defaults apply: EUR → subunit, NOK/SEK/DKK → base.
 
@@ -36,6 +31,9 @@ Quick reference for terms used throughout the documentation.
 : Home Assistant component managing data fetching and updates. Polls Tibber API every 15 minutes.
 
 ## D
+
+**Device ID** (`device_id`)
+: The ID Home Assistant gives each device. Every home and every [time-travel view](time-travel.md) is a device, and the [actions](actions.md#choosing-the-home) use this ID to know which one you mean. In the action UI you select the device; you only see the ID in YAML.
 
 **Dynamic Icons**
 : Icons that change based on sensor state (e.g., battery icons showing price level). See [Dynamic Icons](dynamic-icons.md).

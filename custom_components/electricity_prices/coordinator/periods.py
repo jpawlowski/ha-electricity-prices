@@ -14,8 +14,8 @@ from custom_components.electricity_prices import const as _const
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
     from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
-    from homeassistant.config_entries import ConfigEntry
 
 from custom_components.electricity_prices.logic.period_handlers import (
     ElectricityPricesPeriodConfig,
@@ -33,12 +33,12 @@ class ElectricityPricesPeriodCalculator:
 
     def __init__(
         self,
-        config_entry: ConfigEntry,
+        home_config: ElectricityPricesHomeConfig,
         log: ElectricityPricesLogAdapter,
         get_config_override_fn: Callable[[str, str], Any | None] | None = None,
     ) -> None:
         """Initialize the period calculator."""
-        self.config_entry = config_entry
+        self.home_config = home_config
         self._log = log.for_logger(_LOGGER)
         # Replaced by the coordinator with a fresh (possibly time-shifted) service
         # each update cycle; the default keeps the calculator usable standalone.
@@ -76,7 +76,7 @@ class ElectricityPricesPeriodCalculator:
                 return override
 
         # Fall back to options
-        section = self.config_entry.options.get(config_section, {})
+        section = self.home_config.options.get(config_section, {})
         return section.get(config_key, default)
 
     def _normalize_float_option(
@@ -194,7 +194,7 @@ class ElectricityPricesPeriodCalculator:
         peak_config = self.get_period_config(reverse_sort=True)
 
         # Get level filter overrides from options
-        options = self.config_entry.options
+        options = self.home_config.options
         period_settings = options.get("period_settings", {})
         best_level_filter = period_settings.get(_const.CONF_BEST_PRICE_MAX_LEVEL, _const.DEFAULT_BEST_PRICE_MAX_LEVEL)
         peak_level_filter = period_settings.get(_const.CONF_PEAK_PRICE_MIN_LEVEL, _const.DEFAULT_PEAK_PRICE_MIN_LEVEL)
@@ -215,7 +215,7 @@ class ElectricityPricesPeriodCalculator:
         Get period calculation configuration from config options.
 
         Uses cached config to avoid multiple options.get() calls.
-        Cache is invalidated when config_entry.options change or override entities update.
+        Cache is invalidated when home_config.options change or override entities update.
         """
         cache_key = "peak" if reverse_sort else "best"
 
@@ -738,14 +738,14 @@ class ElectricityPricesPeriodCalculator:
         # Get appropriate config based on sensor type
         elif reverse_sort:
             # Peak price: minimum level filter (lower bound)
-            period_settings = self.config_entry.options.get("period_settings", {})
+            period_settings = self.home_config.options.get("period_settings", {})
             level_config = period_settings.get(
                 _const.CONF_PEAK_PRICE_MIN_LEVEL,
                 _const.DEFAULT_PEAK_PRICE_MIN_LEVEL,
             )
         else:
             # Best price: maximum level filter (upper bound)
-            period_settings = self.config_entry.options.get("period_settings", {})
+            period_settings = self.home_config.options.get("period_settings", {})
             level_config = period_settings.get(
                 _const.CONF_BEST_PRICE_MAX_LEVEL,
                 _const.DEFAULT_BEST_PRICE_MAX_LEVEL,
@@ -852,7 +852,7 @@ class ElectricityPricesPeriodCalculator:
         # Get rating thresholds from config (flat in options, not in sections)
         # CRITICAL: Price rating thresholds are stored FLAT in options (no sections)
         threshold_low = self._normalize_float_option(
-            self.config_entry.options.get(
+            self.home_config.options.get(
                 _const.CONF_PRICE_RATING_THRESHOLD_LOW,
                 _const.DEFAULT_PRICE_RATING_THRESHOLD_LOW,
             ),
@@ -860,7 +860,7 @@ class ElectricityPricesPeriodCalculator:
             option_name=_const.CONF_PRICE_RATING_THRESHOLD_LOW,
         )
         threshold_high = self._normalize_float_option(
-            self.config_entry.options.get(
+            self.home_config.options.get(
                 _const.CONF_PRICE_RATING_THRESHOLD_HIGH,
                 _const.DEFAULT_PRICE_RATING_THRESHOLD_HIGH,
             ),
@@ -871,7 +871,7 @@ class ElectricityPricesPeriodCalculator:
         # Get volatility thresholds from config (flat in options, not in sections)
         # CRITICAL: Volatility thresholds are stored FLAT in options (no sections)
         threshold_volatility_moderate = self._normalize_float_option(
-            self.config_entry.options.get(
+            self.home_config.options.get(
                 _const.CONF_VOLATILITY_THRESHOLD_MODERATE,
                 _const.DEFAULT_VOLATILITY_THRESHOLD_MODERATE,
             ),
@@ -879,7 +879,7 @@ class ElectricityPricesPeriodCalculator:
             option_name=_const.CONF_VOLATILITY_THRESHOLD_MODERATE,
         )
         threshold_volatility_high = self._normalize_float_option(
-            self.config_entry.options.get(
+            self.home_config.options.get(
                 _const.CONF_VOLATILITY_THRESHOLD_HIGH,
                 _const.DEFAULT_VOLATILITY_THRESHOLD_HIGH,
             ),
@@ -887,7 +887,7 @@ class ElectricityPricesPeriodCalculator:
             option_name=_const.CONF_VOLATILITY_THRESHOLD_HIGH,
         )
         threshold_volatility_very_high = self._normalize_float_option(
-            self.config_entry.options.get(
+            self.home_config.options.get(
                 _const.CONF_VOLATILITY_THRESHOLD_VERY_HIGH,
                 _const.DEFAULT_VOLATILITY_THRESHOLD_VERY_HIGH,
             ),
@@ -983,7 +983,7 @@ class ElectricityPricesPeriodCalculator:
                     level_override=lvl,
                 ),
                 time=self.time,
-                config_entry=self.config_entry,
+                home_config=self.home_config,
                 day_patterns_by_date=day_patterns_by_date,
             )
         else:
@@ -1086,7 +1086,7 @@ class ElectricityPricesPeriodCalculator:
                     level_override=lvl,
                 ),
                 time=self.time,
-                config_entry=self.config_entry,
+                home_config=self.home_config,
                 day_patterns_by_date=day_patterns_by_date,
             )
         else:
