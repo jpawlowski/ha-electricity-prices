@@ -86,9 +86,9 @@ def get_tomorrow_status(
     """
     Tell how much of tomorrow's prices the data holds.
 
-    Tomorrow counts as available only when every interval of the day
-    of the market day is there, in the home's timezone, which may differ from Home
-    Assistant's; the expected count follows DST (92, 96 or 100 quarter hours).
+    Tomorrow counts as available only when every interval is there that its auction
+    decides, in the home's timezone, which may differ from Home Assistant's. That is
+    the whole day (92, 96 or 100 quarter hours), or an hour less in Ireland and Portugal.
     "Today" is taken from `time`, so a time-travel view checks its own tomorrow.
 
     Args:

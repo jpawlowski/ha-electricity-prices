@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from custom_components.electricity_prices.utils.average import clock_hour_bounds, clock_hour_key
 
 if TYPE_CHECKING:
@@ -204,7 +205,7 @@ def build_day_outlook(
         # Wall-clock midnight of the next day (23 or 25 hours on clock change days)
         day_end = (day_start + timedelta(days=1)).replace(hour=0)
         lo, hi = day_start.astimezone(UTC), day_end.astimezone(UTC)
-        if data_end < hi:
+        if data_end < get_market_day_end(day_end).astimezone(UTC):
             break
         if day_intervals := [interval for start, interval in starts if lo <= start < hi]:
             blocks.append(ElectricityPricesOutlookBlock(day_start, day_end, day_intervals))

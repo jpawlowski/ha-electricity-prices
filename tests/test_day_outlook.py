@@ -166,6 +166,17 @@ def test_intervals_without_a_price_are_not_known(berlin: ZoneInfo) -> None:
 
 
 @pytest.mark.unit
+def test_a_day_west_of_the_market_is_complete_an_hour_early() -> None:
+    """In Lisbon, the last hour of a day comes with the auction of the next one."""
+    lisbon = ZoneInfo("Europe/Lisbon")
+    now = datetime(2026, 12, 29, 14, tzinfo=lisbon)
+    until_tomorrow = _intervals(now.replace(hour=0), datetime(2026, 12, 30, 22, 45, tzinfo=lisbon))
+
+    assert [b.start.day for b in build_day_outlook(until_tomorrow, now, _start(lisbon))] == [29, 30]
+    assert [b.start.day for b in build_day_outlook(until_tomorrow[:-1], now, _start(lisbon))] == [29]
+
+
+@pytest.mark.unit
 def test_night_with_clock_change_has_nine_hours(berlin: ZoneInfo) -> None:
     """On the night clocks go back (25 October 2026), 22:00-06:00 lasts nine hours."""
     intervals = _intervals(datetime(2026, 10, 24, 0, tzinfo=berlin), datetime(2026, 10, 25, 23, 45, tzinfo=berlin))
