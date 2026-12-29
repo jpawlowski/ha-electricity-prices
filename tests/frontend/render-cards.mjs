@@ -562,6 +562,58 @@ attempt("extra value suggestion", () => {
   expect("suggests nothing without it", suggestedExtraEntity(makeHass(SERIES[caseName])) === "");
 });
 
+// What a forecast detail advises: whether waiting pays, and from when
+function advice(language, kind, prices, tapped) {
+  const hass = makeHass(SERIES.normal);
+  hass.language = hass.locale.language = language;
+  const { attributes } = hass.states["sensor.price"];
+  const key = kind === "hours" ? "outlook_hours" : "outlook_day_parts";
+  const at = (hour) => midnight + hour * HOUR;
+  const list = attributes[key];
+  // The parts reach one further than the data above, to the next morning
+  if (kind === "parts") list.push({ ...list[0], start: iso(at(30)), end: iso(at(36)) });
+  attributes[key] = list.map((block) => ({ ...block, price_mean: prices[(Date.parse(block.start) - midnight) / HOUR] ?? 25 }));
+  const element = new (registry.get("electricity-prices-forecast-card"))();
+  element.setConfig({ device_id: "home" });
+  element.hass = hass;
+  flush();
+  written.length = 0;
+  element._openDetails(element._detailIndex.get(`${kind}|${at(tapped)}`), new FakeElement());
+  flush();
+  const sentences = /(?:Waiting pays|Warten lohnt sich|Nothing cheaper|No later)[^<]*?\.(?= |<|$)/g;
+  return [...new Set(written.splice(0).flatMap((text) => text.match(sentences) || []))].join(" ");
+}
+
+if (caseName === "normal") {
+  const night = (...values) => Object.fromEntries(values.map((value, i) => [24 + i, value]));
+  const later = (when, percent) => `Waiting pays: ${when}, it's ${percent} cheaper.`;
+  const soon = (when, percent, best, bestPercent) =>
+    `Waiting pays: ${when}, it's already ${percent} cheaper, and cheapest ${best} (${bestPercent}).`;
+  for (const [name, expected, ...of] of [
+    ["an earlier hour brings most of it", soon("Thursday from 00:00", "20%", "from 03:00", "24%"), "en", "hours", night(19.5, 19.7, 19.6, 18.65), 12],
+    ["on the same day", soon("today from 15:00", "20%", "from 17:00", "24%"), "en", "hours", { 15: 19.5, 16: 19.5, 17: 18.65 }, 12],
+    ["a short dip", later("Thursday from 03:00", "24%"), "en", "hours", night(19.5, 24, 24, 18.65), 12],
+    ["exactly 80 %", soon("Thursday from 00:00", "16%", "from 01:00", "20%"), "en", "hours", { 12: 25.3, ...night(21.3, 20.3) }, 12],
+    ["just below 80 %", later("Thursday from 01:00", "20%"), "en", "hours", night(21.1, 20), 12],
+    ["equal percentages", later("Thursday from 00:00", "24%"), "en", "hours", night(18.7, 18.65), 12],
+    ["the first part that fits", soon("this evening", "20%", "Thursday morning", "24%"), "en", "parts", { 18: 19.5, 24: 24, 30: 18.65 }, 12],
+    ["a later part that fits", soon("Thursday night", "20%", "Thursday morning", "24%"), "en", "parts", { 18: 24, 24: 19.5, 30: 18.65 }, 12],
+    ["German", "Warten lohnt sich: Schon Donnerstag ab 00:00 ist es 20 % günstiger, am günstigsten ab 03:00 (24 %).", "de", "hours", night(19.5, 19.7, 19.6, 18.65), 12],
+  ]) {
+    attempt(`advice, ${name}`, () => {
+      const said = advice(...of).replace(/\u00a0/g, " ");
+      expect(`advice, ${name}: ${said}`, said === expected.replace(/\u00a0/g, " "));
+    });
+  }
+  // Nothing cheaper later, as with one price around the clock: no advice to wait
+  for (const kind of ["hours", "parts"]) {
+    attempt(`advice, nothing cheaper (${kind})`, () => {
+      const said = advice("en", kind, {}, 12);
+      expect(`advice, nothing cheaper: ${said}`, !said.includes("Waiting pays"));
+    });
+  }
+}
+
 if (failures.length) {
   console.error([...new Set(failures)].slice(0, 40).join("\n"));
   process.exit(1);

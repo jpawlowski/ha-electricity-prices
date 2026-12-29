@@ -224,6 +224,24 @@ function cheapestOf(blocks, key) {
   return blocks.reduce((best, b) => (!best || b[key] < best[key] ? b : best), undefined);
 }
 
+// The share of the saving at the cheapest later time that makes an earlier one worth naming too
+const SOON_SHARE = 0.8;
+
+// The first of the later blocks that already brings most of the saving `best` brings. "From 00:00"
+// has to hold until `best`, so among hours every one in between saves as much.
+function soonEnough(blocks, best, base, unbroken) {
+  // (The margin keeps exactly 80 % from being lost to binary fractions)
+  const saves = (b) => base - b.price_mean >= SOON_SHARE * (base - best.price_mean) - 1e-9;
+  const before = blocks.slice(0, blocks.indexOf(best));
+  if (!unbroken) return before.find(saves) ?? best;
+  let first = best;
+  for (const block of before.reverse()) {
+    if (!saves(block) || Date.parse(block.end) !== Date.parse(first.start)) break;
+    first = block;
+  }
+  return first;
+}
+
 // How close (in % of the day's scale) the current price and the median of a day row count as one
 // spot: their lines would overlap there (the parts of the day: NEAR_POINTERS_PX)
 const NEAR_MEDIAN = 3;
@@ -3041,15 +3059,17 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     return fill(template, { weekday: weekdayOf(start), next: weekdayOf(start + 12 * HOUR_MS) });
   }
 
-  // "Saturday from 03:00", "this evening": when a later hour or part of the day begins
-  _whenText(block, ranged) {
+  // "Saturday from 03:00", "this evening": when a later hour or part of the day begins. After
+  // another time of the same day in the sentence, `named`, an hour goes without the day
+  _whenText(block, ranged, named) {
     const { t, clock, calendar, today, weekdayOf } = this._renderInfo;
     const start = Date.parse(block.start);
     const isToday = calendar.dateOf(start) === today;
     if (ranged) {
       return isToday ? t.part_today[block.part] : this._partName(block, true);
     }
-    return fill(t.detail.when_hour[isToday ? "today" : "other"], {
+    const sameDay = named && calendar.dateOf(Date.parse(named.start)) === calendar.dateOf(start);
+    return fill(t.detail.when_hour[sameDay ? "same_day" : isToday ? "today" : "other"], {
       time: clock.format(new Date(start)),
       weekday: weekdayOf(start),
     });
@@ -3485,17 +3505,25 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     }
     if (info.partial) prose.push(fill(p.partial, { time: info.until }));
     if (info.chip) prose.push(`${info.chip.text}.`);
-    // Whether waiting pays: the cheapest later hour or part of the day, by the mean like the chips
+    // Whether waiting pays: the cheapest later hour or part of the day, by the mean like the chips.
+    // An earlier one with most of that saving is named first: no waiting longer for a fraction
     if (!isPast && block.price_mean > 0) {
-      // (No "it gets cheaper later" for what you are paid)
-      const later = !this._feedIn() && cheapestOf(
-        (ranged ? parts : hours).filter((b) => Date.parse(b.start) >= end && typeof b.price_mean === "number"),
-        "price_mean"
+      const coming = (ranged ? parts : hours).filter(
+        (b) => Date.parse(b.start) >= end && typeof b.price_mean === "number"
       );
+      // (No "it gets cheaper later" for what you are paid)
+      const later = !this._feedIn() && cheapestOf(coming, "price_mean");
       const change = later ? (shownChange(later.price_mean, block.price_mean, format) ?? 0) : 0;
       if (later && change <= -0.05) {
+        const percentOf = (b) =>
+          formatPercent(language, -shownChange(b.price_mean, block.price_mean, format), "never");
+        const soon = soonEnough(coming, later, block.price_mean, !ranged);
+        const values = { when: this._whenText(soon, ranged), percent: percentOf(soon) };
+        const bestPercent = percentOf(later);
         prose.push(
-          fill(p.later, { when: this._whenText(later, ranged), percent: formatPercent(language, -change, "never") })
+          values.percent === bestPercent
+            ? fill(p.later, values)
+            : fill(p.later_soon, { ...values, best: this._whenText(later, ranged, soon), bestPercent })
         );
       } else if (later && !info.chip) {
         prose.push(p.nothing_cheaper[ranged ? "part" : "hour"]);
