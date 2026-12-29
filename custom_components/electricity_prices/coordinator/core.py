@@ -323,7 +323,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         turns that update into a failure so entities go unavailable rather than
         silently showing live prices.
         """
-        home_timezone = dt_util.get_time_zone(home.timezone) if home and home.timezone else None
+        # Before the account was fetched, the home as it was when it was added knows its time zone
+        timezone_name = (home and home.timezone) or self.home_config.home["timezone"]
+        home_timezone = dt_util.get_time_zone(timezone_name) if timezone_name else None
         # The shift moves the home's wall clock, so its target day is the home's
         real_now = dt_util.now().astimezone(home_timezone) if home_timezone is not None else dt_util.now()
         shifted = self._time_shift.resolve(real_now)
@@ -1242,7 +1244,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
-        # Not the zone of self.time, which only learns it with the first account. The pool counts in the home's time too
+        # The pool counts in the home's time too
         zone = self.home_config.time_zone
         return complete_prices(
             intervals,

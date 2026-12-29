@@ -233,3 +233,19 @@ async def test_a_failed_setup_leaves_no_setting_entities_behind(
     await hass.async_block_till_done()
     assert _state(hass, override) == before
     assert [record.getMessage() for record in caplog.records if record.levelname == "ERROR"] == []
+
+
+async def test_a_new_home_counts_its_days_in_its_own_time_zone_at_once(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: AsyncMock
+) -> None:
+    """Home Assistant runs in another time zone than the home, and the account is not fetched yet."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    shown = _shown_periods(hass, config_entry)
+
+    assert await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert shown
+    assert _shown_periods(hass, config_entry) == shown
