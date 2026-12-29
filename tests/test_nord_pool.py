@@ -80,6 +80,12 @@ class Clock:
         return self.now
 
 
+@pytest.fixture(autouse=True)
+def no_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A refusal counts for the whole process, so it must not reach the next test."""
+    monkeypatch.setattr(ElectricityPricesNordPoolProvider, "_paused_until", None)
+
+
 @pytest.fixture
 def clock() -> Clock:
     """The clock of the source."""
@@ -217,6 +223,7 @@ async def test_a_missing_price_stays_a_gap(
         pytest.param({"json": {**answer(TODAY), "areaStates": []}}, "unknown form", id="no-state"),
         # The mocker would turn NaN into null, so it is written out here
         pytest.param({"text": json.dumps(answer(TODAY, price=float("nan")))}, "unknown form", id="not-a-number"),
+        pytest.param({"json": answer(TODAY, price=True)}, "unknown form", id="a-truth-value"),
         pytest.param({"json": []}, "unknown form", id="list"),
         pytest.param({"text": "<html>"}, "unknown form", id="no-json"),
         pytest.param({"status": 503}, "503", id="maintenance"),
@@ -249,6 +256,7 @@ async def test_failures(
     ],
 )
 async def test_a_refusal_pauses_the_source(
+    hass: HomeAssistant,
     provider: ElectricityPricesNordPoolProvider,
     aioclient_mock: AiohttpClientMocker,
     clock: Clock,
@@ -261,6 +269,13 @@ async def test_a_refusal_pauses_the_source(
     with pytest.raises(ElectricityPricesApiClientError) as caught:
         await _prices(provider)
     assert not isinstance(caught.value, ElectricityPricesApiClientAuthenticationError)
+
+    another = ElectricityPricesNordPoolProvider(
+        {}, session=async_get_clientsession(hass), user_agent="Test/1.0", now=clock
+    )
+    with pytest.raises(ElectricityPricesApiClientTransientError, match="leaving it alone"):
+        await _prices(another, "SE4")
+    assert aioclient_mock.call_count == 1, "a new attempt to set up waits too"
 
     clock.now += pause - timedelta(seconds=1)
     with pytest.raises(ElectricityPricesApiClientTransientError, match="leaving it alone"):
@@ -308,3 +323,23 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
     result = await hass.config_entries.subentries.async_init((entry.entry_id, "home"), context={"source": SOURCE_USER})
     assert "confirm" not in result["data_schema"].schema
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.unit
+async def test_a_refusal_stops_the_days_that_are_left(
+    provider: ElectricityPricesNordPoolProvider,
+    aioclient_mock: AiohttpClientMocker,
+    clock: Clock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Another zone can be refused while this one is fetching day after day."""
+
+    async def refused_meanwhile(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        monkeypatch.setattr(ElectricityPricesNordPoolProvider, "_paused_until", clock.now + timedelta(hours=1))
+        return AiohttpClientMockResponse(method, url, json=answer(TODAY))
+
+    aioclient_mock.get(API, side_effect=refused_meanwhile)
+
+    with pytest.raises(ElectricityPricesApiClientTransientError, match="leaving it alone"):
+        await _prices(provider, end=TOMORROW + timedelta(days=2))
+    assert aioclient_mock.call_count == 1

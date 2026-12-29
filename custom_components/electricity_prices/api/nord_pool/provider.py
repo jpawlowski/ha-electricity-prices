@@ -1,7 +1,7 @@
 """Exchange prices of Nord Pool in the form every price source delivers."""
 
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesHome
 from custom_components.electricity_prices.api.exceptions import (
@@ -39,6 +39,9 @@ class ElectricityPricesNordPoolProvider(ElectricityPricesProvider):
     requires_confirmation = True
     home_details = frozenset({"price_area_code"})
 
+    # For all instances: a refusal also counts for the next attempt to set up, which makes a new one
+    _paused_until: ClassVar[datetime | None] = None
+
     @override
     @classmethod
     def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
@@ -58,7 +61,6 @@ class ElectricityPricesNordPoolProvider(ElectricityPricesProvider):
         self._user_agent = user_agent
         self._now = now
         self._rates = ElectricityPricesExchangeRates(session, user_agent)
-        self._paused_until: datetime | None = None
 
     @override
     async def async_get_account(self) -> ElectricityPricesAccount:
@@ -76,16 +78,26 @@ class ElectricityPricesNordPoolProvider(ElectricityPricesProvider):
         if home.id not in AREAS:
             msg = f"Unknown bidding zone: {home.id}"
             raise ElectricityPricesApiClientError(msg)
-        if self._paused_until is not None and self._now() < self._paused_until:
-            msg = f"Nord Pool refused a request, leaving it alone until {self._paused_until.isoformat()}"
-            raise ElectricityPricesApiClientTransientError(msg)
         zone = ZONES[home.id]
         try:
-            spot = await async_get_nord_pool_prices(self._session, self._user_agent, zone, start, end)
+            spot = await async_get_nord_pool_prices(
+                self._session, self._user_agent, zone, start, end, before_request=self._check_pause
+            )
         except (ElectricityPricesApiClientPermissionError, ElectricityPricesApiClientRateLimitError) as error:
             pause = PAUSE_AFTER_REFUSAL
             if isinstance(error, ElectricityPricesApiClientRateLimitError) and error.retry_after:
                 pause = timedelta(seconds=error.retry_after)
-            self._paused_until = self._now() + pause
+            self._pause_until(self._now() + pause)
             raise
         return await async_to_intervals(spot, zone, self._rates, currency=zone.currency)
+
+    @classmethod
+    def _pause_until(cls, moment: datetime) -> None:
+        """Leave Nord Pool alone until a moment."""
+        cls._paused_until = moment
+
+    def _check_pause(self) -> None:
+        """Raise while Nord Pool is to be left alone."""
+        if self._paused_until is not None and self._now() < self._paused_until:
+            msg = f"Nord Pool refused a request, leaving it alone until {self._paused_until.isoformat()}"
+            raise ElectricityPricesApiClientTransientError(msg)
