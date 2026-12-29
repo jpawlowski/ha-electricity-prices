@@ -476,7 +476,11 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 **{key: round(float(entered.get(key) or 0) / display_factor, 8) for key in AMOUNTS},
             }
             try:
-                windows = {key: parse_windows(entered.get(key) or ()) for key in ("low_windows", "high_windows")}
+                windows = {
+                    # "Add" leaves an empty line behind
+                    key: parse_windows(filter(str.strip, entered.get(key) or ()))
+                    for key in ("low_windows", "high_windows")
+                }
             except ValueError:
                 errors["base"] = "invalid_window"
             else:

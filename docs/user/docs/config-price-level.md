@@ -8,7 +8,7 @@ sidebar_label: 🏷️ Price Level
 
 ---
 
-Tibber's API assigns each interval a price level: VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, or VERY_EXPENSIVE. In practice, a single interval can jump to a different level briefly before jumping back — creating isolated "noise" intervals that make sensors flicker.
+Each interval has a price level, from Tibber or [calculated](energy-charts.md#price-levels): VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, or VERY_EXPENSIVE. In practice, a single interval can jump to a different level briefly before jumping back — creating isolated "noise" intervals that make sensors flicker.
 
 Gap tolerance smooths this out.
 
@@ -32,6 +32,6 @@ With gap tolerance = 0, no smoothing is applied and every interval uses the raw 
 
 ## Notes
 
-- This applies to Tibber's own level classification (separate from the [Price Rating](config-price-rating.md) which is calculated by this integration)
+- This applies to the price level (separate from the [Price Rating](config-price-rating.md) which is calculated by this integration)
 - Increasing gap tolerance beyond 2 is rarely useful — larger gaps usually represent genuine price differences
 - The gap tolerance here only affects level sensors; the separate gap tolerance in [Best Price](config-best-price.md) and [Peak Price](config-peak-price.md) settings controls period merging behavior

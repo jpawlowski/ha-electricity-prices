@@ -24,7 +24,7 @@ FORMULA = {
     "components": {"markup_percent": 0, "surcharge": 5, "grid_fee": 10, "vat_percent": 19},
     "grid_fee_windows": {
         "low_grid_fee": 2,
-        "low_windows": ["0:00-6:00"],
+        "low_windows": ["0:00-6:00", ""],
         "high_grid_fee": 20,
         "high_windows": ["12:00-13:00"],
         "quarters": ["4"],

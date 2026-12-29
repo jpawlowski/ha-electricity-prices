@@ -11,7 +11,7 @@ After [installing](installation.md) the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. **Select where the prices come from**: Tibber
+4. **Select where the prices come from**: Tibber, or [Energy-Charts](energy-charts.md) for any other contract that follows the electricity exchange. The next steps are those for Tibber.
 5. **Enter your API token** from [developer.tibber.com](https://developer.tibber.com/settings/access-token)
 6. **Select your homes** — those with a running or upcoming contract are already selected
 7. Select **Add homes** — the integration starts fetching price data
@@ -63,10 +63,11 @@ graph LR
 
 | Section | What you configure |
 |---------|-------------------|
+| [🧾 Price Components](energy-charts.md#price-components) | Only with Energy-Charts: markup, surcharges, grid fees, VAT |
 | [⚙️ General Settings](config-general.md) | Extended descriptions, average sensor display mode (Median / Mean) |
 | [💱 Currency Display](config-currency.md) | Base currency vs. subunit display, price precision |
 | [📊 Price Rating](config-price-rating.md) | LOW / HIGH thresholds, hysteresis, gap tolerance |
-| [🏷️ Price Level](config-price-level.md) | Gap tolerance for Tibber's API-provided level classifications |
+| [🏷️ Price Level](config-price-level.md) | Gap tolerance for the price levels |
 | [💨 Price Volatility](config-volatility.md) | CV thresholds for Moderate / High / Very High volatility |
 | [💚 Best Price Period](config-best-price.md) | Cheap window detection: flex, distance, relaxation, runtime overrides |
 | [🔴 Peak Price Period](config-peak-price.md) | Expensive window detection: same settings, opposite direction |

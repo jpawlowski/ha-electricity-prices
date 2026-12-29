@@ -6,7 +6,7 @@ Understanding the fundamental concepts behind the Electricity Prices integration
 
 ```mermaid
 flowchart LR
-    subgraph API["☁️ Tibber API"]
+    subgraph API["☁️ Price source"]
         raw["Raw prices<br/>(quarter-hourly)"]
     end
 
@@ -36,7 +36,7 @@ flowchart LR
     style Sensors fill:#e6fff5,stroke:#00c853,stroke-width:2px
 ```
 
-The integration fetches raw quarter-hourly prices from Tibber, enriches them with statistical context (averages, differences), and exposes the results as sensors you can use in automations and dashboards.
+The integration fetches raw quarter-hourly prices from Tibber or [Energy-Charts](energy-charts.md), enriches them with statistical context (averages, differences), and exposes the results as sensors you can use in automations and dashboards.
 
 ## Price Intervals
 

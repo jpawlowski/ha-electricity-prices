@@ -10,7 +10,7 @@ The integration provides **two** classification systems for electricity prices. 
 
 | | Ratings | Levels |
 |--|---------|--------|
-| **Source** | Calculated by integration | Provided by Tibber API |
+| **Source** | Calculated by integration | Provided by Tibber, [calculated](energy-charts.md#price-levels) for exchange prices |
 | **Scale** | 3 levels (LOW, NORMAL, HIGH) | 5 levels (VERY_CHEAP → VERY_EXPENSIVE) |
 | **Basis** | Trailing 24h average | Daily min/max range |
 | **Best for** | Automations (simple thresholds) | Dashboard displays (fine granularity) |
@@ -126,7 +126,7 @@ See [Price Rating Thresholds](config-price-rating.md) for details.
 
 ## Level Sensors
 
-Level sensors show the **Tibber API's own price classification** with a 5-level scale:
+Level sensors show the **price classification of the source** with a 5-level scale: Tibber's own, or [the one calculated](energy-charts.md#price-levels) for exchange prices:
 
 | Level | Meaning | Numeric Value |
 |-------|---------|---------------|

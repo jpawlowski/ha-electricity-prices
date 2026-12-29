@@ -54,7 +54,7 @@ AI tools help build this. Deciding what goes in and keeping it working still tak
 
 <!-- ha-marketplace:exclude-start -->
 
-**Plan your electricity use around Tibber's quarter-hourly prices.** 100+ sensors with price levels and ratings, best and peak price periods, forecasts, trends and volatility, plus scheduling actions, ready-made blueprints and dashboard cards of its own – all from one integration.
+**Plan your electricity use around quarter-hourly prices, from Tibber or for any contract that follows the electricity exchange.** 100+ sensors with price levels and ratings, best and peak price periods, forecasts, trends and volatility, plus scheduling actions, ready-made blueprints and dashboard cards of its own – all from one integration.
 
 <!-- ha-marketplace:exclude-end -->
 
@@ -102,7 +102,7 @@ The integration brings its own cards. Add them from the card picker, pick your h
 
 ### Step 1: Install the Integration
 
-**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**), and a [Tibber API token](https://developer.tibber.com/settings/access-token).
+**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**), and for Tibber an [API token](https://developer.tibber.com/settings/access-token).
 
 In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
 
@@ -134,7 +134,7 @@ If you prefer not to use the Marketplace:
 
 Follow the setup wizard:
 
-1. Select **Tibber** as the source of the prices
+1. Select **Tibber** as the source of the prices, or [**Energy-Charts**](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts) for another contract that follows the exchange
 2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
 3. Select your Tibber homes and confirm
 
@@ -174,7 +174,7 @@ Most Tibber integrations give you a single price sensor. This one gives you a **
 - **Best Price & Peak Price Periods** — Intelligent binary sensors that detect the cheapest and most expensive periods of the day, with configurable flexibility, relaxation strategies, and gap tolerance ([how it works](https://jpawlowski.github.io/ha-electricity-prices/user/period-calculation))
 - **Period timing sensors** — Duration, end time, remaining minutes, progress percentage, and countdown to next period — everything you need for advanced automations
 - **Runtime configuration** — Adjust period detection parameters on the fly via switches and number entities, without restarting — perfect for automations that adapt to your schedule
-- **5-level price classification** — VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, VERY_EXPENSIVE from Tibber's API
+- **5-level price classification** — VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, VERY_EXPENSIVE, from Tibber or calculated the same way
 - **3-level price ratings** — LOW, NORMAL, HIGH based on 24h trailing average comparison
 
 ### 📊 Visualize Beautifully
@@ -200,6 +200,7 @@ Most Tibber integrations give you a single price sensor. This one gives you a **
 - **Intelligent caching** — Multi-layer caching minimizes API calls, survives HA restarts, auto-invalidates at midnight
 - **Self-healing price data** — Missing intervals are detected and fetched automatically
 - **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
+- **Exchange prices with your fees** — Energy-Charts for 15 European price zones, with markup, surcharges, VAT and grid fees by time of day
 - **Official API only** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
 
 </details>
@@ -302,8 +303,8 @@ automation:
 
 | Name             | Required | Description                                                                     |
 | ---------------- | -------- | ------------------------------------------------------------------------------- |
-| Price source     | Yes      | Where the prices come from: Tibber                                              |
-| Tibber API token | Yes      | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
+| Price source     | Yes      | Where the prices come from: Tibber or Energy-Charts                             |
+| Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
 | Homes            | Yes      | The homes whose prices you want; you can add more later                         |
 
 ### After Setup (Options)

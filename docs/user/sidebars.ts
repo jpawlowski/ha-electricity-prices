@@ -21,6 +21,7 @@ const sidebars: SidebarsConfig = {
       link: { type: 'doc', id: 'installation' },
       items: [
         'installation',
+        'energy-charts',
         {
           type: 'category',
           label: '⚙️ Configuration',

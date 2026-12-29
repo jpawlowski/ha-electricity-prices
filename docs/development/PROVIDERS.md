@@ -1,7 +1,9 @@
 # Price sources
 
 Every price source, called provider in the code, is one folder in `custom_components/electricity_prices/api/`. Nothing
-outside that folder knows which source it talks to. `tests/test_example_provider.py` holds the smallest complete one.
+outside that folder knows which source it talks to. There are Tibber (`api/tibber/`), with an account and finished prices,
+and Energy-Charts (`api/energy_charts/`), without a login and with exchange prices. `tests/test_example_provider.py` holds
+the smallest complete one.
 
 ## What a folder contains
 
@@ -15,6 +17,8 @@ business; `api/tibber/` has the HTTP client, the queries and the translation int
 | `credentials`         | The fields of the setup form; empty for a source without login                     |
 | `setup_placeholders`  | Values for the texts of the setup steps, such as a link                            |
 | `home_details`        | Which entries of `HOME_DETAILS` it can fill; the other entities are not created    |
+| `exchange_prices`     | True for net prices without fees and level, which the home then completes          |
+| `data_credit`         | Who the attribution has to name, where a licence asks for more than `name`         |
 | `redact_keys`         | Keys in its own answers that diagnostics and logs must hide                        |
 | `async_get_account()` | Checks the credentials and returns the account with its homes                      |
 | `async_get_prices()`  | Returns the prices of one home for a range                                         |
@@ -26,8 +30,8 @@ code.
 
 1. Copy `api/tibber/` to `api/<key>/` and adapt it, or start from the example in the tests.
 2. Add the class to `PROVIDERS` in `api/__init__.py`. With more than one source, the setup asks which one to use.
-3. Add the texts to all five files in `translations/`: `config.step.provider.menu_options.<key>`, `config.step.<key>`
-   and, if it has credentials, `config.step.reauth_<key>` and `config.step.reconfigure_<key>`. Home Assistant reads
+3. Add the texts to all five files in `translations/`: `config.step.user.menu_options.<key>`, `config.step.<key>`
+   (without credentials, it explains the source) and, if it has credentials, `config.step.reauth_<key>` and `config.step.reconfigure_<key>`. Home Assistant reads
    them only from there.
 4. Test the translation of its answers as `tests/test_tibber_provider.py` does.
 
@@ -41,9 +45,10 @@ detail to `HOME_DETAILS` with its entity, rather than a special case for one sou
 - They do not retry; the coordinator's next update is the retry.
 - Prices are in the main unit of the currency per kWh (EUR, not cent), and every time is aware.
 - An interval has the length the source has it in. The pool splits hours into quarter hours.
-- `level` stays `None` where the source has none. Nothing calculates one yet: the price level entities of such a source
-  have no value, and the period calculation reads a missing level as `NORMAL`. The default level filters (`cheap`,
-  `expensive`) then match nothing, so best and peak price periods appear only through relaxation. Solve this before the
-  first source without levels ships.
+- `level` stays `None` where the source has none. With `exchange_prices`, the integration works it out
+  (`logic/price/level.py`). A source with finished prices but without a level has no level entities with a value, and its
+  best and peak price periods appear only through relaxation; let it work out the level the same way when one comes.
+- With `exchange_prices`, `energy` holds the exchange price in the currency of the home, and `total` is the same. Why:
+  [the decision record](decisions/20261229-exchange-prices-stored-raw.md).
 - `now` is always the real clock, also under a time-travel view.
 - The folder imports neither Home Assistant nor anything outside `api/`; `script/architecture-check` enforces it.

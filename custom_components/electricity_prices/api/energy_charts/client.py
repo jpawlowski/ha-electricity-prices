@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 
 URL = "https://api.energy-charts.info/price"
 UNIT = "EUR/MWh"
-# Its answers can take ten seconds even in good times
-REQUEST_TIMEOUT = 20
+# Short, because the setup dialog waits for it and SMARD stands in
+REQUEST_TIMEOUT = 10
 
 QUARTER_HOUR = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
