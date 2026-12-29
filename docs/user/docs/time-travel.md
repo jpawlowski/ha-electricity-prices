@@ -33,13 +33,13 @@ Yearly mode only appears once a full year of quarter-hourly price data exists (s
 
 ### Settings
 
-**Days / years back** — how far the view travels. The slider only offers offsets Tibber actually has data for, so it grows over time.
+**Days / years back** — how far the view travels. The slider goes back as far as quarter-hourly prices exist (see [Limits](#limits)), so it grows over time.
 
 **Additional time offset** — optional fine-tuning in hours and minutes, subtracted on top. `-2 days` plus `02:30` lands 2 days and 2½ hours back. Handy for lining a view up with a specific moment.
 
 **Withhold tomorrow's prices until they were published** (on by default) — see [Tomorrow realism](#tomorrow-realism).
 
-**Arrival hour** (13 by default) — the hour at which tomorrow's prices appear. Tibber publishes them around 13:00 local time.
+**Arrival hour** (13 by default) — the hour at which tomorrow's prices appear. The day-ahead auction publishes them around 13:00 Central European Time.
 
 **Headless** (off by default) — see [Headless views](#headless-views).
 
@@ -47,7 +47,7 @@ The view's name is the home's own device name plus the offset, e.g. `My House (7
 
 ## Tomorrow realism
 
-Historical data is complete — the API will happily hand a view the day after its today, at any hour. That quietly breaks the most useful thing about a view: rehearsing an automation that waits for tomorrow's prices.
+Historical data is complete — a price source will happily hand a view the day after its today, at any hour. That quietly breaks the most useful thing about a view: rehearsing an automation that waits for tomorrow's prices.
 
 With realism enabled (the default), a view hides tomorrow's intervals until its own clock passes the arrival hour, exactly as the day originally played out:
 
@@ -105,13 +105,13 @@ On the live device these read `Live` with no offsets — which is the answer you
 
 ## Limits
 
-**Nothing before 1 October 2025.** Tibber switched from hourly to quarter-hourly prices on that date. This integration's calculations are built for 15-minute intervals and cannot interpret the older hourly data, so views never reach further back. The offset slider enforces this, and a view that would cross the line reports its entities as unavailable rather than showing something misleading.
+**Nothing before 1 October 2025.** The day-ahead market switched from hourly to quarter-hourly prices on that date. This integration's calculations are built for 15-minute intervals and cannot interpret the older hourly data, so views never reach further back. The offset slider enforces this, and a view that would cross the line reports its entities as unavailable rather than showing something misleading.
 
 Because a view also needs the two days before its own date for trailing averages, the practical floor is 3 October 2025. Yearly mode therefore becomes usable in October 2026.
 
 **29 February.** In yearly mode there is no 29 February in a non-leap target year. On that one day the view reports unavailable and resumes on 1 March. It deliberately does *not* slide to a neighbouring date — a comparison against the wrong day is worse than no comparison.
 
-**Tibber's retention.** How far back Tibber serves historical prices is up to Tibber, and may be shorter than the slider allows. A view whose data is missing shows unavailable entities; nothing is ever synthesised to fill a gap.
+**History of the price source.** How far back prices go is up to your source and may be shorter than the slider allows. A dynamic tariff of Octopus has no past days. A view whose data is missing shows unavailable entities; nothing is ever synthesised to fill a gap.
 
 **API usage.** Each view polls independently. After its first fetch the data is cached, so in steady state a view costs roughly one extra request per day, when its own midnight rolls over. Still, views are not free — configure the ones you will actually look at.
 

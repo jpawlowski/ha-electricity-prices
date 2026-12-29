@@ -25,6 +25,20 @@ automated checks as human review or real-device testing.
 6. Review the resulting diff and describe its verification accurately.
 7. Issue that pull request!
 
+## Set up a development environment
+
+There are three ways. Each gives you Home Assistant, Python, Node.js and the tools the scripts need.
+
+**GitHub Codespaces.** Nothing to install: select **Code** > **Codespaces** > **Create codespace on main**, wait for the setup and create a branch. See the [Codespaces guide](docs/development/CODESPACES.md).
+
+**Dev container on your machine.** You need [VS Code](https://code.visualstudio.com) with the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers), Git, and a Docker-compatible engine such as [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) (macOS) or [Docker Engine](https://docs.docker.com/engine/install/) (Linux, or inside WSL2 on Windows). Plan for at least 8 GB of RAM (better 16 GB), 4 CPU cores and 10 GB of free disk.
+
+1. Clone the repository, open it in VS Code and select **Reopen in Container**. On Windows, run **Dev Containers: Clone Repository in Named Container Volume** instead, which keeps the files inside WSL2.
+2. Create a branch before you change anything.
+3. Run `script/develop`. Home Assistant runs at `http://localhost:8123`.
+
+**Without a container.** See [Local setup](docs/development/LOCAL_SETUP.md). On Windows, work inside WSL2.
+
 ## Any contributions you make will be under the MIT Software License
 
 In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.

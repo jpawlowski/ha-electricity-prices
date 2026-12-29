@@ -3,7 +3,7 @@
 This guide shows you how to **practically use** all the features of the Electricity Prices integration — sensors, binary sensors, and scheduling actions — for real-world energy optimization.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 :::caution Adapt before using
@@ -87,7 +87,7 @@ sequenceDiagram
 
 There is one blueprint per integration. You pick the type of appliance when you create the automation.
 
-The integration can install these four for you. Nothing is installed until you ask for it: open **Settings > Devices & services > Electricity Prices & Planning**, select the gear icon next to your Tibber account (not next to a home) and select the ones you want. You then find them under **Settings > Automations & scenes > Blueprints**.
+The integration can install these four for you. Nothing is installed until you ask for it: open **Settings > Devices & services > Electricity Prices & Planning**, select the gear icon next to the entry of your price source (not next to a home) and select the ones you want. You then find them under **Settings > Automations & scenes > Blueprints**.
 
 - Selected blueprints are overwritten with every new version of the integration. To change one, copy it under another name.
 - A blueprint you deselect is deleted. If an automation uses it, or any automation is disabled, it stays and is no longer updated. The same happens when you delete your last account from the integration. Your own files and copies are never touched.

@@ -24,7 +24,7 @@ data:
 ```
 
 :::info One action works with the account
-`refresh_user_data` refreshes a whole Tibber account with all its homes. It takes the account as `entry_id`, and only needs it if you have connected more than one.
+`refresh_user_data` refreshes one entry, such as an account, with all its homes. It takes the entry as `entry_id`, and only needs it if you have more than one.
 :::
 
 ## Asking a Time-Travel View Instead
@@ -41,7 +41,7 @@ This is what lets you rehearse an automation against a day whose prices you alre
 `plan_charging` and `plan_battery` are **experimental** and still undergoing testing. Their parameters and response format may change in future releases. Use them with care and [report issues](https://github.com/jpawlowski/ha-electricity-prices/issues).
 :::
 
-Find the cheapest (or most expensive) time windows for your appliances. Ideal for automating when to run devices based on real price data.
+Find the cheapest (or most expensive) time windows for your appliances. Ideal for automating when to run devices based on your prices.
 
 | Action | Description | Best For |
 |--------|-------------|----------|
@@ -66,7 +66,7 @@ Generate chart-ready data for your dashboards, and example configurations for Ap
 | [`get_apexcharts_yaml`](chart-actions.md#electricity_pricesget_apexcharts_yaml) | Auto-generated ApexCharts card configuration with color-coded price levels |
 | [`get_dashboard_yaml`](dashboard-examples.md#complete-dashboard-as-a-starting-point) | A complete dashboard view (verdict, charts, course of the day) to paste into your dashboard |
 
-**→ [Chart & Visualization Actions — Full Guide](chart-actions.md)** with parameters, examples, rolling window modes, and migration guide.
+**→ [Chart & Visualization Actions — Full Guide](chart-actions.md)** with parameters, examples, rolling window modes, and how to switch from the export sensor.
 
 ### Data & Utility Actions
 
@@ -75,6 +75,6 @@ Fetch raw price data or refresh cached information.
 | Action | Description |
 |--------|-------------|
 | [`get_price`](data-actions.md#electricity_pricesget_price) | Fetch raw price intervals for any time range (with intelligent caching) |
-| [`refresh_user_data`](data-actions.md#electricity_pricesrefresh_user_data) | Force-refresh user data (homes, subscriptions) from Tibber API |
+| [`refresh_user_data`](data-actions.md#electricity_pricesrefresh_user_data) | Read homes and contracts from the price source again |
 
 **→ [Data & Utility Actions — Full Guide](data-actions.md)** with parameters and response formats.

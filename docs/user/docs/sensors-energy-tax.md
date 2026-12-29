@@ -1,10 +1,10 @@
 # Energy & Tax Attributes
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
-Most price sensors include **energy price** and **tax** attributes that break down the total price into its components:
+With [Tibber](tibber.md) and [exchange prices](exchange-prices.md), most price sensors include **energy price** and **tax** attributes that break down the total price into its components. [Octopus Energy Germany](octopus-germany.md) states one finished price, so its sensors do not have them.
 
 <details>
 <summary>Show formula</summary>
@@ -15,11 +15,7 @@ total = energy_price + tax
 
 </details>
 
-These attributes appear on **all price sensors that display a raw price** (not on percentage, level, or trend sensors). If you added [price components](price-components.md), `tax` contains them as well. The `energy_price` is the raw spot/market price (the average of the hour if your [contract bills by the hour](price-components.md#contracts-that-bill-by-the-hour)), while `tax` includes all fees, surcharges, and taxes added by your electricity provider.
-
-:::note Transition After Update
-After updating the integration, the `energy_price` and `tax` attributes will appear gradually as new price data is fetched from the Tibber API. Existing cached intervals (up to ~2 days old) won't have these fields yet — the attributes will simply be absent until fresh data replaces them. No action needed.
-:::
+These attributes appear on **all price sensors that display a raw price** (not on percentage, level, or trend sensors). If you added [price components](price-components.md), `tax` contains them as well. The `energy_price` is the raw spot/market price (the average of the hour if your [contract bills by the hour](price-components.md#contracts-that-bill-by-the-hour)), while `tax` includes all fees, surcharges, and taxes: those your price source includes and those you added. With exchange prices, the total is the energy price until you add components.
 
 ## Where These Attributes Appear
 

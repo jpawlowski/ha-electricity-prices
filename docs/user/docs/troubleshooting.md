@@ -10,24 +10,24 @@ comments: false
 
 **After initial setup or HA restart:**
 
-This is normal. The integration needs up to one update cycle (15 minutes) to fetch data from the Tibber API. If sensors remain unavailable after 30 minutes:
+This is normal. The integration needs up to one update cycle (15 minutes) to fetch data from your price source. If sensors remain unavailable after 30 minutes:
 
 1. Check your internet connection
-2. Verify your Tibber API token is still valid at [developer.tibber.com](https://developer.tibber.com)
+2. Check that your token or password is still valid at your price source
 3. Check the logs for error messages (see [Debug Logging](#debug-logging) below)
 
 **After working fine previously:**
 
-- **API communication error**: Tibber's API may be temporarily down. The integration retries automatically — wait 15–30 minutes.
-- **Authentication expired**: If you see a "Reauth required" notification in HA, your API token needs to be re-entered. Go to **Settings → Devices & Services → Electricity Prices** and follow the reauth flow.
-- **Rate limiting**: If you have multiple integrations using the same Tibber token, you may hit API rate limits. Check logs for "429" or "rate limit" messages.
+- **Communication error**: Your price source may be temporarily down. The integration retries automatically — wait 15–30 minutes.
+- **Authentication expired**: If you see a "Reauth required" notification in HA, your token or password needs to be entered again. Go to **Settings → Devices & Services → Electricity Prices & Planning** and follow the reauth flow.
+- **Rate limiting**: If several integrations use the same token or login, you may hit the limits of your source. Check logs for "429" or "rate limit" messages.
 
 ### Contract Has Not Started Yet (or Has Ended)
 
-You can set up the integration before your Tibber contract starts, for example right after signing up. Right after signing up, Tibber reports the subscription status "awaiting market": the switch from your old supplier is not confirmed yet, and Tibber sends no prices. Until then:
+With [Tibber](tibber.md), you can set up the integration before your contract starts, for example right after signing up. Right after signing up, Tibber reports the subscription status "awaiting market": the switch from your old supplier is not confirmed yet, and Tibber sends no prices. Until then:
 
 - Only the diagnostic entities exist (connection, **Data Lifecycle Status** (`data_lifecycle_status`), subscription status and the home details). The **Data Lifecycle Status** shows `awaiting_subscription`, and the **Connection** sensor has a `subscription_phase` attribute (`pending`).
-- Nothing is fetched from the Tibber API, so there are no error messages in the log.
+- Nothing is fetched from Tibber, so there are no error messages in the log.
 - As soon as Tibber has prices for you, the integration reloads itself, creates the price entities and starts fetching prices. You don't need to do anything.
 
 Once the switch is confirmed, the status turns "running" and Tibber sends the prices of your area, often weeks before your contract starts. The integration then works normally, and you can set up your dashboards and automations before your first delivery day. While waiting, the integration checks the status hourly, so it notices the switch within an hour.
@@ -36,9 +36,9 @@ When a contract ends, the entities keep showing the last day of the contract and
 
 ### Tomorrow's Prices Not Available
 
-Tomorrow's electricity prices are typically published by Tibber between **13:00 and 15:00 CET** (Central European Time). Before that time, all "tomorrow" sensors will show unavailable or their last known state.
+Tomorrow's electricity prices are typically available between **13:00 and 15:00 CET** (Central European Time). Before that time, all "tomorrow" sensors will show unavailable or their last known state.
 
-The integration automatically polls more frequently in the afternoon until tomorrow's prices are complete, every quarter hour of the day. If Tibber delivers only part of the day, the integration keeps asking, and **Tomorrow's Data Available** (`tomorrow_data_available`) stays off until the rest arrives. No manual action is needed.
+The integration automatically polls more frequently in the afternoon until tomorrow's prices are complete, every quarter hour of the day. If the price source delivers only part of the day, the integration keeps asking, and **Tomorrow's Data Available** (`tomorrow_data_available`) stays off until the rest arrives. No manual action is needed.
 
 ### Timing Sensors Show "Unknown" During an Active Period
 
@@ -58,7 +58,7 @@ If prices show in the wrong currency or wrong unit (EUR vs ct):
 2. Select **💱 Currency Display**
 3. Choose between base units (EUR, NOK, SEK) and sub-units (ct, øre)
 
-Note: The currency is determined by your Tibber account's home country and cannot be changed — only the display unit (base vs. sub-unit) is configurable.
+Note: The currency is determined by your contract or your price zone and cannot be changed — only the display unit (base vs. sub-unit) is configurable.
 
 ### No Best/Peak Price Periods Found
 
@@ -120,27 +120,27 @@ For specific subsystems, you can enable logging selectively:
 logger:
     default: warning
     logs:
-        # API communication (requests, responses, errors)
+        # Price sources (requests, responses, errors)
         custom_components.electricity_prices.api: debug
 
         # Coordinator (data updates, caching, scheduling)
         custom_components.electricity_prices.coordinator: debug
 
         # Period calculation (best/peak price detection)
-        custom_components.electricity_prices.coordinator.period_handlers: debug
+        custom_components.electricity_prices.logic.period_handlers: debug
 
         # Sensor value calculation
         custom_components.electricity_prices.sensor: debug
 ```
 
-    </details>
+</details>
 
 ### Temporary Debug Logging (No Restart)
 
 You can also enable debug logging temporarily from the HA UI:
 
-1. Go to **Developer Tools → Services**
-2. Call service: `logger.set_level`
+1. Go to **Developer Tools → Actions**
+2. Call the action `logger.set_level`
 3. Data:
    <details>
    <summary>Show YAML example (temporary logger.set_level payload)</summary>

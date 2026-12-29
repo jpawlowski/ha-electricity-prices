@@ -1,7 +1,7 @@
 # Ratings & Levels
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 The integration provides **two** classification systems for electricity prices. Both are useful, but serve different purposes.
@@ -10,7 +10,7 @@ The integration provides **two** classification systems for electricity prices. 
 
 | | Ratings | Levels |
 |--|---------|--------|
-| **Source** | Calculated by integration | Provided by Tibber, [calculated](exchange-prices.md#price-levels) for other sources |
+| **Source** | Calculated by integration | Provided by Tibber; [calculated](exchange-prices.md#price-levels) for other sources and when you add price components |
 | **Scale** | 3 levels (LOW, NORMAL, HIGH) | 5 levels (VERY_CHEAP → VERY_EXPENSIVE) |
 | **Basis** | Trailing 24h average | Average of the 72 hours before |
 | **Best for** | Automations (simple thresholds) | Dashboard displays (fine granularity) |

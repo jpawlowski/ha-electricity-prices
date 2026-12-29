@@ -6,39 +6,39 @@ Common questions about the Electricity Prices integration.
 
 ### Why don't I see tomorrow's prices yet?
 
-Tomorrow's prices are published by Tibber around **13:00 CET** (12:00 UTC in winter, 11:00 UTC in summer).
+The day-ahead auction publishes tomorrow's prices around **13:00 CET**. Tibber, Octopus (with a dynamic tariff) and the exchange services pass them on after that. A fixed or time-of-use tariff of Octopus follows rules, so its prices do not depend on the auction.
 
-- **Before publication**: Sensors show `unavailable` or use today's data
+- **Before publication**: The sensors for tomorrow have no value
 - **After publication**: Integration automatically fetches new data within 15 minutes
 - **No manual refresh needed** - polling happens automatically
 
 ### How often does the integration update data?
 
-- **API Polling**: Every 15 minutes
-- **Sensor Updates**: On quarter-hour boundaries (00, 15, 30, 45 minutes)
-- **Cache**: Price data cached until midnight (reduces API load)
+- **Checking for data**: Every 15 minutes. The price source is only asked for prices that are not stored yet, such as tomorrow's from 13:00
+- **Homes and contracts**: Once a day
+- **Sensor updates**: On quarter-hour boundaries (00, 15, 30, 45 minutes)
 
-### Can I use multiple Tibber homes?
+### Can I use several homes?
 
 Yes. Select all of them during setup, or add one later with **Add home** on the page of the integration. Each home gets its own device, sensors and settings. See [Adding another home](configuration.md#adding-another-home).
 
 ### Which price source should I take?
 
-Select **Help me choose** when you add the integration, or compare them on [Choose a price source](choose-a-source.md).
+See [Choose a price source](choose-a-source.md). Customers of Tibber or of Octopus Energy in Germany take their supplier's source; with another dynamic contract, take exchange prices.
 
-### Does this work without a Tibber subscription?
+### Does this work without Tibber?
 
-Yes. Customers of [Octopus Energy Germany](octopus-germany.md) can use the login of the Octopus app. If you have another contract that follows the electricity exchange, use [exchange prices](exchange-prices.md) as the price source and enter the fees of your supplier and your grid. Its [Energy-Charts](energy-charts.md) service needs no account and covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands. For nearly all other zones in Europe, choose [ENTSO-E](entsoe.md) with a free token; it can also stand in for Energy-Charts. [Nord Pool](nord-pool.md) works without an account too, but its website terms do not permit automatic extraction, so you use it at your own risk.
+Yes. Customers of [Octopus Energy Germany](octopus-germany.md) use the login of the Octopus app. With another contract that follows the electricity exchange, use [exchange prices](exchange-prices.md) and enter the fees of your supplier and your grid. Its [Energy-Charts](energy-charts.md) service needs no account and covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands. For nearly all other zones in Europe, choose [ENTSO-E](entsoe.md) with a free token; it can also stand in for Energy-Charts. [Nord Pool](nord-pool.md) works without an account too, but its website terms do not permit automatic extraction, so you use it at your own risk.
 
-For Tibber as the price source, you need an active Tibber contract and an API token from [developer.tibber.com](https://developer.tibber.com/).
+For [Tibber](tibber.md) as the price source, you need a Tibber contract and an access token.
 
 ## Configuration Questions
 
 ### What are good values for price thresholds?
 
 **Default values work for most users:**
-- High Price Threshold: 30% above average
-- Low Price Threshold: 15% below average
+- High Price Threshold: 10% above the trailing 24-hour average
+- Low Price Threshold: 10% below it
 
 **Adjust if:**
 - You're in a market with high volatility → increase thresholds
@@ -74,9 +74,9 @@ This happens on **high-price days** when:
 ### Sensors show "unavailable"
 
 **Common causes:**
-1. **API Token invalid** → Check token at developer.tibber.com
-2. **No internet connection** → Check HA network
-3. **Tibber API down** → Check [status.tibber.com](https://status.tibber.com)
+1. **Token or password no longer valid** → Home Assistant asks you to sign in again
+2. **No internet connection** → Check the network of Home Assistant
+3. **Price source down** → Check the website of your source; Tibber has [status.tibber.com](https://status.tibber.com)
 4. **Integration not loaded** → Restart Home Assistant
 
 ### Best Price Period is ON all day
@@ -103,15 +103,15 @@ If you see unexpected units, check your configuration in the integration options
 ### Tomorrow data not appearing at all
 
 **Check:**
-1. Your Tibber home has hourly price contract (not fixed price)
-2. API token has correct permissions
-3. Integration logs for API errors (`/config/home-assistant.log`)
-4. Tibber actually published data (check Tibber app)
+1. It is after 14:00 CET; before that, the prices may simply not be published yet
+2. Home Assistant does not ask you to sign in again
+3. The logs show no errors of your price source (`/config/home-assistant.log`)
+4. Your supplier's app already shows tomorrow's prices
 
 ## Automation Questions
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 ### How do I run dishwasher during cheap period?

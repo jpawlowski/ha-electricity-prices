@@ -1,9 +1,9 @@
 # Chart & Visualization Actions
 
-Actions for generating chart data and ApexCharts configurations from your Tibber price data.
+Actions for generating chart data and ApexCharts configurations from your price data.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 ---
@@ -282,9 +282,9 @@ Like `get_chartdata`, this action accepts a `price_source` parameter (`total`, `
 
 ---
 
-## Migration from Chart Data Export Sensor
+## Switching from the Chart Data Export sensor
 
-If you're still using the `sensor.<home_name>_chart_data_export` sensor, consider migrating to the `electricity_prices.get_chartdata` action:
+If you use the `sensor.<home_name>_chart_data_export` sensor, consider switching to the `electricity_prices.get_chartdata` action:
 
 **Benefits:**
 
@@ -292,7 +292,7 @@ If you're still using the `sensor.<home_name>_chart_data_export` sensor, conside
 -   Better performance (on-demand instead of polling)
 -   Future-proof (active development)
 
-**Migration Steps:**
+**Steps:**
 
 1. Create an automation, script or template sensor that calls `electricity_prices.get_chartdata`
 2. Test the new approach

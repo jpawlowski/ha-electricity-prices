@@ -8,8 +8,8 @@ Quick reference for terms used throughout the documentation.
 
 ## A
 
-**API Token**
-: Your personal access key from Tibber. Get it at [developer.tibber.com](https://developer.tibber.com/settings/access-token).
+**Access Token**
+: A personal key that lets the integration read data: Tibber's from [developer.tibber.com](https://developer.tibber.com/settings/access-token), or the security token of [ENTSO-E](entsoe.md#get-a-token).
 
 **Attributes**
 : Additional data attached to each sensor (timestamps, statistics, metadata). Access via `state_attr()` in templates.
@@ -28,7 +28,7 @@ Quick reference for terms used throughout the documentation.
 : Configurable setting for how prices are shown. Choose base currency (€, kr) or subunit (ct, øre). Smart defaults apply: EUR → subunit, NOK/SEK/DKK → base.
 
 **Coordinator**
-: Home Assistant component managing data fetching and updates. Polls Tibber API every 15 minutes.
+: The part of the integration that fetches prices and updates the sensors. It checks every 15 minutes and asks the price source only for prices it does not have yet.
 
 ## D
 
@@ -51,7 +51,7 @@ Quick reference for terms used throughout the documentation.
 ## L
 
 **Level**
-: Price classification from VERY_CHEAP to VERY_EXPENSIVE against the average of the 72 hours before, from Tibber or [calculated](exchange-prices.md#price-levels).
+: Price classification from VERY_CHEAP to VERY_EXPENSIVE against the average of the 72 hours before. It comes from Tibber, or is [calculated](exchange-prices.md#price-levels) for other sources and when you add price components.
 
 ## M
 
@@ -62,6 +62,15 @@ Quick reference for terms used throughout the documentation.
 
 **Peak Price Period**
 : Time window with highest electricity prices. Use to avoid heavy consumption.
+
+**Price Components**
+: What you pay per kWh that your price source does not include, such as grid fee or taxes. See [Price components](price-components.md).
+
+**Price Source**
+: Where the prices come from: Tibber, Octopus Energy Germany or exchange prices. See [Choose a price source](choose-a-source.md).
+
+**Price Zone**
+: An area with one price at the electricity exchange, such as `DE-LU` or `NO2`.
 
 **Price Info**
 : Complete dataset with all intervals (yesterday, today, tomorrow) including enriched statistics.
@@ -74,7 +83,7 @@ Quick reference for terms used throughout the documentation.
 ## R
 
 **Rating**
-: Statistical price classification (VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, VERY_EXPENSIVE). Based on 24h averages and thresholds.
+: Price classification LOW, NORMAL or HIGH. It compares the price with the average of the 24 hours before; by default, 10 % below is LOW and 10 % above is HIGH.
 
 **Relaxation**
 : Automatic loosening of period detection filters when target period count isn't met. Ensures you always get usable periods.
@@ -107,7 +116,7 @@ Quick reference for terms used throughout the documentation.
 : Informal term for a day where prices dip to a minimum in the middle and rise again on both sides. Both V-shaped (sharp, brief dip) and U-shaped (broad, extended plateau) days are classified as **`valley`** by the [Day Pattern sensor](sensors-price-phases.md#day-pattern-sensors). The Best Price Period covers only the absolute minimum, but favorable conditions may last much longer. See [V-Shaped Days](concepts.md#v-shaped-and-u-shaped-price-days).
 
 **Volatility**
-: Measure of price stability (LOW, MEDIUM, HIGH). High volatility = large price swings = good for timing optimization.
+: How much prices swing: low, moderate, high or very high. High volatility means timing saves more.
 
 ---
 

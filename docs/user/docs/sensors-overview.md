@@ -3,10 +3,10 @@
 > **Tip:** Many sensors have dynamic icons and colors! See the **[Dynamic Icons Guide](dynamic-icons.md)** and **[Dynamic Icon Colors Guide](icon-colors.md)** to enhance your dashboards.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
-The integration provides **100+ sensors** organized by purpose. This page gives a quick overview and links to detailed guides for each sensor family.
+A home has more than 100 sensors, organized by purpose. This page gives a quick overview and links to detailed guides for each sensor family.
 
 | Sensor Family | Purpose | Guide |
 |---|---|---|
@@ -38,7 +38,7 @@ Both sensors include rich attributes with period details, intervals, relaxation 
 
 ## Core Price Sensors
 
-The integration provides price sensors for the **current**, **next**, and **previous** 15-minute interval. Each exposes the total price as sensor state, with `energy_price` and `tax` available as attributes (see [Energy & Tax Breakdown](sensors-energy-tax.md)).
+The integration provides price sensors for the **current**, **next**, and **previous** 15-minute interval. Each exposes the total price as sensor state, with `energy_price` and `tax` as attributes where the price source splits the price (see [Energy & Tax Breakdown](sensors-energy-tax.md)).
 
 **Forecast-style outlook:** **Current Electricity Price** (`current_interval_price`) also carries the coming hours the way a weather forecast shows them:
 
@@ -46,7 +46,7 @@ The integration provides price sensors for the **current**, **next**, and **prev
 - `outlook_day_parts`: parts of the day covering what `outlook_hours` does (back to yesterday until tomorrow's prices are out, whole: a night that led into yesterday from 22:00 the day before; a part whose beginning isn't known is left out), as far as prices are known: morning (06–09), day (09–17), evening (17–22) and night (22–06, across midnight). The part where the known prices end is included as far as it's known (at least an hour) with `complete: false`; its `end` is where the prices end and its numbers cover only that stretch.
 - `outlook_days`: today and, once its prices are complete, tomorrow, with `date`, the day's `volatility` (same thresholds as the volatility sensors), `price_min_at` / `price_max_at` (when the day's lowest and highest price occur) and `price_reference` (the day's median or average, as set for the ⌀ sensors).
 - `outlook_day_part_hours`: when each part of the day begins and ends, e.g. `night: [22, 6]`.
-- `home_time_zone`: the time zone of the Tibber home (for example `Europe/Berlin`). Every day, date and time of the integration follows it, in all sensors and in the dashboard cards, also when Home Assistant or your browser runs in another time zone, so a holiday home abroad shows its prices on its own clock.
+- `home_time_zone`: the time zone of the home (for example `Europe/Berlin`). Every day, date and time of the integration follows it, in all sensors and in the dashboard cards, also when Home Assistant or your browser runs in another time zone, so a holiday home abroad shows its prices on its own clock.
 - `outlook_yesterday`: yesterday's `date`, `start` and `end`, its `price_mean`, `price_median` and `price_reference`, for the dashed line over yesterday's last hour after midnight, and its lowest and highest price with their times (`price_min`, `price_max`, `price_min_at`, `price_max_at`), so a chart reaching back into yesterday marks the whole day's extremes.
 - `outlook_quarters`: every quarter-hour price from where `outlook_hours` and `outlook_day_parts` begin (at the latest 22:00 last night, where a night still running began) to the end of the known prices, compactly: `start`, `minutes` (15), then `prices` and `levels`, one entry per quarter hour (`null` where a price is missing). The forecast card zooms into an hour, a part of the day or a day with it.
 - `outlook_past_periods`: the best and peak price periods (`best_price`, `peak_price`, each a list of `start` and `end`) that ended before today, as far back as `outlook_hours` and `outlook_day_parts` reach. The period sensors list only today's and tomorrow's, so this lets cards mark yesterday's periods too.
@@ -127,7 +127,7 @@ See the **[Chart Examples Guide](chart-examples.md)** for practical examples!
 **Entity ID:** `sensor.<home_name>_chart_data_export`
 **Default State:** Disabled (must be manually enabled)
 
-> **⚠️ Legacy Feature**: For chart data, use the **`electricity_prices.get_chartdata`** action instead of this sensor. A configurable price list is a poor fit for an attribute: it can grow large, is rewritten every 15 minutes and is pushed to every open dashboard, even where nobody looks at it. The action returns data on demand, in exactly the range, resolution and unit you ask for. Small summaries with a fixed shape are a different case: the outlook attributes on the current price sensor, which the bundled cards read, stay small and are not recorded. This sensor stays available for consumers that can only read sensor attributes, for example [tibber-graph](chart-third-party.md). If you use such a project, consider asking its author to support the action.
+> **⚠️ Compatibility sensor**: For chart data, use the **`electricity_prices.get_chartdata`** action instead of this sensor. A configurable price list is a poor fit for an attribute: it can grow large, is rewritten every 15 minutes and is pushed to every open dashboard, even where nobody looks at it. The action returns data on demand, in exactly the range, resolution and unit you ask for. Small summaries with a fixed shape are a different case: the outlook attributes on the current price sensor, which the bundled cards read, stay small and are not recorded. This sensor stays available for consumers that can only read sensor attributes, for example [tibber-graph](chart-third-party.md). If you use such a project, consider asking its author to support the action.
 
 This diagnostic sensor provides cached chart-friendly price data that can be consumed by cards and integrations that read sensor attributes.
 
@@ -177,9 +177,9 @@ series:
 
 Projects like [tibber-graph](https://github.com/stefanes/tibber-graph) can read this sensor directly, with no template sensor and no extra API calls. See **[Third-Party Cards & Integrations](chart-third-party.md)** for setup, format options and a list of known projects.
 
-**Migration Path:**
+**Switching to the action:**
 
-If you're currently using this sensor and the consumer can call actions, consider migrating to the action:
+If you're currently using this sensor and the consumer can call actions, consider switching to the action:
 
 <details>
 <summary>Show YAML: Chart Data Export</summary>

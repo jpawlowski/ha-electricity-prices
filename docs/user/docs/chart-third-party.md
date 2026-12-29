@@ -1,9 +1,9 @@
 # Third-Party Cards & Integrations
 
-Besides the integration's own [dashboard cards](dashboard-cards.md), you can feed your Tibber price data into other cards and integrations. This page explains the two ways to do that, which one to prefer, and which projects are known to work.
+Besides the integration's own [dashboard cards](dashboard-cards.md), you can feed your price data into other cards and integrations. This page explains the two ways to do that, which one to prefer, and which projects are known to work.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 ## Two Ways to Get Price Data Out
@@ -62,7 +62,7 @@ template:
                 price_field: price
             response_variable: chart
       sensor:
-          - name: Tibber prices for my card
+          - name: Prices for my card
             state: "{{ now().isoformat() }}"
             attributes:
                 prices: "{{ chart.prices }}"

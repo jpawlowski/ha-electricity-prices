@@ -1,7 +1,7 @@
 # Average & Statistics Sensors
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 The integration provides several sensors that calculate average electricity prices over different time windows. These sensors show a **typical** price value that represents the overall price level, helping you make informed decisions about when to use electricity.
@@ -20,7 +20,7 @@ The integration provides several sensors that calculate average electricity pric
 
 ## Rolling Hour, Not Clock Hour
 
-The Tibber app shows hourly prices for **clock hours** (13:00–13:59). The hourly sensors of this integration don't. Since prices come in 15-minute intervals, a fixed clock hour would mix intervals you've already lived through with ones still ahead, and its value would jump at every full hour. Instead, the hourly averages **move along with the 15-minute intervals**.
+Supplier apps such as Tibber's show hourly prices for **clock hours** (13:00–13:59). The hourly sensors of this integration don't. Since prices come in 15-minute intervals, a fixed clock hour would mix intervals you've already lived through with ones still ahead, and its value would jump at every full hour. Instead, the hourly averages **move along with the 15-minute intervals**.
 
 Three sensors cover "the hour", each with a different window. Example at **13:20** (current interval 13:15–13:30):
 
@@ -40,7 +40,7 @@ Three sensors cover "the hour", each with a different window. Example at **13:20
 
 The level and rating sensors for the current and next hour (**Current Hour Price Level**, **Next Hour Price Rating**, …) use the same windows as the matching average sensors.
 
-**Prefer clock hours?** ⌀ Hourly Price Current and ⌀ Hourly Price Next also carry the average of the clock hour, like the Tibber app shows it: `clock_hour_price_mean`, `clock_hour_price_median`, `clock_hour_start` and `clock_hour_end`. At 13:20, ⌀ Hourly Price Current reports 13:00–14:00 there, ⌀ Hourly Price Next 14:00–15:00. The sensor state stays the rolling hour: it moves smoothly instead of jumping at every full hour.
+**Prefer clock hours?** ⌀ Hourly Price Current and ⌀ Hourly Price Next also carry the average of the clock hour, like supplier apps show it: `clock_hour_price_mean`, `clock_hour_price_median`, `clock_hour_start` and `clock_hour_end`. At 13:20, ⌀ Hourly Price Current reports 13:00–14:00 there, ⌀ Hourly Price Next 14:00–15:00. The sensor state stays the rolling hour: it moves smoothly instead of jumping at every full hour.
 
 Charts are different: with `resolution: hourly`, the chart actions always use clock hours, because a chart draws each hour as a step from :00 to :59.
 

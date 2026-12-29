@@ -41,234 +41,127 @@ AI tools help build this. Deciding what goes in and keeping it working still tak
 
 <!-- ha-marketplace:exclude-end -->
 
-<!-- ha-marketplace:exclude-start -->
+**Run the dishwasher, charge the car and heat water when electricity is cheap.** This integration for Home Assistant reads your quarter-hourly electricity prices and tells you which hours are cheap, which are expensive and what tomorrow brings. It works with **Tibber**, with **Octopus Energy in Germany**, and with other contracts that follow the electricity exchange.
 
-**✨ Develop in the cloud:** Want to contribute or customize this integration? Open it directly in GitHub Codespaces - no local setup required!
-
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jpawlowski/ha-electricity-prices?quickstart=1)
-
-<!-- ha-marketplace:exclude-end -->
-
-> **⚠️ Not affiliated with Tibber**
-> This is an independent, community-maintained integration for Home Assistant. It is **not** an official Tibber product and is **not** affiliated with or endorsed by Tibber AS.
-
-<!-- ha-marketplace:exclude-start -->
-
-**Plan your electricity use around quarter-hourly prices, from Tibber, Octopus Energy Germany or for any contract that follows the electricity exchange.** 100+ sensors with price levels and ratings, best and peak price periods, forecasts, trends and volatility, plus scheduling actions, ready-made blueprints and dashboard cards of its own – all from one integration.
-
-<!-- ha-marketplace:exclude-end -->
-
-📚 **[Documentation](https://jpawlowski.github.io/ha-electricity-prices/user/)** · [Installation](https://jpawlowski.github.io/ha-electricity-prices/user/installation) · [Sensor Reference](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference) · [Dashboard Cards](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-cards) · [Automations](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples) · [FAQ](https://jpawlowski.github.io/ha-electricity-prices/user/faq) · [Changelog](https://github.com/jpawlowski/ha-electricity-prices/releases)
+📚 **[Documentation](https://jpawlowski.github.io/ha-electricity-prices/user/)** · [Choose a price source](https://jpawlowski.github.io/ha-electricity-prices/user/choose-a-source) · [Sensor reference](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference) · [FAQ](https://jpawlowski.github.io/ha-electricity-prices/user/faq) · [Changelog](https://github.com/jpawlowski/ha-electricity-prices/releases)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/dashboard-overview-dark.jpg">
-  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/dashboard-overview.jpg" width="800" alt="Dashboard with the now card as a gauge, today and tomorrow, the coming hours and parts of the day, and the price chart below">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/dashboard-overview.jpg" width="800" alt="Dashboard with the price now as a gauge, today and tomorrow, the coming hours and parts of the day, and the price chart below">
 </picture>
 
-Want this dashboard? The `electricity_prices.get_dashboard_yaml` action builds it for your home, ready to paste into one of your dashboards: **[Complete Dashboard as a Starting Point →](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-examples#complete-dashboard-as-a-starting-point)**
+## What you get
 
-## 🧩 Dashboard Cards
+- **The best and worst times of the day.** **Best Price Period** and **Peak Price Period** are sensors that turn on during the cheapest and the most expensive stretches. Switch the dishwasher on with one, lower the heating with the other.
+- **The right window for a job.** Ask for "3 hours of charging before 07:00" or "a dishwasher run tonight" and an action returns the start time. It can plan several appliances without overlap.
+- **Tomorrow, as soon as it is published.** Lowest, highest and average price, price levels and periods for tomorrow. An optional forecast reaches further, clearly marked as a forecast.
+- **Is now a good time?** A price level from very cheap to very expensive, a rating against the last 24 hours, the average of the next 1 to 12 hours and the direction prices are going.
+- **The price you really pay.** Add grid fee, taxes and your supplier's margin where your source leaves them out, also with cheaper grid fees at certain times of day, or for a contract that bills by the hour.
+- **Solar and batteries.** Enter what you get for feeding in and see the best times to feed in. Plan the dear hours of a small balcony battery.
 
-The integration brings its own cards. Add them from the card picker, pick your home, done.
+## Price sources
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/now-dark.jpg">
-  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/now.jpg" width="800" alt="Now card as a tile among Home Assistant's tiles, as a gauge on today's scale and as a clock of the coming twelve hours">
-</picture>
+|                               | [Tibber](https://jpawlowski.github.io/ha-electricity-prices/user/tibber)                               | [Octopus Energy Germany](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany) | [Exchange prices](https://jpawlowski.github.io/ha-electricity-prices/user/exchange-prices)                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **For**                       | Tibber customers                                                                                       | Octopus customers in Germany                                                                      | Other contracts that follow the exchange                                                                           |
+| **Countries**                 | Where you are a Tibber customer                                                                        | Germany                                                                                           | Most of Europe, [by service](https://jpawlowski.github.io/ha-electricity-prices/user/exchange-prices#the-services) |
+| **You need**                  | An [access token](https://developer.tibber.com/settings/access-token)                                  | The login of the Octopus app                                                                      | Nothing, or a free token for ENTSO-E                                                                               |
+| **Price**                     | Finished price in Germany and the Netherlands. Elsewhere you add what is missing, such as the grid fee | Finished price                                                                                    | Exchange price only. You add your fees and taxes                                                                   |
+| **Past prices**               | Yes                                                                                                    | Yes, except with a dynamic tariff                                                                 | Yes                                                                                                                |
+| **Tried with a real account** | Yes                                                                                                    | For a fixed tariff only, not for time-of-use and dynamic                                          | Energy-Charts needs none. ENTSO-E and Nord Pool: not yet                                                           |
 
-**Now Card** — the price now and what to make of it: a best price period running, cheap until, the next best price. As a tile, a gauge or a clock of the coming twelve hours, with the trend in the corner. A tap opens the details, or the whole forecast card in a window.
+Exchange prices come from one of three services, and one can stand in for another when it fails:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/forecast-dark.jpg">
-  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/forecast.jpg" width="800" alt="Forecast card with the price now, the coming hours as bars, the parts of the day as spans, and today and tomorrow">
-</picture>
+| Service                                                                                                      | Price zones                                                      | You need     | Keep in mind                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| [Energy-Charts](https://jpawlowski.github.io/ha-electricity-prices/user/energy-charts), with SMARD behind it | 15, among them Germany, Austria, Switzerland and the Netherlands | Nothing      | Preselected                                                                                                             |
+| [ENTSO-E](https://jpawlowski.github.io/ha-electricity-prices/user/entsoe)                                    | Nearly all of Europe                                             | A free token | Not tried with a real token yet                                                                                         |
+| [Nord Pool](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool)                               | Most of its auction area                                         | Nothing      | Its website terms do not permit automatic extraction, so you use it at your own risk. Not tried against the service yet |
 
-**Forecast Card** — the coming hours and parts of the day like a weather forecast, in the price level's colors, with best and peak price periods underlined, and today and tomorrow on one scale. Tap any hour, part of the day or day for its details.
+A **forecast** for the days after tomorrow is optional. It comes from [EpexPredictor](https://jpawlowski.github.io/ha-electricity-prices/user/price-forecast), for some price zones and not with Octopus.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/chart-dark.jpg">
-  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/chart.jpg" width="800" alt="Chart card: the price curve in the price level's colors, with the price at the cursor in the line on top">
-</picture>
+### Tibber customers
 
-**Chart Card** — the price curve for the outlook, today, tomorrow or both days, in 15 or 60 minutes. Slide across it (or hold and drag on a phone) to read each price, its level and how far it lies from the average, in a line or a ring on top. Several styles to switch between, including the simple one of Tibber's app.
+You get Tibber's finished price and its own five price levels for every quarter hour, earlier prices on demand, and details of your home as sensors, such as your grid company. Each of your homes gets its own device. [More about Tibber](https://jpawlowski.github.io/ha-electricity-prices/user/tibber).
 
-**Cards inside cards** — a now tile on your main dashboard opens the whole forecast with a tap and the price chart from a small icon; the editor shows each card held this way one level down, as Home Assistant's own stack cards do.
+### Octopus Energy customers in Germany
 
-📖 **[Dashboard Cards →](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-cards)** — every option, the tile feature, and how to read the cards
+You get the price of your own tariff (fixed, time of use such as Go or Heat, or dynamic), with all taxes and fees. With module 3 of § 14a EnWG, the cheaper and dearer grid fee times are included. Each electricity meter point is a home of its own. The integration does not show your account balance or control Intelligent Octopus. [More about Octopus](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), and a [comparison with the `octopus_germany` integration](https://jpawlowski.github.io/ha-electricity-prices/user/coming-from-octopus-germany).
 
 <!-- ha-marketplace:exclude-start -->
 
-## 🚀 Quick Start
+## Install
 
-### Step 1: Install the Integration
-
-**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**), and for Tibber an [API token](https://developer.tibber.com/settings/access-token).
-
-In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
-
-Click the button below to open this repository in the Marketplace:
+You need Home Assistant 2026.12 or newer. Open this repository in the Marketplace and select **Download**. It loads without a restart.
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=ha-electricity-prices&category=integration)
 
-> [!NOTE]
-> The My Home Assistant redirect will first take you to a landing page. Click the button there to open your Home Assistant instance.
+To install by hand, download `electricity_prices.zip` from the [latest release](https://github.com/jpawlowski/ha-electricity-prices/releases/latest), unpack it into `custom_components/electricity_prices/` and restart Home Assistant.
 
-<details>
-<summary><strong>Manual Installation (Advanced)</strong></summary>
+<!-- ha-marketplace:exclude-end -->
 
-If you prefer not to use the Marketplace:
+## Set up
 
-1. Download `electricity_prices.zip` from the [latest release](https://github.com/jpawlowski/ha-electricity-prices/releases/latest)
-2. Unpack it into `custom_components/electricity_prices/` in your Home Assistant configuration directory
-3. Restart Home Assistant
-
-</details>
-
-### Step 2: Add and Configure the Integration
-
-**Important:** Install the integration first (see Step 1).
-
-#### Option 1: One-Click Setup (Quick)
+Add the integration under **Settings** > **Devices & services**, or with this button:
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=electricity_prices)
 
-Follow the setup wizard:
+Pick your price source, and you end up with one device per home:
 
-1. Select **Help me choose** if you are not sure where your prices should come from ([how to choose](https://jpawlowski.github.io/ha-electricity-prices/user/choose-a-source)). Or select **Tibber** as the source of the prices, [**Octopus Energy Germany**](https://jpawlowski.github.io/ha-electricity-prices/user/octopus-germany), or [**Exchange prices**](https://jpawlowski.github.io/ha-electricity-prices/user/exchange-prices) for another contract that follows the exchange, and choose the services that deliver them
-2. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
-3. Select your Tibber homes and confirm
+- **Tibber:** enter your access token and select your homes.
+- **Octopus Energy Germany:** sign in with your email address and password, then select your meter points.
+- **Exchange prices:** select your price zone and the services to ask. Then open the settings of the home (the gear icon) and enter your fees under **Price Components**. Until you do, the prices are too low.
 
-#### Option 2: Manual Configuration
+The sensors have prices within a few minutes. Everything else has defaults; change them with the gear icon next to your home. [Installation guide](https://jpawlowski.github.io/ha-electricity-prices/user/installation) · [Configuration](https://jpawlowski.github.io/ha-electricity-prices/user/configuration)
 
-1. Go to **Settings** → **Devices & Services**
-2. Select **+ Add Integration**
-3. Search for "Electricity Prices & Planning"
-4. Follow the same setup steps as Option 1
+## Dashboard cards
 
-📖 **[Full installation guide →](https://jpawlowski.github.io/ha-electricity-prices/user/installation)**
+The cards come with the integration. Add them from the card picker and pick your home.
 
-### Step 3: Adjust Settings (Optional)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/now-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/now.jpg" width="800" alt="Now card as a tile, as a gauge on today’s scale and as a clock of the coming twelve hours">
+</picture>
 
-See [Configuration Options](#️-configuration-options). All settings have defaults.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/forecast-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/forecast.jpg" width="800" alt="Forecast card with the price now, the coming hours as bars, the parts of the day, and today and tomorrow">
+</picture>
 
-### Step 4: Start Using!
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/chart-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/chart.jpg" width="800" alt="Chart card: the price curve in the price level colors, with the price at the cursor above">
+</picture>
 
-Key sensors are enabled by default, advanced ones are ready to enable. Find all entities in **Settings** → **Devices & Services** → **Electricity Prices & Planning**.
+There are a **Now**, a **Forecast**, a **Chart** and an **Energy** card (the chart with your Energy dashboard data) and a tile feature. The action `electricity_prices.get_dashboard_yaml` builds a whole dashboard view for your home. [Cards](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-cards) · [Dashboard examples](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-examples)
 
-<!-- ha-marketplace:exclude-end -->
+## Entities
 
-## ✨ Features
+A home has up to 165 entities: prices, statistics, levels and ratings, trends, volatility, periods with their countdowns, feed-in prices, and switches and numbers that tune the periods. 78 are enabled from the start; fewer appear if your source does not tell a detail, or if you do not turn on the feed-in price or the forecast. The [sensor reference](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference) lists them in five languages.
 
-Most Tibber integrations give you a single price sensor. This one gives you a **complete energy optimization toolkit**:
+## Actions
 
-### 🔮 Know What's Coming
+| Action (`electricity_prices.…`)                    | What it does                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `find_cheapest_block`, `find_most_expensive_block` | The cheapest or most expensive stretch of a given length                       |
+| `find_cheapest_hours`, `find_most_expensive_hours` | The same, but the hours may be split                                           |
+| `find_cheapest_schedule`                           | Several appliances without overlap                                             |
+| `plan_charging`                                    | Charging schedule for a battery or car from its state of charge (experimental) |
+| `plan_battery`                                     | Dear hours and one charging block for a small battery (experimental)           |
+| `get_price`, `get_chartdata`                       | Prices for any time range, also for charts                                     |
+| `get_apexcharts_yaml`, `get_dashboard_yaml`        | Ready-made card and dashboard YAML                                             |
+| `refresh_user_data`                                | Read your homes and contracts from the price source again                      |
 
-- **Quarter-hourly precision** — 15-minute interval prices, not just hourly averages
-- **Price forecasts** — See average prices for the next 1h, 2h, 3h, ... up to 12h ahead
-- **Trend analysis** — Know if prices are rising, falling, or stable — and when the next trend change happens
-- **Price trajectory** — Detect turning points before they happen (first-half vs second-half window comparison)
-- **Price outlook** — Instantly see if the next hours will be cheaper or more expensive than now
+[Actions](https://jpawlowski.github.io/ha-electricity-prices/user/actions)
 
-### ⚡ Automate Smartly
-
-- **Best Price & Peak Price Periods** — Intelligent binary sensors that detect the cheapest and most expensive periods of the day, with configurable flexibility, relaxation strategies, and gap tolerance ([how it works](https://jpawlowski.github.io/ha-electricity-prices/user/period-calculation))
-- **Period timing sensors** — Duration, end time, remaining minutes, progress percentage, and countdown to next period — everything you need for advanced automations
-- **Runtime configuration** — Adjust period detection parameters on the fly via switches and number entities, without restarting — perfect for automations that adapt to your schedule
-- **5-level price classification** — VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, VERY_EXPENSIVE, from Tibber or calculated the same way
-- **3-level price ratings** — LOW, NORMAL, HIGH based on 24h trailing average comparison
-
-### 📊 Visualize Beautifully
-
-- **Dashboard cards of its own** — Nothing to install, a visual editor, and you only pick your home: [Forecast, Now and Chart Card](#-dashboard-cards)
-- **Dynamic icons & colors** — Every sensor adapts its icon and color to the current price state — cheap prices glow green, expensive ones turn red ([icon guide](https://jpawlowski.github.io/ha-electricity-prices/user/dynamic-icons))
-- **Chart data export** — Flexible data API with filtering, resolution control, and multiple output formats for any visualization card
-
-<details>
-<summary><strong>📈 Understand Your Market</strong></summary>
-
-- **Volatility analysis** — Know if today's prices are stable or wild (low/moderate/high/very_high)
-- **Daily & rolling statistics** — Min, max, average, median for today, tomorrow, trailing 24h, and leading 24h
-- **Energy & tax breakdown** — See spot price vs. tax components as sensor attributes
-- **Multi-currency support** — EUR, NOK, SEK, DKK, USD, GBP with configurable base/subunit display (€ vs ct, kr vs øre)
-- **Time-travel views** — Add a second device showing the same home as it was 7 days ago, or on the same date last year. Its clock runs at normal speed, so you can rehearse an automation against a day you already know the outcome of — including the moment tomorrow's prices originally appeared ([guide](https://jpawlowski.github.io/ha-electricity-prices/user/time-travel))
-
-</details>
-
-<details>
-<summary><strong>🛡️ Built for Reliability</strong></summary>
-
-- **Intelligent caching** — Multi-layer caching minimizes API calls, survives HA restarts, auto-invalidates at midnight
-- **Self-healing price data** — Missing intervals are detected and fetched automatically
-- **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
-- **Feed-in prices** — What you get for solar energy next to what you pay, with your payment, deductions and rules for negative prices
-- **Price forecast** — Optional predicted prices for the days after tomorrow, from [EpexPredictor](https://github.com/b3nn0/EpexPredictor), always marked and kept apart from published prices ([guide](https://jpawlowski.github.io/ha-electricity-prices/user/price-forecast))
-- **[Exchange prices](https://jpawlowski.github.io/ha-electricity-prices/user/exchange-prices) with your fees** — Energy-Charts for 15 European price zones without an account, ENTSO-E for nearly all of Europe with a free token, [Nord Pool](https://jpawlowski.github.io/ha-electricity-prices/user/nord-pool) at your own risk; several services stand in for one another, with markup, surcharges, VAT and grid fees by time of day
-- **Official Tibber API** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
-
-</details>
-
-<!-- ha-marketplace:exclude-start -->
-
-**This integration sets up the following platforms.**
-
-| Platform           | Description                                                                |
-| ------------------ | -------------------------------------------------------------------------- |
-| `sensor`           | Prices, statistics, forecasts, trends, volatility, ratings and diagnostics |
-| `binary_sensor`    | Best and peak price periods, tomorrow's data, API connection               |
-| `switch`, `number` | Runtime configuration of the period detection                              |
-
-<!-- ha-marketplace:exclude-end -->
-
-## 📊 Available Entities
-
-The integration provides **100+ entities** across sensors, binary sensors, switches, and number entities. Here are the highlights — all key sensors are **enabled by default**:
-
-| Category                | Highlights                                                                    | Count |
-| ----------------------- | ----------------------------------------------------------------------------- | ----- |
-| **💰 Prices**           | Current, next & previous interval price + rolling hour averages               | 6+    |
-| **📊 Statistics**       | Daily min/max/avg for today & tomorrow, 24h trailing & leading windows        | 12+   |
-| **🔮 Forecasts**        | Next 1h–12h average prices, price outlook & trajectory sensors                | 20+   |
-| **📈 Trends**           | Current trend direction, next trend change time & countdown                   | 3     |
-| **📉 Volatility**       | Today, tomorrow, next 24h & combined volatility levels                        | 4     |
-| **🏷️ Levels & Ratings** | 5-level (API) and 3-level (computed) classification per interval, hour & day  | 12+   |
-| **⏰ Period Timing**    | Best/peak: end time, duration, remaining, progress, next start                | 10+   |
-| **🔌 Binary Sensors**   | Best price period, peak price period, tomorrow data available, API connection | 4+    |
-| **🎛️ Runtime Config**   | Switches & numbers to adjust period detection live — no restart needed        | 14    |
-| **🔧 Diagnostics**      | Data lifecycle status, home metadata, grid info, subscription status          | 15+   |
-
-> **Every sensor includes rich attributes** — timestamps, detailed descriptions, and context data. Enable **Extended Descriptions** in the integration options to get `long_description` and `usage_tips` on every entity.
-
-📖 **[Complete Sensor Reference →](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference)** — All entities with descriptions, attributes, and multi-language lookup
-
-## 🛠️ Actions
-
-| Action                                         | What it does                                                     |
-| ---------------------------------------------- | ---------------------------------------------------------------- |
-| `electricity_prices.find_cheapest_block`       | Cheapest contiguous window                                       |
-| `electricity_prices.find_cheapest_hours`       | Cheapest hours, not necessarily contiguous                       |
-| `electricity_prices.find_cheapest_schedule`    | Several appliances without overlap                               |
-| `electricity_prices.find_most_expensive_block` | Most expensive contiguous window                                 |
-| `electricity_prices.find_most_expensive_hours` | Most expensive hours                                             |
-| `electricity_prices.plan_charging`             | Battery or EV charging from state of charge (experimental)       |
-| `electricity_prices.plan_battery`              | Dear hours and charging block for a small battery (experimental) |
-| `electricity_prices.get_price`                 | Price intervals for a time range                                 |
-| `electricity_prices.get_chartdata`             | Price data in chart-friendly formats                             |
-| `electricity_prices.get_dashboard_yaml`        | A complete dashboard view to paste into your dashboard           |
-| `electricity_prices.refresh_user_data`         | Refresh homes and subscriptions from Tibber                      |
-
-📖 **[Actions reference →](https://jpawlowski.github.io/ha-electricity-prices/user/actions)**
-
-## 🤖 Automation Examples
-
-<details>
-<summary><strong>Run appliances when electricity is cheapest</strong></summary>
+## Automations and blueprints
 
 ```yaml
 automation:
-  - alias: "Start Dishwasher During Best Price Period"
+  - alias: "Start the dishwasher when electricity is cheap"
     triggers:
       - trigger: state
-        entity_id: binary_sensor.tibber_best_price_period
+        entity_id: binary_sensor.my_home_best_price_period # "my_home" is your home
         to: "on"
     actions:
       - action: switch.turn_on
@@ -276,213 +169,56 @@ automation:
           entity_id: switch.dishwasher
 ```
 
-</details>
+Blueprints do more of the work. Four for dishwasher, washing machine and dryer (Home Connect or a smart plug) you select in the settings of the integration. Others are imported by link: EV charging, water heater, heat pump, home battery, balcony battery and a laundry day. [Automation examples](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples)
 
-<details>
-<summary><strong>Reduce heating while the price is rated high</strong></summary>
+## Also useful
 
-```yaml
-automation:
-  - alias: "Reduce Heating During High Prices"
-    triggers:
-      - trigger: state
-        entity_id: sensor.tibber_current_price_rating # Disabled by default, enable it first
-        to: "high"
-    actions:
-      - action: climate.set_temperature
-        target:
-          entity_id: climate.living_room
-        data:
-          temperature: 19
-```
+- **Several homes**, also several in one price zone with their own fees.
+- **[Time-travel views](https://jpawlowski.github.io/ha-electricity-prices/user/time-travel)** show a home as it was days or a year ago, to rehearse an automation.
+- **Changing supplier:** [move a home to another source](https://jpawlowski.github.io/ha-electricity-prices/user/configuration#changing-the-price-source-of-a-home) and keep its entities, settings and history.
 
-</details>
+## Limits and help
 
-📖 **[More automations →](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples)** — EV charging, heat pump control, price notifications, and more
+The integration reads prices, not your consumption, and it is not an energy management system. See [Known limitations](https://jpawlowski.github.io/ha-electricity-prices/user/known-limitations).
 
-## ⚙️ Configuration Options
-
-### During Setup
-
-| Name             | Required | Description                                                                     |
-| ---------------- | -------- | ------------------------------------------------------------------------------- |
-| Price source     | Yes      | Where the prices come from: Tibber, Octopus Energy Germany or Exchange prices   |
-| Tibber API token | Tibber   | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
-| Email, password  | Octopus  | The login of the Octopus app                                                    |
-| Services         | Exchange | Energy-Charts, ENTSO-E, Nord Pool: which to ask, and in which order             |
-| Security token   | ENTSO-E  | From your account at [transparency.entsoe.eu](https://transparency.entsoe.eu)   |
-| Homes            | Yes      | The homes whose prices you want; you can add more later                         |
-
-### After Setup (Options)
-
-Open **Settings** → **Devices & Services** → **Electricity Prices & Planning** and select the gear icon next to your home. There you set general and currency display options, the thresholds for price rating, price level, volatility and trend, and how best and peak price periods are found.
-
-📖 **[Configuration guide →](https://jpawlowski.github.io/ha-electricity-prices/user/configuration)**
-
-## 🔧 Troubleshooting
-
-<details>
-<summary><strong>Enable debug logging</strong></summary>
-
-Add the following to your `configuration.yaml` and restart Home Assistant:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.electricity_prices: debug
-```
-
-</details>
-
-### Reauthentication
-
-If your API token stops working, Home Assistant asks you to reauthenticate. Open the integration under **Settings** → **Devices & Services** and enter a new token.
-
-### Diagnostics
-
-For a bug report, attach the diagnostics file: **Settings** → **Devices & Services** → **Electricity Prices & Planning** → three-dot menu → **Download diagnostics**. Sensitive data is redacted.
-
-### More Help
-
-- 📖 **[FAQ](https://jpawlowski.github.io/ha-electricity-prices/user/faq)** — Common questions answered
-- 🔧 **[Troubleshooting](https://jpawlowski.github.io/ha-electricity-prices/user/troubleshooting)** — Solving common issues
-- 🐛 **[Report an Issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new)** — Found a bug? Let us know
-- ⭐ **[Star the repository](https://github.com/jpawlowski/ha-electricity-prices)** — If the integration saves you money or time, a star on GitHub helps others find it in the Marketplace
+If Home Assistant asks you to sign in again, enter a new token or password; your homes and settings stay. For a bug report, attach the diagnostics file (**⋮** > **Download diagnostics**; secrets are removed). [Troubleshooting](https://jpawlowski.github.io/ha-electricity-prices/user/troubleshooting) · [FAQ](https://jpawlowski.github.io/ha-electricity-prices/user/faq) · [Report an issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new)
 
 <!-- ha-marketplace:exclude-start -->
 
-## 🤝 Contributing
+## Contributing
 
-Contributions are welcome! Please open an issue or pull request if you have suggestions or improvements. See the [Contributing Guidelines](CONTRIBUTING.md), the [Architecture Guide](docs/development/ARCHITECTURE.md), [Release Management](docs/development/RELEASE.md), and for the environment itself [Local Setup](docs/development/LOCAL_SETUP.md) and [Codespaces](docs/development/CODESPACES.md).
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up a development environment (GitHub Codespaces, a dev container, or without one). See also the [architecture guide](docs/development/ARCHITECTURE.md).
 
-There are three ways to set up a development environment — expand below for full details.
-
-<details>
-<summary><strong>Development Setup</strong></summary>
-
-Codespaces and the local Dev Container provide the same fully-configured environment with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools.
-
-### Option 1: GitHub Codespaces (Recommended) ☁️
-
-Develop directly in your browser without installing anything locally!
-
-1. Click the green **"Code"** button in this repository
-2. Switch to the **"Codespaces"** tab
-3. Click **"Create codespace on main"**
-4. **Wait for setup** (2-3 minutes first time) — everything installs automatically
-5. **Create a branch** before you change anything
-
-> [!TIP]
-> Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically.
-
-### Option 2: Local Development with VS Code 💻
-
-#### Prerequisites
-
-You'll need these installed locally:
-
-- **A Docker-compatible container engine** — see options by platform:
-
-  | Option                                                                                                                   | 🍎 macOS | 🐧 Linux | 🪟 Windows | Notes                                                                                                                                                                                                                                     |
-  | ------------------------------------------------------------------------------------------------------------------------ | :------: | :------: | :--------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | [Docker Desktop](https://www.docker.com/products/docker-desktop/)                                                        |    ✅    |    ✅    |     ✅     | **Easiest starting point for all platforms.** GUI-based, well-documented, one installer. Uses WSL2 as default backend on Windows (Hyper-V also available). Installation requires admin rights; daily use does not. Free for personal use. |
-  | [OrbStack](https://orbstack.dev/) ⭐                                                                                     |    ✅    |    —     |     —      | **Recommended for macOS** once Docker Desktop feels slow. Starts in ~2s, much lighter on RAM/CPU, full Docker API compatibility. Free for personal use.                                                                                   |
-  | [Docker CE](https://docs.docker.com/engine/install/) (native) ⭐                                                         |    —     |    ✅    |     —      | **Recommended for Linux.** Install directly via your package manager — no VM, no GUI, no overhead. Free.                                                                                                                                  |
-  | [WSL2](https://learn.microsoft.com/windows/wsl/install) + [Docker CE](https://docs.docker.com/engine/install/ubuntu/) ⭐ |    —     |    —     |     ✅     | **Recommended for Windows** once you're comfortable with WSL2. Docker runs natively inside WSL2 — no GUI overhead. Requires one-time WSL2 setup. Free.                                                                                    |
-  | [Rancher Desktop](https://rancherdesktop.io/)                                                                            |    ✅    |    ✅    |     ✅     | Open source by SUSE. GUI-based, uses WSL2 on Windows. Good alternative to Docker Desktop. Free.                                                                                                                                           |
-  | [Colima](https://github.com/abiosoft/colima)                                                                             |    ✅    |    ✅    |     —      | CLI-only, very lightweight. Good for terminal-focused workflows. Free.                                                                                                                                                                    |
-
-- **VS Code** with the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
-- **Git** — macOS and Linux usually have it already; see below if not, or to get a newer version:
-  - **🍎 macOS:** The system Git (`xcode-select --install`) works fine. Recommended: `brew install git` ([Homebrew](https://brew.sh/)) for a current version.
-  - **🐧 Linux:** Usually pre-installed. If not: `sudo apt install git` (or your distro's equivalent).
-  - **🪟 Windows + WSL2 ⭐:** Install Git _inside WSL2_ with `sudo apt install git`. Git on Windows itself is not needed — VS Code clones and operates entirely within WSL2.
-  - **🪟 Windows + Docker Desktop:** Install via `winget install Git.Git` or download [Git for Windows](https://git-scm.com/download/win).
-- **Hardware** — the devcontainer runs a full Home Assistant instance including Python tooling:
-
-  |          | Minimum    | Recommended                           |
-  | -------- | ---------- | ------------------------------------- |
-  | **RAM**  | 8 GB       | 16 GB or more                         |
-  | **CPU**  | 4 cores    | 8 cores or more                       |
-  | **Disk** | 10 GB free | 20 GB free (SSD strongly recommended) |
-
-> [!TIP]
-> **Not sure which Docker option to pick?** Start with [Docker Desktop](https://www.docker.com/products/docker-desktop/) — it works on all platforms, has a GUI, and needs no extra setup. The ⭐ options are faster alternatives once you're comfortable. macOS and Linux offer the best devcontainer experience — containers run with no extra VM layer and file I/O is fast. Windows works well too; this integration uses named container volumes (files live inside WSL2, not on the Windows drive) to keep performance acceptable.
-
-> [!NOTE]
-> **New to Dev Containers?** See the [VS Code Dev Containers documentation](https://code.visualstudio.com/docs/devcontainers/containers#_system-requirements) for system requirements and how to install the extension. **Once the extension is installed, you're done** — this repository already ships a complete devcontainer configuration. You don't need to follow the rest of the VS Code guide; the setup steps below are all that's needed.
-
-#### Setup Steps
-
-1. **Clone in a Dev Container:**
-
-   **🍎 macOS / 🐧 Linux:** Clone the repository and open the folder in VS Code → click **"Reopen in Container"** when prompted (or `F1` → **"Dev Containers: Reopen in Container"**).
-
-   **🪟 Windows:** In VS Code, press `F1` → **"Dev Containers: Clone Repository in Named Container Volume..."** and enter the repository URL. This keeps files inside WSL2 for best I/O performance.
-
-2. Wait for the container to build (2-3 minutes first time)
-
-3. **Create a branch** before you change anything
-
-4. **Start developing**:
-
-   ```bash
-   script/develop  # Home Assistant runs at http://localhost:8123
-   ```
-
-> [!NOTE]
-> Both Codespaces and local DevContainer provide the exact same experience. The only difference is where the container runs (GitHub's cloud vs. your machine).
-
-### Option 3: Without a Dev Container 🧑‍💻
-
-Claude Code, Codex, OpenCode or GitHub Copilot can work on the repository directly — on your machine or in their
-cloud environments. When a session starts, the agent's hook prepares the checkout: in a Claude Code cloud session it
-installs everything by itself, and Codex cloud picks up the install command from `AGENTS.md`. Nothing has to be
-configured in the cloud environment.
-
-On your own machine you need git, bash 4.4 or newer, Node.js and [mise](https://mise.jdx.dev/getting-started.html)
-(or at least [uv](https://docs.astral.sh/uv/)); on Windows, work inside WSL2. Then run:
-
-```bash
-script/setup/bootstrap  # Python, the tools from mise.toml, Home Assistant and the test dependencies
-script/develop          # Home Assistant runs at http://localhost:8123
-```
-
-</details>
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jpawlowski/ha-electricity-prices?quickstart=1)
 
 <!-- ha-marketplace:exclude-end -->
 
----
+## Not affiliated
 
-## 🤖 AI-Assisted Development
+This is an independent community integration. It is not a product of any supplier or service it uses, and none of them endorses it, including Tibber, Octopus Energy, Fraunhofer ISE (Energy-Charts), Bundesnetzagentur (SMARD), ENTSO-E, Nord Pool and EpexPredictor.
+
+Data credits: [Energy-Charts.info](https://www.energy-charts.info) and [Bundesnetzagentur | SMARD.de](https://www.smard.de) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · [ENTSO-E Transparency Platform](https://transparency.entsoe.eu) · exchange rates of the [European Central Bank](https://www.ecb.europa.eu) · forecast by [EpexPredictor](https://github.com/b3nn0/EpexPredictor) (BSD 3-Clause), with data from Energy-Charts.info, ENTSO-E and [Open-Meteo.com](https://open-meteo.com).
+
+## AI-assisted development
 
 > [!NOTE]
-> **Transparency Notice:** This integration is developed with AI coding agents (GitHub Copilot, Claude, and others).
-> AI assistance by itself neither guarantees nor rules out software quality. See [`AI_POLICY.md`](AI_POLICY.md).
+> **Transparency notice:** This integration is developed with AI coding agents (GitHub Copilot, Claude, and others). AI assistance by itself neither guarantees nor rules out software quality. See [`AI_POLICY.md`](AI_POLICY.md).
 >
 > - **AI assistance:** predominant
 > - **Human review:** partial
 > - **Automated tests:** linting (Ruff), type checking (Pyright), hassfest and a pytest suite in CI
-> - **Real-device or service testing:** runs daily in the maintainer's own Home Assistant with a real Tibber account
-> - **Work behind it:** in development since April 2025, released since November 2025
-> - **Maturity and known limitations:** before 1.0, so breaking changes can happen; `plan_charging` and `plan_battery` are experimental; see [Known limitations](https://jpawlowski.github.io/ha-electricity-prices/user/known-limitations)
+> - **Real-device or service testing:** runs daily in the maintainer's own Home Assistant with a real Tibber account; an Octopus fixed tariff was confirmed with a real contract
+> - **Maturity and known limitations:** young, so breaking changes can happen; `plan_charging` and `plan_battery` are experimental; see [Known limitations](https://jpawlowski.github.io/ha-electricity-prices/user/known-limitations)
 >
-> If you encounter unexpected behavior, please [open an issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new) on GitHub.
+> If something behaves unexpectedly, please [open an issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new).
 
----
+## License
 
-## 📄 License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT, see [LICENSE](LICENSE).
 
 <!-- ha-marketplace:exclude-start -->
 
----
-
 **Made with ❤️ by [@jpawlowski][user_profile]**
-
----
 
 <!-- ha-marketplace:exclude-end -->
 
