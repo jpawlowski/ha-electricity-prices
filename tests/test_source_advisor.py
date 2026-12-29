@@ -149,6 +149,13 @@ CASES = [
     pytest.param(
         ("FI", None, Pricing.FIXED, False), Case.FIXED, "nord_pool", ("entsoe",), id="finland-fixed-without-account"
     ),
+    pytest.param(
+        ("DE", None, Pricing.TIME_OF_DAY, True, FeedIn.UNPAID),
+        Case.TIME_OF_DAY,
+        "energy_charts",
+        ("entsoe", "nord_pool"),
+        id="unpaid-feed-in-counts-like-none",
+    ),
     pytest.param(("US", None), Case.NO_DATA, None, (), id="country-without-source"),
     pytest.param(("GB", "octopus_germany"), Case.NO_DATA, None, (), id="octopus-customer-without-data"),
 ]

@@ -34,7 +34,9 @@ What it is good for also depends on what you feed into the grid, for example fro
 | Your price | Payment for feeding in | What you get |
 |---|---|---|
 | Fixed or by time of day | Follows the exchange | Something to plan: when to use, store or feed in. Turn on the [feed-in price](feed-in-price.md) |
-| By time of day | Fixed, or you don't feed in | Best and peak price periods follow your time windows. Enter a fixed payment as [feed-in price](feed-in-price.md) |
-| The same all day | Fixed, or you don't feed in | Nothing to plan. The integration brings you little |
+| By time of day | Fixed, none, or you don't feed in | Best and peak price periods follow your time windows. Enter a fixed payment as [feed-in price](feed-in-price.md) |
+| The same all day | Fixed, none, or you don't feed in | Nothing to plan. The integration brings you little |
+
+If you feed in and get nothing for it, as many do with a balcony power plant, the [feed-in price](feed-in-price.md) can stay turned off. Using or storing the energy yourself saves the full price.
 
 You can set up more than one source at the same time, for example to compare.

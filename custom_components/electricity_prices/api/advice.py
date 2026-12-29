@@ -30,6 +30,10 @@ class ElectricityPricesFeedIn(StrEnum):
     """How a household is paid for what it feeds into the grid."""
 
     NONE = "none"
+
+    UNPAID = "unpaid"
+    """It feeds in and gets nothing for it, as with a balcony power plant. Counts like not feeding in."""
+
     EXCHANGE = "exchange"
     FIXED = "fixed"
 
