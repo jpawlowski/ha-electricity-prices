@@ -12,12 +12,13 @@ from custom_components.electricity_prices.config_flow_handler.entity_check impor
 )
 from custom_components.electricity_prices.config_flow_handler.schemas import (
     CONF_COMPONENTS,
+    FEED_IN_KINDS_LABELS,
     ConfigOverrides,
-    automatic_name,
     from_form,
     get_best_price_schema,
     get_chart_data_export_schema,
     get_display_settings_schema,
+    get_feed_in_schema,
     get_home_schema,
     get_options_init_schema,
     get_peak_price_schema,
@@ -32,6 +33,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
 )
 from custom_components.electricity_prices.config_flow_handler.validators import (
     async_check_credentials,
+    has_fixed_price,
     validate_best_price_distance_percentage,
     validate_distance_percentage,
     validate_flex_percentage,
@@ -59,6 +61,7 @@ from custom_components.electricity_prices.const import (
     CONF_BEST_PRICE_MIN_DISTANCE_FROM_AVG,
     CONF_BEST_PRICE_MIN_PERIOD_LENGTH,
     CONF_CURRENCY_DISPLAY_MODE,
+    CONF_FEED_IN,
     CONF_HOME_ID,
     CONF_MIN_PERIODS_BEST,
     CONF_MIN_PERIODS_PEAK,
@@ -90,7 +93,7 @@ from custom_components.electricity_prices.const import (
     get_display_unit_string,
 )
 from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
-from custom_components.electricity_prices.logic.price.templates import get_component_template
+from custom_components.electricity_prices.logic.price.templates import get_component_template, get_feed_in_template
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig, iter_home_configs
@@ -421,6 +424,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             step_id="reconfigure",
             menu_options=[
                 "price_components",
+                "feed_in",
                 "general_settings",
                 "display_settings",
                 "current_interval_price_rating",
@@ -441,11 +445,12 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             # Check if user confirmed the reset
             if user_input.get("confirm_reset", False):
                 # Completely replace options with fresh defaults (factory reset)
-                components = self._options.get(CONF_PRICE_COMPONENTS)
+                contract = {
+                    key: self._options[key] for key in (CONF_PRICE_COMPONENTS, CONF_FEED_IN) if key in self._options
+                }
                 self._options = get_default_options(get_home_currency(self._get_entry(), self._home_config))
                 # What a contract costs is no preference that could have a default
-                if components is not None:
-                    self._options[CONF_PRICE_COMPONENTS] = components
+                self._options.update(contract)
 
                 # Force save the new options
                 self._save_options_if_changed()
@@ -487,7 +492,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
 
         if user_input is not None:
             entered = user_input.get(CONF_COMPONENTS) or []
-            components = from_form(entered, display_factor, texts, {automatic_name(part, texts) for part in saved})
+            components = from_form(entered, display_factor, texts, saved)
             if error := validate_price_components(components):
                 errors["base"] = error
             else:
@@ -506,6 +511,54 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 "example": self._price_example(display_factor, price_unit, texts),
             },
         )
+
+    async def async_step_feed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Set what the household gets for feeding into the grid."""
+        has_exchange_price = self._home_config.price_basis.has_exchange_price
+        display_factor = get_display_unit_factor(self._home_config)
+        price_unit = get_display_unit_string(self._home_config, get_home_currency(self._get_entry(), self._home_config))
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        errors: dict[str, str] = {}
+
+        stored = self._options.get(CONF_FEED_IN)
+        if stored is None:
+            stored = {
+                "components": get_feed_in_template(self._home_config.country, has_exchange_price=has_exchange_price)
+            }
+        entered = to_form(stored["components"], display_factor, texts, FEED_IN_KINDS_LABELS)
+
+        if user_input is not None:
+            entered = user_input.get(CONF_COMPONENTS) or []
+            components = from_form(entered, display_factor, texts, stored["components"], FEED_IN_KINDS_LABELS)
+            stored = {**user_input, "components": components}
+            error = validate_price_components(components)
+            if not error and stored["enabled"] and not has_exchange_price and not has_fixed_price(components):
+                error = "missing_fixed_price"
+            if error:
+                errors["base"] = error
+            else:
+                self._options[CONF_FEED_IN] = stored
+                self._save_options_if_changed()
+                return await self.async_step_reconfigure()
+
+        return self.async_show_form(
+            step_id="feed_in",
+            data_schema=get_feed_in_schema(stored, entered, has_exchange_price=has_exchange_price, texts=texts),
+            errors=errors,
+            description_placeholders={
+                "unit": price_unit,
+                "example": self._feed_in_example(display_factor, price_unit),
+            },
+        )
+
+    def _feed_in_example(self, display_factor: int, price_unit: str) -> str:
+        """Return the feed-in price right now with the saved settings."""
+        model, current = self._home_config.feed_in_model, self._current_interval()
+        if model is None or current is None:
+            return "–"
+        moment, _, exchange_price = current
+        price = model.price(moment, exchange_price if self._home_config.price_basis.has_exchange_price else None)
+        return "–" if price is None else f"**{round(price * display_factor, 2):g} {price_unit}**"
 
     def _included_parts(self, texts: Mapping[str, str]) -> str:
         """Return what the source already includes, and whether anybody has checked that."""

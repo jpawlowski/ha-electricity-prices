@@ -1520,6 +1520,92 @@ DIAGNOSTIC_SENSORS = (
 # "live" / None, which is exactly the answer someone comparing two devices in a
 # chart needs. All opt-in - they are configuration echoes, not measurements.
 
+# What a home gets for feeding into the grid. They only exist for a home that does
+FEED_IN_SENSORS = (
+    ElectricityPricesSensorDescription(
+        key="feed_in_price",
+        translation_key="feed_in_price",
+        fallback_icon="mdi:transmission-tower-import",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="feed_in_price_base",
+        translation_key="feed_in_price_base",
+        fallback_icon="mdi:transmission-tower-import",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=4,
+        entity_registry_enabled_default=False,
+    ),
+    ElectricityPricesSensorDescription(
+        key="next_feed_in_price",
+        translation_key="next_feed_in_price",
+        fallback_icon="mdi:transmission-tower-import",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="lowest_feed_in_price_today",
+        translation_key="lowest_feed_in_price_today",
+        fallback_icon="mdi:arrow-collapse-down",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="highest_feed_in_price_today",
+        translation_key="highest_feed_in_price_today",
+        fallback_icon="mdi:arrow-collapse-up",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="average_feed_in_price_today",
+        translation_key="average_feed_in_price_today",
+        fallback_icon="mdi:chart-line",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="lowest_feed_in_price_tomorrow",
+        translation_key="lowest_feed_in_price_tomorrow",
+        fallback_icon="mdi:arrow-collapse-down",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="highest_feed_in_price_tomorrow",
+        translation_key="highest_feed_in_price_tomorrow",
+        fallback_icon="mdi:arrow-collapse-up",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="average_feed_in_price_tomorrow",
+        translation_key="average_feed_in_price_tomorrow",
+        fallback_icon="mdi:chart-line",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+    ElectricityPricesSensorDescription(
+        key="feed_in_difference",
+        translation_key="feed_in_difference",
+        fallback_icon="mdi:swap-vertical",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
+)
+FEED_IN_SENSOR_KEYS = frozenset(description.key for description in FEED_IN_SENSORS)
+
 TIME_TRAVEL_SENSORS = (
     ElectricityPricesSensorDescription(
         key="entry_mode",
@@ -1578,6 +1664,7 @@ TIME_TRAVEL_SENSORS = (
 # ----------------------------------------------------------------------------
 
 ENTITY_DESCRIPTIONS = (
+    *FEED_IN_SENSORS,
     *INTERVAL_PRICE_SENSORS,
     *INTERVAL_LEVEL_SENSORS,
     *INTERVAL_RATING_SENSORS,

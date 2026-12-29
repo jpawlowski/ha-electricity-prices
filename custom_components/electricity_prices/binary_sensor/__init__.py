@@ -15,11 +15,12 @@ See definitions.py for complete binary sensor catalog.
 
 from typing import TYPE_CHECKING
 
+from custom_components.electricity_prices.entity_utils.feed_in import unavailable_feed_in_keys
 from custom_components.electricity_prices.utils.providers import unavailable_home_details
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
 
 from .core import ElectricityPricesBinarySensor
-from .definitions import ENTITY_DESCRIPTIONS, PRICE_DEPENDENT_DIAGNOSTIC_KEYS
+from .definitions import ENTITY_DESCRIPTIONS, FEED_IN_BINARY_SENSOR_KEYS, PRICE_DEPENDENT_DIAGNOSTIC_KEYS
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.data import ElectricityPricesConfigEntry
@@ -30,7 +31,7 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
+    hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
@@ -46,10 +47,11 @@ async def async_setup_entry(
 
         # Before the subscription starts there are no prices: only the diagnostic
         # binary sensors exist (see sensor/__init__.py)
+        no_feed_in = unavailable_feed_in_keys(hass, coordinator, Platform.BINARY_SENSOR, FEED_IN_BINARY_SENSOR_KEYS)
         descriptions = [
             description
             for description in available
-            if coordinator.has_price_entities
+            if (coordinator.has_price_entities and description.key not in no_feed_in)
             or (
                 description.entity_category == EntityCategory.DIAGNOSTIC
                 and description.key not in PRICE_DEPENDENT_DIAGNOSTIC_KEYS

@@ -21,7 +21,7 @@ from homeassistant.helpers import entity_registry as er
 from .test_energy_charts import ENERGY_CHARTS, energy_charts_answer
 
 BERLIN = ZoneInfo("Europe/Berlin")
-FIRST_DAY = datetime(2026, 12, 24, tzinfo=BERLIN)
+FIRST_DAY = datetime(2026, 12, 23, tzinfo=BERLIN)
 PRICE = "sensor.germany_and_luxembourg_current_electricity_price"
 COMPONENTS = [
     {"kind": "margin", "name": "My supplier", "value": 5, "vat": True},
@@ -48,8 +48,8 @@ async def _connect(hass: HomeAssistant) -> dict[str, Any]:
 @pytest.fixture
 async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> AsyncIterator[ConfigEntry]:
     """An account-less entry for DE-LU: 10 ct at the exchange all week, 5 ct from noon to 1 p.m. today."""
-    today = 5 * 96
-    prices = [100.0] * (6 * 96)
+    today = 6 * 96
+    prices = [100.0] * (7 * 96)
     prices[today + 48 : today + 52] = [50.0] * 4
     aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, list(prices)))
     hass.config.country = "DE"

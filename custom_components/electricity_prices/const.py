@@ -115,6 +115,7 @@ CONF_HOME = "home"
 CONF_HOME_ID = "home_id"
 CONF_OPTIONS = "options"
 CONF_PRICE_COMPONENTS = "price_components"
+CONF_FEED_IN = "feed_in"
 
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations
 SUBENTRY_TYPE_HOME = "home"

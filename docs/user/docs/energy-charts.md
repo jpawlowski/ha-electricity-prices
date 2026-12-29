@@ -73,5 +73,4 @@ Tomorrow's prices are published around 13:00. The integration looks for them fro
 ## Limitations
 
 - One home per price zone. If you need two sets of price components for the same zone, that is not possible yet.
-- Prices for electricity you feed in are not covered.
 - The price components apply to all days that are shown. A [time-travel view](time-travel.md) also calculates the past with the components of today.

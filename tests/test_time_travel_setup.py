@@ -27,6 +27,7 @@ from custom_components.electricity_prices.const import (
 )
 from custom_components.electricity_prices.data import ElectricityPricesData, ElectricityPricesHomeData
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
+from homeassistant.core import HomeAssistant
 from tests.conftest import TEST_HOME_ID, home_subentry, make_home_config
 
 if TYPE_CHECKING:
@@ -251,7 +252,7 @@ async def test_a_presentation_change_reloads_and_keeps_the_storage(change: str) 
     "custom_components.electricity_prices.entity_utils.device.dr.async_get_device_id_by_identifier",
     return_value="home-device-id",
 )
-async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mock) -> None:
+async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mock, hass: HomeAssistant) -> None:
     """
     Test a headless view creates no price entities.
 
@@ -277,7 +278,7 @@ async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mo
     def _add(entities, **kwargs) -> None:
         added.setdefault(kwargs.get("config_subentry_id"), []).extend(entities)
 
-    await async_setup_entry(Mock(), entry, _add)
+    await async_setup_entry(hass, entry, _add)
 
     headless = added["01JHEADLESS"]
     normal = added["01JNORMAL"]
@@ -288,7 +289,7 @@ async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mo
 
 
 @pytest.mark.unit
-async def test_headless_view_gets_no_binary_sensors() -> None:
+async def test_headless_view_gets_no_binary_sensors(hass: HomeAssistant) -> None:
     """
     Test headless views are skipped entirely on the non-sensor platforms.
 
@@ -310,7 +311,7 @@ async def test_headless_view_gets_no_binary_sensors() -> None:
     def _add(entities, **kwargs) -> None:
         added.setdefault(kwargs.get("config_subentry_id"), []).extend(entities)
 
-    await async_setup_entry(Mock(), entry, _add)
+    await async_setup_entry(hass, entry, _add)
 
     assert "01JHEADLESS" not in added
     assert added["01JHOME"], "the home still gets its binary sensors"
@@ -379,7 +380,9 @@ async def test_reload_keeps_caches() -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize("platform", ["sensor", "binary_sensor", "number", "switch"])
 @patch("custom_components.electricity_prices.entity_utils.device.dr.async_get_device_id_by_identifier")
-async def test_every_home_gets_its_entities_under_its_own_subentry(home_device_lookup: Mock, platform: str) -> None:
+async def test_every_home_gets_its_entities_under_its_own_subentry(
+    home_device_lookup: Mock, hass: HomeAssistant, platform: str
+) -> None:
     """The platforms serve all homes of an entry; each one's entities are filed under its subentry."""
     setup = importlib.import_module(f"custom_components.electricity_prices.{platform}").async_setup_entry
     entry = _make_entry({})
@@ -390,7 +393,7 @@ async def test_every_home_gets_its_entities_under_its_own_subentry(home_device_l
     added: dict[str | None, list] = {}
 
     await setup(
-        Mock(), entry, lambda entities, **kwargs: added.setdefault(kwargs["config_subentry_id"], []).extend(entities)
+        hass, entry, lambda entities, **kwargs: added.setdefault(kwargs["config_subentry_id"], []).extend(entities)
     )
 
     assert set(added) == {"01JHOMEA", "01JHOMEB"}

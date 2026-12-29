@@ -27,7 +27,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientTransientError,
 )
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import CONF_FEED_IN, DOMAIN
 from custom_components.electricity_prices.logic.subscription import (
     PHASE_ACTIVE,
     PHASE_PENDING,
@@ -520,7 +520,12 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """Apply changed settings of this home by invalidating config caches and re-transforming data."""
         if self.home_config.options == self._applied_options:
             return
+        had_feed_in = bool((self._applied_options.get(CONF_FEED_IN) or {}).get("enabled"))
         self._applied_options = self.home_config.options
+        if had_feed_in != (self.home_config.feed_in_model is not None):
+            # Its entities only exist for a home that feeds in
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+            return
         self._log.debug("Options update triggered, re-transforming data")
         self._data_transformer.invalidate_config_cache()
         self._period_calculator.invalidate_config_cache()
@@ -1155,7 +1160,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             return intervals
         model = self.home_config.price_model
         states_levels = self.home_config.provider.states_levels
-        if states_levels and not model.changes_price and "source" not in intervals[0]:
+        feed_in = self.home_config.feed_in_model
+        untouched = "source" not in intervals[0] and not any("feed_in" in interval for interval in intervals)
+        if states_levels and not model.changes_price and feed_in is None and untouched:
             return intervals
         starts_at = intervals[0]["startsAt"]
         first = datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
@@ -1166,6 +1173,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             self.interval_pool.get_cached_history(first.astimezone(zone)),
             model,
             zone,
+            feed_in=feed_in,
             has_exchange_price=self.home_config.price_basis.has_exchange_price,
             states_levels=states_levels,
         )

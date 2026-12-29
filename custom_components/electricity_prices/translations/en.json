@@ -174,6 +174,7 @@
           "title": "Settings",
           "menu_options": {
             "price_components": "🧾 Price Components",
+            "feed_in": "☀️ Feed-In Price",
             "general_settings": "⚙️ General Settings",
             "display_settings": "💱 Currency Display",
             "current_interval_price_rating": "📊 Price Rating",
@@ -444,6 +445,23 @@
             "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it."
           },
           "submit": "↩ Save & Back"
+        },
+        "feed_in": {
+          "title": "☀️ Feed-In Price",
+          "description": "**What you get for a kilowatt hour you feed into the grid**, in {unit}. It starts from the exchange price; a fixed payment takes its place. Add what else changes the amount.\n\nWith the saved settings, it is right now: {example}",
+          "data": {
+            "enabled": "I feed electricity into the grid",
+            "components": "Components",
+            "stops_when_negative": "No payment while the exchange price is negative",
+            "never_negative": "I never pay for feeding in"
+          },
+          "data_description": {
+            "enabled": "Turn it on to get the sensors for the feed-in price.",
+            "components": "An entry without a value does nothing. Enter deductions as positive amounts. Limit an entry to times or dates where the amount changes.",
+            "stops_when_negative": "For contracts and laws that pay nothing then, for example § 51 EEG for newer systems in Germany.",
+            "never_negative": "Keeps the price from falling below zero."
+          },
+          "submit": "↩ Save & Back"
         }
       },
       "error": {
@@ -472,7 +490,8 @@
         "invalid_window": "Enter each time window as start and end on full quarter hours, for example 17:00-20:00.",
         "invalid_validity": "The last day of an entry is before its first day.",
         "missing_threshold": "State support needs the exchange price above which it starts.",
-        "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap."
+        "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap.",
+        "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -4914,6 +4933,146 @@
             "name": "Usage tips"
           }
         }
+      },
+      "feed_in_price": {
+        "name": "Feed-In Price",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "feed_in_price_base": {
+        "name": "Feed-In Price (Energy Dashboard)",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "next_feed_in_price": {
+        "name": "Next Feed-In Price",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "feed_in_difference": {
+        "name": "Price Difference to Feed-In",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "lowest_feed_in_price_today": {
+        "name": "Today's Lowest Feed-In Price",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "highest_feed_in_price_today": {
+        "name": "Today's Highest Feed-In Price",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "average_feed_in_price_today": {
+        "name": "⌀ Feed-In Price Today",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "lowest_feed_in_price_tomorrow": {
+        "name": "Tomorrow's Lowest Feed-In Price",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "highest_feed_in_price_tomorrow": {
+        "name": "Tomorrow's Highest Feed-In Price",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "average_feed_in_price_tomorrow": {
+        "name": "⌀ Feed-In Price Tomorrow",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -5292,6 +5451,34 @@
       },
       "realtime_consumption_enabled": {
         "name": "Realtime Consumption Enabled",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "feed_in_costs_money": {
+        "name": "Feed-In Costs Money",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          }
+        }
+      },
+      "consumption_earns_money": {
+        "name": "Consumption Earns Money",
         "state_attributes": {
           "timestamp": {
             "name": "Timestamp"
@@ -5704,6 +5891,12 @@
     },
     "no_prices_yet": {
       "message": "There are no prices for this home yet. Try again in a few minutes."
+    },
+    "no_feed_in_price": {
+      "message": "This home has no feed-in price. Turn it on in the settings of the home under Feed-In Price."
+    },
+    "feed_in_without_levels": {
+      "message": "Price levels only exist for the price you pay. Leave them out when you search by the feed-in price."
     }
   },
   "services": {
@@ -5989,6 +6182,10 @@
           "name": "Duration",
           "description": "Length of the desired contiguous window. Automatically rounded up to the next quarter-hour. Maximum: 12 hours."
         },
+        "price_type": {
+          "name": "Price",
+          "description": "Whether to search by the price you pay or by the one you get for feeding into the grid. A price level filter only works with the price you pay."
+        },
         "search_start": {
           "name": "Search Start",
           "description": "Start of the search range as exact date and time. Highest priority — overrides all other start options. Defaults to now if not specified."
@@ -6112,6 +6309,10 @@
         "duration": {
           "name": "Duration",
           "description": "Length of the desired contiguous window. Automatically rounded up to the next quarter-hour. Maximum: 12 hours."
+        },
+        "price_type": {
+          "name": "Price",
+          "description": "Whether to search by the price you pay or by the one you get for feeding into the grid. A price level filter only works with the price you pay."
         },
         "search_start": {
           "name": "Search Start",
@@ -6237,6 +6438,10 @@
           "name": "Duration",
           "description": "Total cheap time needed. Automatically rounded up to the next quarter-hour. Maximum: 24 hours."
         },
+        "price_type": {
+          "name": "Price",
+          "description": "Whether to search by the price you pay or by the one you get for feeding into the grid. A price level filter only works with the price you pay."
+        },
         "search_start": {
           "name": "Search Start",
           "description": "Start of the search range as exact date and time. Highest priority — overrides all other start options. Defaults to now if not specified."
@@ -6360,6 +6565,10 @@
         "duration": {
           "name": "Duration",
           "description": "Total expensive time to find. Automatically rounded up to the next quarter-hour. Maximum: 24 hours."
+        },
+        "price_type": {
+          "name": "Price",
+          "description": "Whether to search by the price you pay or by the one you get for feeding into the grid. A price level filter only works with the price you pay."
         },
         "search_start": {
           "name": "Search Start",
@@ -6841,7 +7050,8 @@
       "options": {
         "total": "Total (incl. taxes & fees)",
         "energy": "Energy price only",
-        "tax": "Tax & fees only"
+        "tax": "Tax & fees only",
+        "feed_in": "Feed-in price"
       }
     },
     "metadata": {
@@ -7014,6 +7224,23 @@
       "options": {
         "nothing": "nothing beyond the exchange price",
         "unconfirmed": "(not checked for your country, so compare it with your bill)"
+      }
+    },
+    "feed_in_component_kind": {
+      "options": {
+        "fixed_energy": "Fixed payment",
+        "markup": "Percentage on the exchange price",
+        "bonus": "Bonus",
+        "margin": "Deduction by the supplier",
+        "grid_fee": "Feed-in grid fee",
+        "other": "Other deduction",
+        "vat": "VAT paid to you"
+      }
+    },
+    "price_type": {
+      "options": {
+        "consumption": "What I pay",
+        "feed_in": "What I get for feeding in"
       }
     }
   }

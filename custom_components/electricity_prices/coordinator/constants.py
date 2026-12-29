@@ -37,6 +37,12 @@ TIME_SENSITIVE_ENTITY_KEYS = frozenset(
         "current_interval_price_base",
         "next_interval_price",
         "previous_interval_price",
+        "feed_in_price",
+        "feed_in_price_base",
+        "next_feed_in_price",
+        "feed_in_difference",
+        "feed_in_costs_money",
+        "consumption_earns_money",
         # Current/next/previous price levels
         "current_interval_price_level",
         "next_interval_price_level",

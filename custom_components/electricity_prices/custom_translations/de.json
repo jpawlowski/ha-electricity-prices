@@ -646,6 +646,56 @@
       "description": "Nächster gleitender Stunden-Durchschnittspreisrang über heute+morgen zusammen (0 % = günstigste Stunde im Zweitages-Fenster)",
       "long_description": "Zeigt, wo der auf das nächste Intervall zentrierte gleitende 5-Intervall-Durchschnitt in der kombinierten heute+morgen-Rangliste liegt (bis zu 192 Slots). Fällt auf nur heute zurück. Attribute: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Weitester Stundenvorausblick: 'Wenn next_hour_price_rank_today_tomorrow < 10, ist die kommende Stunde eine der günstigsten im Zweitages-Fenster'."
+    },
+    "feed_in_price": {
+      "description": "Was du gerade je eingespeister kWh bekommst",
+      "long_description": "Ergibt sich aus dem Börsenpreis oder deiner festen Vergütung und den Bestandteilen in den Einstellungen des Zuhauses. Ein negativer Wert heißt, dass du fürs Einspeisen bezahlst",
+      "usage_tips": "Vergleiche ihn mit dem Preis, den du bezahlst, um zwischen Verbrauchen, Speichern und Einspeisen zu entscheiden"
+    },
+    "feed_in_price_base": {
+      "description": "Der Einspeisepreis in der Hauptwährung je kWh",
+      "long_description": "Derselbe Wert wie der Einspeisepreis, immer in der Hauptwährung, für das Energie-Dashboard von Home Assistant",
+      "usage_tips": "Wähle ihn im Energie-Dashboard als aktuellen Preis der ins Netz eingespeisten Energie"
+    },
+    "next_feed_in_price": {
+      "description": "Was du in der nächsten Viertelstunde je kWh bekommst",
+      "long_description": "Der Einspeisepreis des nächsten 15-Minuten-Intervalls",
+      "usage_tips": "Damit kannst du dich auf eine Änderung einstellen, zum Beispiel bevor der Preis negativ wird"
+    },
+    "feed_in_difference": {
+      "description": "Wie viel mehr eine kWh aus dem Netz kostet, als eine eingespeiste bringt",
+      "long_description": "Der Preis, den du bezahlst, minus den Einspeisepreis, gerade jetzt. So viel sparst du je kWh, wenn du deinen Strom selbst verbrauchst statt ihn einzuspeisen",
+      "usage_tips": "Ein Speicher lohnt sich, wenn der Unterschied zwischen den Stunden größer ist als seine Verluste"
+    },
+    "lowest_feed_in_price_today": {
+      "description": "Der niedrigste Einspeisepreis für heute je kWh",
+      "long_description": "Zeigt den niedrigsten Einspeisepreis für den heutigen Tag",
+      "usage_tips": "Unter null gibt es Zeiten, in denen Einspeisen Geld kostet"
+    },
+    "highest_feed_in_price_today": {
+      "description": "Der höchste Einspeisepreis für heute je kWh",
+      "long_description": "Zeigt den höchsten Einspeisepreis für den heutigen Tag",
+      "usage_tips": "Damit entscheidest du, ob du gespeicherte Energie für eine bessere Zeit aufhebst"
+    },
+    "average_feed_in_price_today": {
+      "description": "Der durchschnittliche Einspeisepreis für heute je kWh",
+      "long_description": "Zeigt den mittleren Einspeisepreis für den heutigen Tag, über alle Stunden und nicht nur die mit Sonne",
+      "usage_tips": "Vergleiche Tage miteinander"
+    },
+    "lowest_feed_in_price_tomorrow": {
+      "description": "Der niedrigste Einspeisepreis für morgen je kWh",
+      "long_description": "Zeigt den niedrigsten Einspeisepreis für morgen",
+      "usage_tips": "Unter null gibt es Zeiten, in denen Einspeisen Geld kostet"
+    },
+    "highest_feed_in_price_tomorrow": {
+      "description": "Der höchste Einspeisepreis für morgen je kWh",
+      "long_description": "Zeigt den höchsten Einspeisepreis für morgen",
+      "usage_tips": "Damit entscheidest du, ob du gespeicherte Energie für eine bessere Zeit aufhebst"
+    },
+    "average_feed_in_price_tomorrow": {
+      "description": "Der durchschnittliche Einspeisepreis für morgen je kWh",
+      "long_description": "Zeigt den mittleren Einspeisepreis für morgen, über alle Stunden und nicht nur die mit Sonne",
+      "usage_tips": "Vergleiche Tage miteinander"
     }
   },
   "binary_sensor": {
@@ -693,6 +743,16 @@
       "description": "Ob die Echtzeit-Verbrauchsüberwachung aktiv ist",
       "long_description": "Zeigt an, ob die Echtzeit-Stromverbrauchsüberwachung für dein {provider}-Zuhause aktiviert und aktiv ist. Dies erfordert kompatible Messhardware (z. B. {provider} Pulse) und ein aktives Abonnement.",
       "usage_tips": "Verwende dies, um zu überprüfen, ob Echtzeit-Verbrauchsdaten verfügbar sind. Aktiviere Benachrichtigungen, falls dies unerwartet auf 'Aus' wechselt, was auf potenzielle Hardware- oder Verbindungsprobleme hinweist."
+    },
+    "feed_in_costs_money": {
+      "description": "Ob du gerade fürs Einspeisen bezahlst",
+      "long_description": "An, solange der Einspeisepreis unter null liegt",
+      "usage_tips": "Lade einen Speicher oder verbrauche die Energie selbst, statt sie einzuspeisen"
+    },
+    "consumption_earns_money": {
+      "description": "Ob du gerade für Strom aus dem Netz Geld bekommst",
+      "long_description": "An, solange der Preis, den du bezahlst, mit allen Bestandteilen unter null liegt",
+      "usage_tips": "Verringere die eigene Erzeugung und nutze Energie aus dem Netz"
     }
   },
   "number": {

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from custom_components.electricity_prices.sensor.calculators.daily_stat import ElectricityPricesDailyStatCalculator
+    from custom_components.electricity_prices.sensor.calculators.feed_in import ElectricityPricesFeedInCalculator
     from custom_components.electricity_prices.sensor.calculators.interval import ElectricityPricesIntervalCalculator
     from custom_components.electricity_prices.sensor.calculators.metadata import ElectricityPricesMetadataCalculator
     from custom_components.electricity_prices.sensor.calculators.rolling_hour import (
@@ -42,6 +43,7 @@ def get_value_getter_mapping(
     timing_calculator: ElectricityPricesTimingCalculator,
     volatility_calculator: ElectricityPricesVolatilityCalculator,
     metadata_calculator: ElectricityPricesMetadataCalculator,
+    feed_in_calculator: ElectricityPricesFeedInCalculator,
     get_lifecycle_state: Callable[[], str],
     time_travel_calculator: ElectricityPricesTimeTravelCalculator,
     get_next_avg_n_hours_value: Callable[[int], float | None],
@@ -64,6 +66,7 @@ def get_value_getter_mapping(
         timing_calculator: Calculator for best/peak price period timing
         volatility_calculator: Calculator for price volatility analysis
         metadata_calculator: Calculator for home/metering metadata
+        feed_in_calculator: Calculator for what feeding into the grid brings
         get_lifecycle_state: Method for the data lifecycle status sensor
         time_travel_calculator: Calculator for time-travel mode and offsets
         get_next_avg_n_hours_value: Method for next N-hour average forecasts
@@ -257,6 +260,17 @@ def get_value_getter_mapping(
             "falling", "in_minutes"
         ),
         "next_flat_phase_in_minutes": lambda: metadata_calculator.get_next_phase_of_type_value("flat", "in_minutes"),
+        # What feeding into the grid brings
+        "feed_in_price": feed_in_calculator.get_price,
+        "feed_in_price_base": lambda: feed_in_calculator.get_price(in_base_unit=True),
+        "next_feed_in_price": lambda: feed_in_calculator.get_price(interval_offset=1),
+        "feed_in_difference": feed_in_calculator.get_difference,
+        "lowest_feed_in_price_today": lambda: feed_in_calculator.get_daily(0, "lowest"),
+        "highest_feed_in_price_today": lambda: feed_in_calculator.get_daily(0, "highest"),
+        "average_feed_in_price_today": lambda: feed_in_calculator.get_daily(0, "average"),
+        "lowest_feed_in_price_tomorrow": lambda: feed_in_calculator.get_daily(1, "lowest"),
+        "highest_feed_in_price_tomorrow": lambda: feed_in_calculator.get_daily(1, "highest"),
+        "average_feed_in_price_tomorrow": lambda: feed_in_calculator.get_daily(1, "average"),
         # Volatility sensors (via VolatilityCalculator)
         "today_volatility": lambda: volatility_calculator.get_volatility_value(volatility_type="today"),
         "tomorrow_volatility": lambda: volatility_calculator.get_volatility_value(volatility_type="tomorrow"),

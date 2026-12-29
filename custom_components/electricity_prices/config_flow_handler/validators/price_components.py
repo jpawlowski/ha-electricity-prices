@@ -12,6 +12,14 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
 
+def has_fixed_price(components: Iterable[Mapping[str, Any]]) -> bool:
+    """Return whether one of the components is a fixed price with a value."""
+    return any(
+        component["kind"] == ElectricityPricesComponentKind.FIXED_ENERGY and component.get("value") is not None
+        for component in components
+    )
+
+
 def validate_price_components(components: Iterable[Mapping[str, Any]]) -> str | None:
     """Return the key of the form error for the first mistake, or None."""
     try:

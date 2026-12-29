@@ -96,7 +96,7 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
    for intervals it does not hold yet.
 3. **Complete.** `coordinator/price_completion.py` adds the price components of the home (`logic/price/components.py`) that the
-   source does not contain, and the price level (`logic/price/level.py`) unless the source's own still holds.
+   source does not contain, the feed-in price (`feed_in`) for a home that has one, and the price level (`logic/price/level.py`) unless the source's own still holds.
 4. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through
    `enrich_price_info_with_differences()` (`logic/price/rating.py`). It compares each price with the trailing 24-hour
    average and adds the `difference` in percent and the `rating_level`, with hysteresis and gap tolerance against

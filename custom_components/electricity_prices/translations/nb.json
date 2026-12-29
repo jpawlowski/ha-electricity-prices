@@ -174,6 +174,7 @@
           "title": "Innstillinger",
           "menu_options": {
             "price_components": "🧾 Priskomponenter",
+            "feed_in": "☀️ Innmatingspris",
             "general_settings": "⚙️ Generelle innstillinger",
             "display_settings": "💱 Valutavisning",
             "current_interval_price_rating": "📊 Prisvurdering",
@@ -444,6 +445,23 @@
             "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det."
           },
           "submit": "↩ Lagre og gå tilbake"
+        },
+        "feed_in": {
+          "title": "☀️ Innmatingspris",
+          "description": "**Det du får for en kilowattime du mater inn på nettet**, i {unit}. Utgangspunktet er børsprisen, og en fast betaling kommer i stedet for den. Legg til det som ellers endrer beløpet.\n\nMed de lagrede innstillingene er den akkurat nå: {example}",
+          "data": {
+            "enabled": "Jeg mater strøm inn på nettet",
+            "components": "Komponenter",
+            "stops_when_negative": "Ingen betaling når børsprisen er negativ",
+            "never_negative": "Jeg betaler aldri for å mate inn"
+          },
+          "data_description": {
+            "enabled": "Slå på for å få sensorene for innmatingsprisen.",
+            "components": "En oppføring uten verdi gjør ingenting. Skriv inn fradrag som positive beløp. Begrens en oppføring til tider eller datoer når beløpet endres.",
+            "stops_when_negative": "For avtaler og lover som ikke gir betaling da, for eksempel § 51 EEG for nyere anlegg i Tyskland.",
+            "never_negative": "Da faller ikke prisen under null."
+          },
+          "submit": "↩ Lagre og gå tilbake"
         }
       },
       "error": {
@@ -472,7 +490,8 @@
         "invalid_window": "Skriv inn hvert tidsvindu som start og slutt på hele kvarter, for eksempel 17:00-20:00.",
         "invalid_validity": "Den siste dagen i en oppføring er før den første.",
         "missing_threshold": "Strømstøtten trenger børsprisen den starter over.",
-        "overlapping_components": "To oppføringer med samme type gjelder samtidig, men bare én av dem kan gjøre det. Gi dem tider eller datoer som ikke overlapper."
+        "overlapping_components": "To oppføringer med samme type gjelder samtidig, men bare én av dem kan gjøre det. Gi dem tider eller datoer som ikke overlapper.",
+        "missing_fixed_price": "{provider} oppgir ikke børsprisen. Legg til en fast betaling med en verdi, eller slå av innmatingsprisen."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -4914,6 +4933,146 @@
             "name": "Brukstips"
           }
         }
+      },
+      "feed_in_price": {
+        "name": "Innmatingspris",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "feed_in_price_base": {
+        "name": "Innmatingspris (energidashbord)",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "next_feed_in_price": {
+        "name": "Neste innmatingspris",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "feed_in_difference": {
+        "name": "Prisforskjell til innmating",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "lowest_feed_in_price_today": {
+        "name": "Dagens laveste innmatingspris",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "highest_feed_in_price_today": {
+        "name": "Dagens høyeste innmatingspris",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "average_feed_in_price_today": {
+        "name": "⌀ Innmatingspris i dag",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "lowest_feed_in_price_tomorrow": {
+        "name": "Morgendagens laveste innmatingspris",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "highest_feed_in_price_tomorrow": {
+        "name": "Morgendagens høyeste innmatingspris",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "average_feed_in_price_tomorrow": {
+        "name": "⌀ Innmatingspris i morgen",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -5292,6 +5451,34 @@
       },
       "realtime_consumption_enabled": {
         "name": "Sanntidsforbruk aktivert",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "feed_in_costs_money": {
+        "name": "Innmating koster penger",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          }
+        }
+      },
+      "consumption_earns_money": {
+        "name": "Forbruk gir penger",
         "state_attributes": {
           "timestamp": {
             "name": "Tidsstempel"
@@ -5704,6 +5891,12 @@
     },
     "no_prices_yet": {
       "message": "Det finnes ingen priser for dette hjemmet ennå. Prøv igjen om noen minutter."
+    },
+    "no_feed_in_price": {
+      "message": "Dette hjemmet har ingen innmatingspris. Slå den på i innstillingene for hjemmet under Innmatingspris."
+    },
+    "feed_in_without_levels": {
+      "message": "Prisnivåer finnes bare for prisen du betaler. Utelat dem når du søker etter innmatingsprisen."
     }
   },
   "services": {
@@ -5989,6 +6182,10 @@
           "name": "Varighet",
           "description": "Lengden på det ønskede sammenhengende vinduet. Rundes automatisk opp til nærmeste kvarter. Maksimum: 12 timer."
         },
+        "price_type": {
+          "name": "Pris",
+          "description": "Om det søkes etter prisen du betaler, eller den du får for å mate inn på nettet. Et filter på prisnivå virker bare med prisen du betaler."
+        },
         "search_start": {
           "name": "Søkestart",
           "description": "Start av søkeområdet som eksakt dato og tid. Høyeste prioritet — overstyrer alle andre startalternativer. Standard er nå hvis ikke angitt."
@@ -6112,6 +6309,10 @@
         "duration": {
           "name": "Varighet",
           "description": "Lengden på det ønskede sammenhengende vinduet. Rundes automatisk opp til nærmeste kvarter. Maksimum: 12 timer."
+        },
+        "price_type": {
+          "name": "Pris",
+          "description": "Om det søkes etter prisen du betaler, eller den du får for å mate inn på nettet. Et filter på prisnivå virker bare med prisen du betaler."
         },
         "search_start": {
           "name": "Søkestart",
@@ -6237,6 +6438,10 @@
           "name": "Varighet",
           "description": "Nødvendig billig total tid. Rundes automatisk opp til nærmeste kvarter. Maksimum: 24 timer."
         },
+        "price_type": {
+          "name": "Pris",
+          "description": "Om det søkes etter prisen du betaler, eller den du får for å mate inn på nettet. Et filter på prisnivå virker bare med prisen du betaler."
+        },
         "search_start": {
           "name": "Søkestart",
           "description": "Start av søkeområdet som eksakt dato og tid. Høyeste prioritet — overstyrer alle andre startalternativer. Standard er nå hvis ikke angitt."
@@ -6360,6 +6565,10 @@
         "duration": {
           "name": "Varighet",
           "description": "Dyr total tid som skal finnes. Rundes automatisk opp til nærmeste kvarter. Maksimum: 24 timer."
+        },
+        "price_type": {
+          "name": "Pris",
+          "description": "Om det søkes etter prisen du betaler, eller den du får for å mate inn på nettet. Et filter på prisnivå virker bare med prisen du betaler."
         },
         "search_start": {
           "name": "Søkestart",
@@ -6841,7 +7050,8 @@
       "options": {
         "total": "Totalt (inkl. skatter og avgifter)",
         "energy": "Kun energipris",
-        "tax": "Kun skatter og avgifter"
+        "tax": "Kun skatter og avgifter",
+        "feed_in": "Innmatingspris"
       }
     },
     "metadata": {
@@ -7014,6 +7224,23 @@
       "options": {
         "nothing": "ingenting utover børsprisen",
         "unconfirmed": "(ikke kontrollert for landet ditt, så sammenlign med regningen)"
+      }
+    },
+    "feed_in_component_kind": {
+      "options": {
+        "fixed_energy": "Fast betaling",
+        "markup": "Prosent av børsprisen",
+        "bonus": "Bonus",
+        "margin": "Fradrag fra leverandøren",
+        "grid_fee": "Nettleie for innmating",
+        "other": "Annet fradrag",
+        "vat": "Merverdiavgift du får"
+      }
+    },
+    "price_type": {
+      "options": {
+        "consumption": "Det jeg betaler",
+        "feed_in": "Det jeg får for innmating"
       }
     }
   }

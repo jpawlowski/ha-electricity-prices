@@ -646,6 +646,56 @@
       "description": "Nästa rullande timgenom­snittsprisrang över idag+imorgon sammantaget (0 % = billigaste timmen i tvådagarsfönstret)",
       "long_description": "Visar var det 5-intervallsgenomsnitt centrerat på nästa intervall placerar sig i den kombinerade idag+imorgon-rangordningen (upp till 192 slotar). Faller tillbaka på enbart idag. Attribut: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Bredaste timframtidsskick: 'Om next_hour_price_rank_today_tomorrow < 10, är den kommande timmen bland de billigaste i tvådagarsfönstret'."
+    },
+    "feed_in_price": {
+      "description": "Vad du får just nu per kWh som du matar in på nätet",
+      "long_description": "Räknas ut från börspriset eller din fasta ersättning och komponenterna i hemmets inställningar. Ett negativt värde betyder att du betalar för att mata in",
+      "usage_tips": "Jämför det med priset du betalar för att välja mellan att använda, lagra och mata in"
+    },
+    "feed_in_price_base": {
+      "description": "Inmatningspriset i huvudvalutan per kWh",
+      "long_description": "Samma värde som inmatningspriset, alltid i huvudvalutan, för energipanelen i Home Assistant",
+      "usage_tips": "Välj det i energipanelen som aktuellt pris för energin som matas in på nätet"
+    },
+    "next_feed_in_price": {
+      "description": "Vad du får per kWh under nästa kvart",
+      "long_description": "Inmatningspriset för nästa 15-minutersintervall",
+      "usage_tips": "Använd det för att förbereda dig på en ändring, till exempel innan priset blir negativt"
+    },
+    "feed_in_difference": {
+      "description": "Hur mycket mer en kWh från nätet kostar än en inmatad ger",
+      "long_description": "Priset du betalar minus inmatningspriset, just nu. Så mycket sparar du per kWh när du använder din egen el i stället för att mata in den",
+      "usage_tips": "Ett batteri lönar sig när skillnaden mellan timmarna är större än förlusterna"
+    },
+    "lowest_feed_in_price_today": {
+      "description": "Det lägsta inmatningspriset idag per kWh",
+      "long_description": "Visar det lägsta inmatningspriset idag",
+      "usage_tips": "Under noll finns det tider då det kostar pengar att mata in"
+    },
+    "highest_feed_in_price_today": {
+      "description": "Det högsta inmatningspriset idag per kWh",
+      "long_description": "Visar det högsta inmatningspriset idag",
+      "usage_tips": "Använd det för att avgöra om lagrad energi ska sparas till en bättre tid"
+    },
+    "average_feed_in_price_today": {
+      "description": "Det genomsnittliga inmatningspriset idag per kWh",
+      "long_description": "Visar det genomsnittliga inmatningspriset idag, över alla timmar och inte bara dem med sol",
+      "usage_tips": "Jämför dagar med varandra"
+    },
+    "lowest_feed_in_price_tomorrow": {
+      "description": "Det lägsta inmatningspriset imorgon per kWh",
+      "long_description": "Visar det lägsta inmatningspriset imorgon",
+      "usage_tips": "Under noll finns det tider då det kostar pengar att mata in"
+    },
+    "highest_feed_in_price_tomorrow": {
+      "description": "Det högsta inmatningspriset imorgon per kWh",
+      "long_description": "Visar det högsta inmatningspriset imorgon",
+      "usage_tips": "Använd det för att avgöra om lagrad energi ska sparas till en bättre tid"
+    },
+    "average_feed_in_price_tomorrow": {
+      "description": "Det genomsnittliga inmatningspriset imorgon per kWh",
+      "long_description": "Visar det genomsnittliga inmatningspriset imorgon, över alla timmar och inte bara dem med sol",
+      "usage_tips": "Jämför dagar med varandra"
     }
   },
   "binary_sensor": {
@@ -693,6 +743,16 @@
       "description": "Om realtidsförbrukningsövervakning är aktiv",
       "long_description": "Indikerar om realtidsövervakning av elförbrukning är aktiverad och aktiv för ditt {provider}-hem. Detta kräver kompatibel mätutrustning (t.ex. {provider} Pulse) och en aktiv prenumeration.",
       "usage_tips": "Använd detta för att verifiera att realtidsförbrukningen är tillgänglig. Aktivera meddelanden om detta oväntat ändras till 'av', vilket indikerar potentiella hårdvaru- eller anslutningsproblem."
+    },
+    "feed_in_costs_money": {
+      "description": "Om du betalar för att mata in på nätet just nu",
+      "long_description": "På så länge inmatningspriset är under noll",
+      "usage_tips": "Ladda ett batteri eller använd energin själv i stället för att mata in den"
+    },
+    "consumption_earns_money": {
+      "description": "Om du får betalt för att använda el från nätet just nu",
+      "long_description": "På så länge priset du betalar, med alla komponenter, är under noll",
+      "usage_tips": "Minska den egna produktionen och använd energi från nätet"
     }
   },
   "number": {

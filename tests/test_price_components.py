@@ -279,7 +279,7 @@ def test_the_form_converts_amounts_and_forgets_automatic_names() -> None:
     shown = to_form(stored, 100, TEXTS)
 
     assert [(entry["value"], entry.get("threshold")) for entry in shown] == [(90, 79), (8.15, None)]
-    assert from_form(shown, 100, TEXTS, {"Support"}) == stored
+    assert from_form(shown, 100, TEXTS, stored) == stored
 
 
 @pytest.mark.unit

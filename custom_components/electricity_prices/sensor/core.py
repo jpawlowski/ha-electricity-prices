@@ -50,6 +50,7 @@ from .calculators import (
     ElectricityPricesVolatilityCalculator,
     ElectricityPricesWindow24hCalculator,
 )
+from .calculators.feed_in import ElectricityPricesFeedInCalculator
 from .chart_data import build_chart_data_attributes, build_chart_response, chart_data_params, get_chart_data_state
 from .chart_metadata import build_chart_metadata_attributes, chart_metadata_params, get_chart_metadata_state
 from .definitions import ElectricityPricesSensorDescription
@@ -342,6 +343,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             timing_calculator=self._timing_calculator,
             volatility_calculator=self._volatility_calculator,
             metadata_calculator=self._metadata_calculator,
+            feed_in_calculator=ElectricityPricesFeedInCalculator(self.coordinator),
             get_lifecycle_state=lambda: self.coordinator.lifecycle.state,
             time_travel_calculator=self._time_travel_calculator,
             get_next_avg_n_hours_value=self._get_next_avg_n_hours_value,
@@ -738,7 +740,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
 
             # Special case: Energy Dashboard sensor always uses base currency
             # regardless of user display mode configuration
-            if self.entity_description.key == "current_interval_price_base":
+            if self.entity_description.key in ("current_interval_price_base", "feed_in_price_base"):
                 return format_price_unit_base(currency)
 
             # Get unit based on user configuration (major or minor)
@@ -833,6 +835,9 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             "current_interval_price_base",
             "next_interval_price",
             "previous_interval_price",
+            "feed_in_price",
+            "next_feed_in_price",
+            "feed_in_difference",
         }
     )
 
@@ -856,7 +861,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             return self.entity_description.suggested_display_precision
 
         # Energy Dashboard sensor: always base currency, always 4 decimals
-        if self.entity_description.key == "current_interval_price_base":
+        if self.entity_description.key in ("current_interval_price_base", "feed_in_price_base"):
             return 4
 
         # Interval price sensors: full data precision (subunit→2, base→4)

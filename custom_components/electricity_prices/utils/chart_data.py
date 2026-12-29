@@ -286,7 +286,7 @@ CHARTDATA_SERVICE_SCHEMA: Final = probatio.Schema(
         probatio.Optional("include_level", default=False): bool,
         probatio.Optional("include_rating_level", default=False): bool,
         probatio.Optional("include_average", default=False): bool,
-        probatio.Optional("price_source", default="total"): probatio.In(["total", "energy", "tax"]),
+        probatio.Optional("price_source", default="total"): probatio.In(["total", "energy", "tax", "feed_in"]),
         probatio.Optional("include_energy", default=False): bool,
         probatio.Optional("include_tax", default=False): bool,
         probatio.Optional("level_filter"): probatio.All(
@@ -510,7 +510,7 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
                 return {"min": round(min(prices) - padding_below, 1), "max": round(max(prices) + padding_above, 1)}
             return {"min": round(min(prices) - padding_below, 2), "max": round(max(prices) + padding_above, 2)}
 
-        for extra_source in ("energy", "tax"):
+        for extra_source in ("energy", "tax", "feed_in"):
             if extra_source != price_source:
                 yaxis_extra = _yaxis_for_source(extra_source)
                 if yaxis_extra:

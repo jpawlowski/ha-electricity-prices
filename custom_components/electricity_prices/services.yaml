@@ -68,6 +68,7 @@ get_apexcharts_yaml:
             - total
             - energy
             - tax
+            - feed_in
           translation_key: price_source
     highlight_best_price:
       required: false
@@ -190,6 +191,7 @@ get_chartdata:
                 - total
                 - energy
                 - tax
+                - feed_in
               translation_key: price_source
     filters:
       collapsed: true
@@ -374,6 +376,15 @@ find_cheapest_block:
       required: true
       selector:
         duration:
+    price_type:
+      required: false
+      default: consumption
+      selector:
+        select:
+          options:
+            - consumption
+            - feed_in
+          translation_key: price_type
     search_scope:
       required: false
       selector:
@@ -552,6 +563,15 @@ find_most_expensive_block:
       required: true
       selector:
         duration:
+    price_type:
+      required: false
+      default: consumption
+      selector:
+        select:
+          options:
+            - consumption
+            - feed_in
+          translation_key: price_type
     search_scope:
       required: false
       selector:
@@ -734,6 +754,15 @@ find_cheapest_hours:
       required: false
       selector:
         duration:
+    price_type:
+      required: false
+      default: consumption
+      selector:
+        select:
+          options:
+            - consumption
+            - feed_in
+          translation_key: price_type
     search_scope:
       required: false
       selector:
@@ -906,6 +935,15 @@ find_most_expensive_hours:
       required: false
       selector:
         duration:
+    price_type:
+      required: false
+      default: consumption
+      selector:
+        select:
+          options:
+            - consumption
+            - feed_in
+          translation_key: price_type
     search_scope:
       required: false
       selector:

@@ -25,8 +25,9 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_clas
 )
 from custom_components.electricity_prices.config_flow_handler.schemas.price_components import (
     CONF_COMPONENTS,
-    automatic_name,
+    FEED_IN_KINDS_LABELS,
     from_form,
+    get_feed_in_schema,
     get_price_components_schema,
     kind_label,
     to_form,
@@ -36,14 +37,15 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_tren
 __all__ = [
     "CONF_COMPONENTS",
     "CONF_HOMES",
+    "FEED_IN_KINDS_LABELS",
     "ConfigOverrides",
-    "automatic_name",
     "from_form",
     "get_best_price_schema",
     "get_blueprints_schema",
     "get_chart_data_export_schema",
     "get_credentials_schema",
     "get_display_settings_schema",
+    "get_feed_in_schema",
     "get_home_schema",
     "get_homes_schema",
     "get_options_init_schema",

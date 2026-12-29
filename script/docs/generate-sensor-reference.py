@@ -67,6 +67,21 @@ SENSOR_CATEGORIES: OrderedDict[str, list[str]] = OrderedDict(
             ],
         ),
         (
+            "Feed-In Price",
+            [
+                "feed_in_price",
+                "feed_in_price_base",
+                "next_feed_in_price",
+                "feed_in_difference",
+                "lowest_feed_in_price_today",
+                "highest_feed_in_price_today",
+                "average_feed_in_price_today",
+                "lowest_feed_in_price_tomorrow",
+                "highest_feed_in_price_tomorrow",
+                "average_feed_in_price_tomorrow",
+            ],
+        ),
+        (
             "Hourly Average Sensors",
             [
                 "current_hour_average_price",
@@ -227,6 +242,8 @@ BINARY_SENSOR_CATEGORIES: OrderedDict[str, list[str]] = OrderedDict(
             [
                 "best_price_period",
                 "peak_price_period",
+                "feed_in_costs_money",
+                "consumption_earns_money",
                 "connection",
                 "tomorrow_data_available",
                 "has_ventilation_system",
