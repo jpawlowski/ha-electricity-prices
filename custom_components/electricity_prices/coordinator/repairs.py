@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.logic.time import as_utc
 from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 
@@ -227,7 +228,7 @@ class ElectricityPricesRepairManager:
         if self._outage_since is None:
             self._outage_since = current_time
 
-        outage_duration = current_time - self._outage_since
+        outage_duration = as_utc(current_time) - as_utc(self._outage_since)
         if outage_duration >= OUTAGE_REPAIR_DELAY and not self._shown("api_outage"):
             await self._create_outage_repair()
 

@@ -28,6 +28,7 @@ from custom_components.electricity_prices.entity_utils.icons import (
 )
 from custom_components.electricity_prices.logic.price.aggregation import aggregate_level_data, aggregate_rating_data
 from custom_components.electricity_prices.logic.price.volatility import calculate_volatility_level
+from custom_components.electricity_prices.logic.time import as_utc
 from custom_components.electricity_prices.utils.average import calculate_next_n_hours_mean
 from custom_components.electricity_prices.utils.translations import get_attribution, get_custom_translation
 from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass
@@ -584,7 +585,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             starts_at = price_data.get("startsAt")  # Already datetime in local timezone
             if not starts_at:
                 continue
-            if not latest_timestamp or starts_at > latest_timestamp:
+            if not latest_timestamp or as_utc(starts_at) > as_utc(latest_timestamp):
                 latest_timestamp = starts_at
 
         # Return timezone-aware datetime (HA handles timezone display automatically)
@@ -774,7 +775,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             return False
         time = self.coordinator.time
         now = time.now()
-        return start <= now < end
+        return as_utc(start) <= as_utc(now) < as_utc(end)
 
     def _is_best_feed_in_period_active(self) -> bool:
         """Check if the current time is within a best feed-in period."""

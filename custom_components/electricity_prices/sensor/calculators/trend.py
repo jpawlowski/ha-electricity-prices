@@ -33,6 +33,7 @@ from custom_components.electricity_prices.coordinator.helpers import get_interva
 from custom_components.electricity_prices.entity_utils.colors import get_icon_color
 from custom_components.electricity_prices.logic.price.price_trend import calculate_price_trend
 from custom_components.electricity_prices.logic.stats import calculate_mean
+from custom_components.electricity_prices.logic.time import as_utc, shift_real_time
 from custom_components.electricity_prices.logic.trend import ElectricityPricesTrendThresholds, build_trend_timeline
 from custom_components.electricity_prices.sensor.helpers import aggregate_average_data
 from custom_components.electricity_prices.utils.average import calculate_next_n_hours_mean
@@ -143,11 +144,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         # Find current interval index to slice correct volatility window.
         # Without this, the volatility factor in calculate_price_trend() would analyze
         # prices from the start of the day instead of the actual lookahead window.
-        current_idx = None
-        for idx, interval in enumerate(all_intervals):
-            if time.get_interval_time(interval) == current_starts_at:
-                current_idx = idx
-                break
+        current_idx = self._find_current_interval_index(all_intervals, current_starts_at)
 
         if current_idx is not None:
             volatility_window = all_intervals[current_idx : current_idx + lookahead_intervals]
@@ -348,11 +345,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         all_intervals = today_prices + tomorrow_prices
         lookahead_intervals = self.coordinator.time.minutes_to_intervals(hours * 60)
 
-        current_idx = None
-        for idx, interval in enumerate(all_intervals):
-            if time.get_interval_time(interval) == current_starts_at:
-                current_idx = idx
-                break
+        current_idx = self._find_current_interval_index(all_intervals, current_starts_at)
 
         if current_idx is not None:
             volatility_window = all_intervals[current_idx : current_idx + lookahead_intervals]
@@ -467,7 +460,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         total_intervals = time.minutes_to_intervals(hours * 60)
         first_half_intervals = total_intervals // 2
         interval_duration = time.get_interval_duration()
-        first_half_end = next_interval_start + (interval_duration * first_half_intervals)
+        first_half_end = shift_real_time(next_interval_start, interval_duration * first_half_intervals)
 
         # Collect prices in the first half: [next_interval_start, first_half_end)
         first_prices = []
@@ -476,7 +469,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
             if starts_at is None:
                 continue
 
-            if next_interval_start <= starts_at < first_half_end:
+            if as_utc(next_interval_start) <= as_utc(starts_at) < as_utc(first_half_end):
                 price = price_data.get("total")
                 if price is not None:
                     first_prices.append(float(price))
@@ -516,8 +509,8 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         total_intervals = time.minutes_to_intervals(hours * 60)
         first_half_intervals = total_intervals // 2
         interval_duration = time.get_interval_duration()
-        later_half_start = next_interval_start + (interval_duration * first_half_intervals)
-        later_half_end = next_interval_start + (interval_duration * total_intervals)
+        later_half_start = shift_real_time(next_interval_start, interval_duration * first_half_intervals)
+        later_half_end = shift_real_time(next_interval_start, interval_duration * total_intervals)
 
         # Collect prices in the later half
         later_prices = []
@@ -526,7 +519,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
             if starts_at is None:
                 continue
 
-            if later_half_start <= starts_at < later_half_end:
+            if as_utc(later_half_start) <= as_utc(starts_at) < as_utc(later_half_end):
                 price = price_data.get("total")
                 if price is not None:
                     later_prices.append(float(price))
@@ -553,7 +546,7 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         if (
             self._trend_calculation_cache is not None
             and self._trend_calculation_timestamp is not None
-            and (now - self._trend_calculation_timestamp).total_seconds() < TREND_CACHE_SECONDS
+            and (as_utc(now) - as_utc(self._trend_calculation_timestamp)).total_seconds() < TREND_CACHE_SECONDS
         ):
             return self._trend_calculation_cache
 
@@ -641,7 +634,8 @@ class ElectricityPricesTrendCalculator(ElectricityPricesBaseCalculator):
         time = self.coordinator.time
         for idx, interval in enumerate(all_intervals):
             interval_start = time.get_interval_time(interval)
-            if interval_start and interval_start == current_interval_start:
+            # In UTC: in one zone the two 02:00 hours of the night the clocks go back compare as equal
+            if interval_start and as_utc(interval_start) == as_utc(current_interval_start):
                 return idx
         return None
 
