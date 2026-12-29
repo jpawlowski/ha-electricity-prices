@@ -2,8 +2,9 @@
 
 import asyncio
 import base64
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import logging
+import math
 import socket
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -16,13 +17,7 @@ from custom_components.electricity_prices.api.exceptions import (
 )
 from custom_components.electricity_prices.api.redaction import REDACT_KEYS, partial_redact, redact_data
 
-from .helpers import (
-    flatten_price_info,
-    is_quarter_hourly,
-    prepare_headers,
-    verify_graphql_response,
-    verify_response_or_raise,
-)
+from .helpers import flatten_price_info, prepare_headers, verify_graphql_response, verify_response_or_raise
 from .queries import ElectricityPricesQueryType
 
 _LOGGER = logging.getLogger(__name__)
@@ -264,25 +259,18 @@ class ElectricityPricesTibberClient:
         )
 
     def _calculate_interval_count(self, start_time: datetime, end_time: datetime) -> int:
-        """Calculate number of intervals needed based on date range."""
-        time_diff = end_time - start_time
+        """
+        Return how many intervals start in a range: hours before quarter hours began, quarter hours since.
 
-        if not is_quarter_hourly(start_time):
-            # Pre-resolution-change: hourly intervals only
-            interval_count = int(time_diff.total_seconds() / 3600)  # 3600s = 1h
-            _LOGGER_API_DETAILS.debug(
-                "Time range is pre-2025-10-01: expecting hourly intervals (count: %d)",
-                interval_count,
-            )
-        else:
-            # Post-resolution-change: quarter-hourly intervals
-            interval_count = int(time_diff.total_seconds() / 900)  # 900s = 15min
-            _LOGGER_API_DETAILS.debug(
-                "Time range is post-2025-10-01: expecting quarter-hourly intervals (count: %d)",
-                interval_count,
-            )
-
-        return interval_count
+        Rounded up, so that an end within an interval asks for it too.
+        """
+        start, end = start_time.astimezone(UTC), end_time.astimezone(UTC)
+        change = datetime(2025, 10, 1, tzinfo=start_time.tzinfo).astimezone(UTC)
+        change = min(max(change, start), end)
+        hourly = math.ceil((change - start) / timedelta(hours=1))
+        quarter_hourly = math.ceil((end - change) / timedelta(minutes=15))
+        _LOGGER_API_DETAILS.debug("Expecting %d hourly and %d quarter-hourly intervals", hourly, quarter_hourly)
+        return hourly + quarter_hourly
 
     async def _fetch_price_info_with_paging(
         self,
