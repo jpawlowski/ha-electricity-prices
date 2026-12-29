@@ -1,27 +1,29 @@
 """The runtime setting entities reach the calculated periods when they are restored, and stop when they are disabled."""
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.electricity_prices.const import DOMAIN
-from custom_components.electricity_prices.coordinator.data_transformation import ElectricityPricesDataTransformer
+from custom_components.electricity_prices.logic.period_handlers.day_pattern import detect_day_patterns
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
-from homeassistant.config_entries import ConfigSubentryDataWithId
-from homeassistant.const import ATTR_ENTITY_ID, EVENT_STATE_CHANGED, STATE_UNAVAILABLE
+from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentryDataWithId
+from homeassistant.const import ATTR_ENTITY_ID, EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from zoneinfo import ZoneInfo
-
-    from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
 
 VIEW = "01JTESTVIEW1"
 DURATION = "best_price_period_duration"
+PRICE = "current_interval_price"
 OVERRIDES = [
     pytest.param("number", "best_price_flex_override", "set_value", {"value": 33}, id="number"),
     pytest.param("switch", "best_price_enable_relaxation_override", "turn_off", {}, id="switch"),
@@ -75,15 +77,25 @@ def _state(hass: HomeAssistant, entity_id: str) -> str:
     return state.state
 
 
-def _coordinator(entry: MockConfigEntry, subentry_id: str) -> ElectricityPricesDataUpdateCoordinator:
-    """Return the coordinator of a home or view."""
-    data = entry.runtime_data
-    return (data.homes | data.views)[subentry_id].coordinator
+def _shown_periods(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, tuple[str, dict[str, Any]]]:
+    """Return state and attributes of all entities that show a best or peak price period."""
+    return {
+        state.entity_id: (state.state, dict(state.attributes))
+        for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if entity.domain in ("sensor", "binary_sensor")
+        and ("best_price" in entity.unique_id or "peak_price" in entity.unique_id)
+        and (state := hass.states.get(entity.entity_id)) is not None
+    }
 
 
-def _periods(entry: MockConfigEntry, subentry_id: str) -> dict[str, Any]:
-    """Return the calculated periods of a home or view."""
-    return _coordinator(entry, subentry_id).data["pricePeriods"]
+@pytest.fixture
+def calculations() -> Iterator[Mock]:
+    """Count the calculations: each one looks for the day patterns once."""
+    with patch(
+        "custom_components.electricity_prices.coordinator.data_transformation.detect_day_patterns",
+        side_effect=detect_day_patterns,
+    ) as detect:
+        yield detect
 
 
 @pytest.mark.parametrize("subentry_id", [TEST_HOME_SUBENTRY_ID, VIEW])
@@ -103,7 +115,7 @@ async def test_a_restored_override_counts_after_a_reload(
     override = _entity_id(hass, entry, subentry_id, key)
     await hass.services.async_call(platform, action, {ATTR_ENTITY_ID: override, **data}, blocking=True)
     expected = _state(hass, duration)
-    periods = _periods(entry, subentry_id)
+    shown = _shown_periods(hass, entry)
     assert expected != before
 
     seen: list[str] = []
@@ -119,23 +131,32 @@ async def test_a_restored_override_counts_after_a_reload(
     await hass.async_block_till_done()
 
     assert _state(hass, duration) == expected
-    assert _periods(entry, subentry_id) == periods
+    assert _shown_periods(hass, entry) == shown
     assert set(seen) == {expected}
 
-    await _coordinator(entry, subentry_id).async_refresh()
+    assert await async_setup_component(hass, HOMEASSISTANT_DOMAIN, {})
+    await hass.services.async_call(
+        HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY, {ATTR_ENTITY_ID: [duration]}, blocking=True
+    )
     assert _state(hass, duration) == expected
 
 
-async def test_restored_overrides_are_applied_once(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """All settings of a home together cost one calculation, on top of the one of the first update."""
-    invalidate = ElectricityPricesDataTransformer.invalidate_config_cache
-    with patch.object(
-        ElectricityPricesDataTransformer, "invalidate_config_cache", autospec=True, side_effect=invalidate
-    ) as invalidated:
-        assert await hass.config_entries.async_reload(entry.entry_id)
-        await hass.async_block_till_done()
+async def test_all_overrides_together_cost_one_calculation(
+    hass: HomeAssistant, entry: MockConfigEntry, calculations: Mock
+) -> None:
+    """Restoring them costs one per home and view on top of that of the first update, disabling them one."""
+    calculations.reset_mock()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert calculations.call_count == 2 * len(entry.subentries)
 
-    assert invalidated.call_count == len(entry.runtime_data.homes) + len(entry.runtime_data.views)
+    calculations.reset_mock()
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.config_subentry_id == VIEW and entity.domain in ("number", "switch"):
+            registry.async_update_entity(entity.entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    await hass.async_block_till_done()
+    assert calculations.call_count == 1
 
 
 @pytest.mark.parametrize("subentry_id", [TEST_HOME_SUBENTRY_ID, VIEW])
@@ -160,3 +181,55 @@ async def test_the_option_counts_again_once_the_override_is_disabled(
     await hass.async_block_till_done()
 
     assert _state(hass, duration) == before
+
+
+@pytest.mark.parametrize("subentry_id", [TEST_HOME_SUBENTRY_ID, VIEW])
+async def test_a_home_the_source_no_longer_has_stays_without_prices(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    tibber_viewer: dict[str, Any],
+    hass_storage: dict[str, Any],
+    subentry_id: str,
+) -> None:
+    """Restoring, changing or disabling an override does not bring back the prices stored before."""
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    hass_storage[f"{DOMAIN}.{entry.entry_id}_{subentry_id}"]["data"]["account"]["homes"].clear()
+    tibber_viewer["homes"].clear()
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    price = _entity_id(hass, entry, subentry_id, PRICE)
+    override = _entity_id(hass, entry, subentry_id, "best_price_flex_override")
+    shown = _shown_periods(hass, entry)
+    assert _state(hass, price) == STATE_UNKNOWN
+    assert _state(hass, _entity_id(hass, entry, subentry_id, DURATION)) == STATE_UNKNOWN
+
+    await hass.services.async_call("number", "set_value", {ATTR_ENTITY_ID: override, "value": 33}, blocking=True)
+    assert _state(hass, price) == STATE_UNKNOWN
+    assert _shown_periods(hass, entry) == shown
+
+    er.async_get(hass).async_update_entity(override, disabled_by=er.RegistryEntryDisabler.USER)
+    await hass.async_block_till_done()
+    assert _state(hass, price) == STATE_UNKNOWN
+    assert _shown_periods(hass, entry) == shown
+
+
+async def test_a_failed_setup_leaves_no_setting_entities_behind(
+    hass: HomeAssistant, entry: MockConfigEntry, calculations: Mock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The next setup finds nothing loaded and works."""
+    override = _entity_id(hass, entry, TEST_HOME_SUBENTRY_ID, "best_price_flex_override")
+    before = _state(hass, override)
+    # The first updates of home and view work, the calculation with the overrides does not
+    calculations.side_effect = [{}, {}, RuntimeError]
+    assert not await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert _state(hass, override) == STATE_UNAVAILABLE
+
+    calculations.side_effect = detect_day_patterns
+    caplog.clear()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _state(hass, override) == before
+    assert [record.getMessage() for record in caplog.records if record.levelname == "ERROR"] == []

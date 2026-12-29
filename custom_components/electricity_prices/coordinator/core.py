@@ -591,6 +591,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         if not self.data or "priceInfo" not in self.data:
             self._log.debug("No data to re-transform")
             return
+        if not self.data["priceInfo"]:
+            # Empty on purpose, as for a home that its source no longer has. The pool can still hold prices
+            self.async_update_listeners()
+            return
         # From the pool, because billing by the hour leaves out hours that lack a quarter
         # Before a contract begins, there are no prices on purpose, though an action may have fetched some
         pending = self.subscription_phase == PHASE_PENDING

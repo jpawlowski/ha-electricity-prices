@@ -202,12 +202,17 @@ async def async_setup_entry(
     # Before the other platforms, or their entities would first show periods without the restored settings,
     # which automations take for a change
     await hass.config_entries.async_forward_entry_setups(entry, SETTING_PLATFORMS)
-    for home in entry.runtime_data.homes_and_views():
-        if home.coordinator.get_active_overrides():
-            await home.coordinator.async_handle_config_override_update()
-    await hass.config_entries.async_forward_entry_setups(
-        entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
-    )
+    try:
+        for home in entry.runtime_data.homes_and_views():
+            if home.coordinator.get_active_overrides():
+                await home.coordinator.async_handle_config_override_update()
+        await hass.config_entries.async_forward_entry_setups(
+            entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
+        )
+    except BaseException:
+        # Home Assistant unloads no platforms of a setup that failed, and refuses to set up a loaded one again
+        await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
+        raise
 
     return True
 
