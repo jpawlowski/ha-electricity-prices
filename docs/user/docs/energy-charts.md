@@ -88,9 +88,9 @@ The exchange states no price level, so the integration works it out: it compares
 |-------|--------------------------------|
 | **VERY_CHEAP** | up to 60 % |
 | **CHEAP** | up to 90 % |
-| **NORMAL** | up to 115 % |
-| **EXPENSIVE** | up to 140 % |
-| **VERY_EXPENSIVE** | more |
+| **NORMAL** | below 115 % |
+| **EXPENSIVE** | below 140 % |
+| **VERY_EXPENSIVE** | 140 % and more |
 
 The limits were compared with Tibber's levels on two days in November 2026. The levels matched in every quarter hour. The prices of those days never reached the limits at 60 % and 140 %, so those two are not confirmed.
 

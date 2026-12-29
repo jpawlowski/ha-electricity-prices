@@ -84,7 +84,7 @@ This means **all intervals meet your criteria** (very cheap day!):
 
 ### Prices are in wrong currency or wrong units
 
-**Currency** is determined by your Tibber subscription (cannot be changed).
+**Currency** is determined by your Tibber subscription or your price zone (cannot be changed).
 
 **Display mode** (base vs. subunit) is configurable:
 - Change it in the [settings of your home](configuration.md#settings-of-a-home), under **Currency Display**

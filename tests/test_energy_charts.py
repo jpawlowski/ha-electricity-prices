@@ -9,7 +9,7 @@ import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api import (
-    ElectricityPricesApiClientError,
+    ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
     ElectricityPricesEnergyChartsProvider,
     ElectricityPricesHome,
@@ -134,6 +134,7 @@ def test_hourly_answers_keep_their_length() -> None:
         pytest.param({"status": 503}, id="server-error"),
         pytest.param({"text": "<html>"}, id="no-json"),
         pytest.param({"json": {**energy_charts_answer(TODAY, [1.0]), "unit": "EUR / kWh"}}, id="another-unit"),
+        pytest.param({"json": {**energy_charts_answer(TODAY, [1.0]), "unit": None}}, id="no-unit"),
         pytest.param({"json": energy_charts_answer(TODAY, [])}, id="nothing-yet"),
     ],
 )
@@ -254,8 +255,32 @@ async def test_without_a_rate_there_is_no_price(
     aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TODAY, [100.0]))
     aioclient_mock.get(f"{ECB}/D.SEK.EUR.SP00.A", text="KEY,TIME_PERIOD,OBS_VALUE\n")
 
-    with pytest.raises(ElectricityPricesApiClientError, match="No exchange rate"):
-        await provider.async_get_prices(await _home(provider, "SE4"), TODAY, TOMORROW)
+    home = await _home(provider, "SE4")
+    for _ in range(2):
+        with pytest.raises(ElectricityPricesApiClientTransientError, match="No exchange rate"):
+            await provider.async_get_prices(home, TODAY, TOMORROW)
+
+    assert _called(aioclient_mock).count("data-api.ecb.europa.eu") == 2, "an answer without rates is asked for again"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("body", ["<html>", "[]", '{"timestamps": ["x"]}'])
+async def test_an_unreadable_stand_in_is_an_outage_too(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker, body: str
+) -> None:
+    """Only this kind of error lets the pool go on with the prices it has."""
+    aioclient_mock.get(ENERGY_CHARTS, exc=TimeoutError())
+    aioclient_mock.get(f"{SMARD}/4169/DE/index_quarterhour.json", text=body)
+
+    with pytest.raises(ElectricityPricesApiClientTransientError, match="SMARD"):
+        await provider.async_get_prices(await _home(provider, "DE-LU"), TODAY, TOMORROW)
+
+
+@pytest.mark.unit
+def test_unreadable_rates_are_an_outage_too() -> None:
+    """A maintenance page is no reason to give up the prices that are there."""
+    with pytest.raises(ElectricityPricesApiClientTransientError, match="Central Bank"):
+        parse_rates("<html>\n<body>\n")
 
 
 @pytest.mark.unit

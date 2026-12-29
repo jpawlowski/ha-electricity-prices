@@ -5,7 +5,7 @@ import json
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
+from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
 
 from .http import async_get
 
@@ -55,10 +55,10 @@ def parse_prices(body: str) -> list[SpotPrice]:
         spot = [(start, price if price is None else float(price)) for start, price in zip(starts, prices, strict=True)]
     except (KeyError, TypeError, ValueError) as error:
         msg = f"Energy-Charts sent an answer in an unknown form: {error!r}"
-        raise ElectricityPricesApiClientError(msg) from error
-    if unit.replace(" ", "") != UNIT:
+        raise ElectricityPricesApiClientTransientError(msg) from error
+    if str(unit).replace(" ", "") != UNIT:
         msg = f"Energy-Charts sent prices in {unit!r} instead of {UNIT!r}"
-        raise ElectricityPricesApiClientError(msg)
+        raise ElectricityPricesApiClientTransientError(msg)
 
     result: list[SpotPrice] = []
     for index, (start, price) in enumerate(spot):

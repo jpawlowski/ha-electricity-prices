@@ -16,7 +16,8 @@ Each home and each time-travel view writes two files through Home Assistant's `S
 **Prices live only in the interval pool.** The coordinator store holds no price data, so nothing has to be cleared at
 midnight: `get_intervals_for_day_offsets()` (`coordinator/helpers.py`) filters the pool's flat interval list by date,
 and a new day simply selects different intervals. The pool's garbage collector keeps the range from the day before
-yesterday to tomorrow (`PROTECTED_DAYS_BEFORE`, `PROTECTED_DAYS_AFTER` in `coordinator/interval_pool/cache.py`).
+yesterday to tomorrow (`PROTECTED_DAYS_BEFORE`, `PROTECTED_DAYS_AFTER` in `coordinator/interval_pool/cache.py`). For a source with exchange
+prices it keeps four more days before that (`history_days`), which the price levels compare with.
 
 User data is refreshed once a day (`_user_update_interval` in `coordinator/core.py`), and hourly while the
 subscription is still pending (`PENDING_USER_UPDATE_INTERVAL` in `coordinator/price_data_manager.py`).

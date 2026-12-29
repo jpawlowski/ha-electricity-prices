@@ -1,7 +1,7 @@
 """A home with exchange prices, from the setup to the actions, with the real flow, coordinator and pool."""
 
 from collections.abc import AsyncIterator
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -10,6 +10,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.logic.price.level import LEVEL_WINDOW
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -219,3 +220,13 @@ async def test_there_are_no_credentials_to_replace(hass: HomeAssistant, entry: M
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_credentials"
+
+
+async def test_the_history_covers_72_hours_when_summer_time_begins(entry: ConfigEntry) -> None:
+    """The three local days before 30 March 2026 have only 71 hours."""
+    [home] = entry.runtime_data.homes.values()
+    midnight = datetime(2026, 3, 30, tzinfo=BERLIN)
+
+    earliest = midnight - home.coordinator.interval_pool._history  # noqa: SLF001 - Filling the pool for March would only repeat this.
+
+    assert midnight.astimezone(UTC) - earliest.astimezone(UTC) >= LEVEL_WINDOW

@@ -6,7 +6,7 @@ from itertools import takewhile
 import math
 from typing import TYPE_CHECKING
 
-from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
+from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
 
 from .http import async_get
 
@@ -42,7 +42,7 @@ class ElectricityPricesExchangeRates:
         Return how much of the currency one euro costs, for each delivery day from first to last.
 
         Raises:
-            ElectricityPricesApiClientError: If the bank does not answer, or has no rate for a day.
+            ElectricityPricesApiClientTransientError: If the bank does not answer, or has no rate for a day.
 
         """
         days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
@@ -55,8 +55,10 @@ class ElectricityPricesExchangeRates:
         for day in days:
             earlier = list(takewhile(lambda rate, limit=_last_rate_day(day): rate[0] <= limit, published))
             if not earlier:
+                # An answer without rates must not count as fetched
+                self._covered.pop(currency, None)
                 msg = f"No exchange rate for {currency} on {day.isoformat()}"
-                raise ElectricityPricesApiClientError(msg)
+                raise ElectricityPricesApiClientTransientError(msg)
             result[day] = earlier[-1][1]
         return result
 
@@ -78,7 +80,7 @@ class ElectricityPricesExchangeRates:
                 "detail": "dataonly",
             },
         )
-        self._rates[currency] = parse_rates(body)
+        self._rates.setdefault(currency, {}).update(parse_rates(body))
         self._covered[currency] = (start, end)
 
 
@@ -91,7 +93,7 @@ def parse_rates(body: str) -> dict[date, float]:
         }
     except (KeyError, TypeError, ValueError) as error:
         msg = f"The European Central Bank sent an answer in an unknown form: {error!r}"
-        raise ElectricityPricesApiClientError(msg) from error
+        raise ElectricityPricesApiClientTransientError(msg) from error
     return {day: rate for day, rate in rates.items() if math.isfinite(rate) and rate > 0}
 
 

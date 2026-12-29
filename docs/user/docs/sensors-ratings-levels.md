@@ -12,7 +12,7 @@ The integration provides **two** classification systems for electricity prices. 
 |--|---------|--------|
 | **Source** | Calculated by integration | Provided by Tibber, [calculated](energy-charts.md#price-levels) for exchange prices |
 | **Scale** | 3 levels (LOW, NORMAL, HIGH) | 5 levels (VERY_CHEAP → VERY_EXPENSIVE) |
-| **Basis** | Trailing 24h average | Daily min/max range |
+| **Basis** | Trailing 24h average | Average of the 72 hours before |
 | **Best for** | Automations (simple thresholds) | Dashboard displays (fine granularity) |
 | **Configurable** | Yes (thresholds) | Gap tolerance only |
 | **Automation attribute** | `rating_level` (always lowercase English) | `level` (always uppercase English) |

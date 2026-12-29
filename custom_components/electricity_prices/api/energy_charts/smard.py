@@ -10,7 +10,7 @@ import json
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
+from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
 
 from .http import async_get
 
@@ -72,7 +72,7 @@ async def _async_get_series(
                     result.append((starts_at, starts_at + length, float(price)))
     except (KeyError, TypeError, ValueError) as error:
         msg = f"SMARD sent an answer in an unknown form: {error!r}"
-        raise ElectricityPricesApiClientError(msg) from error
+        raise ElectricityPricesApiClientTransientError(msg) from error
     return result
 
 

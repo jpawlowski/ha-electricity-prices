@@ -33,6 +33,6 @@ days of prices again, from a source that allows two requests a minute.
 
 ## Consequences
 
-- The pool of such a home keeps three more days, for the levels.
+- The pool of such a home keeps four more days, for the levels: 72 hours, and a day to spare for the change to summer time.
 - A component that needs more than the price and the time of day needs a new field in the formula.
 - Two homes in the same zone cannot have different components: the zone is the ID of the home.
