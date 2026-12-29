@@ -35,6 +35,7 @@ from custom_components.electricity_prices.logic.subscription import (
     PHASE_PENDING,
     get_subscription_last_interval_start,
 )
+from custom_components.electricity_prices.logic.time import shift_real_time
 from custom_components.electricity_prices.time_travel import (
     QUARTER_HOURLY_SINCE,
     TimeShift,
@@ -510,7 +511,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             zone = self.home_config.time_zone
             around, api_called = await self.interval_pool.get_intervals(
                 clock_hour_key(start_time).astimezone(zone),
-                clock_hour_key(end_time + timedelta(minutes=59, seconds=59)).astimezone(zone),
+                clock_hour_key(shift_real_time(end_time, timedelta(minutes=59, seconds=59))).astimezone(zone),
                 track_degraded=False,
             )
             # From what came back, not from the cache, which may have evicted it meanwhile

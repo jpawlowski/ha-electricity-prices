@@ -598,20 +598,11 @@ class ElectricityPricesIntervalPool:
         Returns:
             Dict with count, expected, and has_gaps.
 
-        Note on DST:
-            expected_count is derived from UTC-duration arithmetic and will be
-            off by ±4 on spring-forward/fall-back days.  has_gaps uses a
-            separate UTC-aware consecutive-interval check that is immune to this.
-
         """
         start_iso, end_iso = self._cache.get_protected_range()
         start_dt = datetime.fromisoformat(start_iso)
         end_dt = datetime.fromisoformat(end_iso)
 
-        # Nominal expected count for diagnostics. On spring-forward days this
-        # over-estimates by 4 (the 4 non-existent 02:xx local slots); on
-        # fall-back days it under-estimates by 4. The has_gaps flag is
-        # determined independently via UTC-aware logic below.
         expected_count = int((end_dt - start_dt).total_seconds() / (15 * 60))
 
         # Count actual intervals
@@ -631,17 +622,7 @@ class ElectricityPricesIntervalPool:
 
     def _has_real_gaps_in_range(self, start_iso: str, end_iso: str) -> bool:
         """
-        Check for coverage gaps using UTC-aware consecutive-interval comparison.
-
-        The naive key-counting approach in _get_sensor_interval_stats() visits
-        'phantom' timestamps that don't exist on DST spring-forward days
-        (e.g. 02:00-02:45 when clocks jump 02:00→03:00).  Those slots are
-        permanently absent from the index, producing a false positive every
-        spring-forward day until the next HA restart.
-
-        This method avoids the problem by comparing consecutive cached intervals
-        via their UTC times: the jump from 01:45+01:00 (CET) to 03:00+02:00
-        (CEST) is exactly 15 minutes in UTC, so no gap is reported.
+        Check whether two neighboring intervals are further apart than one interval is long.
 
         Boundary comparisons (first/last interval vs start/end of protected
         range) use the naive 19-char local time representation to stay
