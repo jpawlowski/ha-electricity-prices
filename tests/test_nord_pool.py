@@ -347,3 +347,14 @@ async def test_a_refusal_stops_the_days_that_are_left(
     with pytest.raises(ElectricityPricesApiClientTransientError, match="leaving it alone"):
         await _prices(provider, end=TOMORROW + timedelta(days=2))
     assert aioclient_mock.call_count == 1
+
+
+@pytest.mark.unit
+async def test_a_range_over_the_repeated_hour_is_not_empty(
+    provider: ElectricityPricesNordPoolService, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """02:30 in summer time is before 02:15 in winter time, though the clock says otherwise."""
+    serve(aioclient_mock)
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=CET)
+
+    assert len(await _prices(provider, start=start, end=start.replace(minute=15, fold=1))) == 3

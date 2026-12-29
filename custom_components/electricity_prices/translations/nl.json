@@ -6204,7 +6204,7 @@
     },
     "service_token_rejected": {
       "title": "{service} accepteert het token niet",
-      "description": "De prijzen blijven van de andere diensten komen, maar {service} kan niet meer inspringen. Open de integratie, kies in het menu met de drie puntjes van het item **Opnieuw configureren** en voer een nieuw token in. De melding verdwijnt zodra het token werkt."
+      "description": "{service} accepteert je token niet meer en kan pas weer leveren als je een nieuw token invoert. Tot die tijd worden de andere diensten gevraagd. Open de integratie, kies in het menu met de drie puntjes van het item **Opnieuw configureren** en voer een nieuw token in. De melding verdwijnt zodra het token werkt."
     }
   },
   "exceptions": {

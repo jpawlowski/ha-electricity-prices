@@ -45,16 +45,16 @@ For every request, the integration asks the first service that has your zone. It
 - have gaps up to today, or
 - lack tomorrow although the auction must have published it, which is from 14:00 Central European Time. Before that, a missing tomorrow is normal and no reason to ask anybody else.
 
-Each answer takes a whole delivery day (midnight to midnight Central European Time) from one service, so that no currency conversion changes within a day. Only where part of a day was already stored and the rest arrives later can a day hold both; outside the euro, the two conversions may then differ a little. When no service has the whole day, the integration takes the most complete one and writes that into the log once.
+Each answer takes a whole delivery day (midnight to midnight Central European Time) from one service, so that no currency conversion changes within a day. Only where part of a day was already stored and the rest arrives later can a day hold both; outside the euro, the two conversions may then differ a little. When no service has the whole day, the integration takes the most complete one and writes that into the log once. When a service failed and a day up to today has no price from anybody, the request counts as failed, so that you see it in the log and as an outage. With today's prices there, the integration goes on with what it has and only notes the missing days.
 
 Two more rules protect you and the services:
 
-- **A whole day of exactly zero** for every quarter hour is taken for a fault of that service, and the next one is asked. If the others say the same, or have nothing to say, it is believed. While one of them does not answer, the day waits.
-- **A service that fails is left alone** for a while: 10 minutes after an outage, an hour after a refusal or a rejected token, and as long as it asks for after a "too many requests". A service that only stands in is asked at most once an hour for a day up to today that it lacked too.
+- **A whole day of exactly zero** for every quarter hour is taken for a fault of that service, and the next one is asked. For a day that must be published by now, it is believed if the others say the same or have nothing to say. For tomorrow before 14:00, every one of them has to say the same. While one of them does not answer, the day waits.
+- **A service that fails is left alone** for a while: 10 minutes after an outage, an hour after a refusal or a rejected token, and as long as it asks for after a "too many requests". After a failure, it is not tried again within the same request. A service that only stands in is asked at most once an hour for a day up to today that it had nothing to add to.
 
 **What it costs:** on a normal day, one request per service you actually need. While the first one has everything, the others are not asked at all. Homes and [time-travel views](time-travel.md) in one zone share the requests.
 
-**A rejected ENTSO-E token** raises a repair notice while another service delivers: prices go on, and you renew the token with **Reconfigure**. The integration only asks you to sign in again when no other selected service has your zone.
+**A rejected ENTSO-E token** raises a repair notice whenever the integration does not ask you to sign in again: you renew the token with **Reconfigure**, and until then the other services are asked. The integration only asks you to sign in again when no other selected service has your zone.
 
 **Which service delivered** today's prices is in the `price_service` attribute of the **Data Lifecycle Status** sensor, and for every day in the diagnostics. The attribution names the services you chose.
 

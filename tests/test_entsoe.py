@@ -421,3 +421,14 @@ async def test_a_new_token_replaces_the_old_one(hass: HomeAssistant, aioclient_m
     assert entry.data["security_token"] == TOKEN
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.unit
+async def test_a_range_over_the_repeated_hour_is_not_empty(
+    provider: ElectricityPricesEntsoeService, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """02:30 in summer time is before 02:15 in winter time, though the clock says otherwise."""
+    aioclient_mock.get(API, text=NO_DATA)
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=BERLIN)
+
+    assert await _prices(provider, start=start, end=start.replace(minute=15, fold=1)) == []

@@ -6204,7 +6204,7 @@
     },
     "service_token_rejected": {
       "title": "{service} godtar inte din token",
-      "description": "Priserna fortsätter att komma från de andra tjänsterna, men {service} kan inte längre rycka in. Öppna integrationen, välj **Konfigurera om** i postens meny med tre punkter och ange en ny token. Meddelandet försvinner när din token fungerar."
+      "description": "{service} godtar inte längre din token och kan inte leverera förrän du anger en ny. Under tiden tillfrågas de andra tjänsterna. Öppna integrationen, välj **Konfigurera om** i postens meny med tre punkter och ange en ny token. Meddelandet försvinner när din token fungerar."
     }
   },
   "exceptions": {

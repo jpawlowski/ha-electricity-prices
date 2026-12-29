@@ -1,6 +1,6 @@
 """ENTSO-E as a service of exchange prices."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientError
@@ -61,6 +61,8 @@ class ElectricityPricesEntsoeService(ElectricityPricesExchangeService):
         self, zone: ElectricityPricesZone, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:
         """Return the prices between start and end, converted to the currency of the zone."""
+        # Two times of one zone are compared by the clock on the wall, which repeats an hour in autumn
+        start, end = start.astimezone(UTC), end.astimezone(UTC)
         if start >= end:
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)

@@ -67,8 +67,8 @@ class ElectricityPricesProvider(ABC):
         market_timezone: For a source with zones whose server counts days in one time zone for all of them, its name.
             None where a day is that of the zone.
         states_levels: Whether its prices come with a level. Otherwise the integration works it out.
-        rejected_listener: For a source that goes on without one of its services: called with the name of a service and
-            whether it rejects its credentials.
+        rejected_listener: For a source with several services: called with the name of one and whether it rejects its
+            credentials without the source asking for new ones.
         data_credit: Who has to be named as the origin of the data, where that is more than the name of the source.
         redact_keys: Keys in the source's own answers that identify a person or place or hold a secret.
         profile: What decides whom the source suits, for the help in the setup.

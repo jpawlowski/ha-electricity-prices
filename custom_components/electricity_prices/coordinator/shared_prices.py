@@ -11,7 +11,7 @@ server for whole days anyway. What a source left out of an answer is its own bus
 """
 
 import asyncio
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING, NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -106,7 +106,7 @@ class ElectricityPricesSharedPrices:
             return await self._provider.async_get_prices(home, start, end)
         zone = ZoneInfo(self._provider.market_timezone or home.timezone)
         first = start.astimezone(zone).date()
-        last = (end - timedelta(microseconds=1)).astimezone(zone).date()
+        last = (end.astimezone(UTC) - timedelta(microseconds=1)).astimezone(zone).date()
         days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
 
         now = dt_util.utcnow()

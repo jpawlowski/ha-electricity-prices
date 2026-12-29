@@ -4,11 +4,12 @@ The price source "Exchange prices": the services of the exchange price that the 
 For every request the first service that has the zone and is not paused is asked. The next one is asked for the days
 that it failed for, that have gaps up to today, or that lack tomorrow although the auction must have been published, so
 that a service that only stands in is not asked while the first one has everything. A whole day comes from one service:
-they convert into other currencies differently.
+they convert into other currencies differently. A service that fails is not tried again within the same request.
 """
 
 from dataclasses import replace
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from itertools import count
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar, override
 from zoneinfo import ZoneInfo
@@ -62,8 +63,10 @@ PUBLISHED_BY = time(14)
 # refusal or rejected token lasts longer than an outage.
 PAUSE_AFTER_FAILURE = timedelta(minutes=10)
 PAUSE_AFTER_REFUSAL = timedelta(hours=1)
-# How long a service that only stands in is not asked again for a day up to today that it lacked too
+# How long a service that only stands in is not asked again for a day up to today that it had nothing to add to
 ASK_STAND_IN_AGAIN_AFTER = timedelta(hours=1)
+# Days with less between them are asked for in one request, which the files and ranges of the services cover
+NEAR = timedelta(days=7)
 NOTES_KEPT = 200
 
 type _Prices = list[ElectricityPricesInterval]
@@ -143,9 +146,12 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
             key: self.services[key](credentials, session=session, user_agent=user_agent, now=now)
             for key in self.chosen(credentials)
         }
-        self._paused: dict[str, tuple[datetime, ElectricityPricesApiClientError]] = {}
-        self._lacked: dict[tuple[str, str, date], datetime] = {}
-        self._reported: set[tuple[str, date]] = set()
+        # Each pause with its number, so that an answer to an older request does not end it
+        self._paused: dict[str, tuple[datetime, ElectricityPricesApiClientError, int]] = {}
+        self._numbers = count()
+        # Until when a stand-in is not asked for a day again, and for how many seconds of it it had prices
+        self._lacked: dict[tuple[str, str, date], tuple[datetime, float]] = {}
+        self._reported: set[tuple[str, str, date]] = set()
 
     @override
     async def async_get_account(self) -> ElectricityPricesAccount:
@@ -158,6 +164,8 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         self, home: ElectricityPricesHome, start: datetime, end: datetime
     ) -> list[ElectricityPricesInterval]:
         """Return the prices of every delivery day the range touches, each from one service."""
+        # Two times of one zone are compared by the clock on the wall, which repeats an hour in autumn
+        start, end = start.astimezone(UTC), end.astimezone(UTC)
         if start >= end:
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
@@ -179,34 +187,51 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
     async def _async_ask(self, key: str, request: _Request) -> None:
         """Ask one service for the days that are still open."""
         now = request.now
-        zone = request.zone
-        days = sorted(request.pending)
         paused = self._paused.get(key)
         if paused and now < paused[0]:
-            request.failed(key, days, _remaining(paused[1], paused[0] - now))
+            request.failed(key, sorted(request.pending), _remaining(paused[1], paused[0] - now))
             return
         stands_in = key != request.candidates[0]
-        if stands_in:
-            days = [day for day in days if (again := self._lacked.get((key, zone.code, day))) is None or now >= again]
+        days = [
+            day for day in sorted(request.pending) if not (stands_in and self._has_nothing_to_add(key, day, request))
+        ]
+        service = self._services[key]
+        spans = _spans(days, timedelta(days=1) if service.asks_by_day else NEAR)
 
-        for run in _runs(days):
+        for index, span in enumerate(spans):
+            number = next(self._numbers)
             try:
-                intervals = await self._services[key].async_get_prices(
-                    zone, _midnight(run[0]), _midnight(run[-1] + timedelta(days=1))
+                intervals = await service.async_get_prices(
+                    request.zone, _midnight(span[0]), _midnight(span[-1] + timedelta(days=1))
                 )
             except ElectricityPricesApiClientError as error:
                 self._pause(key, error, request)
-                request.failed(key, run, error)
-                continue
-            self._paused.pop(key, None)
-            self._report_token(key, rejected=False)
-            request.answered(key, run, intervals)
+                request.failed(key, [day for rest in spans[index:] for day in rest], error)
+                return
+            if (paused := self._paused.get(key)) is None or paused[2] < number:
+                self._paused.pop(key, None)
+                self._report_token(key, rejected=False)
+            answered = request.answered(key, span, intervals)
             if not stands_in:
                 continue
-            for day in run:
-                if day <= request.today and day in request.pending:
-                    self._lacked[key, zone.code, day] = now + ASK_STAND_IN_AGAIN_AFTER
+            for day, (covered, added) in answered.items():
+                # Zeros are only believed once everybody has been asked about them, every time
+                if not added and day <= request.today and day in request.pending and day not in request.zeros:
+                    self._lacked[key, request.zone.code, day] = (now + ASK_STAND_IN_AGAIN_AFTER, covered)
                     _trim(self._lacked)
+
+    def _has_nothing_to_add(self, key: str, day: date, request: _Request) -> bool:
+        """
+        Return whether a stand-in answered a day a short while ago and had nothing beyond what is there now.
+
+        It is asked anyway while zeros wait for its word, and for a day nobody has and another service failed for.
+        """
+        note = self._lacked.get((key, request.zone.code, day))
+        if note is None or request.now >= note[0] or day in request.zeros:
+            return False
+        if day not in request.best:
+            return note[1] == 0 and day not in request.unanswered
+        return note[1] <= _duration(request.best[day][1])
 
     def _pause(self, key: str, error: ElectricityPricesApiClientError, request: _Request) -> None:
         """Leave a service alone after it failed, where that spares a request."""
@@ -222,30 +247,22 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
             )
         else:
             return
-        self._paused[key] = (request.now + pause, error)
+        self._paused[key] = (request.now + pause, error, next(self._numbers))
         _LOGGER.info("%s failed, leaving it alone for %s: %s", self.services[key].name, pause, error)
 
     def _answer(self, request: _Request) -> list[ElectricityPricesInterval]:
         """Return what the services delivered, or raise the most helpful of their errors."""
         for day, (key, prices) in request.zeros.items():
-            # Zeros for a whole day are believed once no service says otherwise and none is silent about it
-            if day not in request.best and day not in request.unanswered:
+            # Zeros for a whole day are believed once no service says otherwise and none failed. Where the day need
+            # not be there yet, having nothing says nothing, so then every service has to say the same.
+            if (
+                day not in request.best
+                and day not in request.unanswered
+                and (request.is_due(day) or request.zero_services[day] == set(request.candidates))
+            ):
                 request.best[day] = (key, prices)
 
-        rejected = [key for key, error in request.errors.items() if _is_rejection(error)]
-        if rejected and request.best:
-            for key in rejected:
-                self._report_token(key, rejected=True)
-        for day, (_, prices) in request.best.items():
-            if (
-                len(request.candidates) > 1
-                and day <= request.today
-                and _duration(prices) < _length(day)
-                and (request.zone.code, day) not in self._reported
-            ):
-                self._reported.add((request.zone.code, day))
-                _LOGGER.info("No service has all prices of %s on %s, using the most complete", request.zone.code, day)
-
+        self._report_incomplete(request)
         result: _Prices = [
             replace(interval, delivered_by=key)
             for day in request.days
@@ -253,10 +270,58 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
             for key, prices in (request.best[day],)
             for interval in prices
         ]
-        # An empty answer is one where a service answered and nothing that should be there is missing
-        if not result and request.errors and (not request.answers or request.days[0] <= request.today):
-            raise _most_helpful(request)
+        error = self._error_of(request, delivered=bool(result))
+        # Rejected credentials that start no reauthentication are only fixed if the user hears of them
+        if not isinstance(error, ElectricityPricesApiClientAuthenticationError):
+            for key, rejection in request.errors.items():
+                if _is_rejection(rejection):
+                    self._report_token(key, rejected=True)
+        if error:
+            raise error
         return result
+
+    def _error_of(self, request: _Request, *, delivered: bool) -> ElectricityPricesApiClientError | None:
+        """
+        Return the error to raise, or None if what was delivered will do.
+
+        It will not where a service failed and either nothing was delivered that should be, or a day up to today has no
+        price from anybody. With today delivered, the sensors have what they need, so the rest only goes to the log.
+        """
+        if not request.errors:
+            return None
+        missing = [
+            day
+            for day in request.days
+            if day <= request.today and day in request.unanswered and day not in request.best
+        ]
+        if not delivered and (not request.answers or request.days[0] <= request.today):
+            return _most_helpful(request)
+        if missing and request.today not in request.best:
+            return _most_helpful(request)
+        for day in missing:
+            if self._is_news("missing", request.zone.code, day):
+                _LOGGER.info(
+                    "No prices of %s on %s, a service failed: %s", request.zone.code, day, _most_helpful(request)
+                )
+        return None
+
+    def _report_incomplete(self, request: _Request) -> None:
+        """Say once which days no service has all prices of."""
+        for day, (_, prices) in request.best.items():
+            if (
+                len(request.candidates) > 1
+                and day <= request.today
+                and _duration(prices) < _length(day)
+                and self._is_news("incomplete", request.zone.code, day)
+            ):
+                _LOGGER.info("No service has all prices of %s on %s, using the most complete", request.zone.code, day)
+
+    def _is_news(self, what: str, zone: str, day: date) -> bool:
+        """Return whether something about a day is noticed for the first time."""
+        if (what, zone, day) in self._reported:
+            return False
+        self._reported.add((what, zone, day))
+        return True
 
     def _report_token(self, key: str, *, rejected: bool) -> None:
         """Tell the listener whether a service that needs credentials takes them."""
@@ -279,40 +344,55 @@ class _Request:
         self.pending = set(days)
         self.best: dict[date, tuple[str, _Prices]] = {}
         self.zeros: dict[date, tuple[str, _Prices]] = {}
+        self.zero_services: dict[date, set[str]] = {}
         self.unanswered: set[date] = set()
         self.errors: dict[str, ElectricityPricesApiClientError] = {}
         self.answers = 0
+
+    def is_due(self, day: date) -> bool:
+        """Return whether the prices of a day must be published by now."""
+        return day <= self.today or (day == self.today + timedelta(days=1) and self.published)
 
     def failed(self, key: str, days: list[date], error: ElectricityPricesApiClientError) -> None:
         """Note that a service said nothing about days, which stay open."""
         self.errors[key] = error
         self.unanswered.update(days)
 
-    def answered(self, key: str, days: list[date], intervals: list[ElectricityPricesInterval]) -> None:
-        """Keep the most complete prices of each day, and close the days nobody else has to be asked for."""
+    def answered(
+        self, key: str, days: list[date], intervals: list[ElectricityPricesInterval]
+    ) -> dict[date, tuple[float, bool]]:
+        """
+        Keep the most complete prices of each day, and close the days nobody else has to be asked for.
+
+        Returns:
+            For each day, for how many seconds the service has prices, and whether it added to what was there.
+
+        """
         self.answers += 1
         by_day: dict[date, _Prices] = {day: [] for day in days}
         for interval in intervals:
             if (day := interval.start.astimezone(MARKET_TIMEZONE).date()) in by_day:
                 by_day[day].append(interval)
+        answered: dict[date, tuple[float, bool]] = {}
         for day, prices in by_day.items():
             covered = _duration(prices)
             complete = covered >= _length(day)
             if complete and all(interval.total == 0 for interval in prices):
                 self.zeros.setdefault(day, (key, prices))
+                self.zero_services.setdefault(day, set()).add(key)
+                answered[day] = (covered, True)
                 continue
-            if prices and (day not in self.best or covered > _duration(self.best[day][1])):
+            added = bool(prices) and (day not in self.best or covered > _duration(self.best[day][1]))
+            if added:
                 self.best[day] = (key, prices)
+            answered[day] = (covered, added)
             if complete or not self._missing(day, covered):
                 self.pending.discard(day)
+        return answered
 
     def _missing(self, day: date, covered: float) -> bool:
         """Return whether an incomplete day is reason enough to ask another service."""
-        if day <= self.today:
-            return True
-        if day == self.today + timedelta(days=1):
-            return covered > 0 or self.published
-        return False
+        return self.is_due(day) or (day == self.today + timedelta(days=1) and covered > 0)
 
 
 def _is_rejection(error: ElectricityPricesApiClientError) -> bool:
@@ -358,15 +438,15 @@ def _remaining(error: ElectricityPricesApiClientError, left: timedelta) -> Elect
     return error
 
 
-def _runs(days: list[date]) -> list[list[date]]:
-    """Return sorted days in stretches without a gap, one request each."""
-    runs: list[list[date]] = []
+def _spans(days: list[date], apart: timedelta) -> list[list[date]]:
+    """Return sorted days in groups for one request each: those no more than `apart` from the one before."""
+    spans: list[list[date]] = []
     for day in days:
-        if runs and runs[-1][-1] == day - timedelta(days=1):
-            runs[-1].append(day)
+        if spans and day - spans[-1][-1] <= apart:
+            spans[-1].append(day)
         else:
-            runs.append([day])
-    return runs
+            spans.append([day])
+    return spans
 
 
 def _midnight(day: date) -> datetime:
@@ -384,7 +464,7 @@ def _duration(prices: _Prices) -> float:
     return sum(each.end.timestamp() - each.start.timestamp() for each in prices)
 
 
-def _trim(notes: dict[tuple[str, str, date], datetime]) -> None:
+def _trim(notes: dict[tuple[str, str, date], tuple[datetime, float]]) -> None:
     """Forget the oldest notes, so that months asked for by an action do not stay in memory."""
     while len(notes) > NOTES_KEPT:
         del notes[next(iter(notes))]

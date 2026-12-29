@@ -58,6 +58,8 @@ class _Service(ElectricityPricesExchangeService):
         """What to say about a day: None or no entry for nothing."""
         self.error: ElectricityPricesApiClientError | None = None
         self.requests: list[tuple[date, date]] = []
+        self.hold: asyncio.Event | None = None
+        """Set to keep a request waiting until the event is."""
 
     def publish(self, *days: date, price: float = 0.1, quarters: int = QUARTERS) -> None:
         for day in days:
@@ -69,9 +71,12 @@ class _Service(ElectricityPricesExchangeService):
     ) -> list[ElectricityPricesInterval]:
         last = end.astimezone(CET).date()
         self.requests.append((start.astimezone(CET).date(), last))
+        error = self.error
         await asyncio.sleep(0)
-        if self.error:
-            raise self.error
+        if self.hold:
+            await self.hold.wait()
+        if error:
+            raise error
         result = []
         day = start.astimezone(CET).date()
         while day < last:
@@ -106,6 +111,14 @@ class _Elsewhere(_Service):
     key = "elsewhere"
     name = "Elsewhere"
     profile = ElectricityPricesSourceProfile(zones=frozenset({"FR"}))
+
+
+class _FirstByDay(_First):
+    asks_by_day = True
+
+
+class _SecondByDay(_Second):
+    asks_by_day = True
 
 
 class _Source:
@@ -235,7 +248,7 @@ async def test_the_most_complete_day_counts_and_is_said_once(
         prices = await source.get()
         clock.now += timedelta(minutes=30)
 
-    assert len(prices) == 40, "the second is not asked again for an hour"
+    assert len(prices) == 60
     assert caplog.text.count("No service has all prices of DE-LU") == 1
 
 
@@ -335,6 +348,15 @@ async def test_a_rejected_token_waits_while_another_may_come_back(clock: _Clock)
 
     with pytest.raises(ElectricityPricesApiClientUnreachableError):
         await source.get()
+    assert source.tokens == [("With token", True)]
+
+
+async def test_a_rejected_token_is_reported_when_nobody_has_the_day_yet(clock: _Clock) -> None:
+    source = _Source(clock, _First, _Token)
+    source.services["token"].error = ElectricityPricesApiClientAuthenticationError("rejected")
+
+    assert await source.get(TOMORROW) == []
+    assert source.tokens == [("With token", True)]
 
 
 @pytest.mark.parametrize(
@@ -398,3 +420,136 @@ async def test_homes_and_a_view_cost_one_request_per_service(
     await shared.async_get_prices(HOME, start, start + timedelta(days=1))
 
     assert (len(first.requests), len(second.requests)) == expected
+
+
+async def test_zeros_ask_again_a_service_that_had_nothing_to_add(source: _Source, clock: _Clock) -> None:
+    first, second = source.services["first"], source.services["second"]
+    first.publish(TODAY, quarters=90)
+    await source.get()
+
+    clock.now += timedelta(minutes=5)
+    first.publish(TODAY, price=0.0)
+    second.publish(TODAY, price=0.2, quarters=40)
+    for _ in range(2):
+        assert _from(await source.get()) == {TODAY: {"second"}}
+        clock.now += timedelta(minutes=5)
+
+
+@pytest.mark.parametrize(("others", "expected"), [({}, 0), ({TOMORROW: 0.0}, QUARTERS)], ids=["silent", "the same"])
+async def test_zeros_of_a_day_that_need_not_be_there_need_agreement(
+    source: _Source, clock: _Clock, others: dict[date, float], expected: int
+) -> None:
+    """The pool keeps them for good, and silence before the publication says nothing."""
+    clock.now = clock.now.replace(hour=12, minute=5)
+    source.services["first"].publish(TOMORROW, price=0.0)
+    for day, price in others.items():
+        source.services["second"].publish(day, price=price)
+
+    assert len(await source.get(TOMORROW)) == expected
+
+
+async def test_a_better_stand_in_is_asked_every_time(source: _Source, clock: _Clock) -> None:
+    first, second = source.services["first"], source.services["second"]
+    first.publish(TODAY, quarters=40)
+    second.publish(TODAY, quarters=92)
+
+    assert len(await source.get()) == 92
+    clock.now += timedelta(minutes=5)
+    assert len(await source.get()) == 92
+    first.error = ElectricityPricesApiClientUnreachableError("down")
+    assert len(await source.get()) == 92
+
+
+async def test_a_lesser_stand_in_is_asked_once_the_first_fails(source: _Source, clock: _Clock) -> None:
+    first, second = source.services["first"], source.services["second"]
+    first.publish(TODAY, quarters=90)
+    second.publish(TODAY, quarters=60)
+    await source.get()
+
+    clock.now += timedelta(minutes=5)
+    first.error = ElectricityPricesApiClientUnreachableError("down")
+
+    assert len(await source.get()) == 60
+
+
+def _publish_every_other_day(service: _Service, days: int) -> None:
+    for back in range(days):
+        service.publish(TODAY - timedelta(days=back), quarters=QUARTERS if back % 2 else 90)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ElectricityPricesApiClientRateLimitError(600),
+        ElectricityPricesApiClientAuthenticationError("rejected"),
+        ElectricityPricesApiClientUnreachableError("down"),
+    ],
+)
+async def test_one_failure_is_enough_for_a_request(clock: _Clock, error: ElectricityPricesApiClientError) -> None:
+    """The further gaps of the same request are not tried."""
+    source = _Source(clock, _FirstByDay, _SecondByDay)
+    _publish_every_other_day(source.services["first"], 10)
+    source.services["second"].error = error
+
+    await source.get(TODAY - timedelta(days=9), TODAY)
+
+    assert len(source.services["second"].requests) == 1
+
+
+async def test_near_gaps_are_one_request(source: _Source) -> None:
+    _publish_every_other_day(source.services["first"], 20)
+
+    await source.get(TODAY - timedelta(days=19), TODAY)
+
+    assert len(source.services["second"].requests) == 1
+
+
+async def test_an_older_success_does_not_end_a_pause(source: _Source) -> None:
+    first, second = source.services["first"], source.services["second"]
+    first.publish(TODAY)
+    second.publish(TODAY)
+    gate = first.hold = asyncio.Event()
+    slow = asyncio.ensure_future(source.get())
+    await asyncio.sleep(0.01)
+    first.hold, first.error = None, ElectricityPricesApiClientRateLimitError(600)
+    await source.get()
+
+    gate.set()
+    await slow
+    await source.get()
+
+    assert len(first.requests) == 2
+
+
+@pytest.mark.parametrize("stand_in_has", [(), (YESTERDAY,)], ids=["nothing", "only yesterday"])
+async def test_a_failure_shows_while_today_is_missing(source: _Source, stand_in_has: tuple[date, ...]) -> None:
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+    source.services["second"].publish(*stand_in_has)
+
+    with pytest.raises(ElectricityPricesApiClientUnreachableError):
+        await source.get(YESTERDAY, TODAY)
+
+
+async def test_today_is_delivered_although_another_day_is_missing(
+    source: _Source, clock: _Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    source.services["first"].error = ElectricityPricesApiClientUnreachableError("down")
+    source.services["second"].publish(TODAY)
+
+    for _ in range(2):
+        assert _from(await source.get(YESTERDAY, TODAY)) == {TODAY: {"second"}}
+        clock.now += timedelta(minutes=1)
+
+    assert caplog.text.count("No prices of DE-LU on 2026-12-28") == 1
+
+
+async def test_a_range_over_the_repeated_hour_is_not_empty(clock: _Clock) -> None:
+    """02:30 in summer time is before 02:15 in winter time, though the clock says otherwise."""
+    source = _Source(clock, _First)
+    berlin = ZoneInfo("Europe/Berlin")
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=berlin)
+
+    await source.provider.async_get_prices(HOME, start, start.replace(minute=15, fold=1))
+
+    assert len(source.services["first"].requests) == 1

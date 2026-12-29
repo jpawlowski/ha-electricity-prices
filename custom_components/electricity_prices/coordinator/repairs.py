@@ -48,7 +48,7 @@ def rejected_issue_id(entry_id: str) -> str:
 @callback
 def async_set_rejected_issue(hass: HomeAssistant, entry_id: str, service: str, rejected: bool) -> None:
     """
-    Ask for new credentials of a service while the others stand in for it, or take the question back.
+    Ask for new credentials of a service that rejects them without a reauthentication, or take the question back.
 
     Args:
         hass: Home Assistant instance
@@ -64,7 +64,7 @@ def async_set_rejected_issue(hass: HomeAssistant, entry_id: str, service: str, r
             ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
     if (issue := registry.async_get_issue(DOMAIN, issue_id)) is None or not issue.active:
-        _LOGGER.warning("%s rejects its credentials, another service stands in - creating repair issue", service)
+        _LOGGER.warning("%s rejects its credentials - creating repair issue", service)
         ir.async_create_issue(
             hass,
             DOMAIN,

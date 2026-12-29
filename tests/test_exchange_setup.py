@@ -2,6 +2,8 @@
 
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
+import json
+from pathlib import Path
 import re
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -12,7 +14,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
@@ -26,6 +28,7 @@ FIRST_DAY = datetime(2026, 12, 23, tzinfo=BERLIN)
 TODAY = datetime(2026, 12, 29, tzinfo=BERLIN)
 PRICE = "sensor.germany_and_luxembourg_current_electricity_price"
 LIFECYCLE = "sensor.germany_and_luxembourg_data_lifecycle_status"
+TRANSLATIONS = Path(__file__).parents[1] / "custom_components" / DOMAIN / "translations"
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
 
@@ -333,3 +336,79 @@ async def test_an_entry_of_a_former_source_says_what_to_do(hass: HomeAssistant, 
         DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": created.entry_id}
     )
     assert result["reason"] == "source_gone"
+
+
+def _missing_placeholders(result: dict[str, Any]) -> set[str]:
+    """Return what the texts of a form refer to and do not get."""
+    texts = json.loads((TRANSLATIONS / "en.json").read_text())["config"]
+    step = texts["step"][result["step_id"]]
+    shown = [step.get("title", ""), step["description"], *(texts["error"][key] for key in result["errors"].values())]
+    wanted = {name for text in shown for name in re.findall(r"{(\w+)}", text)}
+    return wanted - set(result["description_placeholders"] or {})
+
+
+FAILURES = [
+    pytest.param({"status": 401}, "auth", id="rejected"),
+    pytest.param({"status": 429}, "rate_limited", id="rate-limit"),
+    pytest.param({"exc": TimeoutError()}, "connection", id="unreachable"),
+    pytest.param({"status": 500}, "service_error", id="server-error"),
+    pytest.param({"exc": RuntimeError()}, "unknown", id="unknown"),
+]
+
+
+@pytest.mark.parametrize(("reply", "error"), FAILURES)
+async def test_every_error_of_a_token_gets_its_placeholders(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    reply: dict[str, Any],
+    error: str,
+) -> None:
+    """When reconfiguring and reauthenticating; the setup is the next test."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ENTSOE, **reply)
+
+    result = await _reconfigure(hass, entry, "energy_charts", "entsoe")
+    result = await _step(hass, result, {"security_token": "other"})
+    assert result["errors"] == {"base": error}
+    assert not _missing_placeholders(result)
+
+    context = {"source": SOURCE_REAUTH, "entry_id": entry.entry_id}
+    result = dict(await hass.config_entries.flow.async_init(DOMAIN, context=context, data=dict(entry.data)))
+    result = await _step(hass, result, {"security_token": "other"})
+    assert result["errors"] == {"base": error}
+    assert not _missing_placeholders(result)
+
+
+@pytest.mark.parametrize(("reply", "error"), FAILURES)
+async def test_every_error_of_the_setup_gets_its_placeholders(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reply: dict[str, Any], error: str
+) -> None:
+    aioclient_mock.get(ENTSOE, **reply)
+
+    result = await _choose(hass, "entsoe", "nord_pool")
+    result = await _step(hass, result, {"security_token": "other"})
+
+    assert result["errors"] == {"base": error}
+    assert not _missing_placeholders(result)
+
+
+async def test_every_other_error_gets_its_placeholders(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    result = await _choose(hass, "nord_pool", "nord_pool")
+    assert result["errors"] == {"base": "duplicate_service"}
+    assert not _missing_placeholders(result)
+
+    result = await _step(hass, result, {"service_1": "nord_pool"})
+    result = await _step(hass, result, {"confirm": False})
+    assert result["errors"] == {"base": "not_confirmed"}
+    assert not _missing_placeholders(result)
+
+    serve(aioclient_mock)
+    result = await _step(hass, result, {"confirm": True})
+    created = await _create(hass, result, "SE3")
+    result = await _reconfigure(hass, created, "energy_charts")
+    assert result["errors"] == {"base": "zone_not_covered"}
+    assert not _missing_placeholders(result)
+    await hass.config_entries.async_unload(created.entry_id)

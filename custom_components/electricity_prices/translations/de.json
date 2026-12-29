@@ -6204,7 +6204,7 @@
     },
     "service_token_rejected": {
       "title": "{service} akzeptiert den Token nicht",
-      "description": "Die Preise kommen weiter von den anderen Diensten, aber {service} kann nicht mehr einspringen. Öffne die Integration, wähle beim Eintrag im Menü mit den drei Punkten **Neu konfigurieren** und gib einen neuen Token ein. Der Hinweis verschwindet, sobald der Token funktioniert."
+      "description": "{service} nimmt deinen Token nicht mehr an und kann erst wieder liefern, wenn du einen neuen eingibst. Bis dahin werden die anderen Dienste gefragt. Öffne die Integration, wähle beim Eintrag im Menü mit den drei Punkten **Neu konfigurieren** und gib einen neuen Token ein. Der Hinweis verschwindet, sobald der Token funktioniert."
     }
   },
   "exceptions": {

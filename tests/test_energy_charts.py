@@ -15,6 +15,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesEnergyChartsService,
 )
 from custom_components.electricity_prices.api.energy_charts.client import parse_prices
+from custom_components.electricity_prices.api.energy_charts.smard import async_get_smard_prices
 from custom_components.electricity_prices.api.energy_charts.zones import SMARD_IDS
 from custom_components.electricity_prices.api.exchange_rate import parse_rates
 from custom_components.electricity_prices.api.zones import ZONES
@@ -393,3 +394,32 @@ def test_unreadable_rates_are_an_outage_too() -> None:
 def test_a_day_without_a_rate_is_left_out() -> None:
     """The bank lists some holidays with an empty value."""
     assert parse_rates("TIME_PERIOD,OBS_VALUE\n2026-12-25,\n2026-12-28,11.5\n") == {date(2026, 12, 28): 11.5}
+
+
+@pytest.mark.unit
+async def test_smard_takes_a_range_over_the_repeated_hour(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """02:30 in summer time is before 02:15 in winter time, though the clock says otherwise."""
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=BERLIN)
+    week = datetime(2026, 10, 19, tzinfo=BERLIN)
+    mock_smard(aioclient_mock, "DE-LU", {week: [[_milliseconds(start), 10.0]]})
+
+    prices = await async_get_smard_prices(
+        async_get_clientsession(hass), "Test/1.0", ZONES["DE-LU"], start, start.replace(minute=15, fold=1)
+    )
+
+    assert [price for _, _, price in prices] == [10.0]
+
+
+@pytest.mark.unit
+async def test_a_range_over_the_repeated_hour_is_not_empty(
+    provider: ElectricityPricesEnergyChartsService, aioclient_mock: AiohttpClientMocker
+) -> None:
+    start = datetime(2026, 10, 25, 2, 30, tzinfo=BERLIN)
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(start, [100.0]))
+    mock_smard(aioclient_mock, "DE-LU", {})
+
+    prices = await provider.async_get_prices(ZONES["DE-LU"], start, start.replace(minute=15, fold=1))
+
+    assert [price.total for price in prices] == [0.1]

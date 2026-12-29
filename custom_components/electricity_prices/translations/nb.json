@@ -6204,7 +6204,7 @@
     },
     "service_token_rejected": {
       "title": "{service} godtar ikke tokenet",
-      "description": "Prisene kommer fortsatt fra de andre tjenestene, men {service} kan ikke lenger steppe inn. Åpne integrasjonen, velg **Konfigurer på nytt** i menyen med tre prikker for oppføringen, og skriv inn et nytt token. Meldingen forsvinner så snart tokenet virker."
+      "description": "{service} godtar ikke tokenet ditt lenger og kan ikke levere før du skriver inn et nytt. I mellomtiden spørres de andre tjenestene. Åpne integrasjonen, velg **Konfigurer på nytt** i menyen med tre prikker for oppføringen, og skriv inn et nytt token. Meldingen forsvinner så snart tokenet virker."
     }
   },
   "exceptions": {

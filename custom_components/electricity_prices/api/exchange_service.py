@@ -32,6 +32,8 @@ class ElectricityPricesExchangeService(ABC):
         setup_placeholders: Values the texts of its setup steps refer to, such as a link.
         requires_confirmation: Whether the setup only goes on once the user ticks a box, under the text of its step. The
             tick is not stored.
+        asks_by_day: Whether it makes a request for every day of a range, so that days nobody needs are not to be
+            spanned.
         profile: The zones it has, and what decides whom it suits.
 
     """
@@ -42,6 +44,7 @@ class ElectricityPricesExchangeService(ABC):
     credentials: ClassVar[tuple[ElectricityPricesCredentialField, ...]] = ()
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     requires_confirmation: ClassVar[bool] = False
+    asks_by_day: ClassVar[bool] = False
     profile: ClassVar[ElectricityPricesSourceProfile]
 
     @abstractmethod

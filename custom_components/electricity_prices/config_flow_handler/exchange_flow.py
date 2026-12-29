@@ -160,7 +160,7 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             step_id=step_id,
             data_schema=get_credentials_schema(service, confirm=confirm, optional=kept),
             errors={"base": error} if error else None,
-            description_placeholders=dict(service.setup_placeholders),
+            description_placeholders=_placeholders(service),
         )
 
     async def async_step_reauth_exchange(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
@@ -188,7 +188,7 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             step_id=f"reauth_{service.key}",
             data_schema=get_credentials_schema(service),
             errors={"base": error} if error else None,
-            description_placeholders=dict(service.setup_placeholders),
+            description_placeholders=_placeholders(service),
         )
 
     def _update_exchange_entry(self, entry: ConfigEntry, data: dict[str, Any], reason: str) -> ConfigFlowResult:
@@ -199,3 +199,8 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         ir.async_delete_issue(self.hass, DOMAIN, rejected_issue_id(entry.entry_id))
         self.hass.config_entries.async_schedule_reload(entry.entry_id)
         return self.async_abort(reason=f"{reason}_successful")
+
+
+def _placeholders(service: type[ElectricityPricesExchangeService]) -> dict[str, str]:
+    """Return what the texts of a service's step and its errors refer to."""
+    return {"provider": service.name, **service.setup_placeholders}

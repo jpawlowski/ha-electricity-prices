@@ -6204,7 +6204,7 @@
     },
     "service_token_rejected": {
       "title": "{service} does not accept the token",
-      "description": "Prices keep coming from the other services, but {service} can no longer stand in. Open the integration, select **Reconfigure** in the three-dot menu of the entry and enter a new token. This notice goes away once the token works."
+      "description": "{service} no longer accepts your token and cannot deliver until you enter a new one. The other services are asked meanwhile. Open the integration, select **Reconfigure** in the three-dot menu of the entry and enter a new token. This notice goes away once the token works."
     }
   },
   "exceptions": {
