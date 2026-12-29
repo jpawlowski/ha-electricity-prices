@@ -4,7 +4,8 @@ import asyncio
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from custom_components.electricity_prices.api.account import (
@@ -84,8 +85,8 @@ class ElectricityPricesOctopusGermanyProvider(ElectricityPricesProvider):
                 for location in _locations(number, answer):
                     known = locations.setdefault(location["maloNumber"], location)
                     if known is not location:
-                        # The same meter under two accounts: the later contract says who supplies it now
-                        locations[location["maloNumber"]] = max(known, location, key=_last_start)
+                        # The same meter under two accounts
+                        locations[location["maloNumber"]] = max(known, location, key=partial(_relevance, self._now()))
             return ElectricityPricesAccount(
                 id=str(viewer["id"]), name=self._email, homes=_homes(list(locations.values()), self._now())
             )
@@ -190,14 +191,16 @@ def _home(location: _Location, address: str | None, now: datetime, *, name: str 
             None,
         ),
     }
+    contract = _contract(agreements, now)
     return ElectricityPricesHome(
         id=location["maloNumber"],
         name=name,
         address=address,
         timezone=TIME_ZONE.key,
         country="DE",
-        currency="EUR",
-        contract=_contract(agreements, now),
+        # A currency without a contract would stand for prices that need none
+        currency="EUR" if contract else None,
+        contract=contract,
         details={key: value for key, value in details.items() if value is not None},
         raw={
             **location,
@@ -228,9 +231,11 @@ def _contract(agreements: list[ElectricityPricesOctopusAgreement], now: datetime
     )
 
 
-def _last_start(location: _Location) -> str:
-    """Return when the last contract of a market location starts."""
-    return max((str(agreement.get("validFrom") or "") for agreement in location["agreements"]), default="")
+def _relevance(now: datetime, location: _Location) -> tuple[bool, datetime]:
+    """Rank a market location by whether a contract covers it now, then by the start of its last one."""
+    agreements = [ElectricityPricesOctopusAgreement(node) for node in location["agreements"]]
+    starts = [agreement.start for agreement in agreements if agreement.start and not agreement.revoked]
+    return any(agreement.covers(now) for agreement in agreements), max(starts, default=datetime.min.replace(tzinfo=UTC))
 
 
 def _address_line(address: Any) -> str | None:

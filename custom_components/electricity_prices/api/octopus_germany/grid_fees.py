@@ -1,6 +1,7 @@
 """The grid fees by time of day that apply on each day, asked for as rarely as their validity allows."""
 
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 import logging
 from typing import TYPE_CHECKING
 
@@ -42,7 +43,8 @@ class ElectricityPricesOctopusGridFees:
         """
         Return the fees of every day in a range.
 
-        Where the first and the last day agree, so do the days between them. Otherwise the change is narrowed down.
+        Asks about the first and the last day and every start of a month, when fees usually change. Where two of these
+        neighbours agree, so do the days between them. Otherwise the change is narrowed down.
 
         Raises:
             ElectricityPricesApiClientTransientError: If the fees of a day are not known. A price that may lack a part
@@ -51,7 +53,9 @@ class ElectricityPricesOctopusGridFees:
         """
         first, last = day_of(start), day_of(end - timedelta(microseconds=1))
         result: dict[date, GridFees] = {}
-        open_ranges = [(first, last)]
+        days = (first + ONE_DAY * step for step in range((last - first).days + 1))
+        asked = [day for day in days if day in (first, last) or day.day == 1]
+        open_ranges = list(pairwise(asked)) or [(first, last)]
         while open_ranges:
             low, high = open_ranges.pop()
             for day in (low, high):
@@ -70,7 +74,7 @@ class ElectricityPricesOctopusGridFees:
         if day in answers:
             return answers[day]
         if (until := self._refused_until.get(place)) and self._now() < until:
-            return ()
+            return _without_answer(answers, day)
         try:
             nodes = await self._client.async_get_grid_fees(*place, day.isoformat())
         except ElectricityPricesApiClientTransientError as error:
@@ -79,9 +83,8 @@ class ElectricityPricesOctopusGridFees:
             _LOGGER.info("The grid fees of Octopus are not available, using the last ones: %s", error)
             return known
         if nodes is None:
-            # The server must not stop the prices of everybody it does not answer
             self._refused_until[place] = self._now() + PAUSE_AFTER_REFUSAL
-            return ()
+            return _without_answer(answers, day)
         try:
             answers[day] = tuple(parse_grid_fees(nodes))
         except (AttributeError, KeyError, TypeError, ValueError) as error:
@@ -90,6 +93,20 @@ class ElectricityPricesOctopusGridFees:
         if len(answers) > MAX_ANSWERS:
             del answers[next(iter(answers))]
         return answers[day]
+
+
+def _without_answer(answers: dict[date, GridFees], day: date) -> GridFees:
+    """
+    Return the fees of a day the server refuses to talk about.
+
+    It must not stop the prices of everybody it does not answer. A home that is known to have such fees waits instead.
+    """
+    if (known := _last_answer_covering(answers, day)) is not None:
+        return known
+    if any(answers.values()):
+        msg = f"Octopus does not say which grid fees apply on {day.isoformat()}"
+        raise ElectricityPricesApiClientTransientError(msg)
+    return ()
 
 
 def _last_answer_covering(answers: dict[date, GridFees], day: date) -> GridFees | None:

@@ -224,6 +224,32 @@ async def test_a_market_location_is_a_home(
     assert (first.contract.state, first.contract.end) == (ElectricityPricesContractState.RUNNING, None)
     assert "unitRateForecast" not in first.raw["agreements"][0]
     assert last.contract is None
+    assert last.currency is None, "the setup would offer a home without prices"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "other",
+    [
+        pytest.param({"start": "2027-02-01T00:00:00+01:00"}, id="starts-later"),
+        pytest.param({"start": "2026-06-01T00:00:00+02:00", "isRevoked": True}, id="revoked"),
+    ],
+)
+@pytest.mark.parametrize("numbers", [("A-1", "A-2"), ("A-2", "A-1")])
+async def test_the_account_that_supplies_a_meter_now_wins(
+    provider: ElectricityPricesOctopusGermanyProvider,
+    server: OctopusServer,
+    other: dict[str, Any],
+    numbers: tuple[str, str],
+) -> None:
+    """Whatever order Octopus lists the accounts in."""
+    places = {
+        "A-1": [place(malo(agreement(fixed(25, 29.75))))],
+        "A-2": [place(malo(agreement(fixed(20, 23.8), **other)))],
+    }
+    server.accounts = {number: places[number] for number in numbers}
+
+    assert set((await _prices(provider)).values()) == {0.2975}
 
 
 @pytest.mark.unit
@@ -394,6 +420,20 @@ async def test_every_day_has_the_grid_fees_that_were_reported_for_it(
 
 
 @pytest.mark.unit
+async def test_fees_that_applied_for_a_month_are_found(
+    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
+) -> None:
+    """The first and the last day of the range know nothing of them."""
+    server.grid_fees_of = lambda _, day: MODULE_3 if day.startswith("2026-11") else []
+    start = datetime(2026, 10, 20, tzinfo=BERLIN)
+
+    prices = await provider.async_get_prices(await _home(provider), start, datetime(2026, 12, 10, tzinfo=BERLIN))
+
+    cheap = {price.start.astimezone(BERLIN).date().isoformat() for price in prices if price.total < 0.29}
+    assert (min(cheap), max(cheap), len(cheap)) == ("2026-11-01", "2026-11-30", 30)
+
+
+@pytest.mark.unit
 async def test_homes_have_the_fees_of_their_own_grid_operator(
     provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
 ) -> None:
@@ -434,6 +474,22 @@ async def test_the_last_grid_fees_stand_in(
     assert (await _prices(provider, TOMORROW, TOMORROW + QUARTER))["30 00:00"] == pytest.approx(0.2261)
     new_year = datetime(2027, 1, 1, tzinfo=BERLIN)
     with pytest.raises(ElectricityPricesApiClientTransientError):
+        await _prices(provider, new_year, new_year + QUARTER)
+
+
+@pytest.mark.unit
+async def test_known_grid_fees_win_over_a_refusal(
+    provider: ElectricityPricesOctopusGermanyProvider, server: OctopusServer
+) -> None:
+    """Also while the server is left alone. Beyond their end, the home waits for an answer."""
+    server.grid_fees = MODULE_3
+    await _prices(provider)
+    server.grid = lambda: {"data": {"variableGridFees": None}, "errors": [failure("OE-9999")]}
+
+    for day in (TOMORROW, TOMORROW + timedelta(days=1)):
+        assert list((await _prices(provider, day, day + QUARTER)).values()) == [pytest.approx(0.2261)]
+    new_year = datetime(2027, 1, 1, tzinfo=BERLIN)
+    with pytest.raises(ElectricityPricesApiClientTransientError, match="2027-01-01"):
         await _prices(provider, new_year, new_year + QUARTER)
 
 
