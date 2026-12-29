@@ -176,20 +176,20 @@ class TimeShift:
         return "".join(parts) or f"0{primary[1]}"
 
 
-def get_time_shift(subentry: ConfigSubentry | None) -> TimeShift:
+def get_time_shift(view: ConfigSubentry | None) -> TimeShift:
     """
-    Read the clock shift configured for a subentry.
+    Read the clock shift configured for a view.
 
     Args:
-        subentry: The time-travel subentry, or None for the live config entry.
+        view: The time-travel view, or None for the live config entry.
 
     Returns:
-        The configured shift; a live (zero) shift when there is no subentry.
+        The configured shift; a live (zero) shift when there is no view.
 
     """
-    if subentry is None:
+    if view is None:
         return TimeShift()
-    return build_time_shift(subentry.data)
+    return build_time_shift(view.data)
 
 
 def build_time_shift(data: Mapping[str, Any]) -> TimeShift:
@@ -238,25 +238,25 @@ def max_selectable_years(today: date) -> int:
     return MAX_OFFSET_YEARS
 
 
-def is_headless(subentry: ConfigSubentry | None) -> bool:
+def is_headless(view: ConfigSubentry | None) -> bool:
     """Return True if the view exposes diagnostic sensors only."""
-    if subentry is None:
+    if view is None:
         return False
-    return bool(subentry.data.get(CONF_HEADLESS, DEFAULT_HEADLESS))
+    return bool(view.data.get(CONF_HEADLESS, DEFAULT_HEADLESS))
 
 
-def uses_realistic_tomorrow(subentry: ConfigSubentry | None) -> bool:
+def uses_realistic_tomorrow(view: ConfigSubentry | None) -> bool:
     """Return True if the view withholds tomorrow's prices until the arrival hour."""
-    if subentry is None:
+    if view is None:
         return False
-    return bool(subentry.data.get(CONF_REALISTIC_TOMORROW, DEFAULT_REALISTIC_TOMORROW))
+    return bool(view.data.get(CONF_REALISTIC_TOMORROW, DEFAULT_REALISTIC_TOMORROW))
 
 
-def tomorrow_arrival_hour(subentry: ConfigSubentry | None) -> int:
+def tomorrow_arrival_hour(view: ConfigSubentry | None) -> int:
     """Return the local hour at which a view starts showing tomorrow's prices."""
-    if subentry is None:
+    if view is None:
         return DEFAULT_TOMORROW_ARRIVAL_HOUR
-    raw = subentry.data.get(CONF_TOMORROW_ARRIVAL_HOUR, DEFAULT_TOMORROW_ARRIVAL_HOUR)
+    raw = view.data.get(CONF_TOMORROW_ARRIVAL_HOUR, DEFAULT_TOMORROW_ARRIVAL_HOUR)
     try:
         hour = int(raw)
     except TypeError, ValueError:
@@ -280,7 +280,7 @@ def iter_time_travel_subentries(entry: ConfigEntry) -> Iterator[ConfigSubentry]:
             yield subentry
 
 
-def build_log_prefix(home_id: str, subentry: ConfigSubentry | None) -> str:
+def build_log_prefix(home_id: str, view: ConfigSubentry | None) -> str:
     """
     Return the prefix that identifies a coordinator's home and view in every log line.
 
@@ -289,8 +289,8 @@ def build_log_prefix(home_id: str, subentry: ConfigSubentry | None) -> str:
     by its offset, which together with the home is what makes a view unique.
     """
     label = f"home {partial_redact(home_id)}"
-    if subentry is not None:
-        label = f"{label} view {get_time_shift(subentry).short_label()}"
+    if view is not None:
+        label = f"{label} view {get_time_shift(view).short_label()}"
     return f"[{label}]"
 
 
@@ -299,13 +299,13 @@ def entry_log(entry: ConfigEntry, logger: logging.Logger) -> ElectricityPricesLo
     return ElectricityPricesLogAdapter(logger, build_log_prefix(ElectricityPricesHomeConfig(entry).home_id, None))
 
 
-def subentry_storage_id(entry_id: str, subentry: ConfigSubentry | None) -> str:
+def subentry_storage_id(entry_id: str, view: ConfigSubentry | None) -> str:
     """
     Return the storage identifier for a coordinator's interval pool.
 
     The live coordinator keeps the plain entry ID so existing pool storage stays
     valid; each time-travel view gets its own suffixed store.
     """
-    if subentry is None:
+    if view is None:
         return entry_id
-    return f"{entry_id}_{subentry.subentry_id}"
+    return f"{entry_id}_{view.subentry_id}"

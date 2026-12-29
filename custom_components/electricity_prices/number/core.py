@@ -16,7 +16,6 @@ from homeassistant.core import callback
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from homeassistant.config_entries import ConfigSubentry
 
     from .definitions import ElectricityPricesNumberEntityDescription
 
@@ -55,10 +54,9 @@ class ElectricityPricesConfigNumber(ElectricityPricesConfigEntity, RestoreNumber
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesNumberEntityDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the config number entity."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
 
         # Initialize with None - will be set in async_added_to_hass
         self._attr_native_value: float | None = None

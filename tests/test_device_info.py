@@ -62,6 +62,7 @@ def _make_coordinator(
     coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
     coordinator.hass.config.language = language
     coordinator.data = data
+    coordinator.view = None
     return coordinator
 
 

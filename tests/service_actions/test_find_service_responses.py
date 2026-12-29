@@ -192,9 +192,10 @@ def _build_fake_entry_and_coordinator(intervals: list[dict], currency: str = "EU
     entry = SimpleNamespace(
         data={"home_id": "home_1"},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency})),
+        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency}))),
     )
     coordinator = SimpleNamespace(
+        view=None,
         home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
@@ -202,7 +203,7 @@ def _build_fake_entry_and_coordinator(intervals: list[dict], currency: str = "EU
         headless=False,
         data={"priceInfo": intervals},
     )
-    return ServiceTarget(entry=entry, subentry=None, coordinator=coordinator)
+    return ServiceTarget(entry=entry, coordinator=coordinator)
 
 
 @pytest.mark.asyncio
@@ -260,7 +261,7 @@ async def test_block_handler_fetches_through_the_coordinator(monkeypatch: pytest
 
     coordinator = _CoordinatorWithoutClient(**vars(fake_target.coordinator))
     coordinator.async_get_intervals = _get_intervals
-    target = ServiceTarget(entry=fake_target.entry, subentry=None, coordinator=coordinator)
+    target = ServiceTarget(entry=fake_target.entry, coordinator=coordinator)
     search_start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
     search_end = datetime(2026, 1, 1, 1, 0, tzinfo=UTC)
 
@@ -502,11 +503,12 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
         data={"home_id": "home_1"},
         options={},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"})),
+        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))),
     )
     # Fix "now" so the default search_start (no search_start_time given) is deterministic.
     fixed_now = datetime(2026, 6, 28, 22, 0, tzinfo=UTC)
     coordinator = SimpleNamespace(
+        view=None,
         home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
@@ -515,7 +517,7 @@ async def test_block_handler_must_finish_by_end_to_end_regression(monkeypatch: p
         data={"priceInfo": intervals},
     )
 
-    target = ServiceTarget(entry=entry, subentry=None, coordinator=coordinator)
+    target = ServiceTarget(entry=entry, coordinator=coordinator)
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
 
     # Matches what voluptuous' cv.datetime produces for the naive string

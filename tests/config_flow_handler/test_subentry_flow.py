@@ -19,9 +19,10 @@ from custom_components.electricity_prices.const import (
     DEFAULT_TOMORROW_ARRIVAL_HOUR,
 )
 from custom_components.electricity_prices.time_travel import MODE_DAYS, SUBENTRY_TYPE_TIME_TRAVEL
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 
 pytestmark = pytest.mark.freeze_time("2026-12-06T11:00:00+00:00")
 
@@ -96,3 +97,28 @@ async def test_subentry_flow_aborts_on_a_duplicate_view(hass: HomeAssistant, con
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert len(config_entry.subentries) == 1
+
+
+@pytest.mark.integration
+async def test_a_view_of_a_running_home_gets_its_own_device_and_entities(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Adding a view reloads the entry: the home keeps its entities, the view gets its own under its subentry."""
+    entity_registry = er.async_get(hass)
+    before = {
+        entity.unique_id for entity in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
+    }
+
+    result = await _offset_form(hass, init_integration)
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_VIRTUAL_TIME_OFFSET_DAYS: -7})
+    await hass.async_block_till_done()
+
+    [view_id] = init_integration.subentries
+    entities = er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert {entity.unique_id for entity in entities if entity.config_subentry_id is None} == before
+    view_entities = [entity for entity in entities if entity.config_subentry_id == view_id]
+    assert view_entities
+    assert all(entity.unique_id.startswith(f"{init_integration.entry_id}_{view_id}_") for entity in view_entities)
+    assert init_integration.runtime_data.views[view_id].coordinator.is_time_travel
+    assert not init_integration.runtime_data.home.coordinator.is_time_travel

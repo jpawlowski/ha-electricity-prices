@@ -26,7 +26,6 @@ if TYPE_CHECKING:
 
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from homeassistant.config_entries import ConfigSubentry
 
     from .definitions import ElectricityPricesBinarySensorDescription
 
@@ -44,10 +43,9 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesBinarySensorDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the binary_sensor class."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
         self._state_getter: Callable | None = self._get_value_getter()
         self._time_sensitive_remove_listener: Callable | None = None
         # State change detection for call-avoidance optimization (see sensor/core.py for rationale)

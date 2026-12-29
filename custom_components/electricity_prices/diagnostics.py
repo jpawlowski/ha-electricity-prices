@@ -17,10 +17,10 @@ from .utils.providers import get_provider
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import ElectricityPricesConfigEntry, ElectricityPricesSubentryData
+    from .data import ElectricityPricesConfigEntry, ElectricityPricesHomeData
 
 
-def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> dict[str, Any]:
+def _view_diagnostics(subentry_id: str, view: ElectricityPricesHomeData) -> dict[str, Any]:
     """
     Describe one time-travel view for the diagnostics download.
 
@@ -36,7 +36,7 @@ def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> 
 
     return {
         "subentry_id": subentry_id,
-        "title": view.subentry.title,
+        "title": coordinator.view.title if coordinator.view else None,
         "mode": shift.describe(),
         "offset": {
             "days": shift.days,
@@ -45,8 +45,8 @@ def _view_diagnostics(subentry_id: str, view: ElectricityPricesSubentryData) -> 
             "minutes": shift.minutes,
         },
         "headless": coordinator.headless,
-        "realistic_tomorrow": uses_realistic_tomorrow(view.subentry),
-        "tomorrow_arrival_hour": tomorrow_arrival_hour(view.subentry),
+        "realistic_tomorrow": uses_realistic_tomorrow(coordinator.view),
+        "tomorrow_arrival_hour": tomorrow_arrival_hour(coordinator.view),
         "now_real": real_now.isoformat(),
         # None means the target date does not exist today (29 February in a
         # non-leap target year) - the view is deliberately unavailable.
@@ -78,7 +78,7 @@ async def async_get_config_entry_diagnostics(
     data = _collect_entry_diagnostics(entry)
     # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
     secrets = {str(entry.data.get("home_id", "")), entry.title}
-    secrets.update(view.subentry.title for view in entry.runtime_data.subentries.values())
+    secrets.update(view.title for data in entry.runtime_data.views.values() if (view := data.coordinator.view))
     return _scrub_strings(
         async_redact_data(data, REDACT_KEYS | get_provider(entry).redact_keys), {value for value in secrets if value}
     )
@@ -99,7 +99,7 @@ def _scrub_strings(value: Any, secrets: set[str]) -> Any:
 
 def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str, Any]:
     """Collect the raw diagnostics of a config entry, before redaction."""
-    coordinator = entry.runtime_data.coordinator
+    coordinator = entry.runtime_data.home.coordinator
     lifecycle = coordinator.lifecycle
 
     # Get period metadata from coordinator data
@@ -147,7 +147,7 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             "options": dict(entry.options),
         },
         "time_travel_views": [
-            _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.subentries.items()
+            _view_diagnostics(subentry_id, view) for subentry_id, view in entry.runtime_data.views.items()
         ],
         "cache_status": {
             "user_data_cached": coordinator.account is not None,

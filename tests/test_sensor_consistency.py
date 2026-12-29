@@ -55,6 +55,7 @@ def create_mock_coordinator() -> Mock:
     coordinator.config_entry.entry_id = "test_entry_id"
     coordinator.config_entry.unique_id = "test_home_id"
     coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
+    coordinator.view = None
 
     # Mock user profile method
     coordinator.get_user_profile.return_value = {

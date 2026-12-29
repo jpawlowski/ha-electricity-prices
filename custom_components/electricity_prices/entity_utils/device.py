@@ -78,14 +78,14 @@ VIEW_MODEL_IDS = (VIEW_MODEL_ID, HEADLESS_VIEW_MODEL_ID)
 
 def device_identifier(
     coordinator: ElectricityPricesDataUpdateCoordinator,
-    subentry: ConfigSubentry | None = None,
+    view: ConfigSubentry | None = None,
 ) -> str:
     """
     Return the identifier that scopes a device (and its entities) to an entry.
 
     Args:
         coordinator: Coordinator owning the config entry.
-        subentry: Optional config subentry. When given, the identifier is
+        view: Time-travel view. When given, the identifier is
             scoped to that subentry so it never collides with the parent
             entry's device.
 
@@ -96,39 +96,39 @@ def device_identifier(
     """
     config_entry = coordinator.config_entry
     base = config_entry.unique_id or config_entry.entry_id
-    if subentry is None:
+    if view is None:
         return base
-    return f"{base}_{subentry.subentry_id}"
+    return f"{base}_{view.subentry_id}"
 
 
-def entity_unique_id(base: str, key: str, subentry: ConfigSubentry | None = None) -> str:
+def entity_unique_id(base: str, key: str, view: ConfigSubentry | None = None) -> str:
     """
     Compose an entity unique ID, scoped to a subentry when there is one.
 
     Args:
         base: Prefix of the unique ID, the config entry ID.
         key: Entity description key.
-        subentry: Time-travel subentry, or None for the live entry.
+        view: Time-travel view, or None for the live entry.
 
     Returns:
         Collision-free unique ID.
 
     """
-    if subentry is not None:
-        base = f"{base}_{subentry.subentry_id}"
+    if view is not None:
+        base = f"{base}_{view.subentry_id}"
     return f"{base}_{key}"
 
 
 def build_device_info(
     coordinator: ElectricityPricesDataUpdateCoordinator,
-    subentry: ConfigSubentry | None = None,
+    view: ConfigSubentry | None = None,
 ) -> DeviceInfo:
     """
-    Build the ``DeviceInfo`` for an entity of this config entry or subentry.
+    Build the ``DeviceInfo`` for an entity of this config entry or view.
 
     Args:
         coordinator: Coordinator owning the config entry.
-        subentry: Optional config subentry the entity belongs to. Its device is
+        view: Time-travel view the entity belongs to. Its device is
             separate from the parent entry's device, named after the subentry
             title, and reached through the home device, which setup registers
             before the platforms.
@@ -144,8 +144,8 @@ def build_device_info(
     model = get_home_type_translation(home_type, language) if home_type else UNKNOWN_MODEL
 
     via_device_id: str | None = None
-    if subentry is not None:
-        home_name = subentry.title or home_name
+    if view is not None:
+        home_name = view.title or home_name
         via_device_id = dr.async_get_device_id_by_identifier(
             coordinator.hass,
             (DOMAIN, device_identifier(coordinator)),
@@ -154,11 +154,11 @@ def build_device_info(
 
     return DeviceInfo(
         entry_type=DeviceEntryType.SERVICE,
-        identifiers={(DOMAIN, device_identifier(coordinator, subentry))},
+        identifiers={(DOMAIN, device_identifier(coordinator, view))},
         name=home_name,
         manufacturer=provider.name,
         model=model,
-        model_id=_view_model_id(subentry) if subentry is not None else LIVE_MODEL_ID,
+        model_id=_view_model_id(view) if view is not None else LIVE_MODEL_ID,
         serial_number=home_id or None,
         sw_version=INTEGRATION_VERSION,
         configuration_url=provider.url,
@@ -166,7 +166,7 @@ def build_device_info(
     )
 
 
-def _view_model_id(subentry: ConfigSubentry) -> str:
+def _view_model_id(view: ConfigSubentry) -> str:
     """Return the model_id for a view, distinguishing a headless one.
 
     A headless view is a materially different device: it carries diagnostics only, so
@@ -174,7 +174,7 @@ def _view_model_id(subentry: ConfigSubentry) -> str:
     in the value a selector filters on - beats leaving it to be inferred from an entity
     count.
     """
-    return HEADLESS_VIEW_MODEL_ID if is_headless(subentry) else VIEW_MODEL_ID
+    return HEADLESS_VIEW_MODEL_ID if is_headless(view) else VIEW_MODEL_ID
 
 
 def home_display_name(home_config: ElectricityPricesHomeConfig) -> str:

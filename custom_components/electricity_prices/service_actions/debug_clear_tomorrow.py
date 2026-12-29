@@ -62,7 +62,7 @@ async def handle_debug_clear_tomorrow(call: ServiceCall) -> ServiceResponse:
     if entry is None:
         return {"success": False, "error": "No loaded config entry found"}
 
-    coordinator: ElectricityPricesDataUpdateCoordinator = entry.runtime_data.coordinator
+    coordinator: ElectricityPricesDataUpdateCoordinator = entry.runtime_data.home.coordinator
 
     # Get pool manager from coordinator
     pool = coordinator.interval_pool

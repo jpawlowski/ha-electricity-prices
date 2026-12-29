@@ -6,19 +6,20 @@ config entry has to be reloaded - the parts that a pure data-level test would
 miss.
 """
 
+import importlib
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from custom_components.electricity_prices import _async_handle_subentry_change, _async_setup_subentries
+from custom_components.electricity_prices import _async_create_home_data, _async_handle_subentry_change
 from custom_components.electricity_prices.const import (
     CONF_HEADLESS,
     CONF_VIRTUAL_TIME_OFFSET_DAYS,
     CONF_VIRTUAL_TIME_OFFSET_HOURS,
     CONF_VIRTUAL_TIME_OFFSET_MINUTES,
 )
-from custom_components.electricity_prices.data import ElectricityPricesSubentryData
+from custom_components.electricity_prices.data import ElectricityPricesData, ElectricityPricesHomeData
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
 
 if TYPE_CHECKING:
@@ -69,55 +70,43 @@ def stub_setup() -> Iterator[tuple[Mock, Mock]]:
         coordinator_cls.side_effect = lambda **kwargs: Mock(
             load_cache=AsyncMock(),
             time_offset="offset",
-            subentry=kwargs.get("subentry"),
+            view=kwargs.get("view"),
         )
         yield pool_factory, coordinator_cls
 
 
 @pytest.mark.unit
-async def test_one_coordinator_per_view(stub_setup: tuple[Mock, Mock]) -> None:
-    """
-    Test every time-travel subentry gets its own coordinator and pool.
-
-    Scenario: An entry with two views and one unrelated subentry type.
-    Expected: Two runtime entries, each built with its own subentry and its own
-        pool - sharing a pool would make the views fight over the GC-protected
-        range.
-    """
+async def test_a_home_and_each_view_get_their_own_coordinator_and_pool(stub_setup: tuple[Mock, Mock]) -> None:
+    """Sharing a pool would make the live clock and the views fight over the GC-protected range."""
     pool_factory, coordinator_cls = stub_setup
-    pool_factory.side_effect = [Mock(name="pool_a"), Mock(name="pool_b")]
+    pool_factory.side_effect = [Mock(name="pool_home"), Mock(name="pool_view")]
+    view = _make_subentry("01JAAA", -7)
+    entry = _make_entry({"01JAAA": view})
 
-    entry = _make_entry(
-        {
-            "01JAAA": _make_subentry("01JAAA", -7),
-            "01JBBB": _make_subentry("01JBBB", -14),
-            "01JCCC": _make_subentry("01JCCC", -1, subentry_type="something_else"),
-        }
+    home_data = await _async_create_home_data(Mock(), entry, Mock())
+    view_data = await _async_create_home_data(Mock(), entry, Mock(), view)
+
+    assert home_data.interval_pool is not view_data.interval_pool
+    assert [call.kwargs["view"] for call in coordinator_cls.call_args_list] == [None, view]
+    assert (home_data.subentry_id, home_data.config) == (None, {})
+    assert (view_data.subentry_id, view_data.config) == ("01JAAA", view.data)
+    assert view_data.config is not view.data
+
+
+def _running(view: Mock | None = None, **coordinator: object) -> ElectricityPricesHomeData:
+    """Return what runs for a home or a view, with a coordinator that can be shut down."""
+    return ElectricityPricesHomeData(
+        coordinator=Mock(async_shutdown=AsyncMock(), clear_cache=AsyncMock(), view=view, **coordinator),
+        interval_pool=Mock(async_shutdown=AsyncMock()),
+        subentry_id=view.subentry_id if view else None,
     )
 
-    views = await _async_setup_subentries(Mock(), entry, Mock(), "home-1")
 
-    assert set(views) == {"01JAAA", "01JBBB"}
-    assert pool_factory.await_count == 2
-    assert views["01JAAA"].interval_pool is not views["01JBBB"].interval_pool
-    assert coordinator_cls.call_args_list[0].kwargs["subentry"].subentry_id == "01JAAA"
-
-
-@pytest.mark.unit
-async def test_no_views_means_no_extra_coordinators(stub_setup: tuple[Mock, Mock]) -> None:
-    """
-    Test an entry without views stays exactly as before.
-
-    Scenario: No subentries at all.
-    Expected: No pools, no coordinators - the live setup path is untouched.
-    """
-    pool_factory, coordinator_cls = stub_setup
-
-    views = await _async_setup_subentries(Mock(), _make_entry({}), Mock(), "home-1")
-
-    assert views == {}
-    assert pool_factory.await_count == 0
-    assert coordinator_cls.call_count == 0
+def _runtime(homes: dict[str, ElectricityPricesHomeData], *views: ElectricityPricesHomeData) -> ElectricityPricesData:
+    """Return the runtime data of an entry with these homes and views."""
+    return ElectricityPricesData(
+        provider=Mock(), integration=Mock(), homes=homes, views={str(view.subentry_id): view for view in views}
+    )
 
 
 def _entry_with_runtime(subentries: dict[str, Mock]) -> Mock:
@@ -131,10 +120,9 @@ def _entry_with_runtime(subentries: dict[str, Mock]) -> Mock:
     """
     entry = _make_entry(subentries)
     entry.runtime_data = Mock(
-        subentries={
-            subentry_id: ElectricityPricesSubentryData(
-                subentry=subentry,
-                coordinator=Mock(),
+        views={
+            subentry_id: ElectricityPricesHomeData(
+                coordinator=Mock(view=subentry),
                 interval_pool=Mock(),
                 config=dict(subentry.data),
             )
@@ -278,12 +266,10 @@ async def test_headless_view_gets_diagnostic_sensors_only(home_device_lookup: Mo
     entry = Mock()
     entry.data = {"provider": "tibber"}
     entry.options = {}
-    entry.runtime_data = Mock(
-        coordinator=Mock(headless=False, config_entry=entry),
-        subentries={
-            "01JNORMAL": Mock(subentry=Mock(), coordinator=Mock(headless=False, config_entry=entry)),
-            "01JHEADLESS": Mock(subentry=Mock(), coordinator=Mock(headless=True, config_entry=entry)),
-        },
+    entry.runtime_data = _runtime(
+        {"entry123": _running(headless=False, config_entry=entry)},
+        _running(_make_subentry("01JNORMAL", -7), headless=False, config_entry=entry),
+        _running(_make_subentry("01JHEADLESS", -7), headless=True, config_entry=entry),
     )
 
     added: dict[str | None, list] = {}
@@ -314,9 +300,9 @@ async def test_headless_view_gets_no_binary_sensors() -> None:
 
     entry = Mock()
     entry.data = {"provider": "tibber"}
-    entry.runtime_data = Mock(
-        coordinator=Mock(headless=False, config_entry=entry),
-        subentries={"01JHEADLESS": Mock(subentry=Mock(), coordinator=Mock(headless=True, config_entry=entry))},
+    entry.runtime_data = _runtime(
+        {"entry123": _running(headless=False, config_entry=entry)},
+        _running(_make_subentry("01JHEADLESS", -7), headless=True, config_entry=entry),
     )
 
     added: dict[str | None, list] = {}
@@ -344,18 +330,8 @@ async def test_disabling_the_entry_drops_caches() -> None:
 
     entry = _make_entry({})
     entry.disabled_by = "user"
-    view_coordinator = Mock(async_shutdown=AsyncMock(), clear_cache=AsyncMock())
-    entry.runtime_data = Mock(
-        coordinator=Mock(async_shutdown=AsyncMock(), clear_cache=AsyncMock()),
-        interval_pool=Mock(async_shutdown=AsyncMock()),
-        subentries={
-            "01JAAA": ElectricityPricesSubentryData(
-                subentry=_make_subentry("01JAAA", -7),
-                coordinator=view_coordinator,
-                interval_pool=Mock(async_shutdown=AsyncMock()),
-            )
-        },
-    )
+    home, view = _running(), _running(_make_subentry("01JAAA", -7))
+    entry.runtime_data = _runtime({"entry123": home}, view)
 
     hass = Mock()
     hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
@@ -369,8 +345,8 @@ async def test_disabling_the_entry_drops_caches() -> None:
 
     assert save_pool.await_count == 0
     assert {call.args[1] for call in remove_pool.await_args_list} == {"entry123", "entry123_01JAAA"}
-    entry.runtime_data.coordinator.clear_cache.assert_awaited_once()
-    view_coordinator.clear_cache.assert_awaited_once()
+    home.coordinator.clear_cache.assert_awaited_once()
+    view.coordinator.clear_cache.assert_awaited_once()
 
 
 @pytest.mark.unit
@@ -386,11 +362,8 @@ async def test_reload_keeps_caches() -> None:
 
     entry = _make_entry({})
     entry.disabled_by = None
-    entry.runtime_data = Mock(
-        coordinator=Mock(async_shutdown=AsyncMock(), clear_cache=AsyncMock()),
-        interval_pool=Mock(async_shutdown=AsyncMock()),
-        subentries={},
-    )
+    home = _running()
+    entry.runtime_data = _runtime({"entry123": home})
 
     hass = Mock()
     hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
@@ -404,4 +377,28 @@ async def test_reload_keeps_caches() -> None:
 
     save_pool.assert_awaited_once()
     remove_pool.assert_not_awaited()
-    entry.runtime_data.coordinator.clear_cache.assert_not_awaited()
+    home.coordinator.clear_cache.assert_not_awaited()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("platform", ["sensor", "binary_sensor", "number", "switch"])
+@patch("custom_components.electricity_prices.entity_utils.device.dr.async_get_device_id_by_identifier")
+async def test_every_home_gets_its_entities_under_its_own_subentry(home_device_lookup: Mock, platform: str) -> None:
+    """The platforms serve all homes of an entry; each one's entities are filed under its subentry."""
+    setup = importlib.import_module(f"custom_components.electricity_prices.{platform}").async_setup_entry
+    entry = _make_entry({})
+    entry.options = {}
+    homes = {name: _running(headless=False, config_entry=entry) for name in ("01JHOMEA", "01JHOMEB")}
+    for name, home in homes.items():
+        home.subentry_id = name
+    entry.runtime_data = _runtime(homes)
+    added: dict[str | None, list] = {}
+
+    await setup(
+        Mock(), entry, lambda entities, **kwargs: added.setdefault(kwargs["config_subentry_id"], []).extend(entities)
+    )
+
+    assert set(added) == {"01JHOMEA", "01JHOMEB"}
+    for name, entities in added.items():
+        assert entities
+        assert {entity.coordinator for entity in entities} == {homes[name].coordinator}

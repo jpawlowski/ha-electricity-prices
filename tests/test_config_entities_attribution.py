@@ -21,6 +21,7 @@ def _coordinator() -> Mock:
     coordinator.config_entry.entry_id = "01JENTRYID"
     coordinator.config_entry.data = {"provider": "tibber"}
     coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
+    coordinator.view = None
     coordinator.data = None
     return coordinator
 

@@ -20,6 +20,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .const import (
     CONF_CURRENCY_DISPLAY_MODE,
+    CONF_HOME_ID,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY,
     CONF_VIRTUAL_TIME_OFFSET_DAYS,
@@ -41,13 +42,14 @@ from .coordinator.interval_pool import (
     async_remove_pool_storage,
     async_save_pool_state,
 )
-from .data import ElectricityPricesData, ElectricityPricesSubentryData
+from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
 from .migrations import async_migrate_entry_version, check_entity_migrations
 from .service_actions import async_setup_services
 from .time_travel import build_log_prefix, entry_log, iter_time_travel_subentries, subentry_storage_id
 from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
+from .utils.home_config import ElectricityPricesHomeConfig
 from .utils.log_adapter import ElectricityPricesLogAdapter
 from .utils.providers import create_provider, get_provider
 from .utils.translations import async_load_translations
@@ -233,8 +235,7 @@ async def async_setup_entry(
     integration = async_get_loaded_integration(hass, entry.domain)
 
     # Get home_id from config entry (required for single-home pool architecture)
-    home_id = entry.data.get("home_id")
-    if not home_id:
+    if not entry.data.get(CONF_HOME_ID):
         raise ConfigEntryError(
             translation_domain=DOMAIN,
             translation_key="entry_missing_home_id",
@@ -243,46 +244,30 @@ async def async_setup_entry(
 
     provider = _create_entry_provider(hass, entry)
 
-    interval_pool = await _async_create_interval_pool(hass, entry, provider, home_id)
+    # Each home and each time-travel view gets a coordinator and a pool of its own; a view
+    # runs on a shifted clock (see time_travel.py).
+    homes = {entry.entry_id: await _async_create_home_data(hass, entry, provider)}
+    views = {
+        view.subentry_id: await _async_create_home_data(hass, entry, provider, view)
+        for view in iter_time_travel_subentries(entry)
+    }
+    entry.runtime_data = ElectricityPricesData(provider=provider, integration=integration, homes=homes, views=views)
 
-    coordinator = ElectricityPricesDataUpdateCoordinator(
-        hass=hass,
-        config_entry=entry,
-        provider=provider,
-        interval_pool=interval_pool,
-    )
+    for home in homes.values():
+        # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
+        if entry.state == ConfigEntryState.SETUP_IN_PROGRESS:
+            await home.coordinator.async_config_entry_first_refresh()
+            # Note: Options update listener is registered in coordinator.__init__
+            # (handles cache invalidation + refresh without full reload)
+        else:
+            await home.coordinator.async_refresh()
 
-    # CRITICAL: Load cache BEFORE first refresh to ensure user_data is available
-    # for metadata sensors (grid_company, estimated_annual_consumption, etc.)
-    # This prevents sensors from being marked as "unavailable" on first setup
-    await coordinator.load_cache()
+        # Which entities exist depends on whether the subscription has started
+        home.coordinator.lock_entity_phase()
 
-    # Time-travel views: one coordinator + pool per subentry, each on its own
-    # shifted clock (see time_travel.py).
-    subentry_data = await _async_setup_subentries(hass, entry, provider, home_id)
-
-    entry.runtime_data = ElectricityPricesData(
-        provider=provider,
-        integration=integration,
-        coordinator=coordinator,
-        interval_pool=interval_pool,
-        subentries=subentry_data,
-    )
-
-    # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
-    if entry.state == ConfigEntryState.SETUP_IN_PROGRESS:
-        await coordinator.async_config_entry_first_refresh()
-        # Note: Options update listener is registered in coordinator.__init__
-        # (handles cache invalidation + refresh without full reload)
-    else:
-        await coordinator.async_refresh()
-
-    # Which entities exist depends on whether the subscription has started
-    coordinator.lock_entity_phase()
-
-    # Subentry coordinators must never block setup of the live entry: a view of a
-    # date the source has no data for is a broken view, not a broken integration.
-    for view in subentry_data.values():
+    # A view must never block setup of the homes: a view of a date the source has no
+    # data for is a broken view, not a broken integration.
+    for view in views.values():
         await view.coordinator.async_refresh()
 
     # Reload when subentries are added, removed or reconfigured - each one owns a
@@ -291,9 +276,10 @@ async def async_setup_entry(
 
     # View devices link to the home device by its ID, so it must exist before any
     # platform builds their DeviceInfo.
-    dr.async_get(hass).async_get_or_create_from_info(
-        config_entry_id=entry.entry_id, device_info=build_device_info(coordinator)
-    )
+    for home in homes.values():
+        dr.async_get(hass).async_get_or_create_from_info(
+            config_entry_id=entry.entry_id, device_info=build_device_info(home.coordinator)
+        )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -304,8 +290,7 @@ async def _async_create_interval_pool(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
     provider: ElectricityPricesProvider,
-    home_id: str,
-    subentry: ConfigSubentry | None = None,
+    view: ConfigSubentry | None = None,
 ) -> ElectricityPricesIntervalPool:
     """
     Create or restore the interval pool for a coordinator.
@@ -320,15 +305,15 @@ async def _async_create_interval_pool(
         hass: HomeAssistant instance.
         entry: The config entry the pool belongs to.
         provider: Price source to fetch intervals from.
-        home_id: ID of the home at its price source.
-        subentry: Time-travel subentry, or None for the live pool.
+        view: Time-travel view the pool belongs to, or None for the home itself.
 
     Returns:
         A ready-to-use interval pool.
 
     """
-    storage_id = subentry_storage_id(entry.entry_id, subentry)
-    log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, subentry))
+    home_id = ElectricityPricesHomeConfig(entry).home_id
+    storage_id = subentry_storage_id(entry.entry_id, view)
+    log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, view))
 
     pool_state = await async_load_pool_state(hass, storage_id)
     if pool_state:
@@ -361,47 +346,45 @@ async def _async_create_interval_pool(
     )
 
 
-async def _async_setup_subentries(
+async def _async_create_home_data(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
     provider: ElectricityPricesProvider,
-    home_id: str,
-) -> dict[str, ElectricityPricesSubentryData]:
-    """
-    Build a coordinator and interval pool for every time-travel subentry.
+    view: ConfigSubentry | None = None,
+) -> ElectricityPricesHomeData:
+    """Create the coordinator and the interval pool of the entry's home, or of a time-travel view of it."""
+    pool = await _async_create_interval_pool(hass, entry, provider, view)
+    coordinator = ElectricityPricesDataUpdateCoordinator(
+        hass=hass,
+        config_entry=entry,
+        provider=provider,
+        interval_pool=pool,
+        view=view,
+    )
+    # CRITICAL: Load cache BEFORE first refresh to ensure user_data is available
+    # for metadata sensors (grid_company, estimated_annual_consumption, etc.)
+    # This prevents sensors from being marked as "unavailable" on first setup
+    await coordinator.load_cache()
 
-    Returns:
-        Mapping of subentry ID to its runtime data, empty if the entry has no
-        time-travel views.
+    if view is None:
+        return ElectricityPricesHomeData(coordinator=coordinator, interval_pool=pool)
 
-    """
-    views: dict[str, ElectricityPricesSubentryData] = {}
+    coordinator.log.for_logger(LOGGER).debug(
+        "Time-travel view set up: %s, headless=%s, showing %s",
+        coordinator.time_shift.describe(),
+        coordinator.headless,
+        coordinator.time.now().isoformat(),
+    )
+    return ElectricityPricesHomeData(
+        coordinator=coordinator, interval_pool=pool, subentry_id=view.subentry_id, config=dict(view.data)
+    )
 
-    for subentry in iter_time_travel_subentries(entry):
-        pool = await _async_create_interval_pool(hass, entry, provider, home_id, subentry)
-        coordinator = ElectricityPricesDataUpdateCoordinator(
-            hass=hass,
-            config_entry=entry,
-            provider=provider,
-            interval_pool=pool,
-            subentry=subentry,
-        )
-        await coordinator.load_cache()
 
-        views[subentry.subentry_id] = ElectricityPricesSubentryData(
-            subentry=subentry,
-            coordinator=coordinator,
-            interval_pool=pool,
-            config=dict(subentry.data),
-        )
-        coordinator.log.for_logger(LOGGER).debug(
-            "Time-travel view set up: %s, headless=%s, showing %s",
-            coordinator.time_shift.describe(),
-            coordinator.headless,
-            coordinator.time.now().isoformat(),
-        )
-
-    return views
+async def _async_remove_storage(hass: HomeAssistant, entry_id: str, view: ConfigSubentry | None) -> None:
+    """Remove what a coordinator and its interval pool stored, of the entry's home or of a time-travel view."""
+    store_key = f"{DOMAIN}.{entry_id}" if view is None else f"{DOMAIN}.{entry_id}.{view.subentry_id}"
+    await Store(hass, STORAGE_VERSION, store_key).async_remove()
+    await async_remove_pool_storage(hass, subentry_storage_id(entry_id, view))
 
 
 async def _async_handle_subentry_change(
@@ -419,9 +402,9 @@ async def _async_handle_subentry_change(
     if entry.runtime_data is None:
         return
 
-    log = entry.runtime_data.coordinator.log.for_logger(LOGGER)
+    log = entry_log(entry, LOGGER)
     current = {subentry.subentry_id: dict(subentry.data) for subentry in iter_time_travel_subentries(entry)}
-    active = {subentry_id: view.config for subentry_id, view in entry.runtime_data.subentries.items()}
+    active = {subentry_id: view.config for subentry_id, view in entry.runtime_data.views.items()}
 
     if current == active:
         return
@@ -441,9 +424,7 @@ async def _async_handle_subentry_change(
     )
 
     for subentry_id in stale:
-        view = entry.runtime_data.subentries[subentry_id]
-        await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.{subentry_id}").async_remove()
-        await async_remove_pool_storage(hass, subentry_storage_id(entry.entry_id, view.subentry))
+        await _async_remove_storage(hass, entry.entry_id, entry.runtime_data.views[subentry_id].coordinator.view)
         log.debug("Dropped cached data of time-travel view %s", subentry_id)
 
     log.debug("Time-travel subentries changed, reloading entry")
@@ -479,43 +460,30 @@ async def async_unload_entry(
     being_disabled = entry.disabled_by is not None
     log = entry_log(entry, LOGGER)
 
-    # Save interval pool state before unloading
-    if entry.runtime_data is not None and entry.runtime_data.interval_pool is not None:
+    running = entry.runtime_data.homes_and_views() if entry.runtime_data is not None else []
+
+    # Save the interval pools before unloading
+    for home in running:
+        storage_id = subentry_storage_id(entry.entry_id, home.coordinator.view)
         if being_disabled:
-            await async_remove_pool_storage(hass, entry.entry_id)
-            log.debug("Entry disabled, interval pool storage dropped")
+            await async_remove_pool_storage(hass, storage_id)
+            log.debug("Entry disabled, interval pool storage %s dropped", storage_id)
         else:
-            pool_state = entry.runtime_data.interval_pool.to_dict()
-            await async_save_pool_state(hass, entry.entry_id, pool_state)
-            log.debug("Interval pool state saved on unload")
+            await async_save_pool_state(hass, storage_id, home.interval_pool.to_dict())
+            log.debug("Interval pool state %s saved on unload", storage_id)
 
         # Shutdown interval pool (cancels background tasks)
-        await entry.runtime_data.interval_pool.async_shutdown()
-
-    # Same for every time-travel view (own pool, own storage)
-    if entry.runtime_data is not None:
-        for subentry_id, view in entry.runtime_data.subentries.items():
-            storage_id = subentry_storage_id(entry.entry_id, view.subentry)
-            if being_disabled:
-                await async_remove_pool_storage(hass, storage_id)
-            else:
-                await async_save_pool_state(hass, storage_id, view.interval_pool.to_dict())
-                log.debug("Time-travel view %s pool state saved on unload", subentry_id)
-            await view.interval_pool.async_shutdown()
+        await home.interval_pool.async_shutdown()
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
-    if unload_ok and entry.runtime_data is not None:
-        await entry.runtime_data.coordinator.async_shutdown()
-        for view in entry.runtime_data.subentries.values():
-            await view.coordinator.async_shutdown()
-
-        # After shutdown, not before: async_shutdown() writes the cache one last
-        # time, so clearing first would just be undone.
-        if being_disabled:
-            await entry.runtime_data.coordinator.clear_cache()
-            for view in entry.runtime_data.subentries.values():
-                await view.coordinator.clear_cache()
+    if unload_ok:
+        for home in running:
+            await home.coordinator.async_shutdown()
+            # After shutdown, not before: async_shutdown() writes the cache one last
+            # time, so clearing first would just be undone.
+            if being_disabled:
+                await home.coordinator.clear_cache()
 
     return unload_ok
 
@@ -525,22 +493,10 @@ async def async_remove_entry(
     entry: ElectricityPricesConfigEntry,
 ) -> None:
     """Handle removal of an entry."""
-    # Remove coordinator cache storage
-    LOGGER.debug("[electricity_prices] async_remove_entry removing cache store for entry_id=%s", entry.entry_id)
-    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
-
-    # Remove interval pool storage
-    await async_remove_pool_storage(hass, entry.entry_id)
-    LOGGER.debug(
-        "[electricity_prices] async_remove_entry removed interval pool storage for entry_id=%s", entry.entry_id
-    )
-
-    # Each time-travel view has its own cache store and interval pool storage
-    for subentry in iter_time_travel_subentries(entry):
-        storage_id = subentry_storage_id(entry.entry_id, subentry)
-        await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.{subentry.subentry_id}").async_remove()
-        await async_remove_pool_storage(hass, storage_id)
-        LOGGER.debug("[electricity_prices] async_remove_entry removed storage for time-travel view %s", storage_id)
+    # The home and each time-travel view have their own cache store and interval pool storage
+    for view in (None, *iter_time_travel_subentries(entry)):
+        await _async_remove_storage(hass, entry.entry_id, view)
+    LOGGER.debug("[electricity_prices] async_remove_entry removed the storage of entry_id=%s", entry.entry_id)
 
     if not any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
         await async_forget_blueprints(hass)

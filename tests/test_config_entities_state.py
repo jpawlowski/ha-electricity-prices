@@ -17,6 +17,7 @@ def _coordinator() -> Mock:
     coordinator.config_entry.entry_id = "01JENTRYID"
     coordinator.config_entry.data = {"provider": "tibber"}
     coordinator.data = None
+    coordinator.view = None
     coordinator.async_handle_config_override_update = AsyncMock()
     return coordinator
 

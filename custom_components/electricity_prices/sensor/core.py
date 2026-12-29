@@ -60,7 +60,6 @@ if TYPE_CHECKING:
 
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
-    from homeassistant.config_entries import ConfigSubentry
 
 HOURS_IN_DAY = 24
 LAST_HOUR_OF_DAY = 23
@@ -96,10 +95,9 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: ElectricityPricesSensorDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """Initialize the sensor class."""
-        super().__init__(coordinator, entity_description, subentry)
+        super().__init__(coordinator, entity_description)
         # Cached data for attributes (e.g., median values)
         self.cached_data: dict[str, Any] = {}
         # Instantiate calculators

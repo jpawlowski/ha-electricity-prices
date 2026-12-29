@@ -1,5 +1,6 @@
 """Diagnostics files get attached to public issues: nothing identifying may be in them."""
 
+from copy import copy
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -34,7 +35,9 @@ async def test_diagnostics_redact_address_title_and_home_id() -> None:
     coordinator.lifecycle.last_coordinator_update = None
     coordinator.lifecycle.api_call_date = None
 
-    view = SimpleNamespace(coordinator=coordinator, subentry=SimpleNamespace(title=f"{ADDRESS} (+1 day)", data={}))
+    view_coordinator = copy(coordinator)
+    view_coordinator.view = SimpleNamespace(title=f"{ADDRESS} (+1 day)", data={})
+    view = SimpleNamespace(coordinator=view_coordinator)
     entry = SimpleNamespace(
         entry_id="entry1",
         version=1,
@@ -44,7 +47,7 @@ async def test_diagnostics_redact_address_title_and_home_id() -> None:
         state="loaded",
         data={"provider": "tibber", "home_id": HOME_ID, "access_token": "secret-token"},
         options={},
-        runtime_data=SimpleNamespace(coordinator=coordinator, subentries={"sub1": view}),
+        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=coordinator), views={"sub1": view}),
     )
 
     result = await async_get_config_entry_diagnostics(MagicMock(), entry)  # type: ignore[arg-type]

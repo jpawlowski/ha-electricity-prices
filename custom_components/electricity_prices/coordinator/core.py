@@ -171,7 +171,7 @@ def get_connection_state(coordinator: ElectricityPricesDataUpdateCoordinator) ->
 
 
 class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Enhanced coordinator with main/subentry pattern and comprehensive caching."""
+    """Enhanced coordinator for one home or one view of it, with comprehensive caching."""
 
     config_entry: ElectricityPricesConfigEntry
 
@@ -181,7 +181,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         config_entry: ElectricityPricesConfigEntry,
         provider: ElectricityPricesProvider,
         interval_pool: ElectricityPricesIntervalPool,
-        subentry: ConfigSubentry | None = None,
+        view: ConfigSubentry | None = None,
     ) -> None:
         """
         Initialize the coordinator.
@@ -191,8 +191,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             config_entry: The config entry this coordinator belongs to.
             provider: The price source, set up with the credentials of the entry.
             interval_pool: IntervalPool serving this coordinator's price data.
-            subentry: Optional time-travel subentry. When given, the coordinator
-                runs on a clock shifted by the subentry's configured offset, and
+            view: The time-travel view this coordinator serves, or None for the home itself. For a view it
+                runs on a clock shifted by the view's configured offset, and
                 keeps its own storage separate from the live coordinator's.
 
         """
@@ -204,15 +204,15 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             update_interval=UPDATE_INTERVAL,
         )
 
-        self.subentry = subentry
-        self._time_shift = get_time_shift(subentry)
-        self._headless = is_headless(subentry)
-        self._withhold_tomorrow = uses_realistic_tomorrow(subentry) and not self._time_shift.is_live
-        self._tomorrow_arrival_hour = tomorrow_arrival_hour(subentry)
+        self.view = view
+        self._time_shift = get_time_shift(view)
+        self._headless = is_headless(view)
+        self._withhold_tomorrow = uses_realistic_tomorrow(view)
+        self._tomorrow_arrival_hour = tomorrow_arrival_hour(view)
 
         self.home_config = ElectricityPricesHomeConfig(config_entry)
         self._home_id = self.home_config.home_id
-        self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, subentry))
+        self._log = ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(self._home_id, view))
         if not self._home_id:
             self._log.error("No home_id found in config entry %s", config_entry.entry_id)
 
@@ -221,10 +221,10 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # live coordinator's protected range (and vice versa).
         self.interval_pool = interval_pool
 
-        # Storage for persistence - scoped per subentry so views don't share caches
+        # Storage for persistence - scoped per view so they don't share caches
         storage_key = f"{DOMAIN}.{config_entry.entry_id}"
-        if subentry is not None:
-            storage_key = f"{storage_key}.{subentry.subentry_id}"
+        if view is not None:
+            storage_key = f"{storage_key}.{view.subentry_id}"
         self._store = Store(hass, STORAGE_VERSION, storage_key)
 
         # Initialize time service (single source of truth for all time operations).
@@ -397,8 +397,8 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
     @property
     def is_time_travel(self) -> bool:
-        """Return True if this coordinator serves a shifted (historical) clock."""
-        return not self._time_shift.is_live
+        """Return True if this coordinator serves a time-travel view, on a shifted (historical) clock."""
+        return self.view is not None
 
     @property
     def time_shift(self) -> TimeShift:
@@ -1001,7 +1001,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                     {
                         "home_id": self._home_id,
                         "entry_id": self.config_entry.entry_id,
-                        "subentry_id": self.subentry.subentry_id if self.subentry else None,
+                        "subentry_id": self.view.subentry_id if self.view else None,
                         "interval_count": len(result["priceInfo"]),
                     },
                 )

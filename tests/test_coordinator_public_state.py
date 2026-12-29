@@ -103,7 +103,7 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         state="loaded",
         data={"provider": "tibber"},
         options={},
-        runtime_data=SimpleNamespace(coordinator=coordinator, subentries={}),
+        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=coordinator), views={}),
     )
 
     result = await async_get_config_entry_diagnostics(MagicMock(), entry)  # type: ignore[arg-type] - Test stub.

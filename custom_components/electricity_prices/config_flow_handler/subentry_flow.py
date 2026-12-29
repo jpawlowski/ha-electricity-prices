@@ -47,6 +47,7 @@ from homeassistant.util import dt as dt_util
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from custom_components.electricity_prices.data import ElectricityPricesData
     from homeassistant.config_entries import ConfigEntry
 
 # Form key of the hours/minutes duration input (not persisted as-is: it is
@@ -72,9 +73,9 @@ class ElectricityPricesSubentryFlowHandler(ConfigSubentryFlow):
 
     def _real_now(self) -> datetime:
         """Return the real now on the home's clock, once the home's entry has learned its timezone."""
-        runtime_data = getattr(self._get_entry(), "runtime_data", None)
+        runtime_data: ElectricityPricesData | None = getattr(self._get_entry(), "runtime_data", None)
         now = dt_util.now()
-        return now.astimezone(runtime_data.coordinator.time.time_zone) if runtime_data is not None else now
+        return now.astimezone(runtime_data.home.coordinator.time.time_zone) if runtime_data is not None else now
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Pick the offset mode for a new time-travel view."""

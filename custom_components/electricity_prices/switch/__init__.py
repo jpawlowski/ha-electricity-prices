@@ -27,37 +27,15 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Electricity Prices switch entities based on a config entry."""
-    coordinator = entry.runtime_data.coordinator
-
-    # These configure the period calculation, which has no prices to work on
-    # until the subscription starts - the entry reloads then.
-    if not coordinator.has_price_entities:
-        return
-
-    async_add_entities(
-        ElectricityPricesConfigSwitch(
-            coordinator=coordinator,
-            entity_description=entity_description,
-        )
-        for entity_description in SWITCH_ENTITY_DESCRIPTIONS
-    )
-
-    # One set of entities per time-travel view, each on its own coordinator and
-    # its own device. config_subentry_id is what files that device under the
-    # subentry instead of the config entry.
-    for subentry_id, view in entry.runtime_data.subentries.items():
-        # Headless views expose diagnostic sensors only (see sensor/__init__.py).
-        if view.coordinator.headless:
+    for home in entry.runtime_data.homes_and_views():
+        coordinator = home.coordinator
+        # Headless views expose diagnostic sensors only (see sensor/__init__.py). And these
+        # settings configure the period calculation, which has no prices to work on until
+        # the subscription starts - the entry reloads then.
+        if coordinator.headless or not coordinator.has_price_entities:
             continue
 
         async_add_entities(
-            (
-                ElectricityPricesConfigSwitch(
-                    coordinator=view.coordinator,
-                    entity_description=entity_description,
-                    subentry=view.subentry,
-                )
-                for entity_description in SWITCH_ENTITY_DESCRIPTIONS
-            ),
-            config_subentry_id=subentry_id,
+            (ElectricityPricesConfigSwitch(coordinator, description) for description in SWITCH_ENTITY_DESCRIPTIONS),
+            config_subentry_id=home.subentry_id,
         )

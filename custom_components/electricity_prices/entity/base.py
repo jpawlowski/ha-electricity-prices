@@ -12,7 +12,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.config_entries import ConfigSubentry
     from homeassistant.helpers.entity import EntityDescription
 
 
@@ -26,34 +25,32 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
         self,
         coordinator: ElectricityPricesDataUpdateCoordinator,
         entity_description: EntityDescription,
-        subentry: ConfigSubentry | None = None,
     ) -> None:
         """
         Initialize.
 
         Args:
-            coordinator: Coordinator feeding this entity.
+            coordinator: Coordinator feeding this entity. The entities of a time-travel
+                view get their own device; the platform must additionally pass
+                `config_subentry_id` to async_add_entities so Home Assistant files
+                that device under the subentry.
             entity_description: Description of this entity. The unique ID is
                 built from its key, on the config entry ID.
-            subentry: Time-travel subentry this entity belongs to, if any. It
-                gets its own device; the platform must additionally pass
-                `config_subentry_id` to async_add_entities so Home Assistant
-                files that device under the subentry.
 
         """
         super().__init__(coordinator)
 
-        self.subentry = subentry
-
         self.entity_description = entity_description
-        self._attr_unique_id = entity_unique_id(coordinator.config_entry.entry_id, entity_description.key, subentry)
+        self._attr_unique_id = entity_unique_id(
+            coordinator.config_entry.entry_id, entity_description.key, coordinator.view
+        )
 
         provider_name = coordinator.home_config.provider.name
         self._attr_attribution = get_attribution(coordinator.hass.config.language or "en", provider_name)
         self._attr_translation_placeholders = {"provider": provider_name}
 
         # Device info is shared across all platforms - see entity_utils/device.py
-        self._attr_device_info = build_device_info(coordinator, subentry)
+        self._attr_device_info = build_device_info(coordinator, coordinator.view)
 
     @cached_property
     def _declared_attribute_keys(self) -> frozenset[str]:

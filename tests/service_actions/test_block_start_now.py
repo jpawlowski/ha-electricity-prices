@@ -51,16 +51,17 @@ def _install_target(
         data={"home_id": "home_1"},
         options={},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"})),
+        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": "EUR"}))),
     )
     coordinator = SimpleNamespace(
+        view=None,
         home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=_get_intervals,
         time=SimpleNamespace(now=lambda: now),
         headless=False,
         data={"priceInfo": intervals},
     )
-    target = ServiceTarget(entry=entry, subentry=None, coordinator=coordinator)
+    target = ServiceTarget(entry=entry, coordinator=coordinator)
     monkeypatch.setattr(block_module, "resolve_service_target", lambda _hass, _entry_id, _view="": target)
     monkeypatch.setattr(block_module, "resolve_home_timezone", lambda _coord: "UTC")
     return requests

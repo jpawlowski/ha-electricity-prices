@@ -37,7 +37,7 @@ async def test_reset_takes_the_display_unit_of_the_home_currency(
 ) -> None:
     """A factory reset picks the display unit that fits the currency the loaded home's prices carry."""
     entry = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.LOADED, data={"provider": "tibber"})
-    entry.runtime_data = Mock(coordinator=Mock(data={"currency": currency}))
+    entry.runtime_data = Mock(home=Mock(coordinator=Mock(data={"currency": currency})))
     entry.add_to_hass(hass)
 
     await _reset_to_defaults(hass, entry)

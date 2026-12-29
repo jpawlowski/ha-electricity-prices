@@ -34,11 +34,12 @@ LIVE_NOW = datetime(2026, 7, 27, 14, 47, 0, 167996, tzinfo=BERLIN)
 VIEW_OFFSET = timedelta(days=7)
 
 
-def _coordinator(now: datetime, *, headless: bool = False) -> SimpleNamespace:
+def _coordinator(now: datetime, *, headless: bool = False, view: Any = None) -> SimpleNamespace:
     return SimpleNamespace(
         time=SimpleNamespace(now=lambda: now),
         data={"priceInfo": [{"marker": "from-this-coordinator"}]},
         headless=headless,
+        view=view,
     )
 
 
@@ -50,16 +51,19 @@ def _entry(views: dict[str, Any] | None = None) -> SimpleNamespace:
         state=ConfigEntryState.LOADED,
         title="My House",
         runtime_data=SimpleNamespace(
-            coordinator=live,
-            subentries=views or {},
+            home=SimpleNamespace(coordinator=live),
+            views=views or {},
         ),
     )
 
 
 def _view(subentry_id: str = "sub_1", *, headless: bool = False) -> SimpleNamespace:
     return SimpleNamespace(
-        subentry=SimpleNamespace(subentry_id=subentry_id, title="7 days ago"),
-        coordinator=_coordinator(LIVE_NOW - VIEW_OFFSET, headless=headless),
+        coordinator=_coordinator(
+            LIVE_NOW - VIEW_OFFSET,
+            headless=headless,
+            view=SimpleNamespace(subentry_id=subentry_id, title="7 days ago"),
+        ),
     )
 
 
@@ -97,7 +101,7 @@ class TestTargetingTheHome:
 
         assert target.is_view is False
         assert target.subentry is None
-        assert target.coordinator is entry.runtime_data.coordinator
+        assert target.coordinator is entry.runtime_data.home.coordinator
 
     def test_home_device_also_means_live(self) -> None:
         """Picking the home's own device is not an error - it is the live data.
@@ -109,7 +113,7 @@ class TestTargetingTheHome:
         target = _resolve(_hass(entry), view="device_home", device=_device(subentry_id=None))
 
         assert target.is_view is False
-        assert target.coordinator is entry.runtime_data.coordinator
+        assert target.coordinator is entry.runtime_data.home.coordinator
 
     def test_no_loaded_entry_names_the_unloaded_one(self) -> None:
         """An entry that exists but is not loaded is reported as not loaded, not as missing."""
@@ -148,7 +152,7 @@ class TestTargetingAView:
         target = _resolve(_hass(entry), view="device_view")
 
         assert target.is_view is True
-        assert target.subentry is view.subentry
+        assert target.subentry is view.coordinator.view
         assert target.coordinator is view.coordinator
         assert target.entry is entry, "the entry stays the home, only the data source shifts"
 
@@ -288,7 +292,6 @@ def test_service_target_time_is_the_targets_coordinator_clock() -> None:
     coordinator = _coordinator(datetime(2020, 1, 1, tzinfo=UTC))
     target = ServiceTarget(
         entry=SimpleNamespace(title="x"),
-        subentry=None,
         coordinator=coordinator,
     )
 

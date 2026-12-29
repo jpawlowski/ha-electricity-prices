@@ -139,6 +139,7 @@ def coordinator(monkeypatch: pytest.MonkeyPatch) -> ElectricityPricesDataUpdateC
         data={"provider": "tibber"}, entry_id="entry", unique_id="home", options=get_default_options("EUR")
     )
     coordinator.home_config = ElectricityPricesHomeConfig(coordinator.config_entry)
+    coordinator.view = None
     coordinator.get_user_profile = lambda: {"home": {"appNickname": "Home", "type": "APARTMENT"}}
     coordinator.logger = Mock()
     return coordinator

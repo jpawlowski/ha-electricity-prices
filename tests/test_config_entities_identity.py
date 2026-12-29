@@ -71,15 +71,10 @@ def _subentry() -> Mock:
 def _entities(
     coordinator: Mock, subentry: Mock | None = None
 ) -> list[ElectricityPricesConfigNumber | ElectricityPricesConfigSwitch]:
+    coordinator.view = subentry
     return [
-        *(
-            ElectricityPricesConfigNumber(coordinator, description, subentry)
-            for description in NUMBER_ENTITY_DESCRIPTIONS
-        ),
-        *(
-            ElectricityPricesConfigSwitch(coordinator, description, subentry)
-            for description in SWITCH_ENTITY_DESCRIPTIONS
-        ),
+        *(ElectricityPricesConfigNumber(coordinator, description) for description in NUMBER_ENTITY_DESCRIPTIONS),
+        *(ElectricityPricesConfigSwitch(coordinator, description) for description in SWITCH_ENTITY_DESCRIPTIONS),
     ]
 
 

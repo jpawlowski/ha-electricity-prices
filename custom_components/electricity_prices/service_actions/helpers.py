@@ -232,7 +232,7 @@ class ServiceTarget:
     """What a service call operates on: a home, or one time-travel view of it.
 
     A time-travel view runs its own coordinator on a shifted clock and keeps its own
-    interval pool (see data.ElectricityPricesSubentryData). Everything a service needs to
+    interval pool (see data.ElectricityPricesHomeData). Everything a service needs to
     answer against a view rather than live differs: the clock that defines "now", the
     pool the prices come from, and the coordinator data the periods were built from.
     All three are reached through the target's coordinator, so a service cannot
@@ -242,10 +242,13 @@ class ServiceTarget:
     entry: Any
     """The config entry. Always the home's entry, never the view."""
 
-    subentry: Any | None
-    """The targeted view's subentry, or None when targeting the home itself."""
-
     coordinator: Any
+    """The coordinator of the home or of the view."""
+
+    @property
+    def subentry(self) -> Any | None:
+        """Return the targeted view's subentry, or None when targeting the home itself."""
+        return self.coordinator.view
 
     @property
     def data(self) -> dict:
@@ -358,12 +361,7 @@ def resolve_service_target(
     """
     if not view_device_id:
         entry = _resolve_entry(hass, entry_id)
-        coordinator = entry.runtime_data.coordinator
-        return ServiceTarget(
-            entry=entry,
-            subentry=None,
-            coordinator=coordinator,
-        )
+        return ServiceTarget(entry=entry, coordinator=entry.runtime_data.home.coordinator)
 
     view_entry_id, subentry_id = _resolve_view_device(hass, view_device_id)
     if entry_id and entry_id != view_entry_id:
@@ -384,24 +382,15 @@ def resolve_service_target(
     entry = _resolve_entry(hass, view_entry_id)
     if subentry_id is None:
         # The home's own device - the live data of that entry.
-        coordinator = entry.runtime_data.coordinator
-        return ServiceTarget(
-            entry=entry,
-            subentry=None,
-            coordinator=coordinator,
-        )
+        return ServiceTarget(entry=entry, coordinator=entry.runtime_data.home.coordinator)
 
-    view = entry.runtime_data.subentries.get(subentry_id)
+    view = entry.runtime_data.views.get(subentry_id)
     if view is None:
         # The device exists but the view is not running - it was removed, or the
         # entry has not finished setting its views up.
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="view_not_loaded")
 
-    return ServiceTarget(
-        entry=entry,
-        subentry=view.subentry,
-        coordinator=view.coordinator,
-    )
+    return ServiceTarget(entry=entry, coordinator=view.coordinator)
 
 
 def get_entry_and_data(hass: HomeAssistant, entry_id: str) -> tuple[Any, Any, dict]:
@@ -424,7 +413,7 @@ def get_entry_and_data(hass: HomeAssistant, entry_id: str) -> tuple[Any, Any, di
 
     """
     entry = _resolve_entry(hass, entry_id)
-    coordinator = entry.runtime_data.coordinator
+    coordinator = entry.runtime_data.home.coordinator
     return entry, coordinator, coordinator.data or {}
 
 

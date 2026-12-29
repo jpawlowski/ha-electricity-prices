@@ -52,9 +52,10 @@ def _build_fake_entry_and_coordinator(
     entry = SimpleNamespace(
         data={"home_id": "home_1"},
         state=ConfigEntryState.LOADED,
-        runtime_data=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency})),
+        runtime_data=SimpleNamespace(home=SimpleNamespace(coordinator=SimpleNamespace(data={"currency": currency}))),
     )
     coordinator = SimpleNamespace(
+        view=None,
         home_config=ElectricityPricesHomeConfig(entry),  # type: ignore[arg-type] - Test stub.
         async_get_intervals=pool.get_intervals,
         home=ElectricityPricesHome(id="home_1", timezone="UTC"),
@@ -62,7 +63,7 @@ def _build_fake_entry_and_coordinator(
         headless=False,
         data={"priceInfo": intervals, "pricePeriods": price_periods or {}},
     )
-    return ServiceTarget(entry=entry, subentry=None, coordinator=coordinator)
+    return ServiceTarget(entry=entry, coordinator=coordinator)
 
 
 @pytest.mark.asyncio
