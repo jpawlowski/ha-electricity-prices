@@ -21,7 +21,6 @@ custom_components/electricity_prices/
 ├── const.py                 # Constants, option keys, currency helpers
 ├── data.py                  # Runtime data types
 ├── diagnostics.py           # Redacted diagnostics
-├── migrations.py            # One-time upgrades: entity key renames, entry versions, confirmable notices
 ├── repairs.py               # Fix flows of the repair issues
 ├── time_travel.py           # Helpers for time-travel subentries
 ├── services.yaml            # Service action definitions (legacy filename)
@@ -222,8 +221,8 @@ into every frontend with `add_extra_js_url`. They are plain web components as na
 `coordinator/repairs.py` raises and clears the runtime issues: tomorrow's prices missing in the evening, persistent
 rate limits, an API outage after `OUTAGE_REPAIR_DELAY`, and a home gone from the account. They survive a restart and
 are deleted once their problem is gone; outage and rate limit are persistent, as only memory counted them. `home_not_found` is fixable in `repairs.py`,
-which also confirms the notices `migrations.py` creates after an upgrade. Time-travel views raise none, as they share
-their parent's entry.
+which also confirms notices that are only to read. Every home has issues of its own, linked to its subentry;
+time-travel views raise none.
 
 ## Key design decisions
 

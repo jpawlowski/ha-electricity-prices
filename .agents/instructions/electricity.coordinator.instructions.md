@@ -1,13 +1,12 @@
 ---
 name: "Electricity Coordinator"
-description: "Time service and time travel, subscription phases, price enrichment, timers, migrations and repair issues"
-applyTo: "custom_components/electricity_prices/coordinator/**, custom_components/electricity_prices/api/**, custom_components/electricity_prices/logic/subscription.py, custom_components/electricity_prices/time_travel.py, custom_components/electricity_prices/migrations.py, custom_components/electricity_prices/repairs.py"
+description: "Time service and time travel, subscription phases, price enrichment, timers and repair issues"
+applyTo: "custom_components/electricity_prices/coordinator/**, custom_components/electricity_prices/api/**, custom_components/electricity_prices/logic/subscription.py, custom_components/electricity_prices/time_travel.py, custom_components/electricity_prices/repairs.py"
 paths:
   - "custom_components/electricity_prices/coordinator/**"
   - "custom_components/electricity_prices/api/**"
   - "custom_components/electricity_prices/logic/subscription.py"
   - "custom_components/electricity_prices/time_travel.py"
-  - "custom_components/electricity_prices/migrations.py"
   - "custom_components/electricity_prices/repairs.py"
 ---
 
@@ -50,12 +49,10 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 - **Clamp an ended subscription's clock to the start of its last quarter hour
   (`get_subscription_last_interval_start()`), never to a second before midnight.** Quarter-hour rounding turns
   23:59:59 into the next day, which has no prices.
-- **Bump `MINOR_VERSION` in `config_flow_handler/user_flow.py` for a config entry change, and keep each migration in
-  its module.** One-time upgrades and entry versions in `migrations.py`, runtime issues in `coordinator/repairs.py`, fix flows in `repairs.py`; only existing
-  entries see the upgrade notice.
-- **A notice that only informs is created with `is_fixable=True`, listed in `migrations.NOTICES` and answered with
-  `ConfirmRepairFlow` in `repairs.py`.** An ignorable issue stays in the registry for good. Its translation has
-  `title` and `fix_flow.step.confirm`, and no issue-level `description` — Home Assistant allows one of the two.
+- **Runtime issues live in `coordinator/repairs.py`, fix flows in `repairs.py`.**
+- **A notice that only informs is created with `is_fixable=True` and answered with `ConfirmRepairFlow` in
+  `repairs.py`.** An ignorable issue stays in the registry for good. Its translation has `title` and
+  `fix_flow.step.confirm`, and no issue-level `description` — Home Assistant allows one of the two.
 - **A runtime issue in `coordinator/repairs.py` survives a restart and is deleted once its problem is gone**, which
   resets the user's "ignore". `ElectricityPricesRepairManager` decides from the registry, not from flags of its own: an
   issue a restart left inactive is created again while its problem lasts, which keeps the "ignore". `is_persistent=True`

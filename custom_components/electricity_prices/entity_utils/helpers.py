@@ -23,42 +23,9 @@ if TYPE_CHECKING:
     from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 
-def get_price_value(
-    price: float,
-    *,
-    in_euro: bool | None = None,
-    home_config: ElectricityPricesHomeConfig | None = None,
-) -> float:
-    """
-    Convert price based on unit.
-
-    NOTE: This function supports two modes for backward compatibility:
-    1. Legacy mode: in_euro=True/False (hardcoded conversion)
-    2. New mode: home_config (config-driven conversion)
-
-    New code should use get_display_unit_factor(home_config) directly.
-
-    Args:
-        price: Price value to convert.
-        in_euro: (Legacy) If True, return in base currency; if False, in subunit currency.
-        home_config: Settings of the home to get display unit configuration.
-
-    Returns:
-        Price in requested unit (major or subunit currency units).
-
-    """
-    # Legacy mode: use in_euro parameter
-    if in_euro is not None:
-        return price if in_euro else round(price * 100, 2)
-
-    # New mode: use home_config
-    if home_config is not None:
-        factor = get_display_unit_factor(home_config)
-        precision = get_display_precision(home_config)
-        return round(price * factor, precision)
-
-    # Fallback: default to subunit currency (backward compatibility)
-    return round(price * 100, 2)
+def get_price_value(price: float, *, home_config: ElectricityPricesHomeConfig) -> float:
+    """Convert a price from the base currency to the display unit of the home, rounded to its precision."""
+    return round(price * get_display_unit_factor(home_config), get_display_precision(home_config))
 
 
 def _find_rolling_hour_center_index(

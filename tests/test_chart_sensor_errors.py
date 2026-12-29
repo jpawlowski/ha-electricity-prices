@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.electricity_prices.const import DATA_CHART_CONFIG, DOMAIN
+from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
 from custom_components.electricity_prices.sensor.chart_data import (
     build_chart_response,
@@ -41,15 +41,11 @@ def _loaded_entry(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
-def _set_config(hass: HomeAssistant, key: str, config: dict[str, Any]) -> None:
-    hass.data.setdefault(DOMAIN, {})[key] = config
-
-
 async def test_chart_data_ready_with_default_config(hass: HomeAssistant) -> None:
     """No YAML settings: the schema's defaults apply and the sensor becomes ready."""
     entry = _loaded_entry(hass)
 
-    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, chart_data_params(hass))
+    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, chart_data_params())
 
     assert error is None
     assert response == {"data": []}
@@ -65,11 +61,10 @@ async def test_chart_data_ready_with_default_config(hass: HomeAssistant) -> None
     ],
 )
 async def test_chart_data_reports_invalid_config_as_error(hass: HomeAssistant, config: dict[str, Any]) -> None:
-    """An invalid chart_export setting gives the error state instead of raising."""
+    """Invalid parameters give the error state instead of raising."""
     entry = _loaded_entry(hass)
-    _set_config(hass, DATA_CHART_CONFIG, config)
 
-    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, chart_data_params(hass))
+    response, error = build_chart_response(entry.runtime_data.homes["home"].coordinator, config)
 
     assert response is None
     assert error
@@ -103,7 +98,7 @@ async def test_chart_sensor_shows_its_own_coordinator(hass: HomeAssistant, senso
         "view": _coordinator(entry, now - timedelta(days=7), 0.10),
     }
 
-    response, error = build_chart_response(coordinators[sensor_of], chart_data_params(hass))  # type: ignore[arg-type] - Test stub.
+    response, error = build_chart_response(coordinators[sensor_of], chart_data_params())  # type: ignore[arg-type] - Test stub.
 
     assert error is None
     assert response is not None
@@ -113,10 +108,9 @@ async def test_chart_sensor_shows_its_own_coordinator(hass: HomeAssistant, senso
 async def test_a_level_filter_drops_a_price_without_level(hass: HomeAssistant) -> None:
     """A price whose source states no level is none of the levels asked for."""
     entry = _loaded_entry(hass)
-    _set_config(hass, DATA_CHART_CONFIG, {"level_filter": ["cheap"]})
     now = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
 
-    response, error = build_chart_response(_coordinator(entry, now, 0.30), chart_data_params(hass))  # type: ignore[arg-type] - Test stub.
+    response, error = build_chart_response(_coordinator(entry, now, 0.30), {"level_filter": ["cheap"]})  # type: ignore[arg-type] - Test stub.
 
     assert error is None
     assert response == {"data": []}
@@ -141,7 +135,7 @@ async def test_chart_data_reports_unexpected_data_shape_as_error(hass: HomeAssis
     coordinator = entry.runtime_data.homes["home"].coordinator
 
     with patch("custom_components.electricity_prices.sensor.chart_data.build_chartdata_response", side_effect=error):
-        response, message = build_chart_response(coordinator, chart_data_params(hass))
+        response, message = build_chart_response(coordinator, chart_data_params())
 
     assert response is None
     assert get_chart_data_state(response, message) == "error"
@@ -152,7 +146,7 @@ async def test_chart_data_waits_for_a_home_without_data(hass: HomeAssistant, cap
     coordinator = _loaded_entry(hass).runtime_data.homes["home"].coordinator
     coordinator.data = None
 
-    response, error = build_chart_response(coordinator, chart_data_params(hass))
+    response, error = build_chart_response(coordinator, chart_data_params())
 
     assert get_chart_data_state(response, error) == "pending"
     assert "Chart sensor could not build its data" not in caplog.text

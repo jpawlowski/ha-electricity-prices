@@ -584,13 +584,13 @@
     },
     "chart_data_export": {
       "description": "Dataexport för dashboard-integrationer",
-      "long_description": "Denna sensor anropar get_chartdata-tjänsten med din konfigurerade YAML-konfiguration och exponerar resultatet som entitetsattribut. Statusen visar 'ready' när data är tillgänglig, 'error' vid fel, eller 'pending' före första anropet. Perfekt för dashboard-integrationer som behöver läsa prisdata från entitetsattribut.",
-      "usage_tips": "Konfigurera YAML-parametrarna i integrationsalternativen för att matcha ditt get_chartdata-tjänstanrop. Sensorn uppdateras automatiskt när prisdata uppdateras (vanligtvis efter midnatt och när morgondagens data anländer). Få tillgång till tjänstesvarsdata direkt från entitetens attribut - strukturen matchar exakt vad get_chartdata returnerar."
+      "long_description": "Den här sensorn visar priserna för idag och imorgon (igår och idag tills morgondagens har publicerats) som entitetsattribut, så som åtgärden get_chartdata returnerar dem. Statusen är 'ready' när data finns, 'error' när de inte kunde byggas och 'pending' innan de första priserna kommer. Gjord för instrumentpanelskort som läser prisdata från entitetsattribut.",
+      "usage_tips": "Ger samma data som åtgärden get_chartdata med standardinställningarna. För andra inställningar anropar du själva åtgärden, till exempel från en mallsensor. Sensorn uppdateras när prisdata uppdateras (vanligtvis efter midnatt och när morgondagens data kommer)."
     },
     "chart_metadata": {
       "description": "Lättviktig metadata för diagramkonfiguration",
       "long_description": "Tillhandahåller väsentliga diagramkonfigurationsvärden som sensorattribut. Användbart för vilket diagramkort som helst som behöver Y-axelgränser. Sensorn anropar get_chartdata med endast-metadata-läge (ingen databehandling) och extraherar: yaxis_min, yaxis_max (föreslagen Y-axelomfång för optimal skalning). Statusen återspeglar tjänstanropsresultatet: 'ready' vid framgång, 'error' vid fel, 'pending' under initialisering.",
-      "usage_tips": "Konfigurera via configuration.yaml under electricity_prices.chart_metadata_config (valfritt: day, subunit_currency, resolution). Sensorn uppdateras automatiskt vid pris dataändringar. Få tillgång till metadata från attribut: yaxis_min, yaxis_max. Använd med config-template-card eller vilket verktyg som helst som läser entitetsattribut - perfekt för dynamisk diagramkonfiguration utan manuella beräkningar."
+      "usage_tips": "Sensorn behöver ingen konfiguration och uppdateras när prisdata uppdateras. Få tillgång till metadata från attribut: yaxis_min, yaxis_max. Använd med config-template-card eller vilket verktyg som helst som läser entitetsattribut - perfekt för dynamisk diagramkonfiguration utan manuella beräkningar."
     },
     "current_interval_price_rank_today": {
       "description": "Var det aktuella intervallpriset placerar sig i dagens rangordning — percentilrang (0 % = billigaste tillfället)",

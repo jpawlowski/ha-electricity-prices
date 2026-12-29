@@ -584,13 +584,13 @@
     },
     "chart_data_export": {
       "description": "Data-export voor dashboard-integraties",
-      "long_description": "Deze sensor roept de get_chartdata-service aan met jouw geconfigureerde YAML-configuratie en stelt het resultaat beschikbaar als entiteitsattributen. De status toont 'ready' wanneer data beschikbaar is, 'error' bij fouten, of 'pending' voor de eerste aanroep. Perfekt voor dashboard-integraties die prijsgegevens uit entiteitsattributen moeten lezen.",
-      "usage_tips": "Configureer de YAML-parameters in de integratie-opties om overeen te komen met jouw get_chartdata-service-aanroep. De sensor wordt automatisch bijgewerkt wanneer prijsgegevens worden bijgewerkt (typisch na middernacht en wanneer gegevens van morgen binnenkomen). Krijg toegang tot de service-responsgegevens direct vanuit de entiteitsattributen - de structuur komt exact overeen met wat get_chartdata retourneert."
+      "long_description": "Deze sensor toont de prijzen van vandaag en morgen (gisteren en vandaag zolang die van morgen er nog niet zijn) als entiteitsattributen, zoals de actie get_chartdata ze teruggeeft. De status is 'ready' als er gegevens zijn, 'error' als ze niet konden worden opgebouwd en 'pending' voordat de eerste prijzen er zijn. Bedoeld voor dashboardkaarten die prijsgegevens uit entiteitsattributen lezen.",
+      "usage_tips": "Geeft dezelfde gegevens als de actie get_chartdata met de standaardinstellingen. Voor andere instellingen roep je de actie zelf aan, bijvoorbeeld vanuit een template-sensor. De sensor wordt bijgewerkt bij nieuwe prijsgegevens (meestal na middernacht en wanneer de gegevens van morgen binnenkomen)."
     },
     "chart_metadata": {
       "description": "Lichtgewicht metadata voor diagramconfiguratie",
       "long_description": "Biedt essentiële diagramconfiguratiewaarden als sensorattributen. Nuttig voor elke grafiekkaart die Y-as-grenzen nodig heeft. De sensor roept get_chartdata aan in alleen-metadata-modus (geen dataverwerking) en extraheert: yaxis_min, yaxis_max (gesuggereerd Y-asbereik voor optimale schaling). De status weerspiegelt het service-aanroepresultaat: 'ready' bij succes, 'error' bij fouten, 'pending' tijdens initialisatie.",
-      "usage_tips": "Configureer via configuration.yaml onder electricity_prices.chart_metadata_config (optioneel: day, subunit_currency, resolution). De sensor wordt automatisch bijgewerkt bij prijsgegevenswijzigingen. Krijg toegang tot metadata vanuit attributen: yaxis_min, yaxis_max. Gebruik met config-template-card of elk hulpmiddel dat entiteitsattributen leest - perfect voor dynamische diagramconfiguratie zonder handmatige berekeningen."
+      "usage_tips": "De sensor heeft geen configuratie nodig en wordt bijgewerkt bij nieuwe prijsgegevens. Krijg toegang tot metadata vanuit attributen: yaxis_min, yaxis_max. Gebruik met config-template-card of elk hulpmiddel dat entiteitsattributen leest - perfect voor dynamische diagramconfiguratie zonder handmatige berekeningen."
     },
     "current_interval_price_rank_today": {
       "description": "Waar de huidige intervalprijs staat in de ranglijst van vandaag — percentielrang (0% = goedkoopste moment)",

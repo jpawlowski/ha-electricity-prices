@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from custom_components.electricity_prices.const import DATA_CHART_CONFIG, DOMAIN
 from custom_components.electricity_prices.utils.chart_data import build_chartdata_response, validate_chartdata_params
 from homeassistant.exceptions import HomeAssistantError
 
@@ -13,17 +12,13 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
-    from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def chart_data_params(hass: HomeAssistant) -> dict[str, Any]:
-    """Return the get_chartdata parameters of the chart_data_export sensor, with any deprecated chart_export settings."""
-    return {
-        **hass.data.get(DOMAIN, {}).get(DATA_CHART_CONFIG, {}),
-        "metadata": "none",
-    }
+def chart_data_params() -> dict[str, Any]:
+    """Return the get_chartdata parameters of the chart_data_export sensor: its defaults, without the metadata."""
+    return {"metadata": "none"}
 
 
 def build_chart_response(

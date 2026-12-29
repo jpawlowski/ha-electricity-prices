@@ -27,7 +27,6 @@ async def two_homes(
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id=config_entry.unique_id,
-        minor_version=config_entry.minor_version,
         data=dict(config_entry.data),
         subentries_data=[home_subentry(), home_subentry(subentry_id=CABIN, home_id="home-2", title="Cabin")],
     )

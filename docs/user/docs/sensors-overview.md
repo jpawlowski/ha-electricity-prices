@@ -149,11 +149,11 @@ The sensor exposes chart data with metadata in attributes:
 -   **`timestamp`**: When the data was last fetched
 -   **`error`**: Error message if service call failed
 -   **`currency`**: Currency code of your home (for example `EUR`)
--   **`data`** (or custom name): Array of price data points in configured format
+-   **`data`**: List of price intervals, each with `start_time` and `price_per_kwh`
 
 **Configuration:**
 
-The sensor needs no configuration: it exports today and tomorrow (or yesterday and today while tomorrow's prices are not published yet) as `data`, with `start_time` and `price_per_kwh` per quarter-hour interval. For another format, see [Adapting the format](chart-third-party.md#adapting-the-format); the `chart_export` block in `configuration.yaml` that used to do this is deprecated.
+The sensor needs no configuration: it exports today and tomorrow (or yesterday and today while tomorrow's prices are not published yet) as `data`, with `start_time` and `price_per_kwh` per quarter-hour interval. For another format, see [Adapting the format](chart-third-party.md#adapting-the-format).
 
 **Example Usage:**
 

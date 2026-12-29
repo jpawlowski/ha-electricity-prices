@@ -3,7 +3,8 @@ Fixes for the integration's repair issues.
 
 - home_not_found: the home is gone from its account. Its fix removes the home, as
   the notice suggests (should the home come back, the notice goes by itself before that).
-- Notices (migrations.NOTICES): only to read; confirming them deletes them.
+- Notices (currency_display_mode_changed): only to read; confirming them deletes them. They are
+  "fixable" so that Home Assistant offers to confirm them: an ignored issue stays in the registry.
 """
 
 from typing import TYPE_CHECKING
