@@ -36,6 +36,7 @@ from .coordinator.interval_pool import (
 from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
+from .logic.price.level import LEVEL_WINDOW
 from .service_actions import async_setup_services
 from .time_travel import (
     build_log_prefix,
@@ -252,6 +253,8 @@ async def _async_create_interval_pool(
     home_id = home_config.home_id
     storage_id = subentry_storage_id(entry.entry_id, view.subentry_id if view else home_config.subentry_id)
     log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, view))
+    # Levels of exchange prices compare with the days before
+    history_days = LEVEL_WINDOW.days if provider.exchange_prices else 0
 
     pool_state = await async_load_pool_state(hass, storage_id)
     if pool_state:
@@ -262,6 +265,7 @@ async def _async_create_interval_pool(
             entry_id=storage_id,
             config_entry=entry,
             log=log,
+            history_days=history_days,
         )
         if restored is not None:
             log.debug("Interval pool restored from storage (auto-save enabled)")
@@ -281,6 +285,7 @@ async def _async_create_interval_pool(
         entry_id=storage_id,
         config_entry=entry,
         log=log,
+        history_days=history_days,
     )
 
 

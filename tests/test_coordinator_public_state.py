@@ -187,6 +187,7 @@ async def test_get_intervals_fetches_with_the_pools_provider_and_the_managers_ho
     manager._account = ACCOUNT  # noqa: SLF001 - The manager has no setter; a refresh would need the API.
     coordinator = object.__new__(ElectricityPricesDataUpdateCoordinator)
     coordinator.interval_pool = pool
+    coordinator.home_config = make_home_config()
 
     intervals, api_called = await coordinator.async_get_intervals(start, start + timedelta(hours=1))
 

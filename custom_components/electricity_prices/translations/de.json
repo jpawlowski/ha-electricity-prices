@@ -5,7 +5,8 @@
         "title": "Preisquelle wählen",
         "description": "Woher sollen die Preise kommen?",
         "menu_options": {
-          "tibber": "Tibber"
+          "tibber": "Tibber",
+          "energy_charts": "Energy-Charts"
         }
       },
       "tibber": {
@@ -51,6 +52,22 @@
           "access_token": "Ein neuer persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
         },
         "submit": "Token aktualisieren"
+      },
+      "energy_charts": {
+        "title": "Börsenpreise von Energy-Charts",
+        "description": "Für Verträge, die sich nach der Strombörse richten. Die Preise für den Folgetag kommen von Energy-Charts, oder von SMARD, wenn Energy-Charts nicht antwortet. Du brauchst kein Konto.\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig.",
+        "submit": "Weiter"
+      },
+      "zones": {
+        "title": "Preiszone auswählen",
+        "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.",
+        "data": {
+          "homes": "Preiszonen"
+        },
+        "data_description": {
+          "homes": "Die Zone, in der dein Zuhause liegt. Sie bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen."
+        },
+        "submit": "Hinzufügen"
       }
     },
     "error": {
@@ -68,7 +85,9 @@
       "already_configured": "Dieses {provider}-Konto ist bereits verbunden. Um ein weiteres Zuhause daraus hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",
       "reauth_successful": "Neuauthentifizierung erfolgreich. Die Integration verwendet die neuen Zugangsdaten.",
       "no_homes": "In diesem {provider}-Konto gibt es kein Zuhause.",
-      "reconfigure_successful": "Die Integration verwendet die neuen Zugangsdaten."
+      "reconfigure_successful": "Die Integration verwendet die neuen Zugangsdaten.",
+      "no_credentials": "{provider} braucht keine Zugangsdaten, hier gibt es also nichts zu ändern. Die Einstellungen eines Zuhauses öffnest du mit dem Zahnrad daneben.",
+      "source_already_configured": "{provider} ist bereits eingerichtet. Um eine weitere Preiszone hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**."
     }
   },
   "common": {
@@ -114,6 +133,7 @@
         "reconfigure": {
           "title": "Einstellungen",
           "menu_options": {
+            "price_formula": "🧾 Preisbestandteile",
             "general_settings": "⚙️ Allgemeine Einstellungen",
             "display_settings": "💱 Währungsanzeige",
             "current_interval_price_rating": "📊 Preisbewertung",
@@ -170,7 +190,7 @@
         },
         "price_level": {
           "title": "🏷️ Preisniveau-Einstellungen (von der Preisquelle)",
-          "description": "**Konfiguriere die Stabilisierung für die Preisniveau-Klassifizierung (sehr günstig/günstig/normal/teuer/sehr teuer).**\n\nDie Preisquelle liefert ein Preisniveau für jedes Intervall. Diese Einstellung glättet kurze Schwankungen, um Instabilität in Automatisierungen zu verhindern.{entity_warning}",
+          "description": "**Konfiguriere die Stabilisierung für die Preisniveau-Klassifizierung (sehr günstig/günstig/normal/teuer/sehr teuer).**\n\nJedes Intervall hat ein Preisniveau: von der Preisquelle, oder durch den Vergleich seines Preises mit dem Durchschnitt der drei Tage davor. Diese Einstellung glättet kurze Schwankungen, um Instabilität in Automatisierungen zu verhindern.{entity_warning}",
           "data": {
             "price_level_gap_tolerance": "Gap-Toleranz"
           },
@@ -354,7 +374,7 @@
         },
         "reset_to_defaults": {
           "title": "🔄 Auf Werkseinstellungen zurücksetzen",
-          "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
+          "description": "⚠️ **Warnung:** Dies setzt **ALLE** Einstellungen auf Werkseinstellungen zurück.\n\n**Was wird zurückgesetzt:**\n• Alle Preisbewertungs-Schwellwerte\n• Alle Volatilitäts-Schwellwerte\n• Alle Preistrend-Schwellwerte\n• Alle Einstellungen für Best-Price-Perioden\n• Alle Einstellungen für Peak-Price-Perioden\n• Anzeigeeinstellungen\n• Allgemeine Einstellungen\n\n**Was wird NICHT zurückgesetzt:**\n• Deine Zugangsdaten\n• Ausgewähltes Zuhause\n• Währung\n• Preisbestandteile\n\n**💡 Tipp:** Nützlich, wenn du nach dem Experimentieren mit Einstellungen neu beginnen möchtest.",
           "data": {
             "confirm_reset": "Ja, alles auf Werkseinstellungen zurücksetzen"
           },
@@ -362,6 +382,58 @@
             "confirm_reset": "Lass das Feld leer, um ohne Änderung abzubrechen."
           },
           "submit": "Jetzt zurücksetzen"
+        },
+        "zone": {
+          "title": "Preiszone hinzufügen",
+          "description": "Wähle eine weitere Preiszone. Sie bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.",
+          "data": {
+            "home_id": "Preiszone"
+          },
+          "data_description": {
+            "home_id": "Die Zone, in der das Zuhause liegt."
+          },
+          "submit": "Hinzufügen"
+        },
+        "price_formula": {
+          "title": "🧾 Preisbestandteile",
+          "description": "**Was du zusätzlich zum Börsenpreis bezahlst.** Trage Nettobeträge aus deinem Vertrag und aus dem Preisblatt deines Netzbetreibers ein.\n\n(Börsenpreis + Aufschlag + feste Aufschläge + Netzentgelt) + Mehrwertsteuer\n\nMit den gespeicherten Werten wird aus einem Börsenpreis von {spot} {unit} gerade {total} {unit}.",
+          "sections": {
+            "components": {
+              "name": "Preisbestandteile",
+              "description": "Diese gelten für jede Kilowattstunde.",
+              "data": {
+                "markup_percent": "Aufschlag",
+                "surcharge": "Feste Aufschläge",
+                "grid_fee": "Netzentgelt",
+                "vat_percent": "Mehrwertsteuer"
+              },
+              "data_description": {
+                "markup_percent": "Was dein Anbieter in Prozent des Börsenpreises aufschlägt. Trage 0 ein, wenn der Aufschlag ein fester Betrag ist.",
+                "surcharge": "Die Summe aller festen Beträge je Kilowattstunde außer dem Netzentgelt: Marge deines Anbieters, Stromsteuer, Umlagen und Konzessionsabgabe.",
+                "grid_fee": "Der Arbeitspreis deines Netzbetreibers je Kilowattstunde. Lass 0 stehen, wenn du ihn bei den festen Aufschlägen eingerechnet hast.",
+                "vat_percent": "Die Mehrwertsteuer auf alles zusammen."
+              }
+            },
+            "grid_fee_windows": {
+              "name": "Netzentgelte nach Tageszeit",
+              "description": "Nur wenn dein Netzentgelt von der Uhrzeit abhängt, in Deutschland zum Beispiel mit Modul 3 nach § 14a EnWG. Außerhalb der Zeitfenster gilt das Netzentgelt oben.",
+              "data": {
+                "low_grid_fee": "Niedriges Netzentgelt",
+                "low_windows": "Niedrige Zeitfenster",
+                "high_grid_fee": "Hohes Netzentgelt",
+                "high_windows": "Hohe Zeitfenster",
+                "quarters": "Quartale"
+              },
+              "data_description": {
+                "low_grid_fee": "Das Netzentgelt in den niedrigen Zeitfenstern.",
+                "low_windows": "Ein Eintrag je Zeitfenster, zum Beispiel 00:00-06:00. Uhrzeiten in der Zeitzone des Zuhauses, auf volle Viertelstunden.",
+                "high_grid_fee": "Das Netzentgelt in den hohen Zeitfenstern.",
+                "high_windows": "Ein Eintrag je Zeitfenster, zum Beispiel 17:00-20:00.",
+                "quarters": "Die Quartale, in denen die Zeitfenster gelten. In den anderen gilt den ganzen Tag das normale Netzentgelt."
+              }
+            }
+          },
+          "submit": "↩ Speichern & Zurück"
         }
       },
       "error": {
@@ -386,7 +458,10 @@
         "invalid_price_trend_strongly_rising": "Stark steigender Trendschwellenwert muss zwischen 2% und 100% liegen",
         "invalid_price_trend_strongly_falling": "Stark fallender Trendschwellenwert muss zwischen -100% und -2% liegen",
         "invalid_trend_strongly_rising_less_than_rising": "Stark steigend-Schwelle muss größer als steigend-Schwelle sein",
-        "invalid_trend_strongly_falling_greater_than_falling": "Stark fallend-Schwelle muss kleiner (negativer) als fallend-Schwelle sein"
+        "invalid_trend_strongly_falling_greater_than_falling": "Stark fallend-Schwelle muss kleiner (negativer) als fallend-Schwelle sein",
+        "invalid_window": "Gib jedes Zeitfenster als Beginn und Ende auf volle Viertelstunden an, zum Beispiel 17:00-20:00.",
+        "overlapping_windows": "Ein niedriges und ein hohes Zeitfenster überschneiden sich. Jede Uhrzeit kann nur ein Netzentgelt haben.",
+        "no_quarter": "Wähle mindestens ein Quartal aus oder entferne die Zeitfenster."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -6837,6 +6912,14 @@
         "appliance_home_connect_alt": "Home Connect Alt",
         "appliance_home_connect_local": "Home Connect Local / Direct",
         "appliance_smart_plug": "Smarte Steckdose"
+      }
+    },
+    "grid_fee_quarters": {
+      "options": {
+        "1": "Januar bis März",
+        "2": "April bis Juni",
+        "3": "Juli bis September",
+        "4": "Oktober bis Dezember"
       }
     }
   }

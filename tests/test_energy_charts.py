@@ -1,0 +1,264 @@
+"""Energy-Charts, SMARD and the exchange rates, against answers in the form each of them sends."""
+
+from datetime import date, datetime, timedelta
+import json
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pytest
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.electricity_prices.api import (
+    ElectricityPricesApiClientError,
+    ElectricityPricesApiClientUnreachableError,
+    ElectricityPricesEnergyChartsProvider,
+    ElectricityPricesHome,
+)
+from custom_components.electricity_prices.api.energy_charts.client import parse_prices
+from custom_components.electricity_prices.api.energy_charts.exchange_rate import parse_rates
+from custom_components.electricity_prices.api.energy_charts.zones import ZONES
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+BERLIN = ZoneInfo("Europe/Berlin")
+TODAY = datetime(2026, 12, 29, tzinfo=BERLIN)
+TOMORROW = TODAY + timedelta(days=1)
+MONDAY = datetime(2026, 12, 28, tzinfo=BERLIN)
+
+ENERGY_CHARTS = "https://api.energy-charts.info/price"
+SMARD = "https://www.smard.de/app/chart_data"
+ECB = "https://data-api.ecb.europa.eu/service/data/EXR"
+
+
+def _milliseconds(moment: datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+def energy_charts_answer(start: datetime, prices: list[float | None], step: int = 900) -> dict[str, Any]:
+    """Return an answer of Energy-Charts."""
+    first = int(start.timestamp())
+    return {
+        "license_info": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+        "unix_seconds": [first + step * index for index in range(len(prices))],
+        "price": prices,
+        "unit": "EUR / MWh",
+        "deprecated": False,
+    }
+
+
+def mock_smard(
+    aioclient_mock: AiohttpClientMocker,
+    zone: str,
+    weeks: dict[datetime, list[list[Any]]],
+    resolution: str = "quarterhour",
+) -> None:
+    """Serve weekly files and their index."""
+    number = ZONES[zone].smard_id
+    aioclient_mock.get(
+        f"{SMARD}/{number}/DE/index_{resolution}.json", json={"timestamps": [_milliseconds(week) for week in weeks]}
+    )
+    for week, series in weeks.items():
+        aioclient_mock.get(
+            f"{SMARD}/{number}/DE/{number}_DE_{resolution}_{_milliseconds(week)}.json", json={"series": series}
+        )
+
+
+class _Clock:
+    """The real time, as far as the source knows."""
+
+    def __init__(self) -> None:
+        self.now = TODAY + timedelta(hours=14)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+@pytest.fixture
+def clock() -> _Clock:
+    """Afternoon of 2026-12-29."""
+    return _Clock()
+
+
+@pytest.fixture
+async def provider(
+    hass: HomeAssistant, clock: _Clock, aioclient_mock: AiohttpClientMocker
+) -> ElectricityPricesEnergyChartsProvider:
+    """The source, set up without credentials on a session that reaches nobody."""
+    return ElectricityPricesEnergyChartsProvider(
+        {}, session=async_get_clientsession(hass), user_agent="Test/1.0", now=clock
+    )
+
+
+async def _home(provider: ElectricityPricesEnergyChartsProvider, zone: str) -> ElectricityPricesHome:
+    home = (await provider.async_get_account()).home(zone)
+    assert home is not None
+    return home
+
+
+def _called(aioclient_mock: AiohttpClientMocker) -> list[str]:
+    return [str(call[1].host) for call in aioclient_mock.mock_calls]
+
+
+@pytest.mark.unit
+async def test_prices_are_per_kilowatt_hour_and_gaps_stay_gaps(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A missing price is left out, the one after it stays in its place, and nobody else is asked."""
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TODAY, [30.96, None, -5.0, 12.5]))
+
+    prices = await provider.async_get_prices(await _home(provider, "DE-LU"), TODAY, TODAY + timedelta(minutes=45))
+
+    assert [(price.start, price.total, price.energy, price.level) for price in prices] == [
+        (TODAY, 0.03096, 0.03096, None),
+        (TODAY + timedelta(minutes=30), -0.005, -0.005, None),
+    ]
+    assert all(price.end - price.start == timedelta(minutes=15) for price in prices)
+    [(_, url, _, headers)] = aioclient_mock.mock_calls
+    assert dict(url.query) == {"bzn": "DE-LU", "start": "2026-12-29", "end": "2026-12-29"}
+    assert headers["User-Agent"] == "Test/1.0"
+
+
+@pytest.mark.unit
+def test_hourly_answers_keep_their_length() -> None:
+    """Before October 2025 the auction had hours; the pool splits what is longer than a quarter hour."""
+    prices = parse_prices(json.dumps(energy_charts_answer(TODAY, [1.0, 2.0], step=3600)))
+
+    assert [end - start for start, end, _ in prices] == [timedelta(hours=1)] * 2
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param({"exc": TimeoutError()}, id="timeout"),
+        pytest.param({"status": 503}, id="server-error"),
+        pytest.param({"text": "<html>"}, id="no-json"),
+        pytest.param({"json": {**energy_charts_answer(TODAY, [1.0]), "unit": "EUR / kWh"}}, id="another-unit"),
+        pytest.param({"json": energy_charts_answer(TODAY, [])}, id="nothing-yet"),
+    ],
+)
+async def test_smard_stands_in(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker, failure: dict[str, Any]
+) -> None:
+    """Whatever goes wrong at Energy-Charts, the prices come from SMARD; only the files needed are read."""
+    aioclient_mock.get(ENERGY_CHARTS, **failure)
+    mock_smard(
+        aioclient_mock,
+        "DE-LU",
+        {
+            MONDAY - timedelta(days=14): [],
+            MONDAY - timedelta(days=7): [[_milliseconds(MONDAY - timedelta(minutes=15)), 10.0]],
+            MONDAY: [[_milliseconds(MONDAY), 20.0], [_milliseconds(MONDAY + timedelta(minutes=15)), None]],
+        },
+    )
+
+    prices = await provider.async_get_prices(
+        await _home(provider, "DE-LU"), MONDAY - timedelta(hours=1), MONDAY + timedelta(hours=1)
+    )
+
+    assert [(price.start, price.total) for price in prices] == [
+        (MONDAY - timedelta(minutes=15), 0.01),
+        (MONDAY, 0.02),
+    ]
+    assert _called(aioclient_mock).count("www.smard.de") == 3
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("failure", "pause"),
+    [
+        pytest.param({"status": 429, "headers": {"Retry-After": "120"}}, timedelta(minutes=2), id="rate-limit"),
+        pytest.param({"exc": TimeoutError()}, timedelta(hours=1), id="timeout"),
+    ],
+)
+async def test_energy_charts_is_left_alone_for_a_while(
+    provider: ElectricityPricesEnergyChartsProvider,
+    aioclient_mock: AiohttpClientMocker,
+    clock: _Clock,
+    failure: dict[str, Any],
+    pause: timedelta,
+) -> None:
+    """A source that is down or limits us is not asked with every update, and gets its turn again."""
+    aioclient_mock.get(ENERGY_CHARTS, **failure)
+    mock_smard(aioclient_mock, "DE-LU", {MONDAY: [[_milliseconds(TODAY), 20.0]]})
+    home = await _home(provider, "DE-LU")
+    for wait in (timedelta(), pause - timedelta(seconds=1), timedelta(seconds=1)):
+        clock.now += wait
+        await provider.async_get_prices(home, TODAY, TOMORROW)
+
+    assert _called(aioclient_mock).count("api.energy-charts.info") == 2
+
+
+@pytest.mark.unit
+async def test_both_down_is_an_outage(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The coordinator then keeps the prices it has and tries again."""
+    aioclient_mock.get(ENERGY_CHARTS, exc=TimeoutError())
+    aioclient_mock.get(f"{SMARD}/4169/DE/index_quarterhour.json", exc=TimeoutError())
+
+    with pytest.raises(ElectricityPricesApiClientUnreachableError):
+        await provider.async_get_prices(await _home(provider, "DE-LU"), TODAY, TOMORROW)
+
+
+@pytest.mark.unit
+async def test_smard_has_hours_before_the_change_to_quarter_hours(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A range across the change reads both series."""
+    change = datetime(2025, 10, 1, tzinfo=BERLIN)
+    week = datetime(2025, 9, 29, tzinfo=BERLIN)
+    aioclient_mock.get(ENERGY_CHARTS, status=500)
+    mock_smard(aioclient_mock, "DE-LU", {week: [[_milliseconds(change - timedelta(hours=1)), 40.0]]}, "hour")
+    mock_smard(aioclient_mock, "DE-LU", {week: [[_milliseconds(change), 50.0]]})
+
+    prices = await provider.async_get_prices(
+        await _home(provider, "DE-LU"), change - timedelta(days=1), change + timedelta(days=1)
+    )
+
+    assert [(price.end - price.start, price.total) for price in prices] == [
+        (timedelta(hours=1), 0.04),
+        (timedelta(minutes=15), 0.05),
+    ]
+
+
+@pytest.mark.unit
+async def test_a_delivery_day_has_the_rate_from_before_its_auction(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The 27th was a Sunday, so today still has the rate of the 24th; tomorrow has that of the 28th."""
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TODAY, [100.0, *[None] * 95, 100.0]))
+    aioclient_mock.get(
+        f"{ECB}/D.SEK.EUR.SP00.A",
+        text=(
+            "KEY,FREQ,CURRENCY,TIME_PERIOD,OBS_VALUE\n"
+            "EXR.D.SEK.EUR.SP00.A,D,SEK,2026-12-24,11\n"
+            "EXR.D.SEK.EUR.SP00.A,D,SEK,2026-12-28,12\n"
+        ),
+    )
+    home = await _home(provider, "SE4")
+
+    for _ in range(2):
+        prices = await provider.async_get_prices(home, TODAY, TOMORROW + timedelta(days=1))
+        assert [price.total for price in prices] == [1.1, 1.2]
+
+    assert home.currency == "SEK"
+    assert _called(aioclient_mock).count("data-api.ecb.europa.eu") == 1, "rates once fetched are kept"
+
+
+@pytest.mark.unit
+async def test_without_a_rate_there_is_no_price(
+    provider: ElectricityPricesEnergyChartsProvider, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A price in the wrong currency would be worse than none."""
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(TODAY, [100.0]))
+    aioclient_mock.get(f"{ECB}/D.SEK.EUR.SP00.A", text="KEY,TIME_PERIOD,OBS_VALUE\n")
+
+    with pytest.raises(ElectricityPricesApiClientError, match="No exchange rate"):
+        await provider.async_get_prices(await _home(provider, "SE4"), TODAY, TOMORROW)
+
+
+@pytest.mark.unit
+def test_a_day_without_a_rate_is_left_out() -> None:
+    """The bank lists some holidays with an empty value."""
+    assert parse_rates("TIME_PERIOD,OBS_VALUE\n2026-12-25,\n2026-12-28,11.5\n") == {date(2026, 12, 28): 11.5}

@@ -90,11 +90,11 @@ def test_home_is_named_as_the_user_calls_it() -> None:
 
 @pytest.mark.unit
 def test_a_home_of_unknown_type_still_gets_a_device() -> None:
-    """A source that knows no home type leaves the model unknown."""
+    """A source that knows no home type leaves the model out."""
     coordinator = _make_coordinator()
     coordinator.home_config = make_home_config(home={"details": {}})
 
-    assert build_device_info(coordinator).model == "Unknown"
+    assert build_device_info(coordinator).model is None
 
 
 @pytest.mark.unit

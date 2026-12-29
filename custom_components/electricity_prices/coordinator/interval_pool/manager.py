@@ -127,6 +127,7 @@ class ElectricityPricesIntervalPool:
         config_entry: ConfigEntry | None = None,
         time_service: ElectricityPricesTimeService | None = None,
         log: ElectricityPricesLogAdapter | None = None,
+        history_days: int = 0,
     ) -> None:
         """
         Initialize interval pool manager.
@@ -141,16 +142,18 @@ class ElectricityPricesIntervalPool:
             time_service: TimeService for time-travel support (optional).
                          If None, uses real time (dt_util.now()).
             log: Logger carrying the prefix of the home and view; one with the masked home ID if None.
+            history_days: Days before the sensor window to keep as well, for what is calculated from earlier prices.
 
         """
         self._home_id = home_id
+        self._history = timedelta(days=history_days)
         log = log or ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(home_id, None))
         self._log = log.for_logger(_LOGGER)
         self._log_details = log.for_logger(_LOGGER_DETAILS)
         self._time_service = time_service
 
         # Initialize components with dependency injection
-        self._cache = ElectricityPricesIntervalPoolFetchGroupCache(time_service=time_service)
+        self._cache = ElectricityPricesIntervalPoolFetchGroupCache(time_service=time_service, history_days=history_days)
         self._index = ElectricityPricesIntervalPoolTimestampIndex()
         self._gc = ElectricityPricesIntervalPoolGarbageCollector(self._cache, self._index, log)
         self._fetcher = ElectricityPricesIntervalPoolFetcher(provider, self._cache, self._index, log=log)
@@ -424,6 +427,10 @@ class ElectricityPricesIntervalPool:
         day_before_yesterday, _, end_of_tomorrow = self._sensor_window()
         return self._get_cached_intervals(day_before_yesterday.isoformat(), end_of_tomorrow.isoformat())
 
+    def get_cached_history(self, before: datetime) -> list[dict[str, Any]]:
+        """Return the cached intervals of the history days before a moment, never calling the API."""
+        return self._get_cached_intervals((before - self._history).isoformat(), before.isoformat())
+
     async def get_sensor_data(
         self,
         *,
@@ -482,7 +489,7 @@ class ElectricityPricesIntervalPool:
 
         # Fetch data (may be partial if include_tomorrow=False)
         _intervals, api_called = await self.get_intervals(
-            start_time=day_before_yesterday,
+            start_time=day_before_yesterday - self._history,
             end_time=fetch_end_time,
             track_degraded=True,
         )
@@ -1134,6 +1141,7 @@ class ElectricityPricesIntervalPool:
         config_entry: ConfigEntry | None = None,
         time_service: ElectricityPricesTimeService | None = None,
         log: ElectricityPricesLogAdapter | None = None,
+        history_days: int = 0,
     ) -> ElectricityPricesIntervalPool | None:
         """
         Restore interval pool manager from storage.
@@ -1176,6 +1184,7 @@ class ElectricityPricesIntervalPool:
             config_entry=config_entry,
             time_service=time_service,
             log=log,
+            history_days=history_days,
         )
 
         # Restore fetch groups to cache

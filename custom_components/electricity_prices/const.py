@@ -114,6 +114,7 @@ CONF_ACCOUNT_NAME = "account_name"
 CONF_HOME = "home"
 CONF_HOME_ID = "home_id"
 CONF_OPTIONS = "options"
+CONF_PRICE_FORMULA = "price_formula"
 
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations
 SUBENTRY_TYPE_HOME = "home"
@@ -258,6 +259,10 @@ CURRENCY_INFO = {
     "DKK": ("kr", "øre", "Øre"),
     "USD": (CURRENCY_DOLLAR, "¢", "Cents"),
     "GBP": ("£", "p", "Pence"),
+    "CHF": ("CHF", "Rp.", "Rappen"),
+    "PLN": ("zł", "gr", "Grosze"),
+    "CZK": ("Kč", "h", "Haléře"),
+    "HUF": ("Ft", "f", "Fillér"),
 }
 
 # Base currency names: ISO code -> full currency name (in local language)
@@ -268,6 +273,10 @@ CURRENCY_NAMES = {
     "DKK": "Danske kroner",
     "USD": "US Dollar",
     "GBP": "British Pound",
+    "CHF": "Schweizer Franken",
+    "PLN": "Polski złoty",
+    "CZK": "Česká koruna",
+    "HUF": "Magyar forint",
 }
 
 
@@ -279,6 +288,15 @@ COUNTRY_CURRENCY = {
     "NL": "EUR",
     "DK": "DKK",
     "FI": "EUR",
+    "AT": "EUR",
+    "BE": "EUR",
+    "FR": "EUR",
+    "IT": "EUR",
+    "SI": "EUR",
+    "CH": "CHF",
+    "PL": "PLN",
+    "CZ": "CZK",
+    "HU": "HUF",
 }
 
 
@@ -375,6 +393,10 @@ DEFAULT_CURRENCY_DISPLAY = {
     "DKK": DISPLAY_MODE_BASE,
     "USD": DISPLAY_MODE_BASE,
     "GBP": DISPLAY_MODE_BASE,
+    "CHF": DISPLAY_MODE_SUBUNIT,
+    "PLN": DISPLAY_MODE_BASE,
+    "CZK": DISPLAY_MODE_BASE,
+    "HUF": DISPLAY_MODE_BASE,
 }
 
 

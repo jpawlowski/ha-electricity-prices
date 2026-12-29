@@ -81,10 +81,12 @@ async def _set_up_example(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) 
 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["tibber", "example"]
+    assert result["menu_options"] == ["tibber", "energy_charts", "example"]
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "example"})
-    assert result["step_id"] == "homes"
+    assert result["step_id"] == "example"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "zones"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DK1"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()

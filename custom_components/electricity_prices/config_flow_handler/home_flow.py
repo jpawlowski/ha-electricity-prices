@@ -10,6 +10,7 @@ from custom_components.electricity_prices.config_flow_handler.entity_check impor
     format_sensor_names_for_warning,
 )
 from custom_components.electricity_prices.config_flow_handler.schemas import (
+    AMOUNTS,
     ConfigOverrides,
     get_best_price_schema,
     get_chart_data_export_schema,
@@ -17,6 +18,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_home_schema,
     get_options_init_schema,
     get_peak_price_schema,
+    get_price_formula_schema,
     get_price_level_schema,
     get_price_rating_schema,
     get_price_trend_schema,
@@ -59,6 +61,7 @@ from custom_components.electricity_prices.const import (
     CONF_PEAK_PRICE_MAX_LEVEL_GAP_COUNT,
     CONF_PEAK_PRICE_MIN_DISTANCE_FROM_AVG,
     CONF_PEAK_PRICE_MIN_PERIOD_LENGTH,
+    CONF_PRICE_FORMULA,
     CONF_PRICE_RATING_THRESHOLD_HIGH,
     CONF_PRICE_RATING_THRESHOLD_LOW,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE,
@@ -80,6 +83,7 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.logic.price.formula import parse_windows, windows_overlap
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig, iter_home_configs
@@ -88,6 +92,7 @@ from custom_components.electricity_prices.utils.providers import get_provider
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .homes import get_home_error, home_option, home_subentry_data
 
@@ -389,11 +394,13 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 )
 
         return self.async_show_form(
-            step_id="user",
+            step_id="user" if provider.credentials else "zone",
             data_schema=get_home_schema([home_option(home) for home in homes]),
             errors=errors,
             description_placeholders=placeholders,
         )
+
+    async_step_zone = async_step_user
 
     async def async_step_reconfigure(self, _user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Show the menu with the settings of the home."""
@@ -403,6 +410,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         return self.async_show_menu(
             step_id="reconfigure",
             menu_options=[
+                *(["price_formula"] if self._home_config.provider.exchange_prices else []),
                 "general_settings",
                 "display_settings",
                 "current_interval_price_rating",
@@ -423,7 +431,11 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             # Check if user confirmed the reset
             if user_input.get("confirm_reset", False):
                 # Completely replace options with fresh defaults (factory reset)
+                formula = self._options.get(CONF_PRICE_FORMULA)
                 self._options = get_default_options(get_home_currency(self._get_entry(), self._home_config))
+                # What a contract costs is no preference that could have a default
+                if formula is not None:
+                    self._options[CONF_PRICE_FORMULA] = formula
 
                 # Force save the new options
                 self._save_options_if_changed()
@@ -449,6 +461,48 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         """Close the menu."""
         # Use empty reason to close without any message
         return self.async_abort(reason="finished")
+
+    async def async_step_price_formula(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Set what the household pays on top of the exchange price."""
+        stored = self._options.get(CONF_PRICE_FORMULA) or {}
+        display_factor = get_display_unit_factor(self._home_config)
+        price_unit = get_display_unit_string(self._home_config, get_home_currency(self._get_entry(), self._home_config))
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            entered = {key: value for part in user_input.values() for key, value in part.items()}
+            formula = {
+                **entered,
+                **{key: round(float(entered.get(key) or 0) / display_factor, 8) for key in AMOUNTS},
+            }
+            try:
+                windows = {key: parse_windows(entered.get(key) or ()) for key in ("low_windows", "high_windows")}
+            except ValueError:
+                errors["base"] = "invalid_window"
+            else:
+                formula.update({key: [str(window) for window in value] for key, value in windows.items()})
+                if windows_overlap(windows["low_windows"], windows["high_windows"]):
+                    errors["base"] = "overlapping_windows"
+                elif any(windows.values()) and not entered.get("quarters"):
+                    errors["base"] = "no_quarter"
+            if not errors:
+                self._options[CONF_PRICE_FORMULA] = formula
+                self._save_options_if_changed()
+                return await self.async_step_reconfigure()
+            stored = formula
+
+        example = 0.1 if display_factor > 1 else 1.0
+        now = dt_util.now().astimezone(self._home_config.time_zone)
+        return self.async_show_form(
+            step_id="price_formula",
+            data_schema=get_price_formula_schema(stored, display_factor=display_factor, price_unit=price_unit),
+            errors=errors,
+            description_placeholders={
+                "unit": price_unit,
+                "spot": f"{example * display_factor:g}",
+                "total": f"{round(self._home_config.price_formula.total(example, now) * display_factor, 2):g}",
+            },
+        )
 
     async def async_step_general_settings(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Configure general settings."""

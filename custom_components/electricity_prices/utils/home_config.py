@@ -1,13 +1,23 @@
 """The settings and identity of one home."""
 
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
-from custom_components.electricity_prices.const import CONF_HOME, CONF_HOME_ID, CONF_OPTIONS, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import (
+    CONF_HOME,
+    CONF_HOME_ID,
+    CONF_OPTIONS,
+    CONF_PRICE_FORMULA,
+    SUBENTRY_TYPE_HOME,
+)
+from custom_components.electricity_prices.logic.price.formula import ElectricityPricesFormula
+from homeassistant.util import dt as dt_util
 
 from .providers import get_provider
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
+    from datetime import tzinfo
 
     from custom_components.electricity_prices.api import ElectricityPricesProvider
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -55,6 +65,17 @@ class ElectricityPricesHomeConfig:
     def provider(self) -> type[ElectricityPricesProvider]:
         """Return the price source of the home."""
         return get_provider(self._entry)
+
+    @property
+    def time_zone(self) -> tzinfo:
+        """Return the time zone of the home, known before anything was fetched."""
+        name = self.home["timezone"]
+        return ZoneInfo(name) if name else dt_util.get_default_time_zone()
+
+    @property
+    def price_formula(self) -> ElectricityPricesFormula:
+        """Return the price components of the home, for a source that delivers exchange prices."""
+        return ElectricityPricesFormula.from_options(self.options.get(CONF_PRICE_FORMULA) or {})
 
     @property
     def unique_id(self) -> str:

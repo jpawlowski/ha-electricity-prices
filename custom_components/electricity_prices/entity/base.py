@@ -46,7 +46,9 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
         )
 
         provider_name = coordinator.home_config.provider.name
-        self._attr_attribution = get_attribution(coordinator.hass.config.language or "en", provider_name)
+        self._attr_attribution = get_attribution(
+            coordinator.hass.config.language or "en", coordinator.home_config.provider.data_credit or provider_name
+        )
         self._attr_translation_placeholders = {"provider": provider_name}
 
         # Device info is shared across all platforms - see entity_utils/device.py
