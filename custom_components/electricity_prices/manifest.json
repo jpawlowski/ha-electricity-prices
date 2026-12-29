@@ -1,6 +1,9 @@
 {
   "domain": "electricity_prices",
   "name": "Electricity Prices & Planning",
+  "after_dependencies": [
+    "lovelace"
+  ],
   "categories": [
     "energy.energy_prices"
   ],

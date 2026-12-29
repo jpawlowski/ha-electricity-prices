@@ -19,8 +19,9 @@ from tests.conftest import TEST_HOME_ID, home_subentry
 
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / "electricity_prices"
 
-# Setup and the flows write what is stored, and diagnostics show it as it is
-STORAGE_CODE = ("__init__.py", "diagnostics.py", "utils/home_config.py", "config_flow_handler/")
+# Setup and the flows write what is stored, and diagnostics show it as it is; the takeover reads the entries of another
+# integration
+STORAGE_CODE = ("__init__.py", "diagnostics.py", "utils/home_config.py", "utils/takeover/", "config_flow_handler/")
 DIRECT_READ = re.compile(r"entry\.options\b|entry\.data(\.get\(|\[)(\"home|CONF_HOME)")
 
 

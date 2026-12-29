@@ -1,0 +1,289 @@
+"""Listing what a user wrote that names tibber_prices."""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+import yaml
+
+from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.utils.takeover import (
+    ElectricityPricesReferenceKind as Kind,
+    async_find_references,
+)
+from custom_components.electricity_prices.utils.takeover.references import (
+    ACTIONS,
+    BLUEPRINTS,
+    CARDS,
+    COLORS,
+    ElectricityPricesFieldChange as Change,
+    ElectricityPricesNewIds,
+    find_in_config,
+)
+from homeassistant.components.lovelace.const import LOVELACE_DATA
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.setup import async_setup_component
+from tests.conftest import TEST_HOME_ID, TEST_USER_ID, home_subentry
+
+from .common import OLD_ENTRY_ID, old_entry, register_device
+
+INTEGRATION = Path(__file__).parents[2] / "custom_components" / DOMAIN
+IDS = ElectricityPricesNewIds({"entry-1": "device-1"}, {"entry-1": "account-1"})
+
+
+@pytest.fixture
+def config_dir(hass: HomeAssistant, tmp_path: Path) -> None:
+    """Keep the blueprints that automations and scripts bring along out of the shared folder."""
+    hass.config.config_dir = str(tmp_path)
+
+
+@pytest.mark.unit
+def test_every_replacement_exists() -> None:
+    """What the list tells the user to write has to be there."""
+    services = yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
+    blueprints = {file.stem for file in (INTEGRATION / "blueprints/automation" / DOMAIN).glob("*.yaml")}
+    cards = "".join(file.read_text(encoding="utf-8") for file in (INTEGRATION / "frontend/cards").glob("*.js"))
+
+    assert services.keys() >= ACTIONS
+    assert blueprints >= BLUEPRINTS
+    assert all(f'customElements.define("electricity-prices-{card}"' in cards for card in CARDS)
+    assert all(f"--electricity-prices-{color}-color" in cards for color in COLORS)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        pytest.param(
+            {"action": "tibber_prices.get_price", "data": {"entry_id": "entry-1", "start_time": "x"}},
+            [
+                (
+                    Kind.ACTION,
+                    "tibber_prices.get_price",
+                    "electricity_prices.get_price",
+                    (Change("entry_id", "device_id", "device-1"),),
+                )
+            ],
+            id="action-with-a-home",
+        ),
+        pytest.param(
+            {"service": "tibber_prices.get_chartdata", "data": {"entry_id": "entry-1", "view_id": "device-9"}},
+            [
+                (
+                    Kind.ACTION,
+                    "tibber_prices.get_chartdata",
+                    "electricity_prices.get_chartdata",
+                    (Change("entry_id", "device_id", "device-9"), Change("view_id", "device_id", "device-9")),
+                )
+            ],
+            id="action-with-a-view",
+        ),
+        pytest.param(
+            {"action": "tibber_prices.refresh_user_data", "data": {"entry_id": "entry-1"}},
+            [
+                (
+                    Kind.ACTION,
+                    "tibber_prices.refresh_user_data",
+                    "electricity_prices.refresh_user_data",
+                    (Change("entry_id", "entry_id", "account-1"),),
+                )
+            ],
+            id="action-of-the-account",
+        ),
+        pytest.param(
+            {"tap_action": {"action": "perform-action", "perform_action": "tibber_prices.unknown"}},
+            [(Kind.ACTION, "tibber_prices.unknown", None, ())],
+            id="action-without-a-counterpart",
+        ),
+        pytest.param(
+            {"use_blueprint": {"path": "tibber_prices/appliance_smart_plug.yaml", "input": {"entry_id": "entry-1"}}},
+            [
+                (
+                    Kind.BLUEPRINT,
+                    "tibber_prices/appliance_smart_plug.yaml",
+                    "electricity_prices/appliance_smart_plug.yaml",
+                    (Change("entry_id", "home_device", "device-1"),),
+                )
+            ],
+            id="blueprint",
+        ),
+        pytest.param(
+            {"use_blueprint": {"path": "tibber_prices/heat_pump_smart_boost.yaml", "input": {"price_sensor": "a.b"}}},
+            [
+                (
+                    Kind.BLUEPRINT,
+                    "tibber_prices/heat_pump_smart_boost.yaml",
+                    "electricity_prices/heat_pump_smart_boost.yaml",
+                    (Change("price_sensor", "level_sensor"),),
+                )
+            ],
+            id="blueprint-with-another-sensor",
+        ),
+        pytest.param(
+            {"cards": [{"type": "custom:tibber-prices-now-card"}, {"type": "custom:tibber-prices-gone-card"}]},
+            [
+                (Kind.CARD, "custom:tibber-prices-now-card", "custom:electricity-prices-now-card", ()),
+                (Kind.CARD, "custom:tibber-prices-gone-card", None, ()),
+            ],
+            id="cards",
+        ),
+        pytest.param(
+            {"style": "ha-card { --tibber-prices-very-cheap-color: green }"},
+            [(Kind.COLOR, "--tibber-prices-very-cheap-color", "--electricity-prices-very-cheap-color", ())],
+            id="color",
+        ),
+        pytest.param(
+            {"trigger": "event", "event_type": "tibber_prices_data_updated"},
+            [(Kind.EVENT, "tibber_prices_data_updated", "electricity_prices_data_updated", ())],
+            id="event",
+        ),
+        pytest.param(
+            {"value_template": "{{ integration_entities('tibber_prices') | count }}"},
+            [
+                (
+                    Kind.TEMPLATE,
+                    "integration_entities('tibber_prices')",
+                    "integration_entities('electricity_prices')",
+                    (),
+                )
+            ],
+            id="template",
+        ),
+        pytest.param(
+            {"filter": {"include": [{"integration": "tibber_prices"}]}},
+            [(Kind.DOMAIN, "tibber_prices", "electricity_prices", ())],
+            id="filter",
+        ),
+        pytest.param(
+            {"data_generator": 'hass.callWS({"domain": "tibber_prices", "service_data": {"entry_id": "entry-1"}})'},
+            [
+                (
+                    Kind.DOMAIN,
+                    "tibber_prices",
+                    "electricity_prices",
+                    (Change("entry_id", "device_id", "device-1"),),
+                )
+            ],
+            id="javascript",
+        ),
+        pytest.param(
+            {
+                "entity": "sensor.tibber_prices_total",
+                "a": "sensor.x_tibber_prices.y",
+                "b": "/local/tibber_prices/x.yaml",
+            },
+            [],
+            id="entity-ids-and-paths",
+        ),
+    ],
+)
+def test_names_of_the_old_integration_are_found(config: Any, expected: list[tuple[Any, ...]]) -> None:
+    findings = [(item.kind, item.found, item.use, item.fields) for item in find_in_config(config, IDS)]
+
+    assert findings == expected
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("config_dir")
+async def test_automations_scripts_and_dashboards_are_searched(hass: HomeAssistant) -> None:
+    entry = old_entry()
+    entry.add_to_hass(hass)
+    device = register_device(hass, entry)
+    call = {"action": "tibber_prices.get_price", "data": {"entry_id": OLD_ENTRY_ID}, "response_variable": "prices"}
+    disabled = er.async_get(hass).async_get_or_create(
+        "automation", "automation", "off", disabled_by=er.RegistryEntryDisabler.USER
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "washer",
+                    "alias": "Washer",
+                    "triggers": {"trigger": "event", "event_type": "go"},
+                    # The same twice is one thing to change
+                    "actions": [call, call],
+                },
+                {"id": "off", "alias": "Off", "triggers": {"trigger": "event", "event_type": "go"}, "actions": [call]},
+                {"id": "other", "alias": "Other", "triggers": {"trigger": "event", "event_type": "go"}, "actions": []},
+            ]
+        },
+    )
+    assert await async_setup_component(hass, "script", {"script": {"plan": {"alias": "Plan", "sequence": [call]}}})
+    assert await async_setup_component(
+        hass,
+        "lovelace",
+        {"lovelace": {"dashboards": {"in-yaml": {"mode": "yaml", "filename": "x.yaml", "title": "Y"}}}},
+    )
+    await (
+        hass.data[LOVELACE_DATA]
+        .dashboards[None]
+        .async_save({"title": "Home", "views": [{"cards": [{"type": "custom:tibber-prices-chart-card"}]}]})
+    )
+
+    result = await async_find_references(hass)
+
+    assert [(item.owner, item.owner_name, item.kind) for item in result.found] == [
+        ("automation.washer", "Washer", Kind.ACTION),
+        ("script.plan", "Plan", Kind.ACTION),
+        ("lovelace", "Home", Kind.CARD),
+    ]
+    assert result.found[0].fields == (Change("entry_id", "device_id", device.id),)
+    assert result.unread == (disabled.entity_id, "in-yaml")
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("config_dir")
+async def test_after_the_move_the_same_home_is_named(hass: HomeAssistant) -> None:
+    """The subentry of the home has the ID of the old entry, wherever the device is now."""
+    old_entry().add_to_hass(hass)
+    account = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=f"tibber_{TEST_USER_ID}",
+        data={"provider": "tibber"},
+        subentries_data=[home_subentry(subentry_id=OLD_ENTRY_ID)],
+    )
+    account.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=account.entry_id,
+        config_subentry_id=OLD_ENTRY_ID,
+        identifiers={(DOMAIN, f"tibber_{TEST_USER_ID}_{TEST_HOME_ID}")},
+    )
+    actions = [
+        {"action": "tibber_prices.get_price", "data": {"entry_id": OLD_ENTRY_ID}},
+        {"action": "tibber_prices.refresh_user_data", "data": {"entry_id": OLD_ENTRY_ID}},
+    ]
+    assert await async_setup_component(hass, "script", {"script": {"plan": {"sequence": actions}}})
+
+    price, refresh = (await async_find_references(hass)).found
+
+    assert price.fields == (Change("entry_id", "device_id", device.id),)
+    assert refresh.fields == (Change("entry_id", "entry_id", account.entry_id),)
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("config_dir")
+async def test_an_automation_from_a_blueprint_names_the_blueprint_once(hass: HomeAssistant, tmp_path: Path) -> None:
+    """What the blueprint of the old integration does inside is not the user's to change; that of a copy is."""
+    text = (
+        "blueprint:\n  name: X\n  domain: automation\n  input:\n    entry_id:\n      default: ''\n"
+        "triggers:\n  - trigger: event\n    event_type: go\nactions:\n  - action: tibber_prices.get_price\n"
+    )
+    uses = [("Old", "tibber_prices/appliance_smart_plug.yaml"), ("Copy", "mine/copy.yaml")]
+    for _, path in uses:
+        file = tmp_path / "blueprints/automation" / path
+        file.parent.mkdir(parents=True)
+        file.write_text(text, encoding="utf-8")
+    assert await async_setup_component(
+        hass, "automation", {"automation": [{"alias": name, "use_blueprint": {"path": path}} for name, path in uses]}
+    )
+
+    result = await async_find_references(hass)
+
+    assert [(item.owner, item.found) for item in result.found] == [
+        ("automation.old", "tibber_prices/appliance_smart_plug.yaml"),
+        ("automation.copy", "tibber_prices.get_price"),
+    ]
