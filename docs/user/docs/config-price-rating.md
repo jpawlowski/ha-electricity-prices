@@ -4,7 +4,7 @@ sidebar_label: 📊 Price Rating
 
 # 📊 Price Rating Thresholds
 
-**Settings → Devices & Services → Electricity Prices → Configure → 📊 Price Rating**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **📊 Price Rating**
 
 ---
 

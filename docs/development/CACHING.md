@@ -6,12 +6,12 @@ fetches are in [`ARCHITECTURE.md`](ARCHITECTURE.md); time-travel views and their
 
 ## Persistent storage
 
-Each config entry writes two files through Home Assistant's `Store`, and the split is strict:
+Each home and each time-travel view writes two files through Home Assistant's `Store`, and the split is strict:
 
-| Store key                                     | Written by                             | Holds                                                                                  |
-| --------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
-| `electricity_prices.interval_pool.{entry_id}` | `coordinator/interval_pool/storage.py` | the price intervals, deduplicated, with when each was fetched and the protected range  |
-| `electricity_prices.{entry_id}`               | `coordinator/cache.py`                 | user data (homes, subscription, timezone, currency) and the timestamps that go with it |
+| Store key                                                   | Written by                             | Holds                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `electricity_prices.interval_pool.{entry_id}_{subentry_id}` | `coordinator/interval_pool/storage.py` | the price intervals, deduplicated, with when each was fetched and the protected range  |
+| `electricity_prices.{entry_id}_{subentry_id}`               | `coordinator/cache.py`                 | user data (homes, subscription, timezone, currency) and the timestamps that go with it |
 
 **Prices live only in the interval pool.** The coordinator store holds no price data, so nothing has to be cleared at
 midnight: `get_intervals_for_day_offsets()` (`coordinator/helpers.py`) filters the pool's flat interval list by date,
@@ -21,8 +21,9 @@ yesterday to tomorrow (`PROTECTED_DAYS_BEFORE`, `PROTECTED_DAYS_AFTER` in `coord
 User data is refreshed once a day (`_user_update_interval` in `coordinator/core.py`), and hourly while the
 subscription is still pending (`PENDING_USER_UPDATE_INTERVAL` in `coordinator/price_data_manager.py`).
 
-Both files survive a restart. The coordinator's `clear_cache()` (`coordinator/core.py`) resets them only on
-reconfiguration and when the entry is disabled.
+Both files survive a restart. Unloading drops them when the entry is disabled, when the home or view was removed and
+when the offset of a view moved (`_is_storage_obsolete()` in `__init__.py`). Setup drops what a home left behind that
+was removed while the entry was not loaded (`_async_clean_up_removed_homes()`).
 
 ## In-memory caches
 
@@ -43,7 +44,8 @@ reconfiguration and when the entry is disabled.
 
 ## What invalidates what
 
-- **Options saved** → `_handle_options_update()` in `coordinator/core.py` calls `invalidate_config_cache()` on the
+- **Settings of a home saved** → `_handle_options_update()` in `coordinator/core.py`, on the coordinators of that home and
+  its views only, calls `invalidate_config_cache()` on the
   data transformer and the period calculator, then re-transforms the data already held. No fetch.
 - **Midnight** → `_perform_midnight_data_rotation()` re-transforms the existing data for the new day; the period cache
   follows through its hash. The midnight check is atomic (`ElectricityPricesMidnightHandler` in
@@ -60,7 +62,7 @@ The debug log of `custom_components.electricity_prices.coordinator` names which 
 
 | Log line                                               | Means                               |
 | ------------------------------------------------------ | ----------------------------------- |
-| `Options update triggered, re-transforming data`       | the options listener fired          |
+| `Options update triggered, re-transforming data`       | the settings of this home changed   |
 | `Source data changed, retransforming data`             | new prices reached the transformer  |
 | `Midnight turnover detected, retransforming data`      | the date changed since the last run |
 | `Using cached period calculation results (hash match)` | periods came from the cache         |

@@ -1,6 +1,6 @@
 # Time travel
 
-A time-travel view is a config subentry of a home's config entry that reports that home as it was at a point in the
+A time-travel view is a config subentry beside that of its home, named by `home_id`, that reports the home as it was at a point in the
 past. This page covers how it is wired; what users see is in the user guide. Why it is built this way:
 [the decision record](decisions/20261123-time-travel-moved-clock.md).
 
@@ -57,11 +57,12 @@ date of its `now()` in the home's zone, shifted for a view.
 | Reload, Home Assistant restart | kept         | what the persistent store is for                 |
 | Offset reconfigured            | dropped      | the view now points at different history         |
 | Headless or realism toggled    | kept         | presentation changed, not which data is needed   |
-| View deleted                   | dropped      | it would otherwise linger until the entry goes   |
+| View or its home deleted       | dropped      | it would otherwise linger until the entry goes   |
 | Entry disabled                 | dropped      | it may stay off for weeks and be stale on return |
 
-`_async_handle_subentry_change()` in `__init__.py` compares `_offset_signature()` to tell a reconfiguration from a
-presentation change. Disabling is told apart from a reload by `entry.disabled_by`, which Home Assistant sets before it
+`_async_handle_subentry_change()` in `__init__.py` reloads the entry when a home or view was added, removed, renamed or
+reconfigured, and unloading then compares `_offset_signature()` to tell a moved offset from a presentation change. The
+cache is dropped only after the coordinator shut down, because that writes it once more. Disabling is told apart from a reload by `entry.disabled_by`, which Home Assistant sets before it
 unloads.
 
 ## Tomorrow realism
@@ -73,19 +74,20 @@ so enrichment and the period calculation never see the withheld day.
 
 ## Scoping
 
-| Thing             | Live entry                      | View                                          |
-| ----------------- | ------------------------------- | --------------------------------------------- |
-| Device identifier | `{entry_identifier}`            | `{entry_identifier}_{subentry_id}`            |
-| Entity unique ID  | `{entry_id}_{key}`              | `{entry_id}_{subentry_id}_{key}`              |
-| Number and switch | `{entry.unique_id}_{key}`       | `{entry.unique_id}_{subentry_id}_{key}`       |
-| Pool storage      | `{entry_id}`                    | `{entry_id}_{subentry_id}`                    |
-| Coordinator store | `electricity_prices.{entry_id}` | `electricity_prices.{entry_id}.{subentry_id}` |
+| Thing             | Home                                         | View                                              |
+| ----------------- | -------------------------------------------- | ------------------------------------------------- |
+| Device identifier | `{entry.unique_id}_{home_id}`                | `{entry.unique_id}_{home_id}_{subentry_id}`       |
+| Entity unique ID  | `{entry.unique_id}_{home_id}_{key}`          | `{entry.unique_id}_{home_id}_{subentry_id}_{key}` |
+| Stored files      | `{entry_id}_{subentry_id}`, that of the home | `{entry_id}_{subentry_id}`, that of the view      |
 
-Live IDs are the ones from before views existed. Entities are added with `async_add_entities(...,
+`{entry.unique_id}` is `{provider}_{account_id}`. Entities are added with `async_add_entities(...,
 config_subentry_id=...)`, which files their device under the subentry.
 
-Repairs are off for views (`ElectricityPricesRepairManager(..., enabled=not self.is_time_travel)`): a view shares its
-parent's `entry_id` and would otherwise raise and clear the live coordinator's issues.
+A view has no settings of its own; `coordinator.home_config` is that of its home. Repairs are off for views
+(`ElectricityPricesRepairManager(..., enabled=not self.is_time_travel)`): their data problems are those of the home.
+
+Home Assistant knows no dependency between subentries, so removing a home leaves its views behind. The next setup removes
+them (`_async_clean_up_removed_homes()` in `__init__.py`).
 
 ## Adding to a view
 

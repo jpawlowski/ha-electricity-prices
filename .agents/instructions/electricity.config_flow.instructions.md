@@ -19,6 +19,9 @@ paths:
 - **A slider comes from `slider()`** in `schemas/selectors.py`.
 - **Range checks** go into `validators/periods.py` (period options) or `validators/thresholds.py` (rating, volatility
   and trend thresholds); `validators/credentials.py` only talks to the price source.
-- **The setup and reauth steps of a price source come from its class** (`credentials`, `setup_placeholders`), never from
-  a step method of its own: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
+- **The setup, reauth and reconfigure steps of a price source come from its class** (`credentials`,
+  `setup_placeholders`), never from a step method of its own: [`PROVIDERS.md`](../../docs/development/PROVIDERS.md).
+- **A setting of a home is a page of the menu in `home_flow.py`** and is stored in the home's subentry; `options_flow.py`
+  holds only what applies to the whole integration. New credentials must belong to the account the entry is connected to.
+  Source: docs/development/decisions/20261216-account-entry-home-subentry.md
 - Callers import from the `schemas` and `validators` packages, so export a new function in their `__init__.py`.

@@ -4,7 +4,7 @@ sidebar_label: 🏷️ Price Level
 
 # 🏷️ Price Level Gap Tolerance
 
-**Settings → Devices & Services → Electricity Prices → Configure → 🏷️ Price Level**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🏷️ Price Level**
 
 ---
 

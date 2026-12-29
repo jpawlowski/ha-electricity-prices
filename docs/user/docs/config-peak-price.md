@@ -4,7 +4,7 @@ sidebar_label: 🔴 Peak Price Period
 
 # 🔴 Peak Price Period
 
-**Settings → Devices & Services → Electricity Prices → Configure → 🔴 Peak Price Period**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🔴 Peak Price Period**
 
 ---
 

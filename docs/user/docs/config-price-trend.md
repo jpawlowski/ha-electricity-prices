@@ -4,7 +4,7 @@ sidebar_label: 📈 Price Trend
 
 # 📈 Price Trend Thresholds
 
-**Settings → Devices & Services → Electricity Prices → Configure → 📈 Price Trend**
+**Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **📈 Price Trend**
 
 ---
 

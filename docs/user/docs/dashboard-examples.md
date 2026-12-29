@@ -28,7 +28,7 @@ The `electricity_prices.get_dashboard_yaml` action builds a dashboard view for y
 ```yaml
 action: electricity_prices.get_dashboard_yaml
 data:
-  entry_id: YOUR_CONFIG_ENTRY_ID
+  device_id: YOUR_DEVICE_ID
   charts: # Optional, default: all four
     - outlook
     - today

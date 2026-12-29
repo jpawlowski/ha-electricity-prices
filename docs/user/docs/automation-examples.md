@@ -87,10 +87,10 @@ sequenceDiagram
 
 There is one blueprint per integration. You pick the type of appliance when you create the automation.
 
-The integration can install these four for you. Nothing is installed until you ask for it: open **Settings > Devices & services > Electricity Prices & Planning > Configure > Blueprints** and select the ones you want. You then find them under **Settings > Automations & scenes > Blueprints**.
+The integration can install these four for you. Nothing is installed until you ask for it: open **Settings > Devices & services > Electricity Prices & Planning**, select the gear icon next to your Tibber account (not next to a home) and select the ones you want. You then find them under **Settings > Automations & scenes > Blueprints**.
 
 - Selected blueprints are overwritten with every new version of the integration. To change one, copy it under another name.
-- A blueprint you deselect is deleted. If an automation uses it, or any automation is disabled, it stays and is no longer updated. The same happens when you delete the integration's last entry. Your own files and copies are never touched.
+- A blueprint you deselect is deleted. If an automation uses it, or any automation is disabled, it stays and is no longer updated. The same happens when you delete your last account from the integration. Your own files and copies are never touched.
 - The setting applies to all your homes.
 
 | Your appliance is connected through | Appliances | Blueprint |

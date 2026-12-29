@@ -28,8 +28,8 @@ The sensor's state can be `low`, `moderate`, `high`, or `very_high`, based on co
 You can adjust the CV thresholds that determine the volatility level:
 
 1. Go to **Settings → Devices & Services → Electricity Prices**.
-2. Click **Configure**.
-3. Go to the **Price Volatility Thresholds** step.
+2. Select the gear icon next to your home.
+3. Select **💨 Price Volatility**.
 
 Default thresholds are:
 
