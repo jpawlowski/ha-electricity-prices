@@ -46,7 +46,7 @@ Tibber also states a [price level](sensors-ratings-levels.md) for every quarter 
 
 ## Past prices and tomorrow
 
-- **History:** Tibber sends earlier prices when they are needed. How far back it goes is up to Tibber. Quarter-hour prices start on 1 October 2025; before that, Tibber has hours.
+- **History:** Tibber sends earlier prices when they are needed. How far back it goes is up to Tibber. Quarter-hour prices start on 1 October 2025; an earlier hour shows as four quarter hours with the same price.
 - **Tomorrow:** The prices are usually there around 13:00. The integration looks for them from 13:00 on, every 15 minutes until it has them. If they are still missing at 18:00, a repair issue tells you.
 
 ## Your token

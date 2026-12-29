@@ -105,7 +105,7 @@ On the live device these read `Live` with no offsets — which is the answer you
 
 ## Limits
 
-**Nothing before 1 October 2025.** The day-ahead market switched from hourly to quarter-hourly prices on that date. This integration's calculations are built for 15-minute intervals and cannot interpret the older hourly data, so views never reach further back. The offset slider enforces this, and a view that would cross the line reports its entities as unavailable rather than showing something misleading.
+**Nothing before 1 October 2025.** The day-ahead market switched from hourly to quarter-hourly prices on that date. Views never reach further back. The offset slider enforces this, and a view that would cross the line reports its entities as unavailable rather than showing something misleading.
 
 Because a view also needs the two days before its own date for trailing averages, the practical floor is 3 October 2025. Yearly mode therefore becomes usable in October 2026.
 
