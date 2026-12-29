@@ -35,8 +35,6 @@ from .helpers import (
     async_fetch_service_intervals,
     build_rating_lookup,
     build_response_interval,
-    calculate_search_range_avg,
-    check_min_distance_from_avg,
     comparison_intervals,
     filter_intervals_by_price_level,
     forecast_response_fields,
@@ -45,7 +43,8 @@ from .helpers import (
     resolve_search_range,
     resolve_service_target,
     restore_original_prices,
-    smooth_service_intervals,
+    search_attempts,
+    selection_keeps_distance,
     validate_include_forecast,
     validate_power_profile_length,
     validate_price_level_range,
@@ -122,7 +121,7 @@ _COMMON_BLOCK_SCHEMA = {
     probatio.Optional("include_current_interval", default=True): cv.boolean,
     probatio.Optional("include_forecast", default=False): cv.boolean,
     probatio.Optional("use_base_unit", default=False): cv.boolean,
-    probatio.Optional("smooth_outliers", default=True): cv.boolean,
+    probatio.Optional("smooth_outliers", default=False): cv.boolean,
     probatio.Optional("min_distance_from_avg"): or_entity_ref(
         probatio.All(probatio.Coerce(float), probatio.Range(min=0.1, max=50.0)),
     ),
@@ -217,34 +216,26 @@ def _attempt_find_block(
     level_filter_active = min_price_level is not None or max_price_level is not None
     filtered = filter_intervals_by_price_level(price_info, min_price_level, max_price_level)
 
-    if smooth_outliers and filtered:
-        search_data = smooth_service_intervals(filtered)
-    else:
-        search_data = filtered
-
-    result = find_cheapest_contiguous_window(
-        search_data, duration_intervals, reverse=reverse, power_profile=power_profile
-    )
-
-    if result is None:
-        return None, _determine_no_window_reason(
-            price_info, filtered, duration_intervals, level_filter_active=level_filter_active
+    for search_data in search_attempts(
+        filtered, smooth_outliers=smooth_outliers, min_distance_from_avg=min_distance_from_avg
+    ):
+        result = find_cheapest_contiguous_window(
+            search_data, duration_intervals, reverse=reverse, power_profile=power_profile
         )
+        if result is None:
+            return None, _determine_no_window_reason(
+                price_info, filtered, duration_intervals, level_filter_active=level_filter_active
+            )
 
-    # Restore original prices (smoothing only affects window selection)
-    if smooth_outliers:
+        # Restore original prices (smoothing only affects window selection)
         result["intervals"] = restore_original_prices(result["intervals"])
-
-    # Check distance constraint
-    if min_distance_from_avg is not None:
-        range_avg = calculate_search_range_avg(comparison_intervals(price_info, result["intervals"]))
-        window_mean = sum(iv["total"] for iv in result["intervals"]) / len(result["intervals"])
-        if range_avg is not None and not check_min_distance_from_avg(
-            window_mean, range_avg, min_distance_from_avg, reverse=reverse
+        # By the mean the block was chosen by: weighted by consumption where there is a power profile
+        if selection_keeps_distance(
+            result["intervals"], price_info, min_distance_from_avg, reverse=reverse, power_profile=power_profile
         ):
-            return None, "window_above_distance_threshold" if not reverse else "window_below_distance_threshold"
+            return result, ""
 
-    return result, ""
+    return None, "window_above_distance_threshold" if not reverse else "window_below_distance_threshold"
 
 
 async def _handle_find_block(
@@ -272,7 +263,7 @@ async def _handle_find_block(
     include_comparison_details: bool = data.get("include_comparison_details", False)
     power_profile: list[int] | None = data.get("power_profile")
     energy_kwh: float | None = data.get("energy_kwh")
-    smooth_outliers: bool = data.get("smooth_outliers", True)
+    smooth_outliers: bool = data.get("smooth_outliers", False)
     min_distance_from_avg: float | None = data.get("min_distance_from_avg")
     allow_relaxation: bool = data.get("allow_relaxation", True)
     duration_flexibility_minutes: int | None = data.get("duration_flexibility_minutes")

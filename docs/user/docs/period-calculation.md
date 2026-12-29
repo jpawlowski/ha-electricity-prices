@@ -127,7 +127,7 @@ flowchart TD
 
 | Phase | What it does | Why it's needed |
 |-------|-------------|-----------------|
-| **1. Spike Smoothing** | Replaces isolated price spikes with trend predictions | A single 15-minute spike would split a 4-hour cheap period into two short fragments |
+| **1. Spike Smoothing** | Replaces isolated price spikes with the average of their neighbors | A single 15-minute spike would split a 4-hour cheap period into two short fragments |
 | **2. Day Patterns** | Classifies each day's price shape (valley, peak, duck curve, flat…) | Enables geometric flex bonuses — periods in a detected valley/peak zone get extra margin |
 | **3. Period Detection** | Scans all intervals through flex, distance, and level filters | Core logic: finds contiguous blocks where prices are close to the daily min (or max) |
 | **4. Duration & Quality** | Removes periods shorter than the configured minimum, calculates statistics | A 15-minute "period" isn't useful for running an appliance |
@@ -145,19 +145,20 @@ Before any period detection begins, isolated price spikes are detected and smoot
 <summary>Show example: Automatic Price Spike Smoothing</summary>
 
 ```
-Original prices: 18, 19, 35, 20, 19 ct   ← 35 ct is an isolated outlier
-Smoothed:        18, 19, 19, 20, 19 ct   ← Spike replaced with trend prediction
+Original prices: 19, 18, 19, 35,   20, 19, 18 ct   ← 35 ct is an isolated outlier
+Smoothed:        19, 18, 19, 18.8, 20, 19, 18 ct   ← Spike replaced with the average of its neighbors
 
-Result: Continuous period 00:00-01:15 instead of split periods
+Result: Continuous period 00:00-01:45 instead of split periods
 ```
 
 </details>
 
-**How it works:** The algorithm looks at 3 intervals before and after each price point, calculates an expected trend, and flags prices that deviate significantly. On flat days (low price variation), smoothing is more conservative; on volatile days, it's more aggressive. Only spikes against the period's direction are smoothed: an expensive interval inside a cheap period, or a cheap interval inside a peak. A cheaper interval in a best price period, or a more expensive one in a peak, already belongs there and is left alone. Daily minimum and maximum prices are never smoothed — they serve as reference points for period detection.
+**How it works:** The algorithm looks at 3 intervals before and after each price point, takes their average as the expected price, and flags a price that deviates significantly. Two or more spikes close together, zigzag prices, a step to a new price level and a steady rise or fall are left alone: they are real price levels. On flat days (low price variation), smoothing is more conservative; on volatile days, it's more aggressive. Only spikes against the period's direction are smoothed: an expensive interval inside a cheap period, or a cheap interval inside a peak. A cheaper interval in a best price period, or a more expensive one in a peak, already belongs there and is left alone. Daily minimum and maximum prices are never smoothed — they serve as reference points for period detection.
 
 **Important:**
 -   Original prices are always preserved in all statistics (min/max/avg show real values)
 -   Smoothing only affects which intervals are combined into periods
+-   A best price period can therefore contain an expensive quarter hour, up to just below the highest price of the day, and a peak price period a cheap one. You see it in `price_max` or `price_min` and in the mean price. To pause a device during it, also compare the current price in your automation
 -   The attribute `period_interval_smoothed_count` shows how many intervals were smoothed
 
 ### Phase 2: Day Pattern Detection
@@ -767,7 +768,7 @@ Relaxation tried all configured attempts but couldn't reach your target. Options
 3. **Check for price spikes**
    - Automatic smoothing should handle this
    - Check attribute: `period_interval_smoothed_count`
-   - If 0: Not isolated spikes, but real price levels
+   - If it is missing: no spike was smoothed in this period. What splits it are real price levels, a spike on a rising or falling price, or a spike in a flat but slightly noisy stretch where the prices before and after it differ a little too much
 
 ### Understanding Sensor Attributes
 
@@ -787,6 +788,15 @@ price_mean: 18.5                     # Arithmetic mean price in the period
 price_median: 18.3                   # Median price in the period
 rating_level: "LOW"                  # All intervals have LOW rating
 
+# The day the period starts on:
+day_price_min: 17.9                  # Lowest price of the day
+day_price_max: 34.2                  # Highest price of the day
+day_price_avg: 25.6                  # Average price of the day
+
+# A better price shortly before the period (null without one):
+better_before_start: "2025-11-10T23:30:00+01:00"
+better_before_start_price: 17.2
+
 # Relaxation info (whether filter loosening was needed):
 relaxation_active: true              # This period needed relaxation (false and level null without it)
 relaxation_level: "price_diff_18.0%+level_any"  # Found at 18% flex, level filter removed
@@ -805,6 +815,12 @@ period_interval_flex_gap_count: 1    # Number of intervals up to 3 % beyond flex
 ```
 
 </details>
+
+**`better_before_start` / `better_before_start_price`**
+
+Periods are calculated for each calendar day, so a period can begin right after midnight although the price was better just before. These attributes name the best quarter hour in the six hours before the period: when it starts, and its price. Both are empty (`null`) unless that price beats every price inside the period.
+
+"Better" means what the period looks for: a **cheaper** price before a Best Price Period, a **more expensive** one before a Peak Price Period. The quarter hour can already be over, or belong to another period, so compare `better_before_start` with the current time before you act on it.
 
 #### What the diagnostic attributes mean
 

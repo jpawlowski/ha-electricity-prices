@@ -5520,6 +5520,15 @@
           "day_price_span": {
             "name": "Prijsspreiding van de dag"
           },
+          "day_price_avg": {
+            "name": "Gemiddelde prijs van de dag"
+          },
+          "better_before_start": {
+            "name": "Tijdstip van de betere prijs vóór de start"
+          },
+          "better_before_start_price": {
+            "name": "Betere prijs vóór de start"
+          },
           "icon_color": {
             "name": "Pictogramkleur"
           },
@@ -5647,6 +5656,15 @@
           },
           "day_price_span": {
             "name": "Prijsspreiding van de dag"
+          },
+          "day_price_avg": {
+            "name": "Gemiddelde prijs van de dag"
+          },
+          "better_before_start": {
+            "name": "Tijdstip van de betere prijs vóór de start"
+          },
+          "better_before_start_price": {
+            "name": "Betere prijs vóór de start"
           },
           "icon_color": {
             "name": "Pictogramkleur"
@@ -6687,11 +6705,11 @@
         },
         "smooth_outliers": {
           "name": "Uitschieters gladstrijken",
-          "description": "Prijsuitschieters gladstrijken vóór het zoeken. Uitschieters worden tijdelijk vervangen door het gemiddelde van hun buren, zodat een enkele piek of dip het resultaat niet domineert. Het antwoord toont altijd de originele (onafgevlakte) prijzen. Standaard: ingeschakeld."
+          "description": "Beoordeel één afwijkend interval van 15 minuten, een prijspiek of prijsdal, tijdens het zoeken naar de prijzen eromheen in plaats van naar zijn eigen prijs. Alleen nuttig als zo'n interval het resultaat niet mag bepalen: de zoekopdracht vindt dan niet meer het beste resultaat tegen de echte prijzen, en het goedkoopste kan duurder uitvallen. Het antwoord toont altijd de echte prijzen. Standaard: uit."
         },
         "min_distance_from_avg": {
           "name": "Min. afstand van gemiddelde",
-          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Leeg laten om te deactiveren."
+          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Met een vermogensprofiel telt het naar verbruik gewogen gemiddelde van het blok, net als bij de keuze van het blok: estimated_total_cost gedeeld door estimated_load_kwh. price_mean in het antwoord blijft het gewone gemiddelde. Leeg laten om te deactiveren."
         },
         "allow_relaxation": {
           "name": "Versoepeling toestaan",
@@ -6819,11 +6837,11 @@
         },
         "smooth_outliers": {
           "name": "Uitschieters gladstrijken",
-          "description": "Prijsuitschieters gladstrijken vóór het zoeken. Uitschieters worden tijdelijk vervangen door het gemiddelde van hun buren, zodat een enkele piek of dip het resultaat niet domineert. Het antwoord toont altijd de originele (onafgevlakte) prijzen. Standaard: ingeschakeld."
+          "description": "Beoordeel één afwijkend interval van 15 minuten, een prijspiek of prijsdal, tijdens het zoeken naar de prijzen eromheen in plaats van naar zijn eigen prijs. Alleen nuttig als zo'n interval het resultaat niet mag bepalen: de zoekopdracht vindt dan niet meer het beste resultaat tegen de echte prijzen, en het goedkoopste kan duurder uitvallen. Het antwoord toont altijd de echte prijzen. Standaard: uit."
         },
         "min_distance_from_avg": {
           "name": "Min. afstand van gemiddelde",
-          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Leeg laten om te deactiveren."
+          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Met een vermogensprofiel telt het naar verbruik gewogen gemiddelde van het blok, net als bij de keuze van het blok: estimated_total_cost gedeeld door estimated_load_kwh. price_mean in het antwoord blijft het gewone gemiddelde. Leeg laten om te deactiveren."
         },
         "allow_relaxation": {
           "name": "Versoepeling toestaan",
@@ -6951,11 +6969,11 @@
         },
         "smooth_outliers": {
           "name": "Uitschieters gladstrijken",
-          "description": "Prijsuitschieters gladstrijken vóór het zoeken. Uitschieters worden tijdelijk vervangen door het gemiddelde van hun buren, zodat een enkele piek of dip het resultaat niet domineert. Het antwoord toont altijd de originele (onafgevlakte) prijzen. Standaard: ingeschakeld."
+          "description": "Beoordeel één afwijkend interval van 15 minuten, een prijspiek of prijsdal, tijdens het zoeken naar de prijzen eromheen in plaats van naar zijn eigen prijs. Alleen nuttig als zo'n interval het resultaat niet mag bepalen: de zoekopdracht vindt dan niet meer het beste resultaat tegen de echte prijzen, en het goedkoopste kan duurder uitvallen. Het antwoord toont altijd de echte prijzen. Standaard: uit."
         },
         "min_distance_from_avg": {
           "name": "Min. afstand van gemiddelde",
-          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Leeg laten om te deactiveren."
+          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Met een vermogensprofiel telt het naar verbruik gewogen gemiddelde van het blok, net als bij de keuze van het blok: estimated_total_cost gedeeld door estimated_load_kwh. price_mean in het antwoord blijft het gewone gemiddelde. Leeg laten om te deactiveren."
         },
         "allow_relaxation": {
           "name": "Versoepeling toestaan",
@@ -7083,11 +7101,11 @@
         },
         "smooth_outliers": {
           "name": "Uitschieters gladstrijken",
-          "description": "Prijsuitschieters gladstrijken vóór het zoeken. Uitschieters worden tijdelijk vervangen door het gemiddelde van hun buren, zodat een enkele piek of dip het resultaat niet domineert. Het antwoord toont altijd de originele (onafgevlakte) prijzen. Standaard: ingeschakeld."
+          "description": "Beoordeel één afwijkend interval van 15 minuten, een prijspiek of prijsdal, tijdens het zoeken naar de prijzen eromheen in plaats van naar zijn eigen prijs. Alleen nuttig als zo'n interval het resultaat niet mag bepalen: de zoekopdracht vindt dan niet meer het beste resultaat tegen de echte prijzen, en het goedkoopste kan duurder uitvallen. Het antwoord toont altijd de echte prijzen. Standaard: uit."
         },
         "min_distance_from_avg": {
           "name": "Min. afstand van gemiddelde",
-          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Leeg laten om te deactiveren."
+          "description": "Vereis dat het gevonden resultaat minstens dit percentage afwijkt van het gemiddelde van het zoekbereik. Voor goedkoopst: resultaat moet minstens X% onder het gemiddelde liggen. Voor duurste: minstens X% erboven. Als niet voldaan, wordt geen resultaat teruggegeven (reason: selection_above/below_distance_threshold). Met een vermogensprofiel telt het naar verbruik gewogen gemiddelde van het blok, net als bij de keuze van het blok: estimated_total_cost gedeeld door estimated_load_kwh. price_mean in het antwoord blijft het gewone gemiddelde. Leeg laten om te deactiveren."
         },
         "allow_relaxation": {
           "name": "Versoepeling toestaan",
@@ -7207,7 +7225,7 @@
         },
         "smooth_outliers": {
           "name": "Uitschieters gladstrijken",
-          "description": "Prijsuitschieters gladstrijken vóór het zoeken. Uitschieters worden tijdelijk vervangen door het gemiddelde van hun buren, zodat een enkele piek of dip het resultaat niet domineert. Het antwoord toont altijd de originele (onafgevlakte) prijzen. Standaard: ingeschakeld."
+          "description": "Beoordeel één afwijkend interval van 15 minuten, een prijspiek of prijsdal, tijdens het zoeken naar de prijzen eromheen in plaats van naar zijn eigen prijs. Alleen nuttig als zo'n interval het resultaat niet mag bepalen: de zoekopdracht vindt dan niet meer het beste resultaat tegen de echte prijzen, en het goedkoopste kan duurder uitvallen. Het antwoord toont altijd de echte prijzen. Standaard: uit."
         },
         "allow_relaxation": {
           "name": "Versoepeling toestaan",
@@ -7413,11 +7431,11 @@
         },
         "smooth_outliers": {
           "name": "Uitschieters afvlakken",
-          "description": "Vlak prijsuitschieters af vóór het zoeken. Uitschieterintervallen worden tijdelijk vervangen door het gemiddelde van hun buren, zodat een enkele piek of dal het resultaat niet domineert. Het antwoord toont altijd de oorspronkelijke (niet-afgevlakte) prijzen. Standaard: ingeschakeld."
+          "description": "Beoordeel één afwijkend interval van 15 minuten, een prijspiek of prijsdal, tijdens het zoeken naar de prijzen eromheen in plaats van naar zijn eigen prijs. Alleen nuttig als zo'n interval het resultaat niet mag bepalen: de zoekopdracht vindt dan niet meer het beste resultaat tegen de echte prijzen, en het goedkoopste kan duurder uitvallen. Het antwoord toont altijd de echte prijzen. Standaard: uit."
         },
         "min_distance_from_avg": {
           "name": "Min. afstand tot gemiddelde",
-          "description": "Eis dat de geselecteerde laadintervallen minstens dit percentage onder de gemiddelde prijs van het volledige zoekbereik liggen. Laat leeg om uit te schakelen."
+          "description": "Eis dat de geselecteerde laadintervallen minstens dit percentage onder de gemiddelde prijs van het volledige zoekbereik liggen. Het gewone gemiddelde van de gekozen intervallen telt, ongeacht hun laadvermogen. Laat leeg om uit te schakelen."
         },
         "allow_relaxation": {
           "name": "Versoepeling toestaan",

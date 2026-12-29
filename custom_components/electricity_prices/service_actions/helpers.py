@@ -937,6 +937,45 @@ def smooth_service_intervals(
     return filter_price_outliers(intervals)
 
 
+def search_attempts(
+    intervals: list[dict[str, Any]], *, smooth_outliers: bool, min_distance_from_avg: float | None
+) -> list[list[dict[str, Any]]]:
+    """
+    Return the intervals to search one after the other until a selection keeps its distance from the average.
+
+    The distance counts real prices, so a selection found with smoothed prices can miss it although another one
+    keeps it. The best selection at real prices keeps it if any does.
+    """
+    if not smooth_outliers or not intervals:
+        return [intervals]
+    smoothed = smooth_service_intervals(intervals)
+    return [smoothed] if min_distance_from_avg is None else [smoothed, intervals]
+
+
+def selection_keeps_distance(
+    selection: list[dict[str, Any]],
+    price_info: list[dict[str, Any]],
+    min_distance_from_avg: float | None,
+    *,
+    reverse: bool,
+    power_profile: list[int] | None = None,
+) -> bool:
+    """
+    Return whether the mean of the selection is far enough from the average of the range, or no distance is asked.
+
+    With a power profile the mean is weighted by consumption. Pass it only where it decides the selection as
+    well: then the best selection is also the one farthest from the average.
+    """
+    if min_distance_from_avg is None or not selection:
+        return True
+    range_avg = calculate_search_range_avg(comparison_intervals(price_info, selection))
+    if range_avg is None:
+        return True
+    weights = power_profile or [1] * len(selection)
+    mean = sum(float(each["total"]) * weight for each, weight in zip(selection, weights, strict=True)) / sum(weights)
+    return check_min_distance_from_avg(mean, range_avg, min_distance_from_avg, reverse=reverse)
+
+
 def restore_original_prices(intervals: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     Restore original prices on intervals that were smoothed.

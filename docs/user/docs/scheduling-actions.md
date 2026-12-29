@@ -149,7 +149,7 @@ These parameters are available across all scheduling actions:
 | `include_current_interval` | Include the partially elapsed 15-minute interval at the start of the search? Applies wherever you specify a start: `remaining_today`, `next_24h`, `next_48h`, the default (no scope), `search_start`, `search_start_time`, and `search_start_offset_minutes`. Has no effect for `today` or `tomorrow` (those always cover the full calendar day). See [Interval alignment](#interval-alignment). | `true` |
 | `min_price_level` | Only consider intervals at or above this price level | — |
 | `max_price_level` | Only consider intervals at or below this price level | — |
-| `smooth_outliers` | Smooth price outliers before searching (see [below](#outlier-smoothing)) | `true` |
+| `smooth_outliers` | Do not let a single price spike or dip decide the result (see [below](#outlier-smoothing)) | `false` |
 | `min_distance_from_avg` | Require result to differ from average by X% (see [below](#minimum-distance-from-average)) | — |
 | `allow_relaxation` | Progressively loosen filters to guarantee a result (see [below](#relaxation)) | `true` |
 | `duration_flexibility_minutes` | Max minutes the duration may be shortened during relaxation (see [below](#relaxation)) | Auto |
@@ -158,7 +158,7 @@ These parameters are available across all scheduling actions:
 | `energy_kwh` | Only for the two block actions: consumption of one run in kWh. Adds [cost and savings](#compared-with-starting-now). Not together with `power_profile`. | — |
 
 :::note `min_distance_from_avg` availability
-`min_distance_from_avg` is available in `find_cheapest_block`, `find_most_expensive_block`, `find_cheapest_hours`, and `find_most_expensive_hours`. It is **not** available in `find_cheapest_schedule` (multi-task semantics make a single threshold ambiguous).
+`min_distance_from_avg` is available in `find_cheapest_block`, `find_most_expensive_block`, `find_cheapest_hours`, `find_most_expensive_hours`, and `plan_charging`. It is **not** available in `find_cheapest_schedule` (multi-task semantics make a single threshold ambiguous).
 :::
 
 :::note `power_profile` selection impact
@@ -219,16 +219,20 @@ The number of entries in `power_profile` must exactly match the number of 15-min
 
 ### Outlier Smoothing
 
-Enabled by default. A single extreme price spike (or dip) can pull the "cheapest" window away from a genuinely good period. With `smooth_outliers: true`, outlier intervals are temporarily replaced by the average of their neighbors before the search runs. **The response always shows original (unsmoothed) prices** — smoothing only affects _which_ window is selected.
+Off by default: every search goes by the real prices. The block and hours actions then return the best result there is; `find_cheapest_schedule` places its tasks one after the other, the longest first, so another arrangement can be cheaper.
 
-Set `smooth_outliers: false` to disable:
+With `smooth_outliers: true`, a single odd 15-minute interval — a price spike or a dip — is judged by the prices around it instead of its own while the search runs. **The response always shows the real prices**; smoothing only affects _which_ intervals are chosen. `min_distance_from_avg` counts the real prices too: when the choice made on smoothed prices misses it, the action searches once more on the real prices, before it relaxes anything.
+
+An outlier is a single quarter hour that stands out from the three before and the three after it. The highest and lowest price of a day are never smoothed.
+
+**For the block and hours actions, smoothing never finds a cheaper result, and it can find a dearer one.** With `find_cheapest_schedule` it can go either way, as it changes which task takes which time. The search may choose a window with a spike in it because it does not see the spike, and `find_cheapest_hours` or `plan_charging` may leave out a single very cheap or even negative interval. The option can still be useful when one odd interval should not decide where a window lies, for example to keep it in the generally cheap part of the night rather than next to one short dip:
 
 ```yaml
 service: electricity_prices.find_cheapest_block
 data:
   duration: "02:00:00"
   search_scope: next_24h
-  smooth_outliers: false
+  smooth_outliers: true
 ```
 
 ### Minimum Distance from Average
@@ -237,6 +241,16 @@ Opt-in quality gate. Ensures the found result is meaningfully different from the
 
 - **For cheapest:** the result must be at least X% _below_ the average.
 - **For most expensive:** the result must be at least X% _above_ the average.
+
+The average is always the plain mean of the prices in the search range. With `include_forecast: true`, predicted prices count towards it only when the result itself contains one; a result of published prices alone is compared with the published prices. Which mean of the result is compared with it depends on what the action chooses by:
+
+| Action | Mean of the result |
+|---|---|
+| `find_cheapest_block`, `find_most_expensive_block` | Plain mean (`price_mean`). With a `power_profile`: mean weighted by consumption, `estimated_total_cost` ÷ `estimated_load_kwh` |
+| `find_cheapest_hours`, `find_most_expensive_hours` | Plain mean (`price_mean`), also with a `power_profile` |
+| `plan_charging` | Plain mean of the chosen intervals, whatever their charging power |
+
+With a power profile, `price_mean` of a block can therefore be close to the average although the block passes: an appliance that heats for the first half hour saves money when that half hour is cheap, even if the rest of the block is not. The reverse holds too: a block that is only cheap while the appliance needs next to nothing does not pass.
 
 If the condition is not met, **no result is returned** and the `reason` field explains why (`window_above_distance_threshold` for blocks, `selection_above_distance_threshold` for hours — or `..._below_...` for most expensive).
 

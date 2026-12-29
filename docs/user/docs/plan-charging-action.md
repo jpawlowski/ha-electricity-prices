@@ -39,6 +39,10 @@ All other inputs (deadline, power steps, grid limit, economics, search range) ar
 | **Continuous** | Add `min_charge_power_w` | Planner can reduce the final partial interval down to the minimum power — no over-shoot. |
 | **Stepped** | Add `charge_power_steps_w: [a, b, c]` | Planner picks the smallest allowed step that covers the remaining energy. Mutually exclusive with `min_charge_power_w`. |
 
+## Which prices decide
+
+The plan takes the cheapest quarter hours at their real prices. With `smooth_outliers: true`, a single price spike or dip is judged by the prices around it instead, so the plan can then leave out a very cheap or even negative quarter hour and cost more. It is off by default, as in every search action: see [Outlier smoothing](scheduling-actions.md#outlier-smoothing).
+
 ## Deadlines
 
 Combine a **minimum SoC** with a **deadline**:

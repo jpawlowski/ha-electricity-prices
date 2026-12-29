@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.const import get_display_precision, get_display_unit_factor
 from custom_components.electricity_prices.coordinator.helpers import get_intervals_for_day_offsets
+from custom_components.electricity_prices.logic.time import as_utc
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.coordinator.core import ElectricityPricesDataUpdateCoordinator
@@ -155,7 +156,7 @@ def get_future_prices(
             )
 
     # Sort by start time
-    future_prices.sort(key=lambda x: x["interval_start"])
+    future_prices.sort(key=lambda x: as_utc(x["interval_start"]))
 
     # Limit to the requested number of intervals
     return future_prices[:intervals_to_return] if future_prices else None

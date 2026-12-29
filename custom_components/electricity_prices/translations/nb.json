@@ -5520,6 +5520,15 @@
           "day_price_span": {
             "name": "Prisspenn for dagen"
           },
+          "day_price_avg": {
+            "name": "Gjennomsnittspris for dagen"
+          },
+          "better_before_start": {
+            "name": "Tidspunkt for den bedre prisen før start"
+          },
+          "better_before_start_price": {
+            "name": "Bedre pris før start"
+          },
           "icon_color": {
             "name": "Ikonfarge"
           },
@@ -5647,6 +5656,15 @@
           },
           "day_price_span": {
             "name": "Prisspenn for dagen"
+          },
+          "day_price_avg": {
+            "name": "Gjennomsnittspris for dagen"
+          },
+          "better_before_start": {
+            "name": "Tidspunkt for den bedre prisen før start"
+          },
+          "better_before_start_price": {
+            "name": "Bedre pris før start"
           },
           "icon_color": {
             "name": "Ikonfarge"
@@ -6687,11 +6705,11 @@
         },
         "smooth_outliers": {
           "name": "Glatt utliggere",
-          "description": "Glatt prisutliggere før søk. Utligger-intervaller erstattes midlertidig med gjennomsnittet av naboene, slik at en enkelt topp eller bunn ikke dominerer resultatet. Svaret viser alltid de originale (uglattede) prisene. Standard: aktivert."
+          "description": "Vurder et enkelt avvikende 15-minuttersintervall, en pristopp eller et prisfall, etter prisene rundt i stedet for sin egen pris under søket. Bare nyttig hvis et slikt intervall ikke skal avgjøre resultatet: søket finner da ikke lenger det beste resultatet etter faktiske priser, og det billigste kan bli dyrere. Svaret viser alltid de faktiske prisene. Standard: av."
         },
         "min_distance_from_avg": {
           "name": "Min. avstand fra gjennomsnitt",
-          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). La stå tom for å deaktivere."
+          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). Med en effektprofil teller blokkens gjennomsnitt vektet etter forbruk, som ved valget av blokken: estimated_total_cost delt på estimated_load_kwh. price_mean i svaret er fortsatt det enkle gjennomsnittet. La stå tom for å deaktivere."
         },
         "allow_relaxation": {
           "name": "Tillat slakking",
@@ -6819,11 +6837,11 @@
         },
         "smooth_outliers": {
           "name": "Glatt utliggere",
-          "description": "Glatt prisutliggere før søk. Utligger-intervaller erstattes midlertidig med gjennomsnittet av naboene, slik at en enkelt topp eller bunn ikke dominerer resultatet. Svaret viser alltid de originale (uglattede) prisene. Standard: aktivert."
+          "description": "Vurder et enkelt avvikende 15-minuttersintervall, en pristopp eller et prisfall, etter prisene rundt i stedet for sin egen pris under søket. Bare nyttig hvis et slikt intervall ikke skal avgjøre resultatet: søket finner da ikke lenger det beste resultatet etter faktiske priser, og det billigste kan bli dyrere. Svaret viser alltid de faktiske prisene. Standard: av."
         },
         "min_distance_from_avg": {
           "name": "Min. avstand fra gjennomsnitt",
-          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). La stå tom for å deaktivere."
+          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). Med en effektprofil teller blokkens gjennomsnitt vektet etter forbruk, som ved valget av blokken: estimated_total_cost delt på estimated_load_kwh. price_mean i svaret er fortsatt det enkle gjennomsnittet. La stå tom for å deaktivere."
         },
         "allow_relaxation": {
           "name": "Tillat slakking",
@@ -6951,11 +6969,11 @@
         },
         "smooth_outliers": {
           "name": "Glatt utliggere",
-          "description": "Glatt prisutliggere før søk. Utligger-intervaller erstattes midlertidig med gjennomsnittet av naboene, slik at en enkelt topp eller bunn ikke dominerer resultatet. Svaret viser alltid de originale (uglattede) prisene. Standard: aktivert."
+          "description": "Vurder et enkelt avvikende 15-minuttersintervall, en pristopp eller et prisfall, etter prisene rundt i stedet for sin egen pris under søket. Bare nyttig hvis et slikt intervall ikke skal avgjøre resultatet: søket finner da ikke lenger det beste resultatet etter faktiske priser, og det billigste kan bli dyrere. Svaret viser alltid de faktiske prisene. Standard: av."
         },
         "min_distance_from_avg": {
           "name": "Min. avstand fra gjennomsnitt",
-          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). La stå tom for å deaktivere."
+          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). Med en effektprofil teller blokkens gjennomsnitt vektet etter forbruk, som ved valget av blokken: estimated_total_cost delt på estimated_load_kwh. price_mean i svaret er fortsatt det enkle gjennomsnittet. La stå tom for å deaktivere."
         },
         "allow_relaxation": {
           "name": "Tillat slakking",
@@ -7083,11 +7101,11 @@
         },
         "smooth_outliers": {
           "name": "Glatt utliggere",
-          "description": "Glatt prisutliggere før søk. Utligger-intervaller erstattes midlertidig med gjennomsnittet av naboene, slik at en enkelt topp eller bunn ikke dominerer resultatet. Svaret viser alltid de originale (uglattede) prisene. Standard: aktivert."
+          "description": "Vurder et enkelt avvikende 15-minuttersintervall, en pristopp eller et prisfall, etter prisene rundt i stedet for sin egen pris under søket. Bare nyttig hvis et slikt intervall ikke skal avgjøre resultatet: søket finner da ikke lenger det beste resultatet etter faktiske priser, og det billigste kan bli dyrere. Svaret viser alltid de faktiske prisene. Standard: av."
         },
         "min_distance_from_avg": {
           "name": "Min. avstand fra gjennomsnitt",
-          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). La stå tom for å deaktivere."
+          "description": "Krev at resultatet avviker fra søkeområdets gjennomsnitt med minst denne prosenten. For billigst: resultatet må være minst X% under gjennomsnittet. For dyrest: minst X% over. Hvis betingelsen ikke oppfylles, returneres intet resultat (reason: selection_above/below_distance_threshold). Med en effektprofil teller blokkens gjennomsnitt vektet etter forbruk, som ved valget av blokken: estimated_total_cost delt på estimated_load_kwh. price_mean i svaret er fortsatt det enkle gjennomsnittet. La stå tom for å deaktivere."
         },
         "allow_relaxation": {
           "name": "Tillat slakking",
@@ -7207,7 +7225,7 @@
         },
         "smooth_outliers": {
           "name": "Glatt utliggere",
-          "description": "Glatt prisutliggere før søk. Utligger-intervaller erstattes midlertidig med gjennomsnittet av naboene, slik at en enkelt topp eller bunn ikke dominerer resultatet. Svaret viser alltid de originale (uglattede) prisene. Standard: aktivert."
+          "description": "Vurder et enkelt avvikende 15-minuttersintervall, en pristopp eller et prisfall, etter prisene rundt i stedet for sin egen pris under søket. Bare nyttig hvis et slikt intervall ikke skal avgjøre resultatet: søket finner da ikke lenger det beste resultatet etter faktiske priser, og det billigste kan bli dyrere. Svaret viser alltid de faktiske prisene. Standard: av."
         },
         "allow_relaxation": {
           "name": "Tillat slakking",
@@ -7413,11 +7431,11 @@
         },
         "smooth_outliers": {
           "name": "Jevn ut avvik",
-          "description": "Jevn ut prisavvik før søk. Avviksintervaller erstattes midlertidig med gjennomsnittet av naboene sine, slik at en enkelt topp eller bunn ikke dominerer resultatet. Svaret viser alltid de opprinnelige (ujevnede) prisene. Standard: aktivert."
+          "description": "Vurder et enkelt avvikende 15-minuttersintervall, en pristopp eller et prisfall, etter prisene rundt i stedet for sin egen pris under søket. Bare nyttig hvis et slikt intervall ikke skal avgjøre resultatet: søket finner da ikke lenger det beste resultatet etter faktiske priser, og det billigste kan bli dyrere. Svaret viser alltid de faktiske prisene. Standard: av."
         },
         "min_distance_from_avg": {
           "name": "Min. avstand fra gjennomsnitt",
-          "description": "Krev at de valgte ladeintervallene ligger minst denne prosenten under gjennomsnittsprisen for hele søkeområdet. La stå tom for å deaktivere."
+          "description": "Krev at de valgte ladeintervallene ligger minst denne prosenten under gjennomsnittsprisen for hele søkeområdet. Det enkle gjennomsnittet av de valgte intervallene teller, uansett ladeeffekt. La stå tom for å deaktivere."
         },
         "allow_relaxation": {
           "name": "Tillat oppmykning",

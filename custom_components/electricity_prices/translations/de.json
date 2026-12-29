@@ -5520,6 +5520,15 @@
           "day_price_span": {
             "name": "Preisspanne des Tages"
           },
+          "day_price_avg": {
+            "name": "Durchschnittspreis des Tages"
+          },
+          "better_before_start": {
+            "name": "Zeitpunkt des besseren Preises vor dem Start"
+          },
+          "better_before_start_price": {
+            "name": "Besserer Preis vor dem Start"
+          },
           "icon_color": {
             "name": "Symbolfarbe"
           },
@@ -5647,6 +5656,15 @@
           },
           "day_price_span": {
             "name": "Preisspanne des Tages"
+          },
+          "day_price_avg": {
+            "name": "Durchschnittspreis des Tages"
+          },
+          "better_before_start": {
+            "name": "Zeitpunkt des besseren Preises vor dem Start"
+          },
+          "better_before_start_price": {
+            "name": "Besserer Preis vor dem Start"
           },
           "icon_color": {
             "name": "Symbolfarbe"
@@ -6687,11 +6705,11 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
-          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Leer lassen zum Deaktivieren."
+          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Mit einem Leistungsprofil zählt der nach Verbrauch gewichtete Mittelwert des Blocks, wie schon bei der Wahl des Blocks: estimated_total_cost geteilt durch estimated_load_kwh. price_mean in der Antwort bleibt der einfache Mittelwert. Leer lassen zum Deaktivieren."
         },
         "allow_relaxation": {
           "name": "Lockerung erlauben",
@@ -6819,11 +6837,11 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
-          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Leer lassen zum Deaktivieren."
+          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Mit einem Leistungsprofil zählt der nach Verbrauch gewichtete Mittelwert des Blocks, wie schon bei der Wahl des Blocks: estimated_total_cost geteilt durch estimated_load_kwh. price_mean in der Antwort bleibt der einfache Mittelwert. Leer lassen zum Deaktivieren."
         },
         "allow_relaxation": {
           "name": "Lockerung erlauben",
@@ -6951,11 +6969,11 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
-          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Leer lassen zum Deaktivieren."
+          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Mit einem Leistungsprofil zählt der nach Verbrauch gewichtete Mittelwert des Blocks, wie schon bei der Wahl des Blocks: estimated_total_cost geteilt durch estimated_load_kwh. price_mean in der Antwort bleibt der einfache Mittelwert. Leer lassen zum Deaktivieren."
         },
         "allow_relaxation": {
           "name": "Lockerung erlauben",
@@ -7083,11 +7101,11 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Min. Abstand vom Durchschnitt",
-          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Leer lassen zum Deaktivieren."
+          "description": "Ergebnis muss mindestens um diesen Prozentsatz vom Suchbereichs-Durchschnitt abweichen. Für günstigste: Ergebnis muss mindestens X% unter dem Durchschnitt liegen. Für teuerste: mindestens X% darüber. Wird die Bedingung nicht erfüllt, wird kein Ergebnis zurückgegeben (reason: selection_above/below_distance_threshold). Mit einem Leistungsprofil zählt der nach Verbrauch gewichtete Mittelwert des Blocks, wie schon bei der Wahl des Blocks: estimated_total_cost geteilt durch estimated_load_kwh. price_mean in der Antwort bleibt der einfache Mittelwert. Leer lassen zum Deaktivieren."
         },
         "allow_relaxation": {
           "name": "Lockerung erlauben",
@@ -7207,7 +7225,7 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Preisausreißer vor der Suche glätten. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass ein einzelner Ausschlag das Ergebnis nicht dominiert. Die Antwort zeigt immer die Original-Preise (ungeglättet). Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "allow_relaxation": {
           "name": "Lockerung erlauben",
@@ -7413,11 +7431,11 @@
         },
         "smooth_outliers": {
           "name": "Ausreißer glätten",
-          "description": "Glättet Preisausreißer vor der Suche. Ausreißer-Intervalle werden vorübergehend durch den Durchschnitt ihrer Nachbarn ersetzt, sodass eine einzelne Spitze oder ein Tief das Ergebnis nicht dominiert. Die Antwort zeigt immer die ursprünglichen (ungeglätteten) Preise. Standard: aktiviert."
+          "description": "Bewertet ein einzelnes auffälliges 15-Minuten-Intervall, also eine Preisspitze oder ein Preistief, bei der Suche nach den Preisen ringsum statt nach seinem eigenen. Nur sinnvoll, wenn ein solches Intervall das Ergebnis nicht bestimmen soll: Die Suche findet dann nicht mehr das beste Ergebnis nach echten Preisen, und das günstigste kann teurer werden. Die Antwort zeigt immer die echten Preise. Standard: aus."
         },
         "min_distance_from_avg": {
           "name": "Mindestabstand zum Durchschnitt",
-          "description": "Verlange, dass die ausgewählten Ladeintervalle mindestens diesen Prozentsatz unter dem Durchschnittspreis des gesamten Suchbereichs liegen. Leer lassen zum Deaktivieren."
+          "description": "Verlange, dass die ausgewählten Ladeintervalle mindestens diesen Prozentsatz unter dem Durchschnittspreis des gesamten Suchbereichs liegen. Es zählt der einfache Mittelwert der gewählten Intervalle, unabhängig von ihrer Ladeleistung. Leer lassen zum Deaktivieren."
         },
         "allow_relaxation": {
           "name": "Lockerung zulassen",

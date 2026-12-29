@@ -213,6 +213,7 @@ actions:
         {% endif %}
 
   - action: climate.set_temperature
+    continue_on_error: true
     target:
       entity_id: "{{ heat_pump_entity }}"
     data:
