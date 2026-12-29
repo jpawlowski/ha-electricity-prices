@@ -157,8 +157,15 @@ export function priceState(stateObj, source) {
     price_reference: reference === "median" ? prices.price_median : prices.price_mean,
   });
   const span = (entry) => pricesOf(Date.parse(entry.start), Date.parse(entry.end));
+  // Hours, parts of the day and days without any such price are left out, as the integration does
+  // with those without a total price
+  const priced = (entry) => typeof entry.price_mean === "number";
   const days = (attributes.outlook_days || []).map((entry) => day(span(entry), entry, entry.reference));
-  const yesterday = attributes.outlook_yesterday;
+  const yesterdayPrices = attributes.outlook_yesterday && span(attributes.outlook_yesterday);
+  const yesterday =
+    yesterdayPrices && priced(yesterdayPrices)
+      ? day(yesterdayPrices, attributes.outlook_yesterday, days[0]?.reference)
+      : undefined;
   const state = {
     ...stateObj,
     state: nowState(),
@@ -168,10 +175,10 @@ export function priceState(stateObj, source) {
       price_source: source,
       energy_price: undefined,
       tax: undefined,
-      outlook_hours: (attributes.outlook_hours || []).map((entry) => block(span(entry), entry)),
-      outlook_day_parts: (attributes.outlook_day_parts || []).map((entry) => block(span(entry), entry)),
-      outlook_days: days,
-      outlook_yesterday: yesterday && day(span(yesterday), yesterday, days[0]?.reference),
+      outlook_hours: (attributes.outlook_hours || []).map((entry) => block(span(entry), entry)).filter(priced),
+      outlook_day_parts: (attributes.outlook_day_parts || []).map((entry) => block(span(entry), entry)).filter(priced),
+      outlook_days: days.filter(priced),
+      outlook_yesterday: yesterday,
       // The total prices kept beside them, for what buying costs (see quarterSeries)
       outlook_quarters: { ...series, prices: values, totals: series.prices, levels: feedIn ? [] : series.levels },
     },

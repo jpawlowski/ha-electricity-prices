@@ -1848,7 +1848,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         <div class="day-name" aria-hidden="true">${name}${
           active && day.date === today ? periodBadge(active.kind, active.title) : ""
         }</div>
-        <div class="day-track" aria-hidden="true" title="${level} · ${format(day.price_min)}–${format(day.price_max)} ${unit} · ${
+        <div class="day-track" aria-hidden="true" title="${level ? `${level} · ` : ""}${format(day.price_min)}–${format(day.price_max)} ${unit} · ${
           t.day_reference.median
         } ${format(day.price_median)}${nowText ? ` · ${nowText}` : ""}">
           <div class="day-span" style="left:${left}%;width:${right - left}%;background:${color}"></div>
@@ -2432,8 +2432,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const word = t.levels[live.level] || "";
     // The trend as its sensor shows it: its icon, its state in the user's language
     const trendObj = this._entities && this._entities.trend && this._hass.states[this._entities.trend];
+    // (The trend sensor tells where the price to pay goes, not what you get)
     const trend =
-      trendObj && trendObj.attributes.icon && !["unknown", "unavailable"].includes(trendObj.state)
+      !this._feedIn() && trendObj && trendObj.attributes.icon && !["unknown", "unavailable"].includes(trendObj.state)
         ? {
             // The sensor sets its icon by the trend itself
             icon: trendObj.attributes.icon,
@@ -3162,7 +3163,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         `${clock.format(new Date(day.price_max_at))} · ${format(day.price_max)}${passed(info.highPassed)}`,
       ]);
     }
-    if (hour)
+    // (No hints at the cheapest time for what you are paid: it is the worst one)
+    if (hour && !this._feedIn())
       facts.times.push([
         dd.cheapest_hour[when],
         `${timeRange(clock, hour.start, hour.end)} · ⌀ ${format(hour.price_mean)}`,
@@ -3170,7 +3172,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // The part named with its average, and where inside it it's cheapest (still to come, for
     // today): its whole span would read as cheap from its first hour on, which may be the
     // day's high
-    if (part) {
+    if (part && !this._feedIn()) {
       const inside = this._slots(
         Math.max(Date.parse(part.start), info.isToday ? now - (now % HOUR_MS) : 0),
         Date.parse(part.end),
@@ -3219,7 +3221,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     }
     if (live) {
       nowView = this._nowView(live, { format, reference: day[average.key], section: "days" });
-      if (hour) {
+      if (hour && !this._feedIn()) {
         nowView.tiles.push({
           label: dd.cheapest_hour.today,
           value: timeRange(clock, hour.start, hour.end),
@@ -3298,7 +3300,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const todayInfo = this._dayDetails.find((d) => d.isToday);
     const format = (todayInfo && todayInfo.format) || priceFormatter(this._hass, []);
     // Tomorrow's own tiles, as placeholders: the same as once its prices are in, still empty
-    const tiles = [t.day_reference[averageKind], t.day_details.cheapest_hour.other].map((label) => ({
+    const labels = [t.day_reference[averageKind], !this._feedIn() && t.day_details.cheapest_hour.other];
+    const tiles = labels.filter(Boolean).map((label) => ({
       label,
       value: "–",
       note: t.detail.unknown,
@@ -3436,7 +3439,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         fill(p[`clocks_${change}_${ranged ? "part" : "hour"}`], { ...names, time: clock.format(new Date(end)) })
       );
     }
-    if (live && live.rank) {
+    if (live && live.rank && !this._feedIn()) {
       prose.push(rankText(x.now.rank, language, live.rank));
     }
     if (!ranged && known.length >= 2) {
@@ -3452,7 +3455,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const cheapest = cheapestOf(ahead, "price");
       // Not when the cheapest is the one running now: that's what the price on top says
       const spread = Math.max(...ahead.map((s) => s.price)) - (cheapest ? cheapest.price : 0);
-      if (cheapest && cheapest.start > now && ahead.length > 1 && spread > 0.005) {
+      if (!this._feedIn() && cheapest && cheapest.start > now && ahead.length > 1 && spread > 0.005) {
         prose.push(fill(p.cheapest_quarter, { time: clock.format(new Date(cheapest.start)) }));
       }
     }
@@ -3506,7 +3509,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         `${format(block.price_min)}–${format(block.price_max)} ${unit}`,
       ]);
     }
-    if (ranged && known.length) {
+    if (ranged && known.length && !this._feedIn()) {
       const cheap = cheapestOf(known, "price");
       facts.times.push([x.facts.cheapest_hour, `${timeRange(clock, cheap.start, cheap.end)} · ${format(cheap.price)}`]);
     }
@@ -3559,7 +3562,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           label: t.day_reference[averageKind],
           value: `${format(reference)} ${unit}`,
           level: day && day.level,
-          note: `${self} ${share(reference)}`,
+          note: this._feedIn() ? "" : `${self} ${share(reference)}`,
         });
       }
       if (!info.isNow && typeof nowPrice === "number" && nowPrice !== 0 && typeof block[key] === "number") {
@@ -3567,7 +3570,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           label: t.now,
           value: `${formatNow(nowPrice)} ${unit}`,
           level: currentQuarter ? currentQuarter.level : current && current.level,
-          note: `${self} ${share(nowPrice, formatNow)}`,
+          note: this._feedIn() ? "" : `${self} ${share(nowPrice, formatNow)}`,
         });
       }
       if (typeof block.price_min === "number") {
@@ -3616,7 +3619,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     };
     // Its rank among the day's quarter hours, whichever way says more
     const ranked = quarters && rankAmong(dayQuarterPrices(quarters, dayBounds(calendar.dateOf(slot.start), calendar.zone)), slot.price);
-    const rank = ranked ? rankText(pk.rank, language, ranked) : "";
+    // (A rank says how much cheaper or dearer, which is left out for what you are paid)
+    const rank = ranked && !this._feedIn() ? rankText(pk.rank, language, ranked) : "";
     const isNow = slot.start <= now && now < slot.end;
     const notes = [
       vs(pk.vs_hour, block[average.key]),

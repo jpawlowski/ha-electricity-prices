@@ -197,9 +197,12 @@ class ElectricityPricesFormEditor extends HTMLElement {
   // The fields of the form on top (an editor with panels of its own may keep some for the end);
   // a level down, without the home and the price shown: the card in the window takes them from
   // the outer card
-  // Whether the home picked feeds into the grid (its entity for the best times to do so exists)
+  // Whether the home picked feeds into the grid: its price sensor carries the feed-in prices then
+  // (unlike its own entities for them, which the user may disable)
   _feedInOffered() {
-    return Boolean(homeEntities(this._hass, this._config).feedIn);
+    const { price } = homeEntities(this._hass, this._config);
+    const state = price && this._hass.states[price];
+    return Boolean(state && state.attributes.outlook_quarters && state.attributes.outlook_quarters.feed_in);
   }
 
   _formSchema() {

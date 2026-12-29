@@ -14,7 +14,10 @@ export const BASE_STYLE = `
   :host(:not([data-keyboard])) :focus-visible { outline: none; }
   [hidden] { display: none !important; }
   /* The feed-in price has no levels: what they would color takes one color of its own */
-  :host([data-feed-in]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5); }
+  /* And for what you are paid, the high price is the good one */
+  :host([data-feed-in]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5);
+                          --electricity-prices-low-color: var(--error-color, #db4437);
+                          --electricity-prices-high-color: var(--success-color, #43a047); }
 `;
 
 // The pulsing dot of what's live (now): a ring slowly pulsing out of it, like a live broadcast's
@@ -402,8 +405,8 @@ export const STYLE = `
   /* The day's low and high: when exactly (quarter hour), under the column it falls in */
   .extreme { height: var(--label-h); line-height: var(--label-h); font-size: var(--ha-font-size-xs, 10px); white-space: nowrap;
              font-weight: var(--ha-font-weight-medium, 500); font-variant-numeric: tabular-nums; }
-  .extreme .low, .day-info .low { color: var(--success-color, #43a047); }
-  .extreme .high, .day-info .high { color: var(--error-color, #db4437); }
+  .extreme .low, .day-info .low { color: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .extreme .high, .day-info .high { color: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .day-info .extremes { white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* A low or high already behind us: greyed, the value stays readable */
   .day-info .passed, .day-min.passed, .day-max.passed { color: var(--secondary-text-color); opacity: 0.6; }
@@ -755,8 +758,8 @@ export const STYLE = `
   .zref-off .dash { stroke: var(--secondary-text-color); stroke-width: 1.5; stroke-dasharray: 3 2; fill: none; }
   .swatch .zref-off.swatch-ref-off { position: static; }
   .zmark { font-size: var(--ha-font-size-s, 12px); line-height: 14px; font-weight: var(--ha-font-weight-bold, 600); }
-  .zmark .low { color: var(--success-color, #43a047); }
-  .zmark .high { color: var(--error-color, #db4437); }
+  .zmark .low { color: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .zmark .high { color: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .zlabel { font-size: var(--ha-font-size-s, 12px); line-height: 14px; white-space: nowrap; color: var(--secondary-text-color); }
   .zcol.current .zlabel { color: var(--primary-text-color); font-weight: var(--ha-font-weight-bold, 600); }
   /* A whole day: narrow bars, a label every third hour, the parts of the day below */

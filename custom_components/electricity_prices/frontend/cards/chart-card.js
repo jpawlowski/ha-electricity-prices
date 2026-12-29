@@ -667,8 +667,8 @@ const CHART_STYLE = `
   /* A day's low and high: the forecast card's arrows (drawn as lines), green and red */
   .chip .extreme-icon { width: 12px; height: 12px; fill: none; stroke-width: 1.6; stroke-linecap: round;
                         stroke-linejoin: round; }
-  .chip.extreme-low .extreme-icon { stroke: var(--success-color, #43a047); }
-  .chip.extreme-high .extreme-icon { stroke: var(--error-color, #db4437); }
+  .chip.extreme-low .extreme-icon { stroke: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .chip.extreme-high .extreme-icon { stroke: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   /* The comparisons: one pill of two halves, each tinted in its direction */
   .chip.compare { gap: 0; padding: 0; overflow: hidden; background: none; }
   .chip.compare .part { display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 9px;
@@ -802,8 +802,8 @@ const CHART_STYLE = `
   .plot .extreme-label rect { fill: var(--ha-card-background, var(--card-background-color, #fff)); opacity: 0.85; }
   .plot .extreme-label text { font-size: 11px; font-weight: var(--ha-font-weight-medium, 500); fill: var(--primary-text-color); }
   .plot .extreme-label path { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .plot .extreme-label.low path { stroke: var(--success-color, #43a047); }
-  .plot .extreme-label.high path { stroke: var(--error-color, #db4437); }
+  .plot .extreme-label.low path { stroke: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .plot .extreme-label.high path { stroke: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .plot .extreme-dot { stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 1.5; }
   /* The cursor: the slot it points at, a line and a dot on the curve, its time above */
   .plot .cursor-band { fill: rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.07); }
@@ -2514,7 +2514,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // outlook, both days), else the day's
     const viewWide = g.viewAverage !== undefined && t.chart.vs_view[this._view];
     const reference = viewWide ? g.viewAverage : d.references[date];
-    const change = typeof reference === "number" ? shownChange(slot.price, reference, g.format) : undefined;
+    const change =
+      typeof reference === "number" && !this._feedIn() ? shownChange(slot.price, reference, g.format) : undefined;
     const percent = change !== undefined ? formatPercent(this._hass.language, change, "always") : "";
     const delta = percent
       ? fill((viewWide ? t.chart.vs_view[this._view] : t.detail.pick.vs_day)[d.averageKind], { percent })
