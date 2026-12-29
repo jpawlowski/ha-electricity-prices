@@ -31,7 +31,7 @@ The prices come from [Energy-Charts](https://www.energy-charts.info) of the Frau
 | `SE4` | Sweden, south | SEK |
 | `SI` | Slovenia | EUR |
 
-Other zones are missing because their prices may not be passed on.
+Other zones are missing because their prices may not be passed on. For those, use [ENTSO-E](entsoe.md).
 
 ## Setup
 

@@ -44,6 +44,7 @@ scheduling delays. It is NOT used for Timer #1's offset tracking.
 from datetime import UTC, datetime, timedelta, tzinfo
 import math
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.logic.time import shift_real_time
 from homeassistant.util import dt as dt_util
@@ -65,6 +66,8 @@ if TYPE_CHECKING:
 
 # Constants (private - use TimeService methods instead)
 _DEFAULT_INTERVAL_MINUTES = 15  # Day-ahead prices come in 15-minute intervals
+_MARKET_TIMEZONE = ZoneInfo("Europe/Brussels")  # The coupled European auction runs in it
+_WEST_OF_THE_MARKET = frozenset({"Europe/Dublin", "Europe/Lisbon"})
 _INTERVALS_PER_HOUR = 60 // _DEFAULT_INTERVAL_MINUTES  # 4
 
 # Rounding tolerance for boundary detection (±2 seconds)
@@ -76,6 +79,22 @@ _INTERVALS_PER_HOUR = 60 // _DEFAULT_INTERVAL_MINUTES  # 4
 # NOT used for Timer #1 (API polling), which intentionally runs at random
 # offsets determined by last API call completion time.
 _BOUNDARY_TOLERANCE_SECONDS = 2
+
+
+def get_market_day_end(midnight: datetime) -> datetime:
+    """
+    Return where the prices of a day end that are known once it has been auctioned.
+
+    That is midnight, except west of Central European Time: the European auction decides about the day there, so in
+    Portugal and Ireland the last hour of a day belongs to the auction of the next one.
+
+    Args:
+        midnight: The end of the day, in the time zone of the home.
+
+    """
+    if getattr(midnight.tzinfo, "key", None) not in _WEST_OF_THE_MARKET:
+        return midnight
+    return datetime.combine(midnight.date(), datetime.min.time(), tzinfo=_MARKET_TIMEZONE).astimezone(midnight.tzinfo)
 
 
 class ElectricityPricesTimeService:

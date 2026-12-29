@@ -6,13 +6,12 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
-
-from .http import async_get
+from custom_components.electricity_prices.api.http import async_get
 
 if TYPE_CHECKING:
     import aiohttp
 
-    from .zones import ElectricityPricesZone
+    from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone, SpotPrice
 
 URL = "https://api.energy-charts.info/price"
 UNIT = "EUR/MWh"
@@ -21,9 +20,6 @@ REQUEST_TIMEOUT = 10
 
 QUARTER_HOUR = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
-
-type SpotPrice = tuple[datetime, datetime, float]
-"""Start and end in UTC, and the price in EUR per MWh."""
 
 
 async def async_get_energy_charts_prices(

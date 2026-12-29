@@ -11,7 +11,7 @@ After [installing](installation.md) the integration:
 1. Go to **Settings → Devices & Services**
 2. Click **+ Add Integration**
 3. Search for **Electricity Prices & Planning**
-4. **Select where the prices come from**: Tibber, [Octopus Energy Germany](octopus-germany.md), or [Energy-Charts](energy-charts.md) for any other contract that follows the electricity exchange. The next steps are those for Tibber.
+4. **Select where the prices come from**: Tibber, [Octopus Energy Germany](octopus-germany.md), or [Energy-Charts](energy-charts.md) or [ENTSO-E](entsoe.md) for any other contract that follows the electricity exchange. The next steps are those for Tibber.
 5. **Enter your API token** from [developer.tibber.com](https://developer.tibber.com/settings/access-token)
 6. **Select your homes** — those with a running or upcoming contract are already selected
 7. Select **Add homes** — the integration starts fetching price data

@@ -7,7 +7,8 @@
         "menu_options": {
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
-          "energy_charts": "Energy-Charts"
+          "energy_charts": "Energy-Charts",
+          "entsoe": "ENTSO-E"
         }
       },
       "tibber": {
@@ -98,6 +99,17 @@
         "description": "Für Verträge, die sich nach der Strombörse richten. Die Preise für den Folgetag kommen von Energy-Charts, oder von SMARD, wenn Energy-Charts nicht antwortet. Du brauchst kein Konto.\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig.",
         "submit": "Weiter"
       },
+      "entsoe": {
+        "title": "Börsenpreise von ENTSO-E",
+        "description": "Für Verträge, die sich nach der Strombörse richten, in fast ganz Europa. Die Preise für den Folgetag kommen von der Transparenzplattform der europäischen Netzbetreiber, mit einem eigenen kostenlosen Token.\n\n1. Registriere dich unter [{entsoe_url}]({entsoe_url}).\n2. Schreibe eine E-Mail an {entsoe_mail} mit dem Betreff „Restful API access“ und deiner registrierten E-Mail-Adresse im Text. Die Antwort kann drei Arbeitstage dauern.\n3. Erstelle den Token auf der Website unter **My Account**.\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig.",
+        "data": {
+          "security_token": "Sicherheitstoken"
+        },
+        "data_description": {
+          "security_token": "Der Sicherheitstoken aus deinem Konto bei ENTSO-E."
+        },
+        "submit": "Weiter"
+      },
       "zones": {
         "title": "Preiszone auswählen",
         "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.",
@@ -108,6 +120,28 @@
           "homes": "Die Zone, in der dein Zuhause liegt. Sie bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen."
         },
         "submit": "Hinzufügen"
+      },
+      "reauth_entsoe": {
+        "title": "ENTSO-E akzeptiert den Token nicht",
+        "description": "Der Sicherheitstoken ist nicht mehr gültig. Den aktuellen findest du unter **My Account** auf [{entsoe_url}]({entsoe_url}), dort kannst du auch einen neuen erstellen.",
+        "data": {
+          "security_token": "Sicherheitstoken"
+        },
+        "data_description": {
+          "security_token": "Der neue Sicherheitstoken aus deinem Konto bei ENTSO-E. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
+        },
+        "submit": "Token aktualisieren"
+      },
+      "reconfigure_entsoe": {
+        "title": "Sicherheitstoken ersetzen",
+        "description": "Gib einen neuen Sicherheitstoken ein. Du erstellst ihn unter **My Account** auf [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Sicherheitstoken"
+        },
+        "data_description": {
+          "security_token": "Der neue Sicherheitstoken aus deinem Konto bei ENTSO-E. Deine Zuhause, Entitäten und Einstellungen bleiben, wie sie sind."
+        },
+        "submit": "Token aktualisieren"
       }
     },
     "error": {

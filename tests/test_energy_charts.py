@@ -15,8 +15,8 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesHome,
 )
 from custom_components.electricity_prices.api.energy_charts.client import parse_prices
-from custom_components.electricity_prices.api.energy_charts.exchange_rate import parse_rates
-from custom_components.electricity_prices.api.energy_charts.zones import ZONES
+from custom_components.electricity_prices.api.energy_charts.zones import SMARD_IDS
+from custom_components.electricity_prices.api.exchange_rate import parse_rates
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -53,7 +53,7 @@ def mock_smard(
     resolution: str = "quarterhour",
 ) -> None:
     """Serve weekly files and their index."""
-    number = ZONES[zone].smard_id
+    number = SMARD_IDS[zone]
     aioclient_mock.get(
         f"{SMARD}/{number}/DE/index_{resolution}.json", json={"timestamps": [_milliseconds(week) for week in weeks]}
     )

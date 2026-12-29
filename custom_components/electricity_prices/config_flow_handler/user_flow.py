@@ -131,7 +131,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
             if account is not None:
                 await self.async_set_unique_id(f"{provider.key}_{account.id}")
                 self._abort_if_unique_id_configured(
-                    error="already_configured" if provider.credentials else "source_already_configured",
+                    error="source_already_configured" if provider.offers_zones else "already_configured",
                     description_placeholders={"provider": provider.name},
                 )
                 if not account.homes:
@@ -185,7 +185,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                 )
 
         return self.async_show_form(
-            step_id="homes" if self._provider.credentials else "zones",
+            step_id="zones" if self._provider.offers_zones else "homes",
             data_schema=self.add_suggested_values_to_schema(
                 get_homes_schema([home_option(home) for home in homes]),
                 user_input or {CONF_HOMES: self._suggested_homes()},
@@ -201,7 +201,7 @@ class ElectricityPricesConfigFlowHandler(ConfigFlow, domain=DOMAIN):
 
     def _suggested_homes(self) -> list[str]:
         """Return every home of an account that has a contract, and of the zones of an exchange the one around here."""
-        if self._provider.credentials:
+        if not self._provider.offers_zones:
             return [home.id for home in self._account.homes if get_home_error(home) is None]
         nearby = [home.id for home in self._account.homes if home.country == self.hass.config.country]
         return nearby if len(nearby) == 1 else []

@@ -7,7 +7,8 @@
         "menu_options": {
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
-          "energy_charts": "Energy-Charts"
+          "energy_charts": "Energy-Charts",
+          "entsoe": "ENTSO-E"
         }
       },
       "tibber": {
@@ -98,6 +99,17 @@
         "description": "For avtaler som følger strømbørsen. Prisene for neste dag kommer fra Energy-Charts, eller fra SMARD når Energy-Charts ikke svarer. Du trenger ingen konto.\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave.",
         "submit": "Fortsett"
       },
+      "entsoe": {
+        "title": "Børspriser fra ENTSO-E",
+        "description": "For avtaler som følger strømbørsen, i nesten hele Europa. Prisene for neste dag kommer fra transparensplattformen til de europeiske nettoperatørene, med ditt eget gratis token.\n\n1. Registrer deg på [{entsoe_url}]({entsoe_url}).\n2. Send en e-post til {entsoe_mail} med emnet «Restful API access» og den registrerte e-postadressen din i teksten. Svaret kan ta tre virkedager.\n3. Opprett tokenet på nettstedet under **My Account**.\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave.",
+        "data": {
+          "security_token": "Sikkerhetstoken"
+        },
+        "data_description": {
+          "security_token": "Sikkerhetstokenet fra kontoen din hos ENTSO-E."
+        },
+        "submit": "Fortsett"
+      },
       "zones": {
         "title": "Velg prisområdet ditt",
         "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.",
@@ -108,6 +120,28 @@
           "homes": "Området hjemmet ditt ligger i. Det får sin egen enhet, egne entiteter og egne innstillinger."
         },
         "submit": "Legg til"
+      },
+      "reauth_entsoe": {
+        "title": "ENTSO-E godtar ikke tokenet",
+        "description": "Sikkerhetstokenet er ikke lenger gyldig. Du finner det gjeldende, eller oppretter et nytt, under **My Account** på [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Sikkerhetstoken"
+        },
+        "data_description": {
+          "security_token": "Det nye sikkerhetstokenet fra kontoen din hos ENTSO-E. Hjemmene, entitetene og innstillingene dine forblir som de er."
+        },
+        "submit": "Oppdater token"
+      },
+      "reconfigure_entsoe": {
+        "title": "Bytt sikkerhetstoken",
+        "description": "Skriv inn et nytt sikkerhetstoken. Du oppretter det under **My Account** på [{entsoe_url}]({entsoe_url}).",
+        "data": {
+          "security_token": "Sikkerhetstoken"
+        },
+        "data_description": {
+          "security_token": "Det nye sikkerhetstokenet fra kontoen din hos ENTSO-E. Hjemmene, entitetene og innstillingene dine forblir som de er."
+        },
+        "submit": "Oppdater token"
       }
     },
     "error": {

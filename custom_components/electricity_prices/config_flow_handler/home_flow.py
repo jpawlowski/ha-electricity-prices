@@ -408,7 +408,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 )
 
         return self.async_show_form(
-            step_id="user" if provider.credentials else "zone",
+            step_id="zone" if provider.offers_zones else "user",
             data_schema=get_home_schema([home_option(home) for home in homes]),
             errors=errors,
             description_placeholders=placeholders,

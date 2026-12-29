@@ -23,6 +23,7 @@ const sidebars: SidebarsConfig = {
         'installation',
         'octopus-germany',
         'energy-charts',
+        'entsoe',
         {
           type: 'category',
           label: '⚙️ Configuration',

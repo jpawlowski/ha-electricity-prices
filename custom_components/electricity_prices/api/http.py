@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 
 import aiohttp
 
-from custom_components.electricity_prices.api.exceptions import (
+from .exceptions import (
+    ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientRateLimitError,
     ElectricityPricesApiClientUnreachableError,
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+HTTP_UNAUTHORIZED = 401
 HTTP_TOO_MANY_REQUESTS = 429
 HTTP_ERROR = 400
 
@@ -27,11 +29,24 @@ async def async_get(
     user_agent: str,
     timeout: float,
     params: Mapping[str, str] | None = None,
+    token: tuple[str, str] | None = None,
+    readable: int | None = None,
 ) -> str:
     """
     Return the body of an answer.
 
+    Args:
+        session: The HTTP session to use.
+        url: The address, without the parameters.
+        user_agent: What the request names itself with.
+        timeout: The seconds to wait.
+        params: The parameters of the address.
+        token: The name and value of a further parameter that is a secret. No error shows it, and the body does not
+            either, should the server repeat it.
+        readable: A status that is an error, but whose body the caller wants.
+
     Raises:
+        ElectricityPricesApiClientAuthenticationError: If it does not accept the token.
         ElectricityPricesApiClientRateLimitError: If the server asks to wait.
         ElectricityPricesApiClientUnreachableError: If it does not answer.
         ElectricityPricesApiClientCommunicationError: If it answers with an error.
@@ -40,21 +55,30 @@ async def async_get(
     try:
         async with session.get(
             url,
-            params=params,
+            params={**(params or {}), **dict([token] if token else [])},
             headers={"User-Agent": user_agent},
             timeout=aiohttp.ClientTimeout(total=timeout),
         ) as response:
             if response.status == HTTP_TOO_MANY_REQUESTS:
                 retry_after = response.headers.get("Retry-After", "")
                 raise ElectricityPricesApiClientRateLimitError(int(retry_after) if retry_after.isdecimal() else None)
-            if response.status >= HTTP_ERROR:
+            if token and response.status == HTTP_UNAUTHORIZED:
+                msg = f"{url} does not accept the token"
+                raise ElectricityPricesApiClientAuthenticationError(msg)
+            if response.status >= HTTP_ERROR and response.status != readable:
                 msg = f"{url} answered with HTTP {response.status}"
                 raise ElectricityPricesApiClientCommunicationError(msg)
-            return await response.text()
+            body = await response.text()
+            return body.replace(token[1], "***") if token else body
     except TimeoutError as error:
         msg = f"{url} did not answer within {timeout:g} s"
-        raise ElectricityPricesApiClientUnreachableError(msg) from error
+        # The original error can hold the whole address
+        raise ElectricityPricesApiClientUnreachableError(msg) from (None if token else error)
     except (aiohttp.ClientError, OSError) as error:
+        if token:
+            # The original error can hold the whole address, so neither its text nor the error itself goes on
+            msg = f"{url} could not be reached: {type(error).__name__}"
+            raise ElectricityPricesApiClientUnreachableError(msg) from None
         raise ElectricityPricesApiClientUnreachableError(
             ElectricityPricesApiClientCommunicationError.CONNECTION_ERROR.format(exception=error)
         ) from error
