@@ -417,6 +417,12 @@ def build_chartdata_response(  # noqa: C901 - one branch per output format and n
             translation_key="level_and_rating_filter_conflict",
         )
 
+    if price_source == "feed_in":
+        if coordinator.home_config.feed_in_model is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_feed_in_price")
+        if period_filter:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="feed_in_without_periods")
+
     has_filter = bool(level_filter or rating_level_filter or period_filter)
 
     # insert_nulls modes "segments"/"all" require a level, rating, or period filter

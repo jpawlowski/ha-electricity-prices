@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Prisnivåer finns bara för priset du betalar. Utelämna dem när du söker efter inmatningspriset."
+    },
+    "feed_in_without_periods": {
+      "message": "Bästa och högsta prisperioder finns bara för priset du betalar. Utelämna periodfiltret för inmatningspriset."
     }
   },
   "services": {
@@ -7148,15 +7151,19 @@
         },
         "value": {
           "name": "Värde",
-          "description": "Per kWh i enheten ovan. För procentuellt påslag, statligt stöd och moms i procent"
+          "description": "Per kWh i enheten ovan. För procentsatser, statligt stöd och moms i procent"
         },
         "threshold": {
           "name": "Börjar över",
           "description": "Endast för statligt stöd: börspriset utan moms som det börjar över"
         },
+        "base": {
+          "name": "Beräknas på",
+          "description": "Endast för procent på andra komponenter: vad den beräknas på. Tomt betyder delsumman av allt ovanför i listan, så dra den till rätt plats"
+        },
         "vat": {
           "name": "Lägg till moms",
-          "description": "Stäng av om värdet redan innehåller moms eller om det inte är någon"
+          "description": "Stäng av om värdet redan innehåller moms eller om det inte är någon. Endast för belopp; en procentsats följer det den beräknas på"
         },
         "windows": {
           "name": "Tidsfönster",
@@ -7190,6 +7197,7 @@
         "bonus": "Bonus (sänker priset)",
         "support": "Statligt stöd över ett pris",
         "fixed_energy": "Fast pris i stället för börspriset",
+        "percentage": "Procent på andra komponenter",
         "other": "Övrigt",
         "vat": "Moms"
       }
@@ -7234,6 +7242,7 @@
         "bonus": "Bonus",
         "margin": "Avdrag från elhandlaren",
         "grid_fee": "Elnätsavgift för inmatning",
+        "percentage": "Procent på andra poster",
         "other": "Övrigt avdrag",
         "vat": "Moms som du får"
       }
@@ -7242,6 +7251,11 @@
       "options": {
         "consumption": "Vad jag betalar",
         "feed_in": "Vad jag får för inmatning"
+      }
+    },
+    "price_component_base": {
+      "options": {
+        "energy": "Energi (källans pris, eller det fasta priset i dess ställe)"
       }
     }
   }

@@ -7,6 +7,8 @@ import probatio
 
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.logic.price.components import (
+    BASE_ENERGY,
+    BASE_KINDS,
     EXCHANGE_KINDS,
     FEED_IN_KINDS,
     PERCENT_KINDS,
@@ -85,6 +87,15 @@ def _select(
     return SelectSelector(SelectSelectorConfig(options=labels, multiple=multiple, mode=SelectSelectorMode.DROPDOWN))
 
 
+def _select_base(kinds: Iterable[str], kinds_labels: str, texts: Mapping[str, str]) -> SelectSelector:
+    """Return the selector for what a percentage refers to: the energy and kinds of components."""
+    labels = [
+        SelectOptionDict(value=BASE_ENERGY, label=_label(texts, "price_component_base", BASE_ENERGY)),
+        *(SelectOptionDict(value=kind, label=kind_label(texts, kind, kinds_labels)) for kind in kinds),
+    ]
+    return SelectSelector(SelectSelectorConfig(options=labels, multiple=True, mode=SelectSelectorMode.DROPDOWN))
+
+
 def get_price_components_schema(
     entered: list[dict[str, Any]], *, has_exchange_price: bool, texts: Mapping[str, str]
 ) -> probatio.Schema:
@@ -134,7 +145,7 @@ def get_feed_in_schema(
 
 
 def _component_list(
-    kinds: Iterable[str], kinds_labels: str, texts: Mapping[str, str], *, with_threshold: bool
+    kinds: Collection[str], kinds_labels: str, texts: Mapping[str, str], *, with_threshold: bool
 ) -> ObjectSelector:
     """Return the list of components."""
     number = NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
@@ -143,6 +154,7 @@ def _component_list(
         "name": TextSelector(),
         "value": number,
         **({"threshold": number} if with_threshold else {}),
+        "base": _select_base([kind for kind in BASE_KINDS if kind in kinds], kinds_labels, texts),
         "vat": BooleanSelector(),
         "windows": TextSelector(TextSelectorConfig(multiple=True)),
         "weekdays": _select(map(str, range(7)), "weekdays", texts, multiple=True),

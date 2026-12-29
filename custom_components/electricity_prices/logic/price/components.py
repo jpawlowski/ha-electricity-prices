@@ -34,22 +34,39 @@ class ElectricityPricesComponentKind(StrEnum):
     """The state pays a share, in percent, of what the exchange price is above a threshold (Norway: strømstøtte)."""
     FIXED_ENERGY = "fixed_energy"
     """A fixed price takes the place of the exchange price (Norway: Norgespris)."""
+    PERCENTAGE = "percentage"
+    """A charge in percent of other components, or of the subtotal of everything above it in the list."""
     OTHER = "other"
     VAT = "vat"
 
 
 KIND = ElectricityPricesComponentKind
 
-PERCENT_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.VAT})
+PERCENT_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.PERCENTAGE, KIND.VAT})
 """Kinds whose value is a percentage; that of the others is an amount per kWh."""
 
 EXCHANGE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY})
 """Kinds that need to know the exchange price."""
 
+BASE_ENERGY = "energy"
+"""What a percentage calls the price of the source, or the fixed price that takes its place."""
+
+BASE_KINDS = (KIND.GRID_FEE, KIND.ENERGY_TAX, KIND.LEVY, KIND.MARGIN, KIND.MARKUP, KIND.BONUS, KIND.OTHER)
+"""Kinds a percentage can refer to by name."""
+
 SINGLE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY, KIND.VAT})
 """Kinds of which only one applies at a time; the amounts of the others add up."""
 
-FEED_IN_KINDS = (KIND.FIXED_ENERGY, KIND.MARKUP, KIND.BONUS, KIND.MARGIN, KIND.GRID_FEE, KIND.OTHER, KIND.VAT)
+FEED_IN_KINDS = (
+    KIND.FIXED_ENERGY,
+    KIND.MARKUP,
+    KIND.BONUS,
+    KIND.MARGIN,
+    KIND.GRID_FEE,
+    KIND.PERCENTAGE,
+    KIND.OTHER,
+    KIND.VAT,
+)
 """Kinds a feed-in price can have. A bonus raises it, and what lowers it is entered as a positive amount."""
 
 
@@ -100,7 +117,8 @@ class ElectricityPricesComponent:
             not filled it in; it does not count then, while a 0 does.
         name: What the user calls it, for display only.
         threshold: For `support`, the exchange price above which it starts.
-        vat: Whether VAT comes on top of an amount. A percentage is one of a net price, so it always does.
+        base: For `percentage`, what it refers to: `BASE_ENERGY` and `BASE_KINDS`. Empty means everything above it.
+        vat: Whether VAT comes on top of an amount. Percentages follow the amounts they refer to.
         windows: The times of day it is limited to. Empty means all day, as for the other limits.
         weekdays: The days of the week it is limited to, 0 for Monday.
         months: The months it is limited to.
@@ -113,6 +131,7 @@ class ElectricityPricesComponent:
     value: float | None
     name: str = ""
     threshold: float = 0.0
+    base: frozenset[str] = frozenset()
     vat: bool = True
     windows: tuple[ElectricityPricesDailyWindow, ...] = ()
     weekdays: frozenset[int] = frozenset()
@@ -134,6 +153,7 @@ class ElectricityPricesComponent:
             value=None if (value := data.get("value")) is None else float(value),
             name=str(data.get("name") or "").strip(),
             threshold=float(data.get("threshold") or 0),
+            base=frozenset(data.get("base") or ()),
             vat=bool(data.get("vat", True)),
             windows=tuple(ElectricityPricesDailyWindow.parse(text) for text in data.get("windows") or ()),
             weekdays=frozenset(int(day) for day in data.get("weekdays") or ()),
@@ -181,6 +201,10 @@ class ElectricityPricesComponent:
         )
 
 
+type _Part = tuple[ElectricityPricesComponent | None, float]
+"""A component with its amount in the price; None stands for the price of the source."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ElectricityPricesPriceModel:
     """
@@ -213,9 +237,7 @@ class ElectricityPricesPriceModel:
             for part in self.counted
         )
 
-    def parts(
-        self, moment: datetime, source_price: float, exchange_price: float | None
-    ) -> list[tuple[ElectricityPricesComponent | None, float]]:
+    def parts(self, moment: datetime, source_price: float, exchange_price: float | None) -> list[_Part]:
         """
         Return what makes up the price at a moment, VAT included. The first entry is the price of the source.
 
@@ -230,9 +252,7 @@ class ElectricityPricesPriceModel:
         """
         applying = _applying(self.counted, moment)
         vat = 1 + sum(part.value or 0 for part in applying if part.kind == KIND.VAT) / 100
-        result: list[tuple[ElectricityPricesComponent | None, float]] = [
-            (None, source_price if KIND.VAT in self.included else source_price * vat)
-        ]
+        result: list[_Part] = [(None, source_price if KIND.VAT in self.included else source_price * vat)]
         has_fixed_price = any(part.kind == KIND.FIXED_ENERGY for part in applying)
         for part in applying:
             if part.kind == KIND.VAT or (part.kind in EXCHANGE_KINDS and exchange_price is None):
@@ -250,10 +270,11 @@ class ElectricityPricesPriceModel:
                         KIND.SUPPORT: -max(0.0, exchange - part.threshold) * value / 100 * vat,
                         KIND.FIXED_ENERGY: amount - exchange * vat,
                         KIND.BONUS: -amount,
+                        KIND.PERCENTAGE: 0.0,
                     }.get(part.kind, amount),
                 )
             )
-        return result
+        return _with_percentages(result)
 
     def price(self, moment: datetime, source_price: float, exchange_price: float | None) -> float:
         """Return the price at a moment, see `parts()`."""
@@ -293,17 +314,51 @@ class ElectricityPricesFeedInModel:
         if self.stops_when_negative and exchange_price is not None and exchange_price < 0:
             return 0.0
 
-        price = 0.0 if fixed else (exchange_price or 0.0) * vat
+        parts: list[_Part] = [(None, 0.0 if fixed else (exchange_price or 0.0) * vat)]
         for part in applying:
             value = part.value or 0.0
             amount = value * vat if part.vat else value
-            if part.kind == KIND.MARKUP:
-                price += (exchange_price or 0.0) * value / 100 * vat
-            elif part.kind in (KIND.FIXED_ENERGY, KIND.BONUS):
-                price += amount
-            elif part.kind != KIND.VAT:
-                price -= amount
+            if part.kind != KIND.VAT:
+                signed = {
+                    KIND.MARKUP: (exchange_price or 0.0) * value / 100 * vat,
+                    KIND.FIXED_ENERGY: amount,
+                    KIND.BONUS: amount,
+                    KIND.PERCENTAGE: 0.0,
+                }
+                parts.append((part, signed.get(part.kind, -amount)))
+        price = sum(amount for _, amount in _with_percentages(parts))
         return round(max(0.0, price) if self.never_negative else price, PRICE_DECIMALS)
+
+
+def _with_percentages(parts: list[_Part]) -> list[_Part]:
+    """
+    Return the parts with the amounts of the percentages filled in.
+
+    A percentage refers to amounts as they count in the price, so it has VAT where they have.
+
+    Args:
+        parts: The price of the source and every component that counts, in the order of the list.
+
+    """
+    result: list[_Part] = []
+    for index, (part, amount) in enumerate(parts):
+        if part is None or part.kind != KIND.PERCENTAGE:
+            result.append((part, amount))
+            continue
+        if part.base:
+            base = sum(value for other, value in parts if _is_in(other, part.base))
+        else:
+            # A fixed price is the energy, wherever it is in the list
+            later = (value for other, value in parts[index:] if other and other.kind == KIND.FIXED_ENERGY)
+            base = sum(value for _, value in result) + sum(later)
+        result.append((part, base * (part.value or 0.0) / 100))
+    return result
+
+
+def _is_in(part: ElectricityPricesComponent | None, base: frozenset[str]) -> bool:
+    """Return whether a percentage with this base refers to a part."""
+    kind = BASE_ENERGY if part is None or part.kind == KIND.FIXED_ENERGY else part.kind
+    return kind in base
 
 
 def _applying(components: Iterable[ElectricityPricesComponent], moment: datetime) -> list[ElectricityPricesComponent]:

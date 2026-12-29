@@ -188,6 +188,23 @@ async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: Confi
     ]
 
 
+async def test_a_percentage_goes_through_the_form(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """It is no amount, so the unit does not change it; what it refers to is stored with it."""
+    components = [{"kind": "grid_fee", "value": 8}, {"kind": "percentage", "value": 7, "base": ["grid_fee"]}]
+    result = await _open_components(hass, entry)
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": components})
+    await hass.async_block_till_done()
+
+    [home] = entry.subentries.values()
+    assert home.data["options"]["price_components"][1] == {
+        "kind": "percentage",
+        "value": 7,
+        "base": ["grid_fee"],
+        "vat": True,
+    }
+    assert _price(hass) == pytest.approx(5 + 8 * 1.07)
+
+
 async def test_a_mistake_keeps_the_form_open(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Nothing is stored, and what was entered is still there."""
     result = await _open_components(hass, entry)

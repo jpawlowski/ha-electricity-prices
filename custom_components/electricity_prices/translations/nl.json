@@ -5898,6 +5898,9 @@
     },
     "feed_in_without_levels": {
       "message": "Prijsniveaus bestaan alleen voor de prijs die je betaalt. Laat ze weg als je op de terugleverprijs zoekt."
+    },
+    "feed_in_without_periods": {
+      "message": "Beste en piekprijsperiodes bestaan alleen voor de prijs die je betaalt. Laat het periodefilter weg bij de terugleverprijs."
     }
   },
   "services": {
@@ -7148,15 +7151,19 @@
         },
         "value": {
           "name": "Waarde",
-          "description": "Per kWh in de eenheid hierboven. Voor procentuele opslag, overheidssteun en btw in procent"
+          "description": "Per kWh in de eenheid hierboven. Voor percentages, overheidssteun en btw in procent"
         },
         "threshold": {
           "name": "Begint boven",
           "description": "Alleen voor overheidssteun: de beursprijs zonder btw waarboven die begint"
         },
+        "base": {
+          "name": "Berekend over",
+          "description": "Alleen voor een percentage over andere onderdelen: waarover het wordt berekend. Leeg betekent het subtotaal van alles erboven in de lijst, dus sleep het naar de juiste plek"
+        },
         "vat": {
           "name": "Btw toevoegen",
-          "description": "Zet dit uit als de waarde al btw bevat of als er geen btw op zit"
+          "description": "Zet dit uit als de waarde al btw bevat of als er geen btw op zit. Alleen voor bedragen; een percentage volgt waarover het wordt berekend"
         },
         "windows": {
           "name": "Tijdvakken",
@@ -7190,6 +7197,7 @@
         "bonus": "Bonus (verlaagt de prijs)",
         "support": "Overheidssteun boven een prijs",
         "fixed_energy": "Vaste prijs in plaats van de beursprijs",
+        "percentage": "Percentage over andere onderdelen",
         "other": "Overig",
         "vat": "Btw"
       }
@@ -7234,6 +7242,7 @@
         "bonus": "Bonus",
         "margin": "Aftrek door de leverancier",
         "grid_fee": "Netkosten voor terugleveren",
+        "percentage": "Percentage over andere regels",
         "other": "Overige aftrek",
         "vat": "Btw die je krijgt"
       }
@@ -7242,6 +7251,11 @@
       "options": {
         "consumption": "Wat ik betaal",
         "feed_in": "Wat ik krijg voor terugleveren"
+      }
+    },
+    "price_component_base": {
+      "options": {
+        "energy": "Energie (de prijs van de bron, of de vaste prijs in plaats daarvan)"
       }
     }
   }
