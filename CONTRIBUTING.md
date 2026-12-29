@@ -25,6 +25,20 @@ automated checks as human review or real-device testing.
 6. Review the resulting diff and describe its verification accurately.
 7. Issue that pull request!
 
+## Set up a development environment
+
+There are three ways. Each gives you Home Assistant, Python, Node.js and the tools the scripts need.
+
+**GitHub Codespaces.** Nothing to install: select **Code** > **Codespaces** > **Create codespace on main**, wait for the setup and create a branch. See the [Codespaces guide](docs/development/CODESPACES.md).
+
+**Dev container on your machine.** You need [VS Code](https://code.visualstudio.com) with the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers), Git, and a Docker-compatible engine such as [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) (macOS) or [Docker Engine](https://docs.docker.com/engine/install/) (Linux, or inside WSL2 on Windows). Plan for at least 8 GB of RAM (better 16 GB), 4 CPU cores and 10 GB of free disk.
+
+1. Clone the repository, open it in VS Code and select **Reopen in Container**. On Windows, run **Dev Containers: Clone Repository in Named Container Volume** instead, which keeps the files inside WSL2.
+2. Create a branch before you change anything.
+3. Run `script/develop`. Home Assistant runs at `http://localhost:8123`.
+
+**Without a container.** See [Local setup](docs/development/LOCAL_SETUP.md). On Windows, work inside WSL2.
+
 ## Any contributions you make will be under the MIT Software License
 
 In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
@@ -87,26 +101,13 @@ here and not required; install it into your own agent if you find it useful.
 
 Please read [`AI_POLICY.md`](./AI_POLICY.md) before submitting AI-assisted contributions.
 
-## Code Quality
+## Code quality
 
-This blueprint follows Home Assistant's [integration quality standards](https://contributors.home-assistant.io/core/quality-scale/) as best practices. The code includes:
-
-- ✅ Comprehensive docstrings with links to official documentation
-- ✅ Full type hints for better IDE support
-- ✅ Config flow with reauthentication support
-- ✅ Proper error handling and entity unavailability
-- ✅ Coordinator pattern for efficient data fetching
-
-**Don't worry!** You don't need to maintain all of this. The blueprint gives you a solid, well-documented starting point. Feel free to simplify or adapt anything to your needs - the goal is to help you get started quickly with good patterns, not to overwhelm you with requirements.
+The integration aims for Home Assistant's [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/). Add tests for a change in behavior.
 
 ## Test your code modification
 
-This project comes with a complete development environment in a container, easy to launch
-if you use Visual Studio Code. With this container you will have a standalone
-Home Assistant instance running and already configured with the included
-[`configuration.yaml`](./config/configuration.yaml) file.
-
-You can also run tests using `script/test` to ensure your changes don't break existing functionality.
+The development environment has its own Home Assistant instance, configured with [`configuration.yaml`](./config/configuration.yaml). Run `script/test` to check that existing functions still work.
 
 ## License
 

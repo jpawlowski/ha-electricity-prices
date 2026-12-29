@@ -8,7 +8,7 @@ sidebar_label: 🏷️ Price Level
 
 ---
 
-Each interval has a price level, from Tibber or [calculated](exchange-prices.md#price-levels): VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, or VERY_EXPENSIVE. In practice, a single interval can jump to a different level briefly before jumping back — creating isolated "noise" intervals that make sensors flicker.
+Each interval has a price level, from your price source (Tibber) or [calculated](exchange-prices.md#price-levels): VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, or VERY_EXPENSIVE. In practice, a single interval can jump to a different level briefly before jumping back — creating isolated "noise" intervals that make sensors flicker.
 
 Gap tolerance smooths this out.
 
@@ -28,7 +28,7 @@ After:   CHEAP  CHEAP  CHEAP   CHEAP  CHEAP
                         ↑ filled in
 ```
 
-With gap tolerance = 0, no smoothing is applied and every interval uses the raw API level.
+With gap tolerance = 0, no smoothing is applied and every interval uses the level as it is.
 
 ## Notes
 

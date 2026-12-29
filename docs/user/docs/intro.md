@@ -4,60 +4,41 @@ comments: false
 
 # User Documentation
 
-Welcome to **Electricity Prices & Planning**, an integration for Home Assistant! It brings quarter-hourly electricity prices into Home Assistant, from Tibber, [Octopus Energy Germany](octopus-germany.md) or for any other contract that follows the [electricity exchange](exchange-prices.md), and helps you plan around them: price ratings, best and peak price periods, forecasts and trends, scheduling actions, blueprints and dashboard cards of its own.
+**Electricity Prices & Planning** is an integration for Home Assistant. It reads your quarter-hourly electricity prices and helps you run the dishwasher, charge the car or heat water when electricity is cheap.
 
-:::info Not affiliated with Tibber
-This is an independent, community-maintained integration. It is **not** an official Tibber product and is **not** affiliated with or endorsed by Tibber AS.
+It works with:
+
+- **[Tibber](tibber.md)** contracts
+- **[Octopus Energy Germany](octopus-germany.md)** contracts, with a fixed, time-of-use or dynamic tariff
+- other contracts that follow the electricity exchange, through **[exchange prices](exchange-prices.md)** plus your own fees
+
+:::info Not affiliated with any supplier or service
+This is an independent, community-maintained integration. No supplier or service it uses makes or endorses it.
 :::
 
-## 📚 Documentation
+## Where to start
 
--   **[Installation](installation.md)** - How to install from the Marketplace and configure the integration
--   **[Choose a price source](choose-a-source.md)** - Which source suits your supplier, contract and country
--   **[Exchange Prices](exchange-prices.md)** - Use it without Tibber, with your own price components
--   **[Configuration](configuration.md)** - Setting up your Tibber API token and price thresholds
--   **[Price Forecast](price-forecast.md)** - Predicted prices for the days after tomorrow, from EpexPredictor
--   **[Period Calculation](period-calculation.md)** - How Best/Peak Price periods are calculated and configured
--   **[Sensors](sensors-overview.md)** - Available sensors, their states, and attributes
--   **[Dynamic Icons](dynamic-icons.md)** - State-based automatic icon changes
--   **[Dynamic Icon Colors](icon-colors.md)** - Using icon_color attribute for color-coded dashboards
--   **[Actions](actions.md)** - Scheduling, chart, and data actions for automations and dashboards
--   **[Dashboard Cards](dashboard-cards.md)** - ✨ The integration's own cards: forecast, now and the price chart
--   **[Chart Examples](chart-examples.md)** - Example configurations for ApexCharts Card
--   **[Automation Examples](automation-examples.md)** - Ready-to-use automation recipes
--   **[Troubleshooting](troubleshooting.md)** - Common issues and solutions
+1. **[Choose a price source](choose-a-source.md)** and see what you need for it
+2. **[Install](installation.md)** the integration from the Marketplace and add it
+3. **[Configure](configuration.md)** what you like; all settings have defaults
 
-## 🚀 Quick Start
+## What you can do
 
-1. **Install from the Marketplace** ([how](installation.md))
-2. **Add Integration** in Home Assistant → Settings → Devices & Services
-3. **Enter Tibber API Token** (get yours at [developer.tibber.com](https://developer.tibber.com/))
-4. **Configure Price Thresholds** (optional, defaults work for most users)
-5. **Start Using Sensors** in automations, dashboards, and scripts!
+| You want to | Read |
+|---|---|
+| See what the price is and what tomorrow brings | [Dashboard cards](dashboard-cards.md), [dashboard examples](dashboard-examples.md) |
+| React to cheap and expensive times | [Price periods](period-calculation.md), [automation examples](automation-examples.md) |
+| Find the best time for a job of a given length | [Scheduling actions](scheduling-actions.md) |
+| Add grid fee, taxes and margin | [Price components](price-components.md) |
+| Feed solar power into the grid | [Feed-in price](feed-in-price.md) |
+| Use a small battery | [Plan battery action](plan-battery-action.md), [plan charging action](plan-charging-action.md) |
+| Use electricity when there is plenty of it, with a fixed tariff | [Fixed tariff](fixed-tariff.md) |
+| Look beyond tomorrow | [Price forecast](price-forecast.md) |
+| Test an automation against past days | [Time-travel views](time-travel.md) |
+| Look up an entity | [Entity reference](sensor-reference.md), [sensors](sensors-overview.md) |
 
-## ✨ Key Features
+## Need help?
 
--   **Quarter-hourly precision** - 15-minute intervals for accurate price tracking
--   **Statistical analysis** - Trailing/leading 24h averages for context
--   **Price ratings** - LOW/NORMAL/HIGH classification based on your thresholds
--   **Best/Peak hour detection** - Automatic detection of cheapest/peak periods with configurable filters ([learn how](period-calculation.md))
--   **Dashboard cards of its own** - Forecast, now and a price chart read with a cursor, nothing to install ([see the cards](dashboard-cards.md))
--   **Chart metadata sensor** - Dynamic chart configuration for optimal visualization
--   **Flexible currency display** - Choose base currency (€, kr) or subunit (ct, øre) with smart defaults per currency
+See the [FAQ](faq.md), [troubleshooting](troubleshooting.md) and [known limitations](known-limitations.md). Then search the [issues](https://github.com/jpawlowski/ha-electricity-prices/issues) or open a [new one](https://github.com/jpawlowski/ha-electricity-prices/issues/new).
 
-## 🔗 Useful Links
-
--   [GitHub Repository](https://github.com/jpawlowski/ha-electricity-prices)
--   [Issue Tracker](https://github.com/jpawlowski/ha-electricity-prices/issues)
--   [Release Notes](https://github.com/jpawlowski/ha-electricity-prices/releases)
--   [Home Assistant Community](https://community.home-assistant.io/)
-
-## 🤝 Need Help?
-
--   Check the [Troubleshooting Guide](troubleshooting.md)
--   Search [existing issues](https://github.com/jpawlowski/ha-electricity-prices/issues)
--   Open a [new issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new) if needed
-
----
-
-**Note:** These guides are for end users. If you want to contribute to development, see the [Developer Documentation](https://github.com/jpawlowski/ha-electricity-prices/tree/main/docs/development).
+These pages are for users. To work on the integration, see the [developer documentation](https://github.com/jpawlowski/ha-electricity-prices/tree/main/docs/development).

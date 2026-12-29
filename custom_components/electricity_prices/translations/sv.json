@@ -3332,34 +3332,6 @@
           }
         }
       },
-      "daily_rating": {
-        "name": "Dagligt prisbetyg",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Tidsstämpel"
-          },
-          "description": {
-            "name": "Beskrivning"
-          },
-          "usage_tips": {
-            "name": "Användningstips"
-          }
-        }
-      },
-      "monthly_rating": {
-        "name": "Månatligt prisbetyg",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Tidsstämpel"
-          },
-          "description": {
-            "name": "Beskrivning"
-          },
-          "usage_tips": {
-            "name": "Användningstips"
-          }
-        }
-      },
       "data_lifecycle_status": {
         "name": "Datalivscykelstatus",
         "state": {
@@ -6122,11 +6094,11 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Morgondagens prisdata saknas för {home_name}",
-      "description": "Morgondagens elprisdata är fortfarande otillgänglig efter {warning_hour}:00. Detta är ovanligt, eftersom {provider} vanligtvis publicerar morgondagens priser på eftermiddagen (runt 13:00-14:00 CET).\n\nMöjliga orsaker:\n- {provider} har ännu inte publicerat morgondagens priser\n- Tillfälliga API-problem\n- Din elleverantör har inte skickat priser till {provider}\n\nDetta problem löser sig automatiskt när morgondagens data blir tillgänglig. Om detta kvarstår efter 20:00, kontrollera {provider}-appen eller kontakta {provider} support."
+      "description": "Elpriserna för i morgon från {provider} saknas fortfarande efter {warning_hour}:00. Vanligtvis finns de tidigt på eftermiddagen.\n\nMöjliga orsaker:\n- Priserna är inte publicerade än\n- {provider} eller din internetanslutning har ett tillfälligt problem\n- Ditt avtal har inga priser för i morgon än\n\nMeddelandet försvinner så snart priserna kommer. Finns det kvar på kvällen, titta i appen eller på webbplatsen hos din leverantör eller priskällan."
     },
     "rate_limit_exceeded": {
       "title": "API-hastighetsgräns överskriden för {home_name}",
-      "description": "{provider} API har hastighetsbegränsat denna integration efter {error_count} konsekutiva fel. Detta betyder att förfrågningar görs för ofta.\n\nIntegrationen kommer automatiskt att försöka igen med ökande fördröjningar. Detta problem löser sig när hastighetsgränsen löper ut.\n\nOm detta kvarstår i flera timmar, överväg:\n- Kontrollera om flera Home Assistant-instanser använder samma {provider}-åtkomstuppgifter\n- Verifiera att inga andra applikationer skickar många förfrågningar till {provider}\n- Minska uppdateringsfrekvensen om du har anpassat den"
+      "description": "{provider} har avvisat {error_count} förfrågningar eftersom de var för många. Integrationen väntar och försöker igen av sig själv, och meddelandet försvinner när en förfrågan lyckas.\n\nFinns det kvar efter flera timmar, kontrollera om en annan Home Assistant eller ett annat program använder samma åtkomstuppgifter för {provider} eller skickar förfrågningar över samma internetanslutning."
     },
     "api_outage": {
       "title": "{provider} API otillgänglig för {home_name}",

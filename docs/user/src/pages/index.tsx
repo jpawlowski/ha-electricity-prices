@@ -17,7 +17,7 @@ function HomepageHeader() {
     <header className={clsx('hero hero--primary', styles.heroBanner)}>
       <div className="container">
         <div style={{ marginBottom: '2rem' }}>
-          <img src={headerUrl} alt="Electricity Prices for Tibber" style={{ maxWidth: '600px', width: '100%', height: 'auto' }} />
+          <img src={headerUrl} alt="Electricity Prices & Planning" style={{ maxWidth: '600px', width: '100%', height: 'auto' }} />
         </div>
         <Heading as="h1" className="hero__title">
           {siteConfig.title}
@@ -42,28 +42,25 @@ function HomepageFeatures() {
         <div className="row">
           <div className={clsx('col col--4')}>
             <div className="text--center padding-horiz--md">
-              <h3>⚡ Quarter-Hourly Precision</h3>
+              <h3>⚡ When to use electricity</h3>
               <p>
-                Track electricity prices with 15-minute intervals. Get accurate price data
-                synchronized with your Tibber smart meter for optimal energy planning.
+                Best and peak price periods turn on during the cheapest and most expensive stretches of a day. Switch the dishwasher, the car charger or the heating with them.
               </p>
             </div>
           </div>
           <div className={clsx('col col--4')}>
             <div className="text--center padding-horiz--md">
-              <h3>📊 Smart Price Analysis</h3>
+              <h3>🔌 Your price source</h3>
               <p>
-                Automatic detection of best and peak price periods with configurable filters.
-                Statistical analysis with trailing/leading 24h averages for context.
+                Tibber, Octopus Energy in Germany, or exchange prices with your own fees for other contracts that follow the exchange.
               </p>
             </div>
           </div>
           <div className={clsx('col col--4')}>
             <div className="text--center padding-horiz--md">
-              <h3>🎨 Beautiful Visualizations</h3>
+              <h3>🔭 What tomorrow brings</h3>
               <p>
-                Our own dashboard cards: forecast, the price now and a price chart, nothing to install.
-                Dynamic icons and color-coded sensors for stunning dashboards.
+                Tomorrow’s prices, levels and periods as soon as they are published, and an optional forecast for the days after.
               </p>
             </div>
           </div>
@@ -71,28 +68,25 @@ function HomepageFeatures() {
         <div className="row margin-top--lg">
           <div className={clsx('col col--4')}>
             <div className="text--center padding-horiz--md">
-              <h3>🤖 Automation Ready</h3>
+              <h3>🤖 Actions and blueprints</h3>
               <p>
-                Control energy-intensive appliances based on price levels. Run dishwashers,
-                heat pumps, and EV chargers during cheap periods automatically.
+                Ask for the best window for a job of a given length, or start from a blueprint for appliances, heating, charging and batteries.
               </p>
             </div>
           </div>
           <div className={clsx('col col--4')}>
             <div className="text--center padding-horiz--md">
-              <h3>💰 Multi-Currency Support</h3>
+              <h3>🎨 Dashboard cards</h3>
               <p>
-                Full support for EUR (ct), NOK (øre), SEK (öre) with proper minor units.
-                Display prices the way you're used to seeing them.
+                Cards for the price now, the coming hours and the price chart come with the integration.
               </p>
             </div>
           </div>
           <div className={clsx('col col--4')}>
             <div className="text--center padding-horiz--md">
-              <h3>🔧 Marketplace Install</h3>
+              <h3>☀️ Solar and feed-in</h3>
               <p>
-                Easy installation from the Marketplace built into Home Assistant. Regular updates and
-                active development with comprehensive documentation.
+                Enter what you get for feeding in and see the best times to feed in.
               </p>
             </div>
           </div>
@@ -107,7 +101,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title="Home"
-      description="Plan your electricity use around Tibber prices in Home Assistant">
+      description="Run appliances when electricity is cheap: quarter-hourly prices from Tibber, Octopus Energy Germany or the electricity exchange in Home Assistant">
       <HomepageHeader />
       <main>
         <HomepageFeatures />

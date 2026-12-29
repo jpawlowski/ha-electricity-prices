@@ -19,7 +19,7 @@ See **[Period Calculation](period-calculation.md)** for an in-depth explanation 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Minimum period length** | 60 min | Shortest window to report as a period — filters out tiny sub-hour dips |
-| **Maximum price level** | CHEAP | Only intervals at this Tibber level or cheaper qualify |
+| **Maximum price level** | CHEAP | Only intervals at this price level or cheaper qualify |
 | **Gap tolerance** | 1 | Consecutive above-threshold intervals allowed inside a period — bridges small price bumps between two cheap windows |
 
 ### Flexibility Settings

@@ -1,5 +1,5 @@
 ---
-sidebar_label: 🌍 Service: ENTSO-E
+sidebar_label: "🌍 Service: ENTSO-E"
 ---
 
 # ENTSO-E

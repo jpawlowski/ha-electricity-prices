@@ -3332,34 +3332,6 @@
           }
         }
       },
-      "daily_rating": {
-        "name": "Daglig prisvurdering",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Tidsstempel"
-          },
-          "description": {
-            "name": "Beskrivelse"
-          },
-          "usage_tips": {
-            "name": "Brukstips"
-          }
-        }
-      },
-      "monthly_rating": {
-        "name": "Månedlig prisvurdering",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Tidsstempel"
-          },
-          "description": {
-            "name": "Beskrivelse"
-          },
-          "usage_tips": {
-            "name": "Brukstips"
-          }
-        }
-      },
       "data_lifecycle_status": {
         "name": "Datalivssyklus-status",
         "state": {
@@ -6122,11 +6094,11 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Prisdata for i morgen mangler for {home_name}",
-      "description": "Strømprisdata for i morgen er fortsatt utilgjengelig etter {warning_hour}:00. Dette er uvanlig, da {provider} vanligvis publiserer morgendagens priser på ettermiddagen (rundt 13:00-14:00 CET).\n\nMulige årsaker:\n- {provider} har ikke publisert morgendagens priser ennå\n- Midlertidige API-problemer\n- Strømleverandøren din har ikke sendt inn priser til {provider}\n\nDette problemet vil løse seg automatisk når morgendagens data blir tilgjengelig. Hvis dette vedvarer etter 20:00, vennligst sjekk {provider}-appen eller kontakt {provider}-support."
+      "description": "Strømprisene for i morgen fra {provider} mangler fortsatt etter {warning_hour}:00. Vanligvis er de klare tidlig på ettermiddagen.\n\nMulige årsaker:\n- Prisene er ikke publisert ennå\n- {provider} eller internettforbindelsen din har et midlertidig problem\n- Avtalen din har ingen priser for i morgen ennå\n\nMeldingen forsvinner så snart prisene kommer. Er den her fortsatt om kvelden, sjekk appen eller nettsiden til leverandøren din eller priskilden."
     },
     "rate_limit_exceeded": {
       "title": "API-hastighetsbegrensning overskredet for {home_name}",
-      "description": "{provider}-APIet har hastighetsbegrenset denne integrasjonen etter {error_count} påfølgende feil. Dette betyr at forespørsler blir gjort for hyppig.\n\nIntegrasjonen vil automatisk prøve på nytt med økende forsinkelser. Dette problemet vil løse seg når hastighetsbegrensningen utløper.\n\nHvis dette vedvarer i flere timer, vurder:\n- Å sjekke om flere Home Assistant-instanser bruker de samme {provider}-tilgangsdataene\n- Å verifisere at ingen andre applikasjoner sender mange forespørsler til {provider}\n- Å redusere oppdateringsfrekvensen hvis du har tilpasset den"
+      "description": "{provider} har avvist {error_count} forespørsler fordi det var for mange. Integrasjonen venter og prøver igjen av seg selv, og meldingen forsvinner når en forespørsel lykkes.\n\nEr den her fortsatt etter flere timer, sjekk om en annen Home Assistant eller et annet program bruker de samme tilgangsdataene for {provider}, eller sender forespørsler over samme internettforbindelse."
     },
     "api_outage": {
       "title": "{provider}-API utilgjengelig for {home_name}",

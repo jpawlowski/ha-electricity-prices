@@ -12,7 +12,7 @@ This page collects **real-world examples** contributed by the community — temp
 
 ## Country-Specific Price Calculations
 
-The Tibber API provides the raw spot price (`energy_price` attribute) and tax/fee component (`tax` attribute) on every price sensor. Their unit follows your integration's **Currency Display Mode**:
+With Tibber and exchange prices, you get the raw spot price (`energy_price` attribute) and tax/fee component (`tax` attribute) on every price sensor. Their unit follows your integration's **Currency Display Mode**:
 
 - Subunit mode: `ct/kWh` (default for EUR, including NL)
 - Base mode: `€/kWh`
@@ -35,7 +35,7 @@ The tax rates and fees shown below are **examples only**. Verify them against yo
 
 ## 🇳🇱 Netherlands: Solar Feed-In Compensation
 
-*Contributed by community member OdynBrouwer ([Discussion #105](https://github.com/jpawlowski/hass.tibber_prices/discussions/105))*
+*Contributed by community member OdynBrouwer*
 
 ### Background
 

@@ -36,7 +36,7 @@ flowchart LR
     style Sensors fill:#e6fff5,stroke:#00c853,stroke-width:2px
 ```
 
-The integration fetches raw quarter-hourly prices from Tibber, [Octopus Energy Germany](octopus-germany.md) or the [exchange](exchange-prices.md), enriches them with statistical context (averages, differences), and exposes the results as sensors you can use in automations and dashboards.
+The integration fetches raw quarter-hourly prices from [Tibber](tibber.md), [Octopus Energy Germany](octopus-germany.md) or the [exchange](exchange-prices.md), enriches them with statistical context (averages, differences), and exposes the results as sensors you can use in automations and dashboards.
 
 ## Price Intervals
 
@@ -44,22 +44,14 @@ The integration works with **quarter-hourly intervals** (15 minutes):
 
 - Each interval has a start time (e.g., 14:00, 14:15, 14:30, 14:45)
 - Prices are fixed for the entire interval
-- Synchronized with Tibber's smart meter readings
+- Before October 2025, the exchange had hourly prices. Searches count such an hour as four quarter hours with the same price; `get_price` returns it as the source delivers it
 
-## Price Ratings
+## Price Levels and Ratings
 
-Prices are automatically classified into **rating levels**:
+Each quarter hour has two classifications:
 
-- **VERY_CHEAP** - Exceptionally low prices (great for energy-intensive tasks)
-- **CHEAP** - Below average prices (good for flexible loads)
-- **NORMAL** - Around average prices (regular consumption)
-- **EXPENSIVE** - Above average prices (reduce consumption if possible)
-- **VERY_EXPENSIVE** - Exceptionally high prices (avoid heavy loads)
-
-Rating is based on **statistical analysis** comparing current price to:
-- Daily average
-- Trailing 24-hour average
-- User-configured thresholds
+- **Price level**, five steps: **VERY_CHEAP**, **CHEAP**, **NORMAL**, **EXPENSIVE**, **VERY_EXPENSIVE**. It compares the price with the average of the 72 hours before. Tibber sends it; for other sources the integration [works it out](exchange-prices.md#price-levels).
+- **Price rating**, three steps: **LOW**, **NORMAL**, **HIGH**. It compares the price with the average of the 24 hours before, with [thresholds you can change](config-price-rating.md). The integration always calculates it.
 
 ## Price Periods
 
@@ -82,7 +74,7 @@ The integration enriches every interval with context:
 - **Trailing 24h Average** - Average price over the last 24 hours
 - **Leading 24h Average** - Average price over the next 24 hours
 - **Price Difference** - How much current price deviates from average (in %)
-- **Volatility** - Price stability indicator (LOW, MEDIUM, HIGH)
+- **Volatility** - How much prices swing (low, moderate, high, very high)
 
 This helps you understand if current prices are exceptional or typical.
 
@@ -101,7 +93,7 @@ See [Automation Examples → Heat Pump Smart Boost](automation-examples.md#heat-
 
 ## Multi-Home Support
 
-You can add multiple Tibber homes to track prices for:
+You can add several homes, also from different price sources, to track prices for:
 - Different locations
 - Different electricity contracts
 - Comparison between regions

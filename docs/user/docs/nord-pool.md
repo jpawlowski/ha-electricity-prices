@@ -1,5 +1,5 @@
 ---
-sidebar_label: 🧭 Service: Nord Pool
+sidebar_label: "🧭 Service: Nord Pool"
 ---
 
 # Nord Pool

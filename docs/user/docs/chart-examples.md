@@ -15,7 +15,7 @@ Versions 2.5.0 and 2.5.1 of ApexCharts Card draw empty charts with the data of t
 > **Using another card or integration?** See **[Third-Party Cards & Integrations](chart-third-party.md)**.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 :::info Choosing the home (`device_id`)
@@ -118,7 +118,7 @@ data:
 
 ### 3. Tomorrow
 
-**When to use:** Planning tomorrow. Tibber usually publishes tomorrow's prices in the early afternoon; before that, this chart is empty.
+**When to use:** Planning tomorrow. Tomorrow's prices are usually available in the early afternoon; before that, this chart is empty.
 
 **Generate:**
 <details>
@@ -211,7 +211,7 @@ data:
 
 ### Level (5 series), recommended
 
-The **price level that Tibber assigns** to every interval, the same value the price level sensors show:
+The **price level** of every interval, the same value the price level sensors show:
 
 - **VERY_CHEAP** (green) and **CHEAP** (dark green)
 - **NORMAL** (yellow)

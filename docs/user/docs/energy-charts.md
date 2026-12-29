@@ -1,5 +1,5 @@
 ---
-sidebar_label: ⚡ Service: Energy-Charts
+sidebar_label: "⚡ Service: Energy-Charts"
 ---
 
 # Energy-Charts
@@ -34,3 +34,7 @@ Other zones are missing because their prices may not be passed on. For those, us
 ## How it delivers
 
 **Energy-Charts** is asked first. When it does not answer, the same prices come from **SMARD** for the next hour. Where its answer has gaps, SMARD fills them.
+
+## What was tried
+
+The prices of this service ran on a development instance, delivered by SMARD. Energy-Charts itself did not answer at that time.

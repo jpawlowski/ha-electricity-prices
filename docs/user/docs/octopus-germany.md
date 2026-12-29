@@ -59,4 +59,9 @@ Octopus states no price level, so the integration works it out from the average 
 ## Limitations
 
 - **Dynamic tariff:** Octopus has no prices of past days. The integration collects them from the day you set it up. For about three days there are no price levels, and best and peak price periods can be missing or less exact. For the same reason, a [time-travel view](time-travel.md) has no prices with this tariff.
+- Account balance, meter readings and gas are not read.
 - Smart charging of Intelligent Octopus is not known to the integration. If Octopus charges your car outside of the cheap window, the price shown is still that of the window.
+
+## Coming from octopus_germany
+
+If you use the `octopus_germany` integration today, see [how the two compare](coming-from-octopus-germany.md).

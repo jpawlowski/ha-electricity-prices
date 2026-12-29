@@ -24,8 +24,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TRANSLATIONS_DIR = REPO_ROOT / "custom_components" / "electricity_prices" / "translations"
 OUTPUT_FILE = REPO_ROOT / "docs" / "user" / "docs" / "sensor-reference.md"
 
-# The price source the user documentation describes, filled into the entity names that carry its name
-PROVIDER_NAME = "Tibber"
+# Stands for the price source of a home in the entity names that carry its name
+SOURCE_PLACEHOLDERS = {
+    "en": "(source)",
+    "de": "(Quelle)",
+    "nb": "(kilde)",
+    "nl": "(bron)",
+    "sv": "(källa)",
+}
 
 LANGUAGES = OrderedDict(
     [
@@ -147,8 +153,6 @@ SENSOR_CATEGORIES: OrderedDict[str, list[str]] = OrderedDict(
                 "yesterday_price_rating",
                 "today_price_rating",
                 "tomorrow_price_rating",
-                "daily_rating",
-                "monthly_rating",
             ],
         ),
         (
@@ -309,7 +313,7 @@ def load_translations() -> dict[str, dict[str, dict[str, dict]]]:
         filepath = TRANSLATIONS_DIR / f"{lang}.json"
         with filepath.open(encoding="utf-8") as f:
             # Docusaurus reads the page as MDX, where a placeholder's braces are an undefined variable
-            data = json.loads(f.read().replace("{provider}", PROVIDER_NAME))
+            data = json.loads(f.read().replace("{provider}", SOURCE_PLACEHOLDERS[lang]))
         entity_section = data.get("entity", {})
         result[lang] = {}
         for platform in ("sensor", "binary_sensor", "number", "switch"):
@@ -440,16 +444,17 @@ INTRO = """\
 
 **Entity ID pattern:** `sensor.<home_name>_<suffix>`
 
-- `<home_name>` is generated from your Tibber home display name (lowercase, spaces replaced with underscores)
+- `<home_name>` is generated from your home's display name (lowercase, spaces replaced with underscores)
 - `<suffix>` is shown in the **Entity ID suffix** column below
+- `(source)` in a name stands for your price source, such as Tibber
 
 **Three ways to find an entity:**
 
 1. **Search above** — Type the entity name in your language to filter the tables below
-2. **Device page** — Go to **Settings → Devices & Services → Electricity Prices** →
+2. **Device page** — Go to **Settings → Devices & Services → Electricity Prices & Planning** →
    click your home device → all entities are listed
 3. **Developer Tools** — Go to **Developer Tools → States** →
-   type `tibber` in the filter
+   type the name of your home in the filter
 
 :::tip
 You can also use your browser's built-in search (**Ctrl+F** / **Cmd+F**) to search the full page text.

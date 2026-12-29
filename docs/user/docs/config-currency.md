@@ -17,7 +17,7 @@ Choose whether price sensor states show values in **base currency** or **subunit
 | **Base currency** | 0.2534 €/kWh, 2.53 kr/kWh | NOK, SEK, DKK |
 | **Subunit** (default for EUR) | 25.34 ct/kWh, 25.3 øre/kWh | EUR |
 
-The smart default is automatically applied when you first set up the integration based on your Tibber account currency.
+The smart default is automatically applied when you first set up the integration based on the currency of your home.
 
 :::caution Decide before building automations
 Switching the display mode later changes **all** price sensor state values (e.g., 25.34 → 0.2534). This will break:
@@ -34,7 +34,7 @@ Switching the display mode later changes **all** price sensor state values (e.g.
 
 ## Price Precision and Rounding
 
-All prices are received from the Tibber API in base currency and processed without loss of precision. The sensor **state value** is rounded and stored as follows:
+All prices arrive from your price source in base currency and processed without loss of precision. The sensor **state value** is rounded and stored as follows:
 
 | Display Mode | Stored precision | Example |
 |---|---|---|

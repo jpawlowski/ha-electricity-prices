@@ -3332,34 +3332,6 @@
           }
         }
       },
-      "daily_rating": {
-        "name": "Tägliche Preisbewertung",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Zeitstempel"
-          },
-          "description": {
-            "name": "Beschreibung"
-          },
-          "usage_tips": {
-            "name": "Anwendungstipps"
-          }
-        }
-      },
-      "monthly_rating": {
-        "name": "Monatliche Preisbewertung",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Zeitstempel"
-          },
-          "description": {
-            "name": "Beschreibung"
-          },
-          "usage_tips": {
-            "name": "Anwendungstipps"
-          }
-        }
-      },
       "data_lifecycle_status": {
         "name": "Datenlebenszyklus-Status",
         "state": {
@@ -6122,11 +6094,11 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Preisdaten für morgen fehlen für {home_name}",
-      "description": "Die Strompreisdaten für morgen sind nach {warning_hour}:00 Uhr immer noch nicht verfügbar. Das ist ungewöhnlich, da {provider} normalerweise die Preise für morgen am Nachmittag veröffentlicht (ca. 13:00-14:00 Uhr MEZ).\n\nMögliche Ursachen:\n- {provider} hat die Preise für morgen noch nicht veröffentlicht\n- Temporäre API-Probleme\n- Dein Stromanbieter hat die Preise noch nicht an {provider} übermittelt\n\nDieses Problem löst sich automatisch, sobald die Daten für morgen verfügbar sind. Falls dies nach 20:00 Uhr weiterhin besteht, prüfe bitte die {provider}-App oder kontaktiere den {provider}-Support."
+      "description": "Die Strompreise für morgen von {provider} fehlen nach {warning_hour}:00 Uhr immer noch. Normalerweise sind sie am frühen Nachmittag da.\n\nMögliche Ursachen:\n- Die Preise sind noch nicht veröffentlicht\n- {provider} oder deine Internetverbindung hat vorübergehend ein Problem\n- Für deinen Vertrag gibt es noch keine Preise für morgen\n\nDie Meldung verschwindet, sobald die Preise da sind. Ist sie am Abend noch hier, schau in die App oder auf die Website deines Anbieters oder der Preisquelle."
     },
     "rate_limit_exceeded": {
       "title": "API-Ratenlimit erreicht für {home_name}",
-      "description": "Die {provider}-API hat diese Integration nach {error_count} aufeinanderfolgenden Fehlern ratenlimitiert. Das bedeutet, dass Anfragen zu häufig gestellt werden.\n\nDie Integration wird automatisch mit zunehmenden Verzögerungen erneut versuchen. Dieses Problem löst sich, sobald das Ratenlimit abläuft.\n\nFalls dies mehrere Stunden anhält, überprüfe:\n- Ob mehrere Home Assistant Instanzen dieselben {provider}-Zugangsdaten verwenden\n- Ob andere Anwendungen viele Anfragen an {provider} stellen\n- Die Update-Frequenz reduzieren, falls du sie angepasst hast"
+      "description": "{provider} hat {error_count} Anfragen abgelehnt, weil es zu viele waren. Die Integration wartet und versucht es von selbst erneut. Die Meldung verschwindet, sobald eine Anfrage gelingt.\n\nIst sie nach mehreren Stunden noch hier, prüfe, ob ein anderes Home Assistant oder eine andere Anwendung dieselben Zugangsdaten für {provider} verwendet oder über denselben Internetanschluss anfragt."
     },
     "api_outage": {
       "title": "{provider}-API nicht erreichbar für {home_name}",

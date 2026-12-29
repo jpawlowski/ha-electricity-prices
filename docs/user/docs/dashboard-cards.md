@@ -13,7 +13,7 @@ The cards also open each other in a window (see **[Cards inside cards](#cards-in
 For a complete dashboard built around them, with price charts, see **[Dashboard Examples](dashboard-examples.md#complete-dashboard-as-a-starting-point)**.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 ## Forecast Card
@@ -235,7 +235,7 @@ tap_action: # Optional, on the card's top line (the curve is the cursor's)
 
 **Views and resolution:** each view is a tab under the curve. **Outlook** starts two hours before now and runs to the end of the known prices, **Today**, **Tomorrow** and **Yesterday** show one day, **2 days** today and tomorrow. Each shows 15-minute prices or hourly averages, or offers a **15 min | 60 min** switch in the chart (`resolution`). The resolution you pick holds for all views until you reload the page, and both share one scale, so switching never makes the curve jump.
 
-**Until tomorrow's prices are in** (`tomorrow_pending`, right under the views in the editor): the **Tomorrow** tab says when they usually come, stays away, or makes way for **Yesterday** until then. You don't need to list Yesterday in the views for that: it shows up before Today (in order of time) and goes again once tomorrow's prices arrive. Tomorrow's prices count as in once the whole day is there, the moment **Tomorrow's Data Available** (`tomorrow_data_available`) turns on; a day Tibber delivered only in part still waits.
+**Until tomorrow's prices are in** (`tomorrow_pending`, right under the views in the editor): the **Tomorrow** tab says when they usually come, stays away, or makes way for **Yesterday** until then. You don't need to list Yesterday in the views for that: it shows up before Today (in order of time) and goes again once tomorrow's prices arrive. Tomorrow's prices count as in once the whole day is there, the moment **Tomorrow's Data Available** (`tomorrow_data_available`) turns on; a day the price source delivered only in part still waits.
 
 **Styles:** a style is a line color (`level`: the price level's colors; `average`: like the area; `single`: one color) and an area (`level`, or below and above an average: of all prices shown, `average_shown`, as in Tibber's app, or of each day, `average_day`), with or without the dashed average line. List several under `styles` and switch on **Switchable in the card** (`style_switch`): two styles get small buttons in the chart, more a menu. The editor shows a preview of each.
 
@@ -313,7 +313,7 @@ A color the theme leaves out keeps its usual one. The chart card's **Line colors
 
 ## Total price or energy price only
 
-Tibber sends two prices for every quarter hour: the **total** you pay, with taxes and fees, and the **energy price** on its own, without them. Every card shows the total by default, as Tibber bills it. Set `price_source: energy` (in the visual editor: **Price shown → Energy price only**) to see the energy price alone, for example to compare it with the exchange price. In the chart and energy cards, `price_source_switch: true` adds an **Energy price only** tick box beside the views, so you can switch while looking. After a reload, the card shows the price that's set again. A card opened in a window (the chart from the forecast card, say) shows the same price as the card it opened from, unless its own options set `price_source`.
+Tibber and exchange prices have two prices for every quarter hour: the **total** you pay, with taxes and fees, and the **energy price** on its own, without them. Octopus Energy Germany only has the total. Every card shows the total by default, as you are billed. Set `price_source: energy` (in the visual editor: **Price shown → Energy price only**) to see the energy price alone, for example to compare it with the exchange price. In the chart and energy cards, `price_source_switch: true` adds an **Energy price only** tick box beside the views, so you can switch while looking. After a reload, the card shows the price that's set again. A card opened in a window (the chart from the forecast card, say) shows the same price as the card it opened from, unless its own options set `price_source`.
 
 Only the numbers and the curve change. The price levels and their colors, the best and peak price periods and the volatility are the integration's, worked out from the total price, so the cards never disagree with your sensors and automations.
 
@@ -327,7 +327,7 @@ To see both prices at once, set `feed_in_line: true` in the chart card (**Show f
 
 ## Days and clock times
 
-Tibber's days are the days of your home: "today", "tomorrow", the parts of the day, the day averages and where a day starts and ends always follow the home's time zone (`home_time_zone` on the price sensor), as in the integration's sensors. This cannot be changed, so the cards never disagree with your sensors and automations.
+The days are those of your home: "today", "tomorrow", the parts of the day, the day averages and where a day starts and ends always follow the home's time zone (`home_time_zone` on the price sensor), as in the integration's sensors. This cannot be changed, so the cards never disagree with your sensors and automations.
 
 The clock the times are shown on is yours to choose. By default (`time_zone: home`, in the visual editor: **Clock shown → The home's time zone**) it is the home's clock, so a holiday home abroad shows its prices on its own clock. Set `server` for Home Assistant's time zone or `browser` for the time zone of the device you open the dashboard on. On another clock than the home's, a day keeps the home's bounds: with a home in Berlin and the clock in London, "today" starts at 23:00 the evening before, and the morning reads 05–08 instead of 06–09. A card opened in a window shows the same clock as the card it opened from, unless its own options set `time_zone`.
 

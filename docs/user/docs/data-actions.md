@@ -6,7 +6,7 @@ Actions for fetching raw price data and managing integration state.
 
 ## electricity_prices.get_price
 
-**Purpose:** Fetches raw price interval data for any time range. Uses intelligent caching — only intervals not already cached are fetched from the Tibber API.
+**Purpose:** Fetches raw price interval data for any time range. Uses intelligent caching — only intervals not already cached are fetched from your price source.
 
 **Parameters:**
 
@@ -57,12 +57,14 @@ response_variable: price_data
 
 </details>
 
+`energy` (the price without taxes and fees) and `tax` are only filled where the price source splits the price: Tibber and exchange prices do, Octopus Energy Germany does not.
+
 **Use cases:**
 - Fetching historical price data for analysis
 - Comparing prices across arbitrary date ranges
 - Building custom charts with historical data
 
-**Note:** Times are automatically converted to your Tibber home's timezone. The interval pool caches previously fetched intervals, so repeated calls for the same range are fast.
+**Note:** Times are automatically converted to your home's time zone. The interval pool caches previously fetched intervals, so repeated calls for the same range are fast.
 
 ### Checking the Result
 
@@ -71,8 +73,8 @@ The response always has the expected shape — even when no data could be return
 | Situation | `success` | `price_info` | What it means |
 |-----------|-----------|--------------|---------------|
 | Data returned | `true` | populated | Prices are available for the range. |
-| No prices for the range *yet* | `true` | `[]` (`interval_count: 0`) | **Not an error.** Tomorrow's prices are usually published by Tibber around 13:00 local time, but the underlying day-ahead auction can be delayed — occasionally the data only appears later in the afternoon or evening (and on rare auction failures, not at all for that day). Before that, a range covering tomorrow legitimately returns empty. Retry later. |
-| Tibber API unavailable | `false` (`reason: "price_data_unavailable"`) | `[]` | A temporary API outage prevented the fetch on an uncached range. Existing sensors keep working from cache; retry later. |
+| No prices for the range *yet* | `true` | `[]` (`interval_count: 0`) | **Not an error.** Tomorrow's prices are usually published around 13:00 Central European Time, but the underlying day-ahead auction can be delayed — occasionally the data only appears later in the afternoon or evening (and on rare auction failures, not at all for that day). Before that, a range covering tomorrow legitimately returns empty. Retry later. |
+| Price source unavailable | `false` (`reason: "price_data_unavailable"`) | `[]` | A temporary API outage prevented the fetch on an uncached range. Existing sensors keep working from cache; retry later. |
 
 :::tip Distinguishing "no data yet" from "outage"
 Check `success` first. `success: true` with an empty `price_info` means **the request worked, there simply are no prices for that range yet** (typically tomorrow before the day-ahead prices are published — usually around 13:00, but sometimes later in the afternoon or evening). `success: false` means **the API call itself failed** — treat it as a transient error and retry later.
@@ -87,7 +89,7 @@ Check `success` first. `success: true` with an empty `price_info` means **the re
         message: "Got {{ price_data.interval_count }} price intervals."
 - if: "{{ not price_data.success }}"
   then:
-    # Tibber API outage — retry later, sensors keep running from cache
+    # Outage of the price source — retry later, sensors keep running from cache
     - delay: "00:30:00"
 ```
 
@@ -95,7 +97,7 @@ Check `success` first. `success: true` with an empty `price_info` means **the re
 
 ## electricity_prices.refresh_user_data
 
-**Purpose:** Forces an immediate refresh of user data (homes, subscriptions) from the Tibber API.
+**Purpose:** Reads your homes and contracts from the price source again, without waiting for the daily update.
 
 **Example:**
 
@@ -108,6 +110,6 @@ service: electricity_prices.refresh_user_data
 
 </details>
 
-If you have connected several Tibber accounts, select one in the action UI, or pass its ID as `entry_id`. All homes of the account are refreshed.
+If you have more than one entry, select one in the action UI, or pass its ID as `entry_id`. All homes of the entry are refreshed.
 
-**Note:** User data is cached for 24 hours. Trigger this action only when you need immediate updates (e.g., after changing Tibber subscriptions).
+**Note:** This data is otherwise read once a day. Trigger this action only when you need immediate updates (for example after changing your contract).

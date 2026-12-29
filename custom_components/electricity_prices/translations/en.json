@@ -3332,34 +3332,6 @@
           }
         }
       },
-      "daily_rating": {
-        "name": "Daily Price Rating",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Timestamp"
-          },
-          "description": {
-            "name": "Description"
-          },
-          "usage_tips": {
-            "name": "Usage tips"
-          }
-        }
-      },
-      "monthly_rating": {
-        "name": "Monthly Price Rating",
-        "state_attributes": {
-          "timestamp": {
-            "name": "Timestamp"
-          },
-          "description": {
-            "name": "Description"
-          },
-          "usage_tips": {
-            "name": "Usage tips"
-          }
-        }
-      },
       "data_lifecycle_status": {
         "name": "Data Lifecycle Status",
         "state": {
@@ -6122,11 +6094,11 @@
   "issues": {
     "tomorrow_data_missing": {
       "title": "Tomorrow's price data missing for {home_name}",
-      "description": "Tomorrow's electricity price data is still unavailable after {warning_hour}:00. This is unusual, as {provider} typically publishes tomorrow's prices in the afternoon (around 13:00-14:00 CET).\n\nPossible causes:\n- {provider} has not yet published tomorrow's prices\n- Temporary API issues\n- Your electricity provider has not submitted prices to {provider}\n\nThis issue will automatically resolve once tomorrow's data becomes available. If this persists beyond 20:00, please check the {provider} app or contact {provider} support."
+      "description": "Tomorrow's electricity prices from {provider} are still missing after {warning_hour}:00. They are usually available in the early afternoon.\n\nPossible causes:\n- The prices are not published yet\n- {provider} or your internet connection has a temporary problem\n- Your contract has no prices for tomorrow yet\n\nThis issue goes away as soon as the prices arrive. If it is still here in the evening, check the app or website of your supplier or price source."
     },
     "rate_limit_exceeded": {
       "title": "API rate limit exceeded for {home_name}",
-      "description": "The {provider} API has rate-limited this integration after {error_count} consecutive errors. This means requests are being made too frequently.\n\nThe integration will automatically retry with increasing delays. This issue will resolve once the rate limit expires.\n\nIf this persists for several hours, consider:\n- Checking if multiple Home Assistant instances use the same {provider} access data\n- Verifying no other applications send many requests to {provider}\n- Reducing the update frequency if you've customized it"
+      "description": "{provider} has refused {error_count} requests because there were too many. The integration waits and tries again on its own, and this issue goes away once a request works.\n\nIf it is still here after several hours, check whether another Home Assistant or another application uses the same access data for {provider}, or sends requests over the same internet connection."
     },
     "api_outage": {
       "title": "{provider} API unavailable for {home_name}",

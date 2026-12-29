@@ -1,9 +1,9 @@
 # Scheduling Actions
 
-Find the cheapest (or most expensive) time windows for your appliances — automatically. These actions analyze real Tibber price data and return optimal scheduling recommendations.
+Find the cheapest (or most expensive) time windows for your appliances — automatically. These actions analyze your price data and return optimal scheduling recommendations.
 
 :::tip Entity ID tip
-`<home_name>` is a placeholder for your Tibber home display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
+`<home_name>` is a placeholder for your home's display name in Home Assistant. Entity IDs are derived from the displayed name (localized), so the exact slug may differ. **Can't find a sensor?** Use the **[Entity Reference (All Languages)](sensor-reference.md)** to search by name in your language.
 :::
 
 ## Overview
@@ -147,8 +147,8 @@ These parameters are available across all scheduling actions:
 |-----------|-------------|---------|
 | `device_id` | Device of the home or time-travel view. Not needed if you only have one home. | Auto |
 | `include_current_interval` | Include the partially elapsed 15-minute interval at the start of the search? Applies wherever you specify a start: `remaining_today`, `next_24h`, `next_48h`, the default (no scope), `search_start`, `search_start_time`, and `search_start_offset_minutes`. Has no effect for `today` or `tomorrow` (those always cover the full calendar day). See [Interval alignment](#interval-alignment). | `true` |
-| `min_price_level` | Only consider intervals at or above this Tibber level | — |
-| `max_price_level` | Only consider intervals at or below this Tibber level | — |
+| `min_price_level` | Only consider intervals at or above this price level | — |
+| `max_price_level` | Only consider intervals at or below this price level | — |
 | `smooth_outliers` | Smooth price outliers before searching (see [below](#outlier-smoothing)) | `true` |
 | `min_distance_from_avg` | Require result to differ from average by X% (see [below](#minimum-distance-from-average)) | — |
 | `allow_relaxation` | Progressively loosen filters to guarantee a result (see [below](#relaxation)) | `true` |
@@ -169,7 +169,7 @@ For `find_cheapest_hours` and `find_most_expensive_hours`, the profile only affe
 
 ### Price Level Filtering
 
-Restrict the search to specific Tibber price levels. Levels from lowest to highest: `very_cheap`, `cheap`, `normal`, `expensive`, `very_expensive`.
+Restrict the search to specific price levels. Levels from lowest to highest: `very_cheap`, `cheap`, `normal`, `expensive`, `very_expensive`.
 
 <details>
 <summary>Show YAML: Price Level Filtering</summary>
@@ -1073,7 +1073,7 @@ automation:
 
 ### Duration Rounding
 
-All durations are rounded **up** to the nearest 15 minutes because Tibber price data has quarter-hourly resolution. A 20-minute duration becomes 30 minutes (2 intervals). A 2-hour duration stays at 120 minutes (8 intervals).
+All durations are rounded **up** to the nearest 15 minutes because prices have quarter-hourly resolution. A 20-minute duration becomes 30 minutes (2 intervals). A 2-hour duration stays at 120 minutes (8 intervals).
 
 ### Comparison Details
 
@@ -1105,7 +1105,7 @@ The `reason` field contains a stable machine-readable code you can use in automa
 
 | Reason Code | Meaning |
 |-------------|---------|
-| `price_data_unavailable` | The Tibber API was temporarily unavailable for an uncached range (see [Distinguishing an outage from "no data yet"](#distinguishing-an-outage-from-no-data-yet)) |
+| `price_data_unavailable` | The price source was temporarily unavailable for an uncached range (see [Distinguishing an outage from "no data yet"](#distinguishing-an-outage-from-no-data-yet)) |
 | `no_data_in_range` | No price data available for the search range (e.g., tomorrow's prices not published yet) |
 | `no_intervals_matching_level_filter` | Level filter excluded all intervals |
 | `insufficient_intervals_after_filter` | Not enough intervals left after filtering |
@@ -1127,10 +1127,10 @@ Every response carries a top-level `success` flag so automations can react corre
 | Situation | `success` | `reason` | What it means |
 |-----------|-----------|----------|---------------|
 | Result found | `true` | — | Use the schedule/window. |
-| No match for your criteria | `true` | `no_data_in_range`, `no_intervals_matching_level_filter`, … | **Not an error.** The request worked; there is simply no result. A common case: tomorrow's prices are usually published by Tibber around 13:00 local time, but the day-ahead auction can be delayed — sometimes the data only arrives later in the afternoon or evening. A search covering tomorrow returns `no_data_in_range` until then. Retry later. |
-| Tibber API unavailable | `false` | `price_data_unavailable` | A temporary API outage prevented the fetch on an uncached range. Existing sensors keep working from cache; retry later. |
+| No match for your criteria | `true` | `no_data_in_range`, `no_intervals_matching_level_filter`, … | **Not an error.** The request worked; there is simply no result. A common case: tomorrow's prices are usually published around 13:00 Central European Time, but the day-ahead auction can be delayed — sometimes the data only arrives later in the afternoon or evening. A search covering tomorrow returns `no_data_in_range` until then. Retry later. |
+| Price source unavailable | `false` | `price_data_unavailable` | A temporary API outage prevented the fetch on an uncached range. Existing sensors keep working from cache; retry later. |
 
 :::tip Key distinction
-`success: true` means **the request itself worked** — even if no window was found (e.g., tomorrow's prices aren't out yet). `success: false` with `reason: "price_data_unavailable"` means **the API call failed** — treat it as a transient error and retry. These service calls never impair your sensors: a failed fetch for an uncached range leaves cached sensor data untouched.
+`success: true` means **the request itself worked** — even if no window was found (e.g., tomorrow's prices aren't out yet). `success: false` with `reason: "price_data_unavailable"` means **fetching from the price source failed** — treat it as a transient error and retry. These service calls never impair your sensors: a failed fetch for an uncached range leaves cached sensor data untouched.
 :::
 

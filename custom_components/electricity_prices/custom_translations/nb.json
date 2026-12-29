@@ -338,16 +338,6 @@
       "long_description": "Viser hvor lenge det er til neste betydelige pristrendendring inntreffer. Verdien vises i timer (f.eks. 2,25 t) for dashboards. Deler samme analyse som tidsstempel-sensoren 'Neste trendendring', men presenterer den som en nedtellingsvarighet. Oppdateres hvert minutt for nøyaktige nedtellinger. Viser 'Ukjent' når ingen trendendring forventes i løpet av de neste 24 timene. Se «Neste trendendring» for hvordan trendskifter blir oppdaget.",
       "usage_tips": "Dashboard-nedtelling: Vis 'Trendendring om 1,5 t' som live nedtelling. For automatiseringer: 'Hvis next_price_trend_change_in < 0,25 (15 min), forbered på prisretningsendring'. Kompletterer 'Neste trendendring' (tidsstempel) — bruk tidsstempelet for 'NÅR' og denne sensoren for 'HVOR LENGE'."
     },
-    "daily_rating": {
-      "description": "Hvordan dagens priser sammenlignes med historiske data",
-      "long_description": "Viser hvordan dagens priser sammenlignes med historiske prisdata som en prosentandel",
-      "usage_tips": "En positiv prosentandel betyr at dagens priser er over gjennomsnittet, negativ betyr under gjennomsnittet"
-    },
-    "monthly_rating": {
-      "description": "Hvordan denne månedens priser sammenlignes med historiske data",
-      "long_description": "Viser hvordan denne månedens priser sammenlignes med historiske prisdata som en prosentandel",
-      "usage_tips": "En positiv prosentandel betyr at denne månedens priser er over gjennomsnittet, negativ betyr under gjennomsnittet"
-    },
     "data_timestamp": {
       "description": "Tidsstempel for siste tilgjengelige prisdataintervall",
       "long_description": "Viser tidsstempelet for siste tilgjengelige prisdataintervall fra ditt {provider}-abonnement"

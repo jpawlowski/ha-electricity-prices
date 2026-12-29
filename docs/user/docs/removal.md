@@ -4,7 +4,7 @@ comments: false
 
 # Removing the integration
 
-Removing the integration takes three steps: delete the entry of your Tibber account, clean up what still refers to the integration, then delete the integration's files.
+Removing the integration takes three steps: delete the entry of your price source, clean up what still refers to the integration, then delete the integration's files.
 
 :::tip Only want to pause it?
 Disable the account instead: in its ⋮ menu, select **Disable**. The integration then stops fetching and drops the prices it stored, and fetches fresh ones when you enable it again.
@@ -12,7 +12,7 @@ Disable the account instead: in its ⋮ menu, select **Disable**. The integratio
 
 ## Delete the account
 
-If you connected several Tibber accounts, repeat these steps for each:
+If you have several entries, such as two accounts, repeat these steps for each:
 
 1. Go to **Settings** > **Devices & services** and select **Electricity Prices & Planning**.
 2. Next to the account, open the ⋮ menu and select **Delete**.
@@ -22,7 +22,7 @@ Deleting the account also removes, for every home in it:
 
 - The home's device and all its entities.
 - The home's [time-travel views](time-travel.md), with their devices and entities.
-- The repair issues about the home, such as missing tomorrow prices, rate limiting or an outage of the Tibber API.
+- The repair issues about the home, such as missing tomorrow prices, rate limiting or an outage of the price source.
 - The price data the integration stored for the home and for each of its views.
 
 To remove only one home, open the ⋮ menu next to that home and select **Delete**. The rest of the account stays.
