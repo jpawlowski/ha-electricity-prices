@@ -73,6 +73,9 @@ PLATFORMS: list[Platform] = [
     Platform.SWITCH,
 ]
 
+# Their entities restore the settings that the periods are calculated with
+SETTING_PLATFORMS: list[Platform] = [Platform.NUMBER, Platform.SWITCH]
+
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -196,7 +199,15 @@ async def async_setup_entry(
             device_info=build_device_info(home.coordinator),
         )
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Before the other platforms, or their entities would first show periods without the restored settings,
+    # which automations take for a change
+    await hass.config_entries.async_forward_entry_setups(entry, SETTING_PLATFORMS)
+    for home in entry.runtime_data.homes_and_views():
+        if home.coordinator.get_active_overrides():
+            await home.coordinator.async_handle_config_override_update()
+    await hass.config_entries.async_forward_entry_setups(
+        entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
+    )
 
     return True
 
