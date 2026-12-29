@@ -6098,7 +6098,7 @@
     },
     "rate_limit_exceeded": {
       "title": "API-Ratenlimit erreicht für {home_name}",
-      "description": "{provider} hat {error_count} Anfragen in Folge abgelehnt, weil es zu viele waren. Die Integration wartet und versucht es von selbst erneut. Die Meldung verschwindet, sobald eine Anfrage gelingt.\n\nIst sie nach mehreren Stunden noch hier, prüfe, ob ein anderes Home Assistant oder eine andere Anwendung dieselben Zugangsdaten für {provider} verwendet oder über denselben Internetanschluss anfragt."
+      "description": "{provider} hat {error_count} Anfragen abgelehnt, weil es zu viele waren. Die Integration wartet und versucht es von selbst erneut. Die Meldung verschwindet, sobald eine Anfrage gelingt.\n\nIst sie nach mehreren Stunden noch hier, prüfe, ob ein anderes Home Assistant oder eine andere Anwendung dieselben Zugangsdaten für {provider} verwendet oder über denselben Internetanschluss anfragt."
     },
     "api_outage": {
       "title": "{provider}-API nicht erreichbar für {home_name}",

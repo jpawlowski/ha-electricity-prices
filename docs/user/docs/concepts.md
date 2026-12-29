@@ -44,7 +44,7 @@ The integration works with **quarter-hourly intervals** (15 minutes):
 
 - Each interval has a start time (e.g., 14:00, 14:15, 14:30, 14:45)
 - Prices are fixed for the entire interval
-- Where a source only has hourly prices, the hour counts as four quarter hours with the same price
+- Before October 2025, the exchange had hourly prices. Searches count such an hour as four quarter hours with the same price; `get_price` returns it as the source delivers it
 
 ## Price Levels and Ratings
 

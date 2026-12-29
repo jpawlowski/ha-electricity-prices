@@ -6098,7 +6098,7 @@
     },
     "rate_limit_exceeded": {
       "title": "API rate limit exceeded for {home_name}",
-      "description": "{provider} has refused {error_count} requests in a row because there were too many. The integration waits and tries again on its own, and this issue goes away once a request works.\n\nIf it is still here after several hours, check whether another Home Assistant or another application uses the same access data for {provider}, or sends requests over the same internet connection."
+      "description": "{provider} has refused {error_count} requests because there were too many. The integration waits and tries again on its own, and this issue goes away once a request works.\n\nIf it is still here after several hours, check whether another Home Assistant or another application uses the same access data for {provider}, or sends requests over the same internet connection."
     },
     "api_outage": {
       "title": "{provider} API unavailable for {home_name}",

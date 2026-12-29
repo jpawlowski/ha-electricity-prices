@@ -6098,7 +6098,7 @@
     },
     "rate_limit_exceeded": {
       "title": "API-hastighetsgräns överskriden för {home_name}",
-      "description": "{provider} har avvisat {error_count} förfrågningar i rad eftersom de var för många. Integrationen väntar och försöker igen av sig själv, och meddelandet försvinner när en förfrågan lyckas.\n\nFinns det kvar efter flera timmar, kontrollera om en annan Home Assistant eller ett annat program använder samma åtkomstuppgifter för {provider} eller skickar förfrågningar över samma internetanslutning."
+      "description": "{provider} har avvisat {error_count} förfrågningar eftersom de var för många. Integrationen väntar och försöker igen av sig själv, och meddelandet försvinner när en förfrågan lyckas.\n\nFinns det kvar efter flera timmar, kontrollera om en annan Home Assistant eller ett annat program använder samma åtkomstuppgifter för {provider} eller skickar förfrågningar över samma internetanslutning."
     },
     "api_outage": {
       "title": "{provider} API otillgänglig för {home_name}",

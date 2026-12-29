@@ -6098,7 +6098,7 @@
     },
     "rate_limit_exceeded": {
       "title": "API rate limiet overschreden voor {home_name}",
-      "description": "{provider} heeft {error_count} verzoeken achter elkaar geweigerd omdat het er te veel waren. De integratie wacht en probeert het vanzelf opnieuw, en de melding verdwijnt zodra een verzoek lukt.\n\nStaat ze er na enkele uren nog, controleer dan of een andere Home Assistant of een andere toepassing dezelfde toegangsgegevens voor {provider} gebruikt, of verzoeken stuurt via dezelfde internetverbinding."
+      "description": "{provider} heeft {error_count} verzoeken geweigerd omdat het er te veel waren. De integratie wacht en probeert het vanzelf opnieuw, en de melding verdwijnt zodra een verzoek lukt.\n\nStaat ze er na enkele uren nog, controleer dan of een andere Home Assistant of een andere toepassing dezelfde toegangsgegevens voor {provider} gebruikt, of verzoeken stuurt via dezelfde internetverbinding."
     },
     "api_outage": {
       "title": "{provider} API niet beschikbaar voor {home_name}",
