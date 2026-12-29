@@ -1,4 +1,32 @@
+<!-- ha-marketplace:exclude-start -->
+
 # Electricity Prices & Planning
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/images/header.svg" alt="Electricity Prices & Planning" width="600">
+</div>
+
+<!-- ha-marketplace:exclude-end -->
+
+<!-- blueprint-origin:start -->
+<!-- Optional: move or delete this block. If you keep the seals, leave them unchanged; the sentence is yours.
+     The release notes get them from .github/release-notes/footer.md. -->
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
+  </picture>
+</a>
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
+  </picture>
+</a>
+
+AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
+
+<!-- blueprint-origin:end -->
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -6,17 +34,12 @@
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
 
-![Project Maintenance][maintenance-shield]
+[![Project Maintenance][maintenance-shield]][user_profile]
 [![Checks][checks-shield]][checks]
 
+<a href="https://www.buymeacoffee.com/jpawlowski" target="_blank"><img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/images/bmc-button.svg" alt="Buy Me A Coffee" height="41" width="174"></a>
+
 <!-- ha-marketplace:exclude-end -->
-
-<!--
-Uncomment and customize these badges if you want to use them:
-
-[![BuyMeCoffee][buymecoffeebadge]][buymecoffee]
-[![Discord][discord-shield]][discord]
--->
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -26,56 +49,66 @@ Uncomment and customize these badges if you want to use them:
 
 <!-- ha-marketplace:exclude-end -->
 
-## ✨ Features
+> **⚠️ Not affiliated with Tibber**
+> This is an independent, community-maintained integration for Home Assistant. It is **not** an official Tibber product and is **not** affiliated with or endorsed by Tibber AS.
 
-- **Easy Setup**: Simple configuration through the UI - no YAML required
-- **Air Quality Monitoring**: Track AQI and PM2.5 levels in real-time
-- **Filter Management**: Monitor filter life and get replacement alerts
-- **Smart Control**: Adjust fan speed, target humidity, and operating modes
-- **Child Lock**: Safety feature to prevent accidental changes
+<!-- ha-marketplace:exclude-start -->
 
-<details>
-<summary><strong>Setup and maintenance features</strong></summary>
+**Plan your electricity use around Tibber's quarter-hourly prices.** 100+ sensors with price levels and ratings, best and peak price periods, forecasts, trends and volatility, plus scheduling actions, ready-made blueprints and dashboard cards of its own – all from one integration.
 
-- **Diagnostic Info**: View filter life, runtime hours, and device statistics
-- **Reconfigurable**: Change credentials anytime without removing the integration
-- **Options Flow**: Choose when the filter replacement warning turns on
-- **Custom Actions**: Advanced control with built-in actions
+<!-- ha-marketplace:exclude-end -->
 
-</details>
+📚 **[Documentation](https://jpawlowski.github.io/ha-electricity-prices/user/)** · [Installation](https://jpawlowski.github.io/ha-electricity-prices/user/installation) · [Sensor Reference](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference) · [Dashboard Cards](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-cards) · [Automations](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples) · [FAQ](https://jpawlowski.github.io/ha-electricity-prices/user/faq) · [Changelog](https://github.com/jpawlowski/ha-electricity-prices/releases)
 
-**This integration will set up the following platforms.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/dashboard-overview-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/dashboard-overview.jpg" width="800" alt="Dashboard with the now card as a gauge, today and tomorrow, the coming hours and parts of the day, and the price chart below">
+</picture>
 
-| Platform        | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| `sensor`        | Air quality index (AQI), PM2.5, filter life, and runtime |
-| `binary_sensor` | API connection status and filter replacement alert       |
-| `switch`        | Child lock and LED display controls                      |
-| `select`        | Fan speed selection (Low/Medium/High/Auto)               |
-| `number`        | Target humidity setting (30-80%)                         |
-| `button`        | Reset filter timer after replacement                     |
-| `fan`           | Air purifier fan control with speed settings             |
+Want this dashboard? The `electricity_prices.get_dashboard_yaml` action builds it for your home, ready to paste into one of your dashboards: **[Complete Dashboard as a Starting Point →](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-examples#complete-dashboard-as-a-starting-point)**
 
-> [!TIP]
-> **Interactive Demo:** The entities are interconnected for demonstration.
-> Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
-> Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
+## 🧩 Dashboard Cards
+
+The integration brings its own cards. Add them from the card picker, pick your home, done.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/now-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/now.jpg" width="800" alt="Now card as a tile among Home Assistant's tiles, as a gauge on today's scale and as a clock of the coming twelve hours">
+</picture>
+
+**Now Card** — the price now and what to make of it: a best price period running, cheap until, the next best price. As a tile, a gauge or a clock of the coming twelve hours, with the trend in the corner. A tap opens the details, or the whole forecast card in a window.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/forecast-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/forecast.jpg" width="800" alt="Forecast card with the price now, the coming hours as bars, the parts of the day as spans, and today and tomorrow">
+</picture>
+
+**Forecast Card** — the coming hours and parts of the day like a weather forecast, in the price level's colors, with best and peak price periods underlined, and today and tomorrow on one scale. Tap any hour, part of the day or day for its details.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/chart-dark.jpg">
+  <img src="https://raw.githubusercontent.com/jpawlowski/ha-electricity-prices/main/docs/user/static/img/cards/chart.jpg" width="800" alt="Chart card: the price curve in the price level's colors, with the price at the cursor in the line on top">
+</picture>
+
+**Chart Card** — the price curve for the outlook, today, tomorrow or both days, in 15 or 60 minutes. Slide across it (or hold and drag on a phone) to read each price, its level and how far it lies from the average, in a line or a ring on top. Several styles to switch between, including the simple one of Tibber's app.
+
+**Cards inside cards** — a now tile on your main dashboard opens the whole forecast with a tap and the price chart from a small icon; the editor shows each card held this way one level down, as Home Assistant's own stack cards do.
+
+📖 **[Dashboard Cards →](https://jpawlowski.github.io/ha-electricity-prices/user/dashboard-cards)** — every option, the tile feature, and how to read the cards
+
+<!-- ha-marketplace:exclude-start -->
 
 ## 🚀 Quick Start
 
 ### Step 1: Install the Integration
 
-**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
+**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**), and a [Tibber API token](https://developer.tibber.com/settings/access-token).
 
 In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
-
-<!-- ha-marketplace:exclude-start -->
 
 Click the button below to open this repository in the Marketplace:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=ha-electricity-prices&category=integration)
-
-An installation made through HACS earlier carries over to the Marketplace on its own.
 
 > [!NOTE]
 > The My Home Assistant redirect will first take you to a landing page. Click the button there to open your Home Assistant instance.
@@ -85,12 +118,11 @@ An installation made through HACS earlier carries over to the Marketplace on its
 
 If you prefer not to use the Marketplace:
 
-1. Download `electricity_prices.zip` from the [latest release][releases]
-2. Unpack it into a new folder `custom_components/electricity_prices/` in your Home Assistant configuration directory; its files are at the root of the archive
+1. Download `electricity_prices.zip` from the [latest release](https://github.com/jpawlowski/ha-electricity-prices/releases/latest)
+2. Unpack it into `custom_components/electricity_prices/` in your Home Assistant configuration directory
 3. Restart Home Assistant
 
 </details>
-<!-- ha-marketplace:exclude-end -->
 
 ### Step 2: Add and Configure the Integration
 
@@ -98,251 +130,230 @@ If you prefer not to use the Marketplace:
 
 #### Option 1: One-Click Setup (Quick)
 
-Click the button below to open the configuration dialog:
-
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=electricity_prices)
 
 Follow the setup wizard:
 
-1. Enter your username
-2. Enter your password
-3. Click Submit
-
-That's it! The integration will start loading your data.
+1. Enter your [Tibber API token](https://developer.tibber.com/settings/access-token)
+2. Select your Tibber home
+3. Select **Submit**
 
 #### Option 2: Manual Configuration
 
 1. Go to **Settings** → **Devices & Services**
-2. Click **"+ Add Integration"**
+2. Select **+ Add Integration**
 3. Search for "Electricity Prices & Planning"
 4. Follow the same setup steps as Option 1
 
+📖 **[Full installation guide →](https://jpawlowski.github.io/ha-electricity-prices/user/installation)**
+
 ### Step 3: Adjust Settings (Optional)
 
-After setup, you can adjust options:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Electricity Prices & Planning**
-3. Click **Configure** to adjust:
-   - Update interval (how often to refresh data)
-   - Enable debug logging
-
-You can also **Reconfigure** your credentials anytime without removing the integration.
+See [Configuration Options](#️-configuration-options). All settings have defaults.
 
 ### Step 4: Start Using!
 
-The integration creates several entities for your air purifier:
+Key sensors are enabled by default, advanced ones are ready to enable. Find all entities in **Settings** → **Devices & Services** → **Electricity Prices & Planning**.
 
-- **Sensors**: Air quality index, PM2.5 levels, filter life remaining, total runtime
-- **Binary Sensors**: API connection status, filter replacement alert
-- **Switches**: Child lock, LED display control
-- **Select**: Fan speed (Low/Medium/High/Auto)
-- **Number**: Target humidity (30-80%)
-- **Button**: Reset filter timer
-- **Fan**: Air purifier fan control
+<!-- ha-marketplace:exclude-end -->
 
-Find all entities in **Settings** → **Devices & Services** → **Electricity Prices & Planning** → click on the device.
+## ✨ Features
 
-## Available Entities
+Most Tibber integrations give you a single price sensor. This one gives you a **complete energy optimization toolkit**:
 
-### Sensors
+### 🔮 Know What's Coming
 
-- **Air Quality Index (AQI)**: Real-time air quality measurement (0-500 scale)
-  - Includes air quality category (Good/Moderate/Unhealthy/etc.)
-  - Health recommendations based on current AQI
-- **PM2.5**: Fine particulate matter concentration in µg/m³
-- **Filter Life Remaining** (Diagnostic): Shows remaining filter life as percentage
-- **Total Runtime** (Diagnostic): Total operating hours of the device
+- **Quarter-hourly precision** — 15-minute interval prices, not just hourly averages
+- **Price forecasts** — See average prices for the next 1h, 2h, 3h, ... up to 12h ahead
+- **Trend analysis** — Know if prices are rising, falling, or stable — and when the next trend change happens
+- **Price trajectory** — Detect turning points before they happen (first-half vs second-half window comparison)
+- **Price outlook** — Instantly see if the next hours will be cheaper or more expensive than now
 
-### Binary Sensors
+### ⚡ Automate Smartly
 
-- **API Connection**: Shows whether the connection to the API is active
-  - On: Connected and receiving data
-  - Off: Connection lost or authentication failed
-  - Shows update interval and API endpoint information
-- **Filter Replacement Needed**: Alerts when filter needs replacement
-  - Shows estimated days remaining
-  - Turns on when filter life is low
+- **Best Price & Peak Price Periods** — Intelligent binary sensors that detect the cheapest and most expensive periods of the day, with configurable flexibility, relaxation strategies, and gap tolerance ([how it works](https://jpawlowski.github.io/ha-electricity-prices/user/period-calculation))
+- **Period timing sensors** — Duration, end time, remaining minutes, progress percentage, and countdown to next period — everything you need for advanced automations
+- **Runtime configuration** — Adjust period detection parameters on the fly via switches and number entities, without restarting — perfect for automations that adapt to your schedule
+- **5-level price classification** — VERY_CHEAP, CHEAP, NORMAL, EXPENSIVE, VERY_EXPENSIVE from Tibber's API
+- **3-level price ratings** — LOW, NORMAL, HIGH based on 24h trailing average comparison
 
-### Switches
+### 📊 Visualize Beautifully
 
-- **Child Lock**: Prevents accidental button presses on the device
-  - Icon changes based on state (locked/unlocked)
-- **LED Display**: Enable/disable the LED display
-  - Disabled by default - enable in entity settings if needed
-
-### Select
-
-- **Fan Speed**: Choose from Low, Medium, High, or Auto
-  - Icon changes dynamically based on selected speed
-  - Auto mode adjusts speed based on air quality
-  - Syncs bidirectionally with the Air Purifier fan entity
-
-### Number
-
-- **Target Humidity**: Set desired humidity level (30-80%)
-  - Adjustable in 5% increments
-  - Displayed as a slider in the UI
-
-### Button
-
-- **Reset Filter Timer**: Reset the filter life to 100%
-  - Press to reset after replacing the filter
-  - Instantly updates the Filter Life Remaining sensor
-
-### Fan
-
-- **Air Purifier**: Control the air purifier fan speed and power
-  - Three speed levels: Low, Medium, High
-  - Syncs bidirectionally with the Fan Speed select entity
-  - Turn on/off functionality
-
-## Custom Actions
-
-The integration provides actions for advanced automation:
-
-### `electricity_prices.your_action_name`
-
-Perform a custom action (customize this for your needs).
+- **Dashboard cards of its own** — Nothing to install, a visual editor, and you only pick your home: [Forecast, Now and Chart Card](#-dashboard-cards)
+- **Dynamic icons & colors** — Every sensor adapts its icon and color to the current price state — cheap prices glow green, expensive ones turn red ([icon guide](https://jpawlowski.github.io/ha-electricity-prices/user/dynamic-icons))
+- **Chart data export** — Flexible data API with filtering, resolution control, and multiple output formats for any visualization card
 
 <details>
-<summary><strong>Example</strong></summary>
+<summary><strong>📈 Understand Your Market</strong></summary>
+
+- **Volatility analysis** — Know if today's prices are stable or wild (low/moderate/high/very_high)
+- **Daily & rolling statistics** — Min, max, average, median for today, tomorrow, trailing 24h, and leading 24h
+- **Energy & tax breakdown** — See spot price vs. tax components as sensor attributes
+- **Multi-currency support** — EUR, NOK, SEK, DKK, USD, GBP with configurable base/subunit display (€ vs ct, kr vs øre)
+- **Time-travel views** — Add a second device showing the same home as it was 7 days ago, or on the same date last year. Its clock runs at normal speed, so you can rehearse an automation against a day you already know the outcome of — including the moment tomorrow's prices originally appeared ([guide](https://jpawlowski.github.io/ha-electricity-prices/user/time-travel))
+
+</details>
+
+<details>
+<summary><strong>🛡️ Built for Reliability</strong></summary>
+
+- **Intelligent caching** — Multi-layer caching minimizes API calls, survives HA restarts, auto-invalidates at midnight
+- **Self-healing price data** — Missing intervals are detected and fetched automatically
+- **Quarter-hour precision updates** — Sensors refresh at :00/:15/:30/:45 boundaries, independent of API polling
+- **Official API only** — Uses Tibber's [`priceInfo`](https://developer.tibber.com/docs/reference#priceinfo) and [`priceInfoRange`](https://developer.tibber.com/docs/reference#subscription) endpoints. All ratings and statistics are calculated locally.
+
+</details>
+
+<!-- ha-marketplace:exclude-start -->
+
+**This integration sets up the following platforms.**
+
+| Platform           | Description                                                                |
+| ------------------ | -------------------------------------------------------------------------- |
+| `sensor`           | Prices, statistics, forecasts, trends, volatility, ratings and diagnostics |
+| `binary_sensor`    | Best and peak price periods, tomorrow's data, API connection               |
+| `switch`, `number` | Runtime configuration of the period detection                              |
+
+<!-- ha-marketplace:exclude-end -->
+
+## 📊 Available Entities
+
+The integration provides **100+ entities** across sensors, binary sensors, switches, and number entities. Here are the highlights — all key sensors are **enabled by default**:
+
+| Category                | Highlights                                                                    | Count |
+| ----------------------- | ----------------------------------------------------------------------------- | ----- |
+| **💰 Prices**           | Current, next & previous interval price + rolling hour averages               | 6+    |
+| **📊 Statistics**       | Daily min/max/avg for today & tomorrow, 24h trailing & leading windows        | 12+   |
+| **🔮 Forecasts**        | Next 1h–12h average prices, price outlook & trajectory sensors                | 20+   |
+| **📈 Trends**           | Current trend direction, next trend change time & countdown                   | 3     |
+| **📉 Volatility**       | Today, tomorrow, next 24h & combined volatility levels                        | 4     |
+| **🏷️ Levels & Ratings** | 5-level (API) and 3-level (computed) classification per interval, hour & day  | 12+   |
+| **⏰ Period Timing**    | Best/peak: end time, duration, remaining, progress, next start                | 10+   |
+| **🔌 Binary Sensors**   | Best price period, peak price period, tomorrow data available, API connection | 4+    |
+| **🎛️ Runtime Config**   | Switches & numbers to adjust period detection live — no restart needed        | 14    |
+| **🔧 Diagnostics**      | Data lifecycle status, home metadata, grid info, subscription status          | 15+   |
+
+> **Every sensor includes rich attributes** — timestamps, detailed descriptions, and context data. Enable **Extended Descriptions** in the integration options to get `long_description` and `usage_tips` on every entity.
+
+📖 **[Complete Sensor Reference →](https://jpawlowski.github.io/ha-electricity-prices/user/sensor-reference)** — All entities with descriptions, attributes, and multi-language lookup
+
+## 🛠️ Actions
+
+| Action                                         | What it does                                               |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| `electricity_prices.find_cheapest_block`       | Cheapest contiguous window                                 |
+| `electricity_prices.find_cheapest_hours`       | Cheapest hours, not necessarily contiguous                 |
+| `electricity_prices.find_cheapest_schedule`    | Several appliances without overlap                         |
+| `electricity_prices.find_most_expensive_block` | Most expensive contiguous window                           |
+| `electricity_prices.find_most_expensive_hours` | Most expensive hours                                       |
+| `electricity_prices.plan_charging`             | Battery or EV charging from state of charge (experimental) |
+| `electricity_prices.get_price`                 | Price intervals for a time range                           |
+| `electricity_prices.get_chartdata`             | Price data in chart-friendly formats                       |
+| `electricity_prices.get_dashboard_yaml`        | A complete dashboard view to paste into your dashboard     |
+| `electricity_prices.refresh_user_data`         | Refresh homes and subscriptions from Tibber                |
+
+📖 **[Actions reference →](https://jpawlowski.github.io/ha-electricity-prices/user/actions)**
+
+## 🤖 Automation Examples
+
+<details>
+<summary><strong>Run appliances when electricity is cheapest</strong></summary>
 
 ```yaml
-action: electricity_prices.your_action_name
-data:
-  # Add your parameters here
+automation:
+  - alias: "Start Dishwasher During Best Price Period"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.tibber_best_price_period
+        to: "on"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.dishwasher
 ```
 
 </details>
 
-### `electricity_prices.refresh_data`
-
-Manually refresh data from the API without waiting for the update interval.
-
 <details>
-<summary><strong>Example</strong></summary>
+<summary><strong>Reduce heating while the price is rated high</strong></summary>
 
 ```yaml
-action: electricity_prices.refresh_data
-data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A # your config entry; the action editor lets you pick it
+automation:
+  - alias: "Reduce Heating During High Prices"
+    triggers:
+      - trigger: state
+        entity_id: sensor.tibber_current_price_rating # Disabled by default, enable it first
+        to: "high"
+    actions:
+      - action: climate.set_temperature
+        target:
+          entity_id: climate.living_room
+        data:
+          temperature: 19
 ```
 
 </details>
 
-Use these actions in automations or scripts for more control.
+📖 **[More automations →](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples)** — EV charging, heat pump control, price notifications, and more
 
-## Configuration Options
+## ⚙️ Configuration Options
 
 ### During Setup
 
-| Name     | Required | Description           |
-| -------- | -------- | --------------------- |
-| Username | Yes      | Your account username |
-| Password | Yes      | Your account password |
+| Name             | Required | Description                                                                     |
+| ---------------- | -------- | ------------------------------------------------------------------------------- |
+| Tibber API token | Yes      | From [developer.tibber.com](https://developer.tibber.com/settings/access-token) |
+| Tibber home      | Yes      | The home whose prices you want                                                  |
 
 ### After Setup (Options)
 
-You can change these anytime by clicking **Configure**:
+Open **Settings** → **Devices & Services** → **Electricity Prices & Planning** → **Configure**. There you set general and currency display options, the thresholds for price rating, price level, volatility and trend, and how best and peak price periods are found.
 
-| Name             | Default | Description                |
-| ---------------- | ------- | -------------------------- |
-| Update Interval  | 1 hour  | How often to refresh data  |
-| Enable Debugging | Off     | Enable extra debug logging |
+📖 **[Configuration guide →](https://jpawlowski.github.io/ha-electricity-prices/user/configuration)**
 
-## Troubleshooting
-
-### Authentication Issues
-
-#### Reauthentication
-
-If your credentials expire or change, Home Assistant will automatically prompt you to reauthenticate:
-
-1. Go to **Settings** → **Devices & Services**
-2. Look for **"Action Required"** or **"Configuration Required"** message on the integration
-3. Click **"Reconfigure"** or follow the prompt
-4. Enter your updated credentials
-5. Click Submit
-
-The integration will automatically resume normal operation with the new credentials.
-
-#### Manual Credential Update
-
-You can also update credentials at any time without waiting for an error:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Electricity Prices & Planning**
-3. Click the **3 dots menu** → **Reconfigure**
-4. Enter new username/password
-5. Click Submit
-
-#### Connection Status
-
-Monitor your connection status with the **API Connection** binary sensor:
-
-- **On** (Connected): Integration is receiving data normally
-- **Off** (Disconnected): Connection lost or authentication failed
-  - Check the binary sensor attributes for diagnostic information
-  - Verify credentials if authentication failed
-  - Check network connectivity
-
-### Enable Debug Logging
-
-To enable debug logging for this integration, add a `logger` entry to your `configuration.yaml`:
+## 🔧 Troubleshooting
 
 <details>
-<summary><strong>Debug logging configuration</strong></summary>
+<summary><strong>Enable debug logging</strong></summary>
+
+Add the following to your `configuration.yaml` and restart Home Assistant:
 
 ```yaml
 logger:
-  default: info
+  default: warning
   logs:
     custom_components.electricity_prices: debug
 ```
 
 </details>
 
-<details>
-<summary><strong>Download diagnostics</strong></summary>
+### Reauthentication
 
-1. Go to **Settings** → **Devices & Services** → **Electricity Prices & Planning**
-2. Open the **3 dots menu** and select **Download diagnostics**
+If your API token stops working, Home Assistant asks you to reauthenticate. Open the integration under **Settings** → **Devices & Services** and enter a new token.
 
-</details>
+### Diagnostics
 
-### Common Issues
+For a bug report, attach the diagnostics file: **Settings** → **Devices & Services** → **Electricity Prices & Planning** → three-dot menu → **Download diagnostics**. Sensitive data is redacted.
 
-#### Authentication Errors
+### More Help
 
-If you receive authentication errors:
-
-1. Verify your username and password are correct
-2. Check that your account has the necessary permissions
-3. Wait for the automatic reauthentication prompt, or manually reconfigure
-4. Check the API Connection binary sensor for status
-
-#### Device Not Responding
-
-If your device is not responding:
-
-1. Check the **API Connection** binary sensor - it should be "On"
-2. Check your network connection
-3. Verify the device is powered on
-4. Check the integration diagnostics (see **Download diagnostics** above)
+- 📖 **[FAQ](https://jpawlowski.github.io/ha-electricity-prices/user/faq)** — Common questions answered
+- 🔧 **[Troubleshooting](https://jpawlowski.github.io/ha-electricity-prices/user/troubleshooting)** — Solving common issues
+- 🐛 **[Report an Issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new)** — Found a bug? Let us know
+- ⭐ **[Star the repository](https://github.com/jpawlowski/ha-electricity-prices)** — If the integration saves you money or time, a star on GitHub helps others find it in the Marketplace
 
 <!-- ha-marketplace:exclude-start -->
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please open an issue or pull request if you have suggestions or improvements.
+Contributions are welcome! Please open an issue or pull request if you have suggestions or improvements. See the [Contributing Guidelines](CONTRIBUTING.md), the [Architecture Guide](docs/development/ARCHITECTURE.md), [Release Management](docs/development/RELEASE.md), and for the environment itself [Local Setup](docs/development/LOCAL_SETUP.md) and [Codespaces](docs/development/CODESPACES.md).
 
-You have three options to set up a development environment — expand below for full details.
+There are three ways to set up a development environment — expand below for full details.
 
 <details>
 <summary><strong>Development Setup</strong></summary>
 
-Options 1 and 2 provide the same fully-configured dev container with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools; they differ only in where it runs. Option 3 sets up the checkout without a container.
+Codespaces and the local Dev Container provide the same fully-configured environment with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools.
 
 ### Option 1: GitHub Codespaces (Recommended) ☁️
 
@@ -352,7 +363,7 @@ Develop directly in your browser without installing anything locally!
 2. Switch to the **"Codespaces"** tab
 3. Click **"Create codespace on main"**
 4. **Wait for setup** (2-3 minutes first time) — everything installs automatically
-5. **Create a branch** before you change anything, because the codespace starts on `main`: `git switch -c fix/short-description`
+5. **Create a branch** before you change anything
 
 > [!TIP]
 > Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically.
@@ -404,13 +415,16 @@ You'll need these installed locally:
 
 2. Wait for the container to build (2-3 minutes first time)
 
-3. **Create a branch** for your change: `git switch -c fix/short-description`
+3. **Create a branch** before you change anything
 
 4. **Start developing**:
 
    ```bash
    script/develop  # Home Assistant runs at http://localhost:8123
    ```
+
+> [!NOTE]
+> Both Codespaces and local DevContainer provide the exact same experience. The only difference is where the container runs (GitHub's cloud vs. your machine).
 
 ### Option 3: Without a Dev Container 🧑‍💻
 
@@ -419,9 +433,8 @@ cloud environments. When a session starts, the agent's hook prepares the checkou
 installs everything by itself, and Codex cloud picks up the install command from `AGENTS.md`. Nothing has to be
 configured in the cloud environment.
 
-On your own machine, the scripts need bash 4.4 or newer (on macOS: `brew install bash`). Install
-[mise](https://mise.jdx.dev/getting-started.html), which provides [uv](https://docs.astral.sh/uv/) and the other tools in
-their pinned versions; without mise you have to install them yourself, and the setup stops when uv is missing. Then run:
+On your own machine you need git, bash 4.4 or newer, Node.js and [mise](https://mise.jdx.dev/getting-started.html)
+(or at least [uv](https://docs.astral.sh/uv/)); on Windows, work inside WSL2. Then run:
 
 ```bash
 script/setup/bootstrap  # Python, the tools from mise.toml, Home Assistant and the test dependencies
@@ -429,6 +442,7 @@ script/develop          # Home Assistant runs at http://localhost:8123
 ```
 
 </details>
+
 <!-- ha-marketplace:exclude-end -->
 
 ---
@@ -436,29 +450,25 @@ script/develop          # Home Assistant runs at http://localhost:8123
 ## 🤖 AI-Assisted Development
 
 > [!NOTE]
-> **Transparency Notice:** This integration was developed with assistance from AI coding agents (GitHub Copilot,
-> Claude, and others). AI assistance by itself neither guarantees nor rules out software quality. To make an informed
-> installation decision, review the project's stated maturity, known limitations, automated test coverage, real-device
-> testing, and the extent of human review. The maintainer should replace the fields below with accurate project-specific
-> details rather than implying checks that were not performed. See the blueprint's [`AI_POLICY.md`](AI_POLICY.md) for
-> guidance.
+> **Transparency Notice:** This integration is developed with AI coding agents (GitHub Copilot, Claude, and others).
+> AI assistance by itself neither guarantees nor rules out software quality. See [`AI_POLICY.md`](AI_POLICY.md).
 >
-> - **AI assistance:** limited / substantial / predominant
-> - **Human review:** complete / partial / spot-checked / not performed
-> - **Automated tests:** [describe or state "not performed"]
-> - **Real-device or service testing:** [describe or state "not performed"]
-> - **Work behind it:** [devices or accounts tested, how long it has been maintained, or state "not stated"]
-> - **Maturity and known limitations:** [describe]
+> - **AI assistance:** predominant
+> - **Human review:** partial
+> - **Automated tests:** linting (Ruff), type checking (Pyright), hassfest and a pytest suite in CI
+> - **Real-device or service testing:** runs daily in the maintainer's own Home Assistant with a real Tibber account
+> - **Work behind it:** in development since April 2025, released since November 2025
+> - **Maturity and known limitations:** before 1.0, so breaking changes can happen; `plan_charging` is experimental; see [Known limitations](https://jpawlowski.github.io/ha-electricity-prices/user/known-limitations)
 >
-> If you encounter unexpected behavior, please [open an issue](../../issues) on GitHub.
->
-> _This section can be removed or modified if AI assistance was not used in your integration's development._
+> If you encounter unexpected behavior, please [open an issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new) on GitHub.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+<!-- ha-marketplace:exclude-start -->
 
 ---
 
@@ -466,19 +476,14 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
+<!-- ha-marketplace:exclude-end -->
+
 [checks]: https://github.com/jpawlowski/ha-electricity-prices/actions/workflows/lint.yml
 [checks-shield]: https://img.shields.io/github/actions/workflow/status/jpawlowski/ha-electricity-prices/lint.yml?branch=main&label=checks&style=for-the-badge
+[releases]: https://github.com/jpawlowski/ha-electricity-prices/releases
+[releases-shield]: https://img.shields.io/github/release/jpawlowski/ha-electricity-prices.svg?style=for-the-badge
 [commits-shield]: https://img.shields.io/github/commit-activity/y/jpawlowski/ha-electricity-prices.svg?style=for-the-badge
 [commits]: https://github.com/jpawlowski/ha-electricity-prices/commits/main
 [license-shield]: https://img.shields.io/github/license/jpawlowski/ha-electricity-prices.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40jpawlowski-blue.svg?style=for-the-badge
-[releases-shield]: https://img.shields.io/github/release/jpawlowski/ha-electricity-prices.svg?style=for-the-badge
-[releases]: https://github.com/jpawlowski/ha-electricity-prices/releases
 [user_profile]: https://github.com/jpawlowski
-
-<!-- Optional badge definitions - uncomment if needed:
-[buymecoffee]: https://www.buymeacoffee.com/jpawlowski
-[buymecoffeebadge]: https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=for-the-badge
-[discord]: https://discord.gg/Qa5fW2R
-[discord-shield]: https://img.shields.io/discord/330944238910963714.svg?style=for-the-badge
--->

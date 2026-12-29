@@ -8,11 +8,12 @@
 # https://www.home-assistant.io/integrations/homeassistant/
 homeassistant:
   debug: true
+  # English entity names so documentation screenshots match the English docs
+  language: en
 
 # Debugging integration
 # https://www.home-assistant.io/integrations/debugpy/
 debugpy:
-  # script/develop moves on to the next port when 5678 is taken.
   port: !env_var HA_DEBUGPY_PORT 5678
 
 # Privacy & analytics settings
@@ -29,6 +30,10 @@ system_health:
 
 # Note: The diagnostics integration is always loaded and cannot be disabled.
 # With analytics disabled, diagnostic data stays local and isn't sent anywhere.
+
+# Core integrations
+# No http: block: Home Assistant ignores it since 2026.8. The development
+# settings come from script/setup/seed-http-config.
 
 # Config UI integration - useful for development
 config:
@@ -95,6 +100,8 @@ recorder:
       # Component loading events
       - component_loaded
 
+energy:
+
 # https://www.home-assistant.io/integrations/logger/
 logger:
   default: info
@@ -143,3 +150,41 @@ logger:
 
     # Your integration debug logging - shows EVERYTHING from your integration
     custom_components.electricity_prices: debug
+
+    # Reduce verbosity for details loggers (change to 'debug' for deep debugging)
+    # API client details (raw requests/responses - very verbose!)
+    custom_components.electricity_prices.api.client.details: info
+
+    # Period calculation details (all set to 'info' by default, change to 'debug' as needed):
+    # Relaxation strategy details (flex levels, per-day results)
+    custom_components.electricity_prices.coordinator.period_handlers.relaxation.details: info
+    # Filter statistics and criteria checks
+    custom_components.electricity_prices.coordinator.period_handlers.period_building.details: info
+    # Outlier/spike detection details
+    custom_components.electricity_prices.coordinator.period_handlers.outlier_filtering.details: info
+    # Period overlap resolution details
+    custom_components.electricity_prices.coordinator.period_handlers.period_overlap.details: info
+    # Outlier flex capping
+    custom_components.electricity_prices.coordinator.period_handlers.core.details: info
+    # Level filtering details (min_distance scaling)
+    custom_components.electricity_prices.coordinator.period_handlers.level_filtering.details: info
+
+    # Interval pool details (cache operations, GC):
+    # Cache lookup/miss, gap detection, fetch group additions
+    custom_components.electricity_prices.coordinator.interval_pool.manager.details: info
+    # Garbage collection details (eviction, dead interval cleanup)
+    custom_components.electricity_prices.coordinator.interval_pool.garbage_collector.details: info
+    # Gap detection and API fetching details
+    custom_components.electricity_prices.coordinator.interval_pool.fetcher.details: info
+    # API endpoint routing decisions
+    custom_components.electricity_prices.coordinator.interval_pool.routing.details: info
+    # Cache fetch group operations
+    custom_components.electricity_prices.coordinator.interval_pool.cache.details: info
+    # Index rebuild operations
+    custom_components.electricity_prices.coordinator.interval_pool.index.details: info
+    # Storage save operations
+    custom_components.electricity_prices.coordinator.interval_pool.storage.details: info
+
+    # API helpers details (response validation):
+    # Data emptiness checks, structure validation
+    custom_components.electricity_prices.api.helpers.details: info
