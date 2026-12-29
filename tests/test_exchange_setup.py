@@ -11,8 +11,9 @@ from zoneinfo import ZoneInfo
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
@@ -54,19 +55,23 @@ async def _step(hass: HomeAssistant, result: dict[str, Any], user_input: dict[st
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], user_input))
 
 
-async def _choose(hass: HomeAssistant, *services: str) -> dict[str, Any]:
-    """Choose exchange prices and services in this order."""
+async def _start(hass: HomeAssistant, *zones: str) -> dict[str, Any]:
+    """Choose exchange prices and the price zones; the services come next."""
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await _step(hass, result, {"next_step_id": "exchange"})
-    selection = {f"service_{index}": key for index, key in enumerate(services, 1)}
-    return dict(await flow.async_configure(result["flow_id"], selection))
-
-
-async def _create(hass: HomeAssistant, result: dict[str, Any], *zones: str) -> ConfigEntry:
-    """Finish the setup with these zones."""
     assert result["step_id"] == "zones"
-    result = await _step(hass, result, {"homes": list(zones)})
+    return await _step(hass, result, {"homes": list(zones)})
+
+
+async def _choose(hass: HomeAssistant, *services: str, zones: tuple[str, ...] = ("DE-LU",)) -> dict[str, Any]:
+    """Choose exchange prices, the zones and then services in this order."""
+    result = await _start(hass, *zones)
+    return await _step(hass, result, {f"service_{index}": key for index, key in enumerate(services, 1)})
+
+
+async def _create(hass: HomeAssistant, result: dict[str, Any]) -> ConfigEntry:
+    """Return the entry the last step created."""
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert result["result"].state is ConfigEntryState.LOADED
@@ -92,6 +97,16 @@ def _options(result: dict[str, Any]) -> dict[str, str]:
     return {option["value"]: option["label"] for option in selector.config["options"]}
 
 
+def _options_of_first(result: dict[str, Any]) -> list[str]:
+    """Return the services the first field offers."""
+    return next(iter(result["data_schema"].schema.values())).config["options"]
+
+
+def _suggested(result: dict[str, Any]) -> list[Any]:
+    """Return what each field of a form starts with."""
+    return [(key.description or {}).get("suggested_value") for key in result["data_schema"].schema]
+
+
 @pytest.fixture
 async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> AsyncIterator[ConfigEntry]:
     """Energy-Charts first, ENTSO-E behind it, one home in DE-LU."""
@@ -99,14 +114,14 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
     hass.config.country = "DE"
     result = await _choose(hass, "energy_charts", "entsoe")
     result = await _step(hass, result, {"security_token": TOKEN})
-    created = await _create(hass, result, "DE-LU")
+    created = await _create(hass, result)
     yield created
     await hass.config_entries.async_unload(created.entry_id)
 
 
 async def test_setup_with_three_services(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Each asks for what it needs, in their order, and the zones say who lacks them."""
-    hass.config.country = "SE"
+    """Each asks for what it needs, in their order."""
+    hass.config.country = "DE"
 
     result = await _choose(hass, "energy_charts", "entsoe", "nord_pool")
     assert result["step_id"] == "service_entsoe"
@@ -114,17 +129,94 @@ async def test_setup_with_three_services(hass: HomeAssistant, aioclient_mock: Ai
     result = await _step(hass, result, {"security_token": "wrong"})
     assert result["errors"] == {"base": "auth"}
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENTSOE, text=_entsoe_week(100.0))
+    _serve(aioclient_mock)
     result = await _step(hass, result, {"security_token": TOKEN})
     assert result["step_id"] == "service_nord_pool"
     result = await _step(hass, result, {"confirm": False})
     assert result["errors"] == {"base": "not_confirmed"}
     result = await _step(hass, result, {"confirm": True})
 
-    labels = _options(result)
-    assert labels["DE-LU"] == "Germany and Luxembourg"
-    assert labels["SE3"] == "Sweden South-Central (Stockholm) – not at Energy-Charts"
-    assert labels["ES"].endswith("– not at Energy-Charts, Nord Pool")
+    created = await _create(hass, result)
+    assert created.data["services"] == ["energy_charts", "entsoe", "nord_pool"]
+    assert [home.data["home_id"] for home in created.subentries.values()] == ["DE-LU"], "the zone outlived the error"
+    await hass.config_entries.async_unload(created.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("country", "first", "preselected"),
+    [
+        pytest.param("AT", ["AT"], ["AT"], id="one-zone-is-preselected"),
+        pytest.param("NO", ["NO1", "NO2", "NO3", "NO4", "NO5"], [], id="of-several-none"),
+    ],
+)
+async def test_the_zones_of_the_country_come_first(
+    hass: HomeAssistant, country: str, first: list[str], preselected: list[str]
+) -> None:
+    hass.config.country = country
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await _step(hass, result, {"next_step_id": "exchange"})
+
+    assert list(_options(result))[: len(first)] == first
+    assert len(_options(result)) == len(ZONES)
+    assert _suggested(result) == [preselected]
+
+
+@pytest.mark.parametrize(
+    ("zones", "offered", "preselected"),
+    [
+        pytest.param(("DE-LU",), ["energy_charts", "entsoe", "nord_pool"], ["energy_charts"], id="energy-charts"),
+        pytest.param(("ES",), ["entsoe"], ["entsoe"], id="only-entsoe"),
+        pytest.param(("FI",), ["entsoe", "nord_pool"], ["entsoe"], id="nord-pool-is-not-preselected"),
+        pytest.param(("NO1", "NO2"), ["energy_charts", "entsoe", "nord_pool"], ["energy_charts", "entsoe"], id="two"),
+        pytest.param(("ES", "PT"), ["entsoe"], ["entsoe"], id="two-of-one-service"),
+    ],
+)
+async def test_the_services_of_the_zones(
+    hass: HomeAssistant, zones: tuple[str, ...], offered: list[str], preselected: list[str]
+) -> None:
+    """Only those that have one of them, one field each, preselected to cover all without an account if possible."""
+    result = await _start(hass, *zones)
+
+    assert result["step_id"] == "exchange"
+    assert len(result["data_schema"].schema) == len(offered)
+    assert _options_of_first(result) == offered
+    assert [value for value in _suggested(result) if value] == preselected
+
+
+async def test_the_step_says_which_zone_a_service_lacks(hass: HomeAssistant) -> None:
+    result = await _start(hass, "SE3", "SE4")
+
+    assert (
+        "Not available from Energy-Charts: Sweden South-Central (Stockholm)."
+        in result["description_placeholders"]["lacking"]
+    )
+    result = await _step(hass, result, {"service_1": "energy_charts"})
+    assert result["errors"] == {"base": "zone_not_covered"}
+    assert result["description_placeholders"]["homes"] == "Sweden South-Central (Stockholm)"
+
+
+async def test_one_service_is_shown_as_what_it_is(hass: HomeAssistant) -> None:
+    result = await _start(hass, "ES")
+
+    said = result["description_placeholders"]
+    assert said["note"] == "Only one service has your price zone."
+    assert said["services"].startswith("- **ENTSO-E:**")
+    assert said["lacking"] == ""
+
+
+async def test_no_zone_is_an_error(hass: HomeAssistant) -> None:
+    result = await _start(hass)
+
+    assert result["step_id"] == "zones"
+    assert result["errors"] == {"homes": "no_zone_selected"}
+
+
+async def test_add_home_says_which_services_lack_a_zone(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER}
+    )
+
+    assert _options(dict(result))["SE3"] == "Sweden South-Central (Stockholm) – not at Energy-Charts"
 
 
 async def test_the_choice_is_stored_in_its_order(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -208,9 +300,9 @@ async def test_a_zone_in_use_keeps_a_service(hass: HomeAssistant, aioclient_mock
     """Energy-Charts has no SE3, so the home there cannot be left with it alone."""
     serve(aioclient_mock)
     hass.config.country = "SE"
-    result = await _choose(hass, "nord_pool")
+    result = await _choose(hass, "nord_pool", zones=("SE3",))
     result = await _step(hass, result, {"confirm": True})
-    created = await _create(hass, result, "SE3")
+    created = await _create(hass, result)
 
     result = await _reconfigure(hass, created, "energy_charts")
 
@@ -236,11 +328,11 @@ async def test_sweden_in_kronor(
     aioclient_mock.get(f"{ECB}/D.SEK.EUR.SP00.A", text="TIME_PERIOD,OBS_VALUE\n2026-12-18,12\n")
     hass.config.country = "SE"
 
-    result = await _choose(hass, "nord_pool", "entsoe")
+    result = await _choose(hass, "nord_pool", "entsoe", zones=("SE3",))
     result = await _step(hass, result, {"confirm": True})
     assert result["step_id"] == "service_entsoe"
     result = await _step(hass, result, {"security_token": TOKEN})
-    created = await _create(hass, result, "SE3")
+    created = await _create(hass, result)
 
     state = hass.states.get("sensor.sweden_south_central_stockholm_current_electricity_price")
     assert state is not None
@@ -253,14 +345,20 @@ async def test_a_rejected_token_is_asked_for_while_the_other_delivers(
 ) -> None:
     """A repair issue, no reauthentication; reconfiguring with a new token takes it back."""
     hass.config.country = "DE"
-    aioclient_mock.get(ENTSOE, text=_entsoe_week(200.0))
+    asked: list[str] = []
+
+    async def taken_once(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        asked.append(method)
+        if len(asked) == 1:
+            return AiohttpClientMockResponse(method, url, text=_entsoe_week(200.0))
+        return AiohttpClientMockResponse(method, url, status=401)
+
+    aioclient_mock.get(ENTSOE, side_effect=taken_once)
+    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, [100.0] * (7 * 96)))
     result = await _choose(hass, "entsoe", "energy_charts")
     result = await _step(hass, result, {"security_token": TOKEN})
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(ENTSOE, status=401)
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, [100.0] * (7 * 96)))
 
-    created = await _create(hass, result, "DE-LU")
+    created = await _create(hass, result)
 
     state = hass.states.get(PRICE)
     assert state is not None
@@ -397,7 +495,7 @@ async def test_every_error_of_the_setup_gets_its_placeholders(
 async def test_every_other_error_gets_its_placeholders(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    result = await _choose(hass, "nord_pool", "nord_pool")
+    result = await _choose(hass, "nord_pool", "nord_pool", zones=("SE3",))
     assert result["errors"] == {"base": "duplicate_service"}
     assert not _missing_placeholders(result)
 
@@ -408,7 +506,7 @@ async def test_every_other_error_gets_its_placeholders(
 
     serve(aioclient_mock)
     result = await _step(hass, result, {"confirm": True})
-    created = await _create(hass, result, "SE3")
+    created = await _create(hass, result)
     result = await _reconfigure(hass, created, "energy_charts")
     assert result["errors"] == {"base": "zone_not_covered"}
     assert not _missing_placeholders(result)
@@ -435,16 +533,13 @@ async def test_nothing_delivered_is_lost_with_a_day_missing(
 ) -> None:
     """Energy-Charts is down and ENTSO-E lacks the older days: the sensors work, and an action learns what is missing."""
     hass.config.country = "DE"
-    aioclient_mock.get(ENTSOE, text=_entsoe_week(200.0))
-    result = await _choose(hass, "energy_charts", "entsoe")
-    result = await _step(hass, result, {"security_token": TOKEN})
-    aioclient_mock.clear_requests()
     aioclient_mock.get(ENERGY_CHARTS, status=500)
     aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
     prices = series({1: 200.0}, start=TODAY.replace(day=since), end=TODAY + timedelta(days=1))
     aioclient_mock.get(ENTSOE, text=document(prices))
-
-    created = await _create(hass, result, "DE-LU")
+    result = await _choose(hass, "energy_charts", "entsoe")
+    result = await _step(hass, result, {"security_token": TOKEN})
+    created = await _create(hass, result)
 
     state = hass.states.get(PRICE)
     assert state is not None
@@ -481,12 +576,11 @@ async def test_an_older_day_nobody_has_is_no_outage(
 ) -> None:
     """Only a missing today, or a tomorrow that is due, counts; what comes in counts as a fetch."""
     hass.config.country = "DE"
-    aioclient_mock.get(ENTSOE, text=_entsoe_week(200.0))
-    result = await _choose(hass, "energy_charts", "entsoe")
-    result = await _step(hass, result, {"security_token": TOKEN})
     today_only = TODAY + timedelta(days=1)
     _serve_with_a_hole(aioclient_mock, today_only)
-    created = await _create(hass, result, "DE-LU")
+    result = await _choose(hass, "energy_charts", "entsoe")
+    result = await _step(hass, result, {"security_token": TOKEN})
+    created = await _create(hass, result)
     events: list[Event] = []
     hass.bus.async_listen(f"{DOMAIN}_data_updated", events.append)
     [home] = created.runtime_data.homes.values()
@@ -504,3 +598,94 @@ async def test_an_older_day_nobody_has_is_no_outage(
     assert home.coordinator.interval_pool.last_fetch_degraded is not arrives
     assert not arrives or home.coordinator.lifecycle.api_calls_today > 0
     await hass.config_entries.async_unload(created.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("country", "preselected", "missing"),
+    [
+        pytest.param("SE", ["energy_charts", "entsoe"], "Sweden North", id="some-zones-need-another"),
+        pytest.param("FI", ["entsoe"], "Finland", id="no-zone-at-energy-charts"),
+        pytest.param("DE", ["energy_charts"], None, id="energy-charts-has-it"),
+        pytest.param("US", ["energy_charts"], None, id="country-without-zone"),
+    ],
+)
+async def test_without_a_zone_the_country_decides(
+    hass: HomeAssistant, entry_elsewhere: None, country: str, preselected: list[str], missing: str | None
+) -> None:
+    """As when a home is about to move here: its country has to be served."""
+    hass.config.country = country
+
+    result = await _start(hass)
+
+    assert [value for value in _suggested(result) if value] == preselected
+    assert (missing or "") in result["description_placeholders"]["lacking"]
+    assert bool(result["description_placeholders"]["lacking"]) is bool(missing)
+
+
+@pytest.mark.parametrize(
+    ("home_country", "preselected"), [("NO", ["energy_charts", "entsoe"]), ("DE", ["energy_charts"])]
+)
+async def test_a_home_elsewhere_counts_as_well(hass: HomeAssistant, home_country: str, preselected: list[str]) -> None:
+    """A Tibber home in Norway is not left without its zone because Home Assistant is set to Germany."""
+    _tibber_entry(hass, home_country)
+    hass.config.country = "DE"
+
+    result = await _start(hass)
+
+    assert [value for value in _suggested(result) if value] == preselected
+
+
+@pytest.fixture
+def entry_elsewhere(hass: HomeAssistant) -> None:
+    """A home at another source, without a country of its own, so that moving it is possible."""
+    _tibber_entry(hass, None)
+
+
+def _tibber_entry(hass: HomeAssistant, country: str | None) -> None:
+    home = {"id": "home", "timezone": "Europe/Oslo", "country": country, "details": {}}
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="tibber_x",
+        data={"provider": "tibber", "access_token": "x", "account_id": "x", "account_name": ""},
+        subentries_data=[
+            {
+                "subentry_type": SUBENTRY_TYPE_HOME,
+                "title": "Home",
+                "unique_id": "home",
+                "data": {"home_id": "home", "home": home, "options": {}},
+            }
+        ],
+    ).add_to_hass(hass)
+
+
+async def test_a_note_about_one_service_counts_the_zones(hass: HomeAssistant) -> None:
+    result = await _start(hass, "ES", "PT")
+
+    assert result["description_placeholders"]["note"] == "Only one service has your price zones."
+
+
+@pytest.mark.parametrize("step", ["setup", "reauth"])
+async def test_an_empty_token_is_an_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, step: str) -> None:
+    aioclient_mock.get(ENTSOE, status=401)
+    if step == "setup":
+        result = await _choose(hass, "entsoe", zones=("ES",))
+    else:
+        created = MockConfigEntry(
+            domain=DOMAIN,
+            unique_id="exchange_public",
+            data={
+                "provider": "exchange",
+                "services": ["entsoe"],
+                "security_token": "old",
+                "account_id": "public",
+                "account_name": "",
+            },
+        )
+        created.add_to_hass(hass)
+        context = {"source": SOURCE_REAUTH, "entry_id": created.entry_id}
+        result = dict(await hass.config_entries.flow.async_init(DOMAIN, context=context, data=dict(created.data)))
+
+    result = await _step(hass, result, {"security_token": ""})
+
+    assert result["errors"] == {"base": "auth"}
+    assert aioclient_mock.call_count == 0

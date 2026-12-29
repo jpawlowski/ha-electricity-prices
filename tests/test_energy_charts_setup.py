@@ -38,12 +38,16 @@ pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05
 
 
 async def _connect(hass: HomeAssistant) -> dict[str, Any]:
-    """Choose exchange prices and take the preselected Energy-Charts."""
+    """Choose exchange prices, take the preselected zone and Energy-Charts."""
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    assert list(result["menu_options"]) == ["advisor", "tibber", "octopus_germany", "exchange"]
+    assert list(result["menu_options"]) == ["tibber", "octopus_germany", "exchange"]
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
     assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "zones"
+    [zones] = result["data_schema"].schema
+    assert zones.description == {"suggested_value": ["DE-LU"]}
+    result = await flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     assert result["step_id"] == "exchange"
     [first, *_] = result["data_schema"].schema
     assert first.description == {"suggested_value": "energy_charts"}
@@ -60,10 +64,6 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
     hass.config.country = "DE"
 
     result = await _connect(hass)
-    assert result["step_id"] == "zones"
-    [zones] = result["data_schema"].schema
-    assert zones.description == {"suggested_value": ["DE-LU"]}
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Exchange prices"
     await hass.async_block_till_done()

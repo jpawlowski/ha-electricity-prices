@@ -479,6 +479,11 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return self._price_data_manager.last_user_update
 
     @property
+    def known_account(self) -> tuple[datetime, ElectricityPricesAccount] | None:
+        """Return the account data there is, and when the source sent it."""
+        return self._price_data_manager.known_account
+
+    @property
     def account(self) -> ElectricityPricesAccount | None:
         """Return the cached account, or None before it was first fetched."""
         return self._price_data_manager.account

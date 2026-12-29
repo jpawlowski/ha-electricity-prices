@@ -17,7 +17,6 @@ if TYPE_CHECKING:
     from .exchange_price import ElectricityPricesZone
     from .interval import ElectricityPricesInterval
     from .provider import ElectricityPricesCredentialField
-    from .source_profile import ElectricityPricesSourceProfile
 
 
 class ElectricityPricesExchangeService(ABC):
@@ -34,7 +33,9 @@ class ElectricityPricesExchangeService(ABC):
             tick is not stored.
         asks_by_day: Whether it makes a request for every day of a range, so that days nobody needs are not to be
             spanned.
-        profile: The zones it has, and what decides whom it suits.
+        zones: The codes of the bidding zones it has.
+        terms_forbid_use: Whether the terms of the service do not allow this use, so that it is never preselected
+            while another service will do.
 
     """
 
@@ -45,7 +46,8 @@ class ElectricityPricesExchangeService(ABC):
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     requires_confirmation: ClassVar[bool] = False
     asks_by_day: ClassVar[bool] = False
-    profile: ClassVar[ElectricityPricesSourceProfile]
+    zones: ClassVar[frozenset[str]]
+    terms_forbid_use: ClassVar[bool] = False
 
     @abstractmethod
     def __init__(

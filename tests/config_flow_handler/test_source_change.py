@@ -10,12 +10,19 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 import custom_components.electricity_prices as integration
-from custom_components.electricity_prices.api import CONF_SERVICES
+from custom_components.electricity_prices.api import (
+    CONF_SERVICES,
+    ElectricityPricesApiClientAuthenticationError,
+    ElectricityPricesApiClientRateLimitError,
+    ElectricityPricesApiClientTransientError,
+    ElectricityPricesApiClientUnreachableError,
+)
 from custom_components.electricity_prices.api.exchange.provider import (
     ElectricityPricesExchangeProvider as ExchangeProvider,
 )
@@ -87,12 +94,12 @@ async def exchange(hass: HomeAssistant, init_integration: MockConfigEntry) -> As
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     assert result["step_id"] == "zones"
     [key] = result["data_schema"].schema
     assert key.description == {"suggested_value": []}
     assert "Change price source" in result["description_placeholders"]["move_hint"]
     result = await flow.async_configure(result["flow_id"], {"homes": []})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     created = result["result"]
@@ -350,7 +357,7 @@ async def test_no_prices_at_the_new_source_change_nothing(
 
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
 
-    assert result["errors"] == {"base": "connection"}
+    assert result["errors"] == {"base": "service_error"}
     assert TEST_HOME_SUBENTRY_ID in init_integration.subentries
 
 
@@ -661,8 +668,10 @@ async def test_a_source_that_is_not_loaded_is_named(
     result = await init_integration.start_subentry_reconfigure_flow(hass, TEST_HOME_SUBENTRY_ID)
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
 
-    assert result["reason"] == "source_unavailable"
-    assert result["description_placeholders"]["provider"] == "Exchange prices"
+    assert result["reason"] == "no_other_source"
+    assert (
+        "Exchange prices: could not be asked (not available right now" in result["description_placeholders"]["details"]
+    )
 
 
 async def test_the_page_says_when_the_exchange_price_is_gone(
@@ -696,14 +705,152 @@ async def test_a_source_that_cannot_unload_ends_the_flow(
 async def test_a_source_that_does_not_answer_is_named(
     hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
 ) -> None:
-    result = await init_integration.start_subentry_reconfigure_flow(hass, TEST_HOME_SUBENTRY_ID)
     with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "connection"))):
-        result = await hass.config_entries.subentries.async_configure(
-            result["flow_id"], {"next_step_id": "change_source"}
-        )
+        result = await _open_move_page(hass, init_integration, TEST_HOME_SUBENTRY_ID)
 
-    assert result["reason"] == "connection"
-    assert result["description_placeholders"]["provider"] == "Exchange prices"
+    assert result["reason"] == "no_other_source"
+    assert "Exchange prices: could not be asked (no connection)" in result["description_placeholders"]["details"]
+
+
+async def _open_move_page(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> dict[str, Any]:
+    context = {"source": SOURCE_RECONFIGURE, "subentry_id": subentry_id}
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, SUBENTRY_TYPE_HOME), context=context)
+    return dict(
+        await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
+    )
+
+
+@pytest.fixture
+async def zone_home(hass: HomeAssistant, exchange: ConfigEntry) -> str:
+    """Give the entry of exchange prices a home, and return its subentry ID. Tibber's only home is in use."""
+    await _add_zone(hass, exchange, "DE-LU")
+    [subentry_id] = exchange.subentries
+    return subentry_id
+
+
+def _octopus_entry(hass: HomeAssistant) -> None:
+    """Add an Octopus account that is not loaded."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        title="Octopus",
+        unique_id="octopus_germany_x",
+        data={CONF_PROVIDER: "octopus_germany", CONF_ACCOUNT_ID: "x", CONF_ACCOUNT_NAME: ""},
+    ).add_to_hass(hass)
+
+
+async def test_the_page_says_that_every_home_is_in_use(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, zone_home: str
+) -> None:
+    """A home may be new, so the account is asked, but not more than once in a few minutes."""
+    ask = AsyncMock(wraps=source_change.async_check_credentials)
+
+    with patch.object(source_change, "async_check_credentials", ask):
+        for _ in range(3):
+            result = await _open_move_page(hass, exchange, zone_home)
+
+    assert result["reason"] == "no_other_source"
+    details = result["description_placeholders"]["details"]
+    assert "Tibber: every home of the account is already set up" in details
+    assert "remove it there first" in details
+    assert "select no home there" in details
+    assert ask.await_count == 1
+
+
+@pytest.mark.parametrize("another_free", [False, True], ids=["all-in-use", "one-free"])
+async def test_a_home_that_is_new_at_the_account_is_offered(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    exchange: ConfigEntry,
+    zone_home: str,
+    tibber_viewer: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+    another_free: bool,
+) -> None:
+    """A few minutes after the page was last opened, also while another home is free."""
+    first = tibber_viewer["homes"][0]
+    if another_free:
+        tibber_viewer["homes"].append({**first, "id": "old", "appNickname": "Old"})
+    await _open_move_page(hass, exchange, zone_home)
+    tibber_viewer["homes"].append({**first, "id": "new", "appNickname": "New"})
+
+    freezer.tick(timedelta(minutes=6))
+    result = await _open_move_page(hass, exchange, zone_home)
+
+    assert result["step_id"] == "change_source"
+    [selector] = result["data_schema"].schema.values()
+    assert any("New" in option["label"] for option in selector.config["options"])
+
+
+@pytest.mark.parametrize(("free", "where"), [(False, "details"), (True, "note")], ids=["all-in-use", "one-free"])
+async def test_what_was_known_stands_in_for_a_source_that_refuses(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    exchange: ConfigEntry,
+    zone_home: str,
+    tibber_viewer: dict[str, Any],
+    free: bool,
+    where: str,
+) -> None:
+    """With a note that says so."""
+    if free:
+        tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "old", "appNickname": "Old"})
+        await init_integration.runtime_data.homes[TEST_HOME_SUBENTRY_ID].coordinator.refresh_user_data()
+    with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "rate_limited"))):
+        result = await _open_move_page(hass, exchange, zone_home)
+
+    said = result["description_placeholders"][where]
+    assert "Tibber: could not be asked (it is limiting requests right now), so this is what was last known" in said
+
+
+async def test_a_source_nothing_is_known_about_and_one_that_is_not_loaded(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, zone_home: str
+) -> None:
+    """Each is named with its reason."""
+    _octopus_entry(hass)
+    for home in init_integration.runtime_data.homes.values():
+        home.coordinator._price_data_manager._account = None  # noqa: SLF001 - As before the account was ever read.
+
+    with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "rate_limited"))):
+        result = await _open_move_page(hass, exchange, zone_home)
+
+    details = result["description_placeholders"]["details"]
+    assert "Tibber: could not be asked (it is limiting requests right now)." in details
+    assert "Octopus Energy Germany: could not be asked (not available right now" in details
+
+
+@pytest.mark.parametrize(
+    ("error", "shown"),
+    [
+        pytest.param(ElectricityPricesApiClientAuthenticationError("x"), "auth", id="rejected"),
+        pytest.param(ElectricityPricesApiClientRateLimitError(60), "rate_limited", id="rate-limit"),
+        pytest.param(ElectricityPricesApiClientUnreachableError("x"), "connection", id="unreachable"),
+        pytest.param(ElectricityPricesApiClientTransientError("x"), "service_error", id="error"),
+    ],
+)
+async def test_the_confirmation_says_what_is_wrong_with_the_new_source(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    exchange: ConfigEntry,
+    error: Exception,
+    shown: str,
+) -> None:
+    result = await _confirm_page(hass, init_integration, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
+
+    with patch.object(exchange.runtime_data.price_source, "async_get_prices", AsyncMock(side_effect=error)):
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
+
+    assert result["errors"] == {"base": shown}
+
+
+async def test_targets_are_listed_beside_a_source_that_fails(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
+) -> None:
+    _octopus_entry(hass)
+
+    result = await _open_move_page(hass, init_integration, TEST_HOME_SUBENTRY_ID)
+
+    assert result["step_id"] == "change_source"
+    assert "Octopus Energy Germany: could not be asked" in result["description_placeholders"]["note"]
 
 
 def test_the_translation_key_of_every_entity_is_its_key() -> None:

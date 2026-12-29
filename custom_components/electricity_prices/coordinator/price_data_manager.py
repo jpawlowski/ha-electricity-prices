@@ -148,7 +148,9 @@ class ElectricityPricesPriceDataManager:
 
         # Cached data (user data only - price data is in IntervalPool)
         self._account: ElectricityPricesAccount | None = None
+        # When the account data came from the source, and when it was last asked without bringing anything to keep
         self._last_user_update: datetime | None = None
+        self._last_user_check: datetime | None = None
         interval_pool.set_home_source(lambda: self.home)
 
     def _phase_of(self, contract: ElectricityPricesContract | None) -> str:
@@ -166,6 +168,13 @@ class ElectricityPricesPriceDataManager:
     def _has_no_price_yet(self, contract: ElectricityPricesContract | None) -> bool:
         """Return True if no current price is to be expected (see logic.subscription.has_no_price_yet)."""
         return not self._historical and has_no_price_yet(contract, dt_util.now())
+
+    @property
+    def known_account(self) -> tuple[datetime, ElectricityPricesAccount] | None:
+        """Return the account data there is, and when the source sent it."""
+        if self._account is None or self._last_user_update is None:
+            return None
+        return self._last_user_update, self._account
 
     @property
     def account(self) -> ElectricityPricesAccount | None:
@@ -199,6 +208,7 @@ class ElectricityPricesPriceDataManager:
         """Forget the cached user data in memory."""
         self._account = None
         self._last_user_update = None
+        self._last_user_check = None
 
     async def refresh_user_data(self, current_time: datetime) -> ElectricityPricesAccount:
         """
@@ -330,7 +340,8 @@ class ElectricityPricesPriceDataManager:
         """
         phase = self.subscription_phase
         interval = PENDING_USER_UPDATE_INTERVAL if phase == PHASE_PENDING else self._user_update_interval
-        if self._last_user_update is None or as_utc(current_time) - as_utc(self._last_user_update) >= interval:
+        asked = max(filter(None, (self._last_user_update, self._last_user_check)), key=as_utc, default=None)
+        if asked is None or as_utc(current_time) - as_utc(asked) >= interval:
             ended = phase == PHASE_ENDED
             try:
                 self._log.debug("Updating user data")
@@ -341,12 +352,12 @@ class ElectricityPricesPriceDataManager:
                 home = account.home(self.home_id)
                 if ended and (not valid or home is None or self._phase_of(home.contract) == PHASE_ENDED):
                     # Nothing new to learn: look again tomorrow, not every 15 minutes
-                    self._last_user_update = current_time
+                    self._last_user_check = current_time
                     return False
                 if not valid and phase == PHASE_PENDING:
                     # E.g. "running" before the first price: keep the pending copy, look again in an hour
                     self._log.debug("User data not usable yet - keeping the pending copy")
-                    self._last_user_update = current_time
+                    self._last_user_check = current_time
                     return False
                 if not valid:
                     self._log.warning(

@@ -13,7 +13,6 @@ from custom_components.electricity_prices.api.exchange_price import async_to_int
 from custom_components.electricity_prices.api.exchange_rate import ElectricityPricesExchangeRates
 from custom_components.electricity_prices.api.exchange_service import ElectricityPricesExchangeService
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
-from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
 
 from .client import QUARTER_HOUR, async_get_energy_charts_prices
 from .smard import async_get_smard_prices
@@ -38,7 +37,7 @@ class ElectricityPricesEnergyChartsService(ElectricityPricesExchangeService):
     key = "energy_charts"
     name = "Energy-Charts"
     data_credit = "Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0)"
-    profile = ElectricityPricesSourceProfile(zones=frozenset(SMARD_IDS))
+    zones = frozenset(SMARD_IDS)
 
     @override
     def __init__(

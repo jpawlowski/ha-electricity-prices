@@ -5,194 +5,19 @@
         "title": "Velg priskilde",
         "description": "Hvor skal prisene komme fra?",
         "menu_options": {
-          "advisor": "Hjelp meg å velge",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "exchange": "Børspriser"
-        }
-      },
-      "advisor": {
-        "title": "Hvilken priskilde passer for deg?",
-        "description": "Fire korte spørsmål, så får du en anbefaling.",
-        "data": {
-          "country": "Land",
-          "supplier": "Strømleverandør",
-          "pricing": "Hvordan settes strømprisen din?",
-          "new_account": "Jeg kan registrere meg på ett nettsted til"
-        },
-        "data_description": {
-          "country": "Der hjemmet med strømavtalen er.",
-          "supplier": "Selskapet du får strømregningen fra.",
-          "pricing": "Det står i avtalen eller på regningen.",
-          "new_account": "Noen kilder krever sin egen gratis konto eller tilgangsnøkkel. Innlogging hos strømleverandøren din er ikke ment."
-        },
-        "submit": "Vis anbefaling"
-      },
-      "solar": {
-        "title": "Mater du strøm inn på nettet?",
-        "description": "For eksempel fra solcellepaneler.",
-        "data": {
-          "feed_in": "Hva får du betalt for den?"
-        },
-        "data_description": {
-          "feed_in": "Det står i avtalen om innmating."
-        },
-        "submit": "Vis anbefaling"
-      },
-      "finished_tibber": {
-        "title": "Anbefaling: Tibber",
-        "description": "**Hvorfor:** Tibber er leverandøren din og oppgir hele prisen per kWh i landet ditt.\n\n**Fordeler**\n- Prisen du betaler, med alle avgifter: ingenting å legge inn\n- Tibbers egne prisnivåer\n- Tidligere dager er tilgjengelige\n\n**Ulemper**\n- Bare for Tibber-kunder\n- Du trenger et tilgangstoken fra Tibbers utviklerside",
-        "menu_options": {
-          "tibber": "Sett opp Tibber (anbefalt)",
-          "exchange": "Sett opp børspriser",
-          "advisor": "Svar på spørsmålene på nytt"
         },
         "menu_option_descriptions": {
-          "exchange": "Bare børspriser, avgiftene dine legger du inn selv"
-        }
-      },
-      "partial_tibber": {
-        "title": "Anbefaling: Tibber",
-        "description": "**Hvorfor:** Tibber er leverandøren din.\n\n**Fordeler**\n- Børsprisen med Tibbers del og merverdiavgift, fra din egen avtale\n- Tibbers egne prisnivåer\n- Tidligere dager er tilgjengelige\n\n**Ulemper**\n- I landet ditt kan nettleie og elavgift mangle, som nettselskapet ofte fakturerer selv. Legg dem inn under **Priskomponenter** og sammenlign med regningen\n- Bare for Tibber-kunder\n- Du trenger et tilgangstoken fra Tibbers utviklerside",
-        "menu_options": {
-          "tibber": "Sett opp Tibber (anbefalt)",
-          "exchange": "Sett opp børspriser",
-          "advisor": "Svar på spørsmålene på nytt"
-        },
-        "menu_option_descriptions": {
-          "exchange": "Bare børspriser, avgiftene dine legger du inn selv"
-        }
-      },
-      "finished_octopus_germany": {
-        "title": "Anbefaling: Octopus Energy Germany",
-        "description": "**Hvorfor:** Octopus Energy er leverandøren din, og kilden deres oppgir hele prisen per kWh.\n\n**Fordeler**\n- Prisen i avtalen med alle avgifter: ingenting å legge inn\n- Faste, tidsavhengige og dynamiske avtaler\n\n**Ulemper**\n- ⚠️ Ny: Med en ekte konto er bare en fast avtale testet, ikke tidsavhengige og dynamiske. Sammenlign prisene med avtalen din\n- Home Assistant lagrer passordet ditt, og Octopus har varslet at denne typen innlogging skal slutte\n- Med dynamisk avtale finnes det ingen priser for tidligere dager\n- Bare for Octopus-kunder",
-        "menu_options": {
-          "octopus_germany": "Sett opp Octopus Energy Germany (anbefalt)",
-          "exchange": "Sett opp børspriser",
-          "advisor": "Svar på spørsmålene på nytt"
-        },
-        "menu_option_descriptions": {
-          "exchange": "Bare børspriser, avgiftene dine legger du inn selv"
-        }
-      },
-      "exchange_energy_charts": {
-        "title": "Anbefaling: Energy-Charts",
-        "description": "**Hvorfor:** Avtalen din følger strømbørsen, eller du vet det ikke ennå. Prisområder her: **{zones}**. Er ditt ikke med, velg en annen tjeneste i neste steg.\n\n**Fordeler**\n- Ingen konto\n- Tidligere dager er tilgjengelige\n\n**Ulemper**\n- Bare børspriser: legg inn under **Priskomponenter** det leverandøren og nettet legger til, ellers er prisene for lave\n\nViser det seg at prisen din er fast, legg den inn der som **Fast pris i stedet for børsprisen (Norgespris)**.\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "fixed_energy_charts": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i en fastprisavtale hos leverandøren din. Med samme pris hele døgnet og uten betaling som følger børsen **er det ingenting å planlegge**: integrasjonen gir deg lite.\n\n**Det som går:** Hent børsprisene for området ditt fra Energy-Charts (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nFår du et fast beløp for innmating, legger du det inn under **Innmatingspris** som **Fast betaling**. Uten betaling kan innmatingsprisen forbli avslått: strømmen du bruker eller lagrer selv, sparer hele prisen.\n\n**Fordeler**\n- Sensorene viser prisen du betaler\n- Ingen konto\n\n**Ulemper**\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "time_of_day_energy_charts": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i avtalen din hos leverandøren. Tidsvinduene i den kan du likevel planlegge etter.\n\n**Det som går:** Hent børsprisene for området ditt fra Energy-Charts (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nEndrer prisen seg i løpet av døgnet, lager du ett innslag per tidsvindu, for eksempel ett for dagpris og ett for nattpris.\n\nFår du et fast beløp for innmating, legger du det inn under **Innmatingspris** som **Fast betaling**. Uten betaling kan innmatingsprisen forbli avslått: strømmen du bruker eller lagrer selv, sparer hele prisen.\n\n**Fordeler**\n- Billige og dyre perioder følger tidsvinduene dine\n- Ingen konto\n\n**Ulemper**\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "feed_in_energy_charts": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i avtalen din hos leverandøren. Siden betalingen for innmating følger børsen, er det noe å planlegge: når du bruker, lagrer eller mater inn.\n\n**Det som går:** Hent børsprisene for området ditt fra Energy-Charts (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nEndrer prisen seg i løpet av døgnet, lager du ett innslag per tidsvindu, for eksempel ett for dagpris og ett for nattpris.\n\nSlå på **Jeg mater strøm inn på nettet** under **Innmatingspris**. Utgangspunktet er børsprisen; legg inn det avtalen legger til eller trekker fra.\n\n**Fordeler**\n- Innmatingspris og prisforskjell til automasjonene dine\n- Ingen konto\n\n**Ulemper**\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "exchange_entsoe": {
-        "title": "Anbefaling: ENTSO-E",
-        "description": "**Hvorfor:** Avtalen din følger strømbørsen, eller du vet det ikke ennå. Prisområder her: **{zones}**.\n\n**Fordeler**\n- Nesten hele Europa, fra nettoperatørenes offisielle publisering\n- Tidligere dager er tilgjengelige\n\n**Ulemper**\n- Du trenger en gratis konto og et token, og det kan ta opptil tre virkedager\n- Bare børspriser: legg inn under **Priskomponenter** det leverandøren og nettet legger til, ellers er prisene for lave\n- ⚠️ Ny, og ikke testet med et ekte token ennå\n\nViser det seg at prisen din er fast, legg den inn der som **Fast pris i stedet for børsprisen (Norgespris)**.\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "fixed_entsoe": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i en fastprisavtale hos leverandøren din. Med samme pris hele døgnet og uten betaling som følger børsen **er det ingenting å planlegge**: integrasjonen gir deg lite.\n\n**Det som går:** Hent børsprisene for området ditt fra ENTSO-E (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nFår du et fast beløp for innmating, legger du det inn under **Innmatingspris** som **Fast betaling**. Uten betaling kan innmatingsprisen forbli avslått: strømmen du bruker eller lagrer selv, sparer hele prisen.\n\n**Fordeler**\n- Sensorene viser prisen du betaler\n\n**Ulemper**\n- Du trenger en gratis konto og et token, og det kan ta opptil tre virkedager\n- ⚠️ Ny, og ikke testet med et ekte token ennå\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "time_of_day_entsoe": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i avtalen din hos leverandøren. Tidsvinduene i den kan du likevel planlegge etter.\n\n**Det som går:** Hent børsprisene for området ditt fra ENTSO-E (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nEndrer prisen seg i løpet av døgnet, lager du ett innslag per tidsvindu, for eksempel ett for dagpris og ett for nattpris.\n\nFår du et fast beløp for innmating, legger du det inn under **Innmatingspris** som **Fast betaling**. Uten betaling kan innmatingsprisen forbli avslått: strømmen du bruker eller lagrer selv, sparer hele prisen.\n\n**Fordeler**\n- Billige og dyre perioder følger tidsvinduene dine\n\n**Ulemper**\n- Du trenger en gratis konto og et token, og det kan ta opptil tre virkedager\n- ⚠️ Ny, og ikke testet med et ekte token ennå\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "feed_in_entsoe": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i avtalen din hos leverandøren. Siden betalingen for innmating følger børsen, er det noe å planlegge: når du bruker, lagrer eller mater inn.\n\n**Det som går:** Hent børsprisene for området ditt fra ENTSO-E (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nEndrer prisen seg i løpet av døgnet, lager du ett innslag per tidsvindu, for eksempel ett for dagpris og ett for nattpris.\n\nSlå på **Jeg mater strøm inn på nettet** under **Innmatingspris**. Utgangspunktet er børsprisen; legg inn det avtalen legger til eller trekker fra.\n\n**Fordeler**\n- Innmatingspris og prisforskjell til automasjonene dine\n\n**Ulemper**\n- Du trenger en gratis konto og et token, og det kan ta opptil tre virkedager\n- ⚠️ Ny, og ikke testet med et ekte token ennå\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "exchange_nord_pool": {
-        "title": "Anbefaling: Nord Pool",
-        "description": "**Hvorfor:** Avtalen din følger strømbørsen, eller du vet det ikke ennå, du vil ikke registrere deg noe sted, og ingen annen kilde passer uten det. Prisområder her: **{zones}**.\n\n**Fordeler**\n- Ingen konto\n\n**Ulemper**\n- ⚠️ **Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. Oppsettet ber deg bekrefte det\n- Ny, og ikke testet mot tjenesten ennå\n- Eldre dager kan mangle\n- Bare børspriser: legg inn under **Priskomponenter** det leverandøren og nettet legger til, ellers er prisene for lave\n\nViser det seg at prisen din er fast, legg den inn der som **Fast pris i stedet for børsprisen (Norgespris)**.\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "fixed_nord_pool": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i en fastprisavtale hos leverandøren din. Med samme pris hele døgnet og uten betaling som følger børsen **er det ingenting å planlegge**: integrasjonen gir deg lite.\n\n**Det som går:** Hent børsprisene for området ditt fra Nord Pool (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nFår du et fast beløp for innmating, legger du det inn under **Innmatingspris** som **Fast betaling**. Uten betaling kan innmatingsprisen forbli avslått: strømmen du bruker eller lagrer selv, sparer hele prisen.\n\n**Fordeler**\n- Sensorene viser prisen du betaler\n- Ingen konto\n\n**Ulemper**\n- ⚠️ **Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. Oppsettet ber deg bekrefte det\n- Ny, og ikke testet mot tjenesten ennå\n- Eldre dager kan mangle\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "time_of_day_nord_pool": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i avtalen din hos leverandøren. Tidsvinduene i den kan du likevel planlegge etter.\n\n**Det som går:** Hent børsprisene for området ditt fra Nord Pool (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nEndrer prisen seg i løpet av døgnet, lager du ett innslag per tidsvindu, for eksempel ett for dagpris og ett for nattpris.\n\nFår du et fast beløp for innmating, legger du det inn under **Innmatingspris** som **Fast betaling**. Uten betaling kan innmatingsprisen forbli avslått: strømmen du bruker eller lagrer selv, sparer hele prisen.\n\n**Fordeler**\n- Billige og dyre perioder følger tidsvinduene dine\n- Ingen konto\n\n**Ulemper**\n- ⚠️ **Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. Oppsettet ber deg bekrefte det\n- Ny, og ikke testet mot tjenesten ennå\n- Eldre dager kan mangle\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "feed_in_nord_pool": {
-        "title": "Ingen kilde kjenner prisen din",
-        "description": "Ingen kilde kjenner prisen i avtalen din hos leverandøren. Siden betalingen for innmating følger børsen, er det noe å planlegge: når du bruker, lagrer eller mater inn.\n\n**Det som går:** Hent børsprisene for området ditt fra Nord Pool (her: **{zones}**), og legg inn din egen pris under **Priskomponenter** som **Fast pris i stedet for børsprisen (Norgespris)**. Slå av **Legg til merverdiavgift** hvis den allerede er med.\n\nEndrer prisen seg i løpet av døgnet, lager du ett innslag per tidsvindu, for eksempel ett for dagpris og ett for nattpris.\n\nSlå på **Jeg mater strøm inn på nettet** under **Innmatingspris**. Utgangspunktet er børsprisen; legg inn det avtalen legger til eller trekker fra.\n\n**Fordeler**\n- Innmatingspris og prisforskjell til automasjonene dine\n- Ingen konto\n\n**Ulemper**\n- ⚠️ **Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. Oppsettet ber deg bekrefte det\n- Ny, og ikke testet mot tjenesten ennå\n- Eldre dager kan mangle\n- Du må holde din egen pris oppdatert\n\nForhåndsvalgt: {services}, i denne rekkefølgen. Du kan endre det i neste steg.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser (anbefalt)",
-          "advisor": "Svar på spørsmålene på nytt"
-        }
-      },
-      "needs_account": {
-        "title": "Ikke uten å registrere seg",
-        "description": "Uten å registrere deg på et nettsted til passer ingen kilde for landet ditt. Det som ville virket, krever en gratis konto.",
-        "menu_options": {
-          "exchange": "Sett opp børspriser likevel",
-          "advisor": "Svar på spørsmålene på nytt"
-        },
-        "menu_option_descriptions": {
-          "exchange": "Bare børspriser, og du trenger et token, som kan ta tre virkedager"
-        }
-      },
-      "no_data": {
-        "title": "Ingen kilde for dette landet",
-        "description": "Ingen priskilde i denne integrasjonen har priser for landet ditt, så det er ingenting å sette opp. Har leverandøren din en egen kilde, velg den i listen over alle kilder.",
-        "menu_options": {
-          "user": "Vis alle priskilder",
-          "advisor": "Svar på spørsmålene på nytt"
+          "tibber": "Hvis Tibber er strømleverandøren din: Tibber oppgir prisen i avtalen din. Utenfor Tyskland og Nederland kan nettleie og avgifter mangle.",
+          "octopus_germany": "Hvis Octopus er strømleverandøren din i Tyskland: Octopus oppgir den ferdige prisen i avtalen din.",
+          "exchange": "For alle andre strømleverandører, også med fast eller tidsavhengig pris: avgifter og nettleie legger du inn selv. I mange land trenger du ingen konto."
         }
       },
       "tibber": {
         "title": "Skriv inn API-token",
-        "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).",
+        "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).\n\nUtenfor Tyskland og Nederland kan Tibbers pris mangle nettleien og noen avgifter; legg dem inn under **Priskomponenter** etter oppsettet.",
         "data": {
           "access_token": "API-tilgangstoken"
         },
@@ -236,7 +61,7 @@
       },
       "octopus_germany": {
         "title": "Logg inn hos Octopus Energy Germany",
-        "description": "For kunder hos Octopus Energy i Tyskland med fast, tidsavhengig eller dynamisk strømavtale. Skriv inn innloggingen til Octopus-appen eller -nettstedet.\n\n⚠️ **Denne kilden er ny.** En fast avtale er testet med en ekte konto, tidsavhengige og dynamiske er det ikke ennå. Sammenlign prisene med avtalen din. Octopus har varslet at denne typen innlogging forsvinner på et tidspunkt.",
+        "description": "For kunder hos Octopus Energy i Tyskland med fast, tidsavhengig eller dynamisk strømavtale. Skriv inn innloggingen til Octopus-appen eller -nettstedet.\n\nTidsavhengige og dynamiske avtaler er ikke prøvd med en ekte konto ennå. Octopus har varslet at denne typen innlogging forsvinner på et tidspunkt.",
         "data": {
           "email": "E-post",
           "password": "Passord"
@@ -282,7 +107,7 @@
         "data_description": {
           "homes": "Området hjemmet ditt ligger i. Det får sin egen enhet, egne entiteter og egne innstillinger."
         },
-        "submit": "Legg til"
+        "submit": "Fortsett"
       },
       "reauth_entsoe": {
         "title": "ENTSO-E godtar ikke tokenet",
@@ -308,7 +133,7 @@
       },
       "exchange": {
         "title": "Børspriser",
-        "description": "For avtaler som følger strømbørsen. Alle disse tjenestene publiserer resultatet av den samme auksjonen for neste dag, så én kan steppe inn for en annen: den første spørres, den neste bare når den første svikter eller mangler priser.\n\n- **Energy-Charts:** ingen konto, med SMARD som en ekstra vei\n- **ENTSO-E:** nesten hele Europa, med et gratis token\n- **Nord Pool:** ingen konto, men vilkårene for nettstedet tillater ikke automatisk henting av data\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave.",
+        "description": "{note}\n\n{services}{lacking}\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave. Med fast pris og uten innmatingsbetaling til børspris sparer du ingen penger på å planlegge, men du ser når det er mye strøm.",
         "data": {
           "service_1": "Første tjeneste",
           "service_2": "Andre tjeneste (valgfritt)",
@@ -382,7 +207,8 @@
       "no_home_selected": "Velg minst ett hjem.",
       "not_confirmed": "Kryss av for å gå videre, eller lukk dialogen og start uten Nord Pool.",
       "duplicate_service": "Velg hver tjeneste bare én gang.",
-      "zone_not_covered": "Ingen av de valgte tjenestene har prisområdet til: {homes}."
+      "zone_not_covered": "Ingen av de valgte tjenestene har prisområdet til: {homes}.",
+      "no_zone_selected": "Velg minst ett prisområde."
     },
     "abort": {
       "already_configured": "Denne {provider}-kontoen er allerede tilkoblet. For å legge til et annet hjem fra den åpner du integrasjonen og velger **Legg til hjem**.",
@@ -750,7 +576,7 @@
         },
         "change_source": {
           "title": "🔁 Bytt priskilde",
-          "description": "Velg hvilket hjem hos en annen priskilde dette hjemmet skal flytte til. Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.",
+          "description": "Velg hvilket hjem hos en annen priskilde dette hjemmet skal flytte til. Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.{note}",
           "data": {
             "source_home": "Ny priskilde"
           },
@@ -809,7 +635,10 @@
         "empty_fixed_price": "Skriv inn verdien av den faste betalingen, eller slett oppføringen hvis du får børsprisen.",
         "no_prices": "{new_provider} har ingen pris for nåværende tidspunkt. Prøv igjen senere.",
         "connection": "{new_provider} kan ikke nås. Prøv igjen senere.",
-        "invalid_server_url": "Skriv inn en adresse som begynner med http eller https, uten brukernavn, passord eller spørrestreng."
+        "invalid_server_url": "Skriv inn en adresse som begynner med http eller https, uten brukernavn, passord eller spørrestreng.",
+        "auth": "{new_provider} godtar ikke lenger innloggingen. Forny den der først.",
+        "rate_limited": "{new_provider} begrenser forespørslene akkurat nå. Prøv igjen senere.",
+        "service_error": "{new_provider} svarte med en feil. Prøv igjen senere."
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -821,10 +650,9 @@
         "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
         "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
         "finished": "Konfigurasjon fullført.",
-        "no_other_source": "Det finnes ikke noe hjem eller prisområde å flytte til. Legg først til den andre priskilden med **Legg til integrasjon**, velg ikke noe hjem der, og åpne denne siden på nytt.",
+        "no_other_source": "Det finnes ingen ledig bolig og ikke noe prisområde å flytte til.\n\n{details}",
         "source_changed": "✅ Hjemmet henter nå prisene fra {new_provider}.",
         "source_change_failed": "Priskilden kunne ikke byttes. Hjemmet bruker fortsatt {provider}; loggen forklarer hvorfor.",
-        "source_unavailable": "{provider} er satt opp, men ikke tilgjengelig akkurat nå. Sjekk under Enheter og tjenester, og prøv deretter igjen.",
         "source_change_not_now": "Byttet kan ikke starte akkurat nå: en av de to priskildene er ikke lastet inn. Sjekk begge under Enheter og tjenester, og prøv deretter igjen. Ingenting er endret.",
         "source_home_taken": "Dette hjemmet er i mellomtiden lagt til hos {new_provider}. Ingenting ble endret.",
         "source_change_interrupted": "{new_provider} har allerede en kopi av dette hjemmet fra et bytte som ble avbrutt. Start Home Assistant på nytt, det fullfører byttet, og prøv deretter igjen.",
@@ -7777,27 +7605,6 @@
         "energy": "Energi (prisen fra kilden, eller den faste prisen i stedet)"
       }
     },
-    "advisor_supplier": {
-      "options": {
-        "other": "En annen"
-      }
-    },
-    "contract_pricing": {
-      "options": {
-        "exchange": "Den følger strømbørsen: den endres hver time eller hvert kvarter",
-        "fixed": "Den er lik hele døgnet",
-        "time_of_day": "Den er fast, men avhenger av klokkeslettet, for eksempel dag- og nattpris",
-        "unknown": "Vet ikke"
-      }
-    },
-    "feed_in_payment": {
-      "options": {
-        "none": "Jeg mater ikke inn",
-        "unpaid": "Jeg mater inn, men får ikke betalt",
-        "exchange": "Betalingen følger strømbørsen",
-        "fixed": "En fast betaling"
-      }
-    },
     "source_change": {
       "options": {
         "missing_entities": "**Entiteter uten data:** {new_provider} har ingen data for disse entitetene. De beholdes med historikken, men er utilgjengelige: {entities}.",
@@ -7817,7 +7624,39 @@
     },
     "exchange_zone": {
       "options": {
-        "lacking": "ikke hos {services}"
+        "lacking": "ikke hos {services}",
+        "missing": "Hos {service} mangler: {zones}."
+      }
+    },
+    "exchange_service_info": {
+      "options": {
+        "energy_charts": "**Energy-Charts:** ingen konto, med SMARD (data fra det tyske nettilsynet) som en ekstra vei",
+        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; ikke prøvd med et ekte token ennå",
+        "nord_pool": "**Nord Pool:** ingen konto, men vilkårene for nettstedet tillater ikke automatisk henting av data"
+      }
+    },
+    "exchange_note": {
+      "options": {
+        "several": "Prisen er den samme uansett hvilken tjeneste som leverer den: alle publiserer resultatet av den samme auksjonen for neste dag. Derfor kan én steppe inn for en annen: den første spørres, den neste bare når den første svikter eller mangler priser.",
+        "only_one": "Bare én tjeneste har prisområdet ditt.",
+        "only_one_zones": "Bare én tjeneste har prisområdene dine."
+      }
+    },
+    "move_source": {
+      "options": {
+        "none_set_up": "Ingen annen priskilde er satt opp.",
+        "taken": "{source}: alle boligene på kontoen er allerede satt opp.",
+        "no_homes": "{source}: kontoen har ingen bolig.",
+        "failed": "{source}: kunne ikke spørres ({reason}).",
+        "reason_auth": "innloggingen godtas ikke lenger",
+        "reason_connection": "ingen forbindelse",
+        "reason_rate_limited": "begrenser forespørslene akkurat nå",
+        "reason_service_error": "svarte med en feil",
+        "reason_unknown": "uventet feil",
+        "reason_source_unavailable": "ikke tilgjengelig nå, se Enheter og tjenester",
+        "help_taken": "Vil du flytte til en bolig som allerede er satt opp hos den andre kilden, må du fjerne den der først.",
+        "help_add": "En ny kilde legger du til med **Legg til integrasjon** uten å velge en bolig der. Åpne så denne siden igjen.",
+        "stale": "{source}: kunne ikke spørres ({reason}), så dette er det sist kjente."
       }
     }
   }

@@ -4,7 +4,7 @@ sidebar_label: 🧭 Choose a Price Source
 
 # Choose a price source
 
-The price source is where the prices come from. In the setup, **Help me choose** asks four questions (your country, your supplier, how your price is set, and whether you would sign up at one more website; with a fixed price also what you are paid for feeding in) and recommends one. This page is the same answer in a table.
+The price source is where the prices come from. The setup offers three: **Tibber** if Tibber is your supplier, **Octopus Energy Germany** if Octopus is your supplier in Germany, and **Exchange prices** for any other contract that follows the exchange.
 
 ## The sources at a glance
 
@@ -15,7 +15,7 @@ The price source is where the prices come from. In the setup, **Help me choose**
 | **Account or token** | Tibber access token | Octopus login | Depends on the [service](exchange-prices.md#the-services): none for Energy-Charts and Nord Pool, a free token for ENTSO-E |
 | **Price** | Whole price in Germany and the Netherlands; elsewhere parts may be missing | Whole price | Exchange price, you add your fees |
 | **Past days** | Yes | Not with a dynamic tariff | Yes |
-| **Keep in mind** | | New, tested with a real account for a fixed tariff only | Several services can stand in for one another |
+| **Keep in mind** | | Time-of-use and dynamic tariffs not tried with a real account yet | Several services can stand in for one another |
 
 ## Which one to take
 
@@ -27,8 +27,8 @@ The price source is where the prices come from. In the setup, **Help me choose**
 ## Which services of exchange prices
 
 - **[Energy-Charts](energy-charts.md)** if it has your zone, because it needs no account.
-- **[ENTSO-E](entsoe.md)** if Energy-Charts does not have your zone. In Norway, Sweden and Italy, Energy-Charts has only some of the zones; there, **Help me choose** preselects ENTSO-E with Energy-Charts behind it, if you accept an account. ENTSO-E is also a good second service.
-- **[Nord Pool](nord-pool.md)** only if you want no account and Energy-Charts does not have your country (Bulgaria, Estonia, Finland, Latvia, Lithuania, Romania). **The terms of its website do not permit automatic extraction.** Access may be blocked at any time, you use it at your own risk, and the setup asks you to confirm that. **Help me choose** preselects it only in this situation; with a free token, [ENTSO-E](entsoe.md) is the permitted way.
+- **[ENTSO-E](entsoe.md)** if Energy-Charts does not have your zone. In Norway, Sweden and Italy, Energy-Charts has only some of the zones (NO2, SE4 and IT-North). For the others, such as NO1 or SE3, the setup preselects ENTSO-E. ENTSO-E is also a good second service.
+- **[Nord Pool](nord-pool.md)** only if you want no account and Energy-Charts does not have your country (Bulgaria, Estonia, Finland, Latvia, Lithuania, Romania). **The terms of its website do not permit automatic extraction.** Access may be blocked at any time, you use it at your own risk, and the setup asks you to confirm that. The setup never preselects it while another service has your zone; with a free token, [ENTSO-E](entsoe.md) is the permitted way.
 
 ## A fixed price or one by time of day
 
@@ -40,7 +40,10 @@ What it is good for also depends on what you feed into the grid, for example fro
 |---|---|---|
 | Fixed or by time of day | Follows the exchange | Something to plan: when to use, store or feed in. Turn on the [feed-in price](feed-in-price.md) |
 | By time of day | Fixed, none, or you don't feed in | Best and peak price periods follow your time windows. Enter a fixed payment as [feed-in price](feed-in-price.md) |
-| The same all day | Fixed, none, or you don't feed in | Nothing to plan. The integration brings you little |
+| The same all day | Fixed, none, or you don't feed in | Planning saves you no money |
+| The same all day, and you want to use electricity when there is plenty of it | Any | The exchange price shows when that is. **Do not enter your fixed price** |
+
+With a fixed price, a low price at the exchange still shows that there is much electricity. To plan around that, take exchange prices and leave your fixed price out; the prices shown are then not what you pay. [Use electricity when there is plenty of it](fixed-tariff.md) shows how.
 
 If you feed in and get nothing for it, as many do with a balcony power plant, the [feed-in price](feed-in-price.md) can stay turned off. Using or storing the energy yourself saves the full price.
 

@@ -295,6 +295,7 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
+    result = await flow.async_configure(result["flow_id"], {"homes": ["SE3"]})
     result = await flow.async_configure(result["flow_id"], {"service_1": "nord_pool"})
     assert result["step_id"] == "service_nord_pool"
     [key] = result["data_schema"].schema
@@ -306,8 +307,6 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
     assert aioclient_mock.call_count == 0
 
     result = await flow.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"] == "zones"
-    result = await flow.async_configure(result["flow_id"], {"homes": ["SE3"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
 

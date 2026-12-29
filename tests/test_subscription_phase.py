@@ -280,7 +280,7 @@ async def test_ended_subscription_keeps_cache_when_api_has_nothing_new() -> None
 
     assert await manager.update_user_data_if_needed(NOW) is False
     assert manager.account == cached
-    assert manager._last_user_update == NOW  # noqa: SLF001
+    assert manager._last_user_check == NOW  # noqa: SLF001
 
 
 @pytest.mark.unit
@@ -308,7 +308,7 @@ async def test_pending_subscription_keeps_its_copy_until_the_first_price() -> No
 
     assert await manager.update_user_data_if_needed(NOW) is False
     assert manager.account == cached
-    assert manager._last_user_update == NOW  # noqa: SLF001
+    assert manager._last_user_check == NOW  # noqa: SLF001
     assert await manager.update_user_data_if_needed(NOW + timedelta(minutes=30)) is False
     assert query.await_count == 1
 
@@ -557,3 +557,20 @@ async def test_forbidden_user_data_query_keeps_the_cached_copy() -> None:
 
     assert await manager._ensure_user_data(NOW) is False  # noqa: SLF001
     assert manager.account == cached
+
+
+@pytest.mark.unit
+async def test_looking_again_for_an_ended_contract_does_not_make_old_data_new() -> None:
+    """What is known keeps the time the source sent it."""
+    ended = _user_data(_subscription("2025-01-01T00:00:00+01:00", "2026-11-10T00:00:00+01:00"))
+    manager = _manager(ended)
+    manager._last_user_update = NOW - timedelta(days=30)  # noqa: SLF001
+    _account_answers(manager, return_value=ended)
+
+    assert not await manager.update_user_data_if_needed(NOW)
+    assert not await manager.update_user_data_if_needed(NOW + timedelta(minutes=15))
+
+    known = manager.known_account
+    assert known is not None
+    assert known[0] == NOW - timedelta(days=30)
+    assert manager._provider.async_get_account.await_count == 1  # noqa: SLF001

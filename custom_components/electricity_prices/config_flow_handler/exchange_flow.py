@@ -1,7 +1,7 @@
 """
-The steps of the price source "Exchange prices": which services, in which order, and what each of them needs.
+The steps of the price source "Exchange prices": the zone, the services that have it, and what each of them needs.
 
-The same steps set the source up and change it later. A service that needs something has a step of its own, with its
+The steps of the services set the source up and change it later. A service that needs something has a step of its own, with its
 own texts: `service_<key>` in the setup, `reconfigure_<key>` later and `reauth_<key>` for a rejected token.
 """
 
@@ -9,6 +9,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.api import CONF_SERVICES, EXCHANGE_SERVICES, ElectricityPricesExchangeProvider
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_PROVIDER, DOMAIN
 from custom_components.electricity_prices.coordinator.repairs import rejected_issue_id
 from custom_components.electricity_prices.utils.home_config import iter_home_configs
@@ -16,6 +17,7 @@ from custom_components.electricity_prices.utils.providers import source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.translation import async_get_translations
 
 from .schemas import CONF_CONFIRM, CONF_SERVICE_SLOT, get_credentials_schema, get_services_schema
 from .validators import async_check_service
@@ -26,17 +28,15 @@ if TYPE_CHECKING:
     from custom_components.electricity_prices.api import ElectricityPricesExchangeService
     from homeassistant.config_entries import ConfigEntry
 
-# What a new setup starts with: no account, permitted, and the widest use of those
-DEFAULT_SERVICES = ("energy_charts",)
-
 SERVICE_STEPS = ("service", "reconfigure", "reauth")
 """What the step of a service is called: the reason, then its key."""
 
 
 class ElectricityPricesExchangeSteps(ConfigFlow):
-    """Steps of the config flow for exchange prices. Mixed into the handler, which sets `_advised_services`."""
+    """Steps of the config flow for exchange prices. Mixed into the handler, which asks for the zones."""
 
-    _advised_services: tuple[str, ...] = ()
+    # The zones chosen in the setup, None until then
+    _zones: list[str] | None = None
     _services: list[str]
     _credentials: dict[str, Any]
     _pending: list[str]
@@ -53,18 +53,38 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         return partial(self._async_step_service, service)
 
     async def async_step_exchange(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Choose the services of a new setup."""
-        await self.async_set_unique_id(f"{ElectricityPricesExchangeProvider.key}_public")
-        await async_load_translations(self.hass, self.hass.config.language)
-        self._abort_if_unique_id_configured(
-            error="source_already_configured",
-            description_placeholders={
-                "provider": source_name(ElectricityPricesExchangeProvider, self.hass.config.language)
-            },
-        )
-        self._reason = "service"
-        self._credentials = {}
-        return await self._async_step_services("exchange", list(self._advised_services or DEFAULT_SERVICES), user_input)
+        """Start a new setup with the zones, then choose the services that have them."""
+        if self._zones is None:
+            await self.async_set_unique_id(f"{ElectricityPricesExchangeProvider.key}_public")
+            await async_load_translations(self.hass, self.hass.config.language)
+            self._abort_if_unique_id_configured(
+                error="source_already_configured",
+                description_placeholders={
+                    "provider": source_name(ElectricityPricesExchangeProvider, self.hass.config.language)
+                },
+            )
+            self._reason = "service"
+            self._credentials = {}
+            return await self.async_step_zones()
+
+        offered = ElectricityPricesExchangeProvider.services_for(self._zones)
+        preselected = ElectricityPricesExchangeProvider.preselect(self._zones or self._likely_zones())
+        return await self._async_step_services("exchange", offered, preselected, user_input)
+
+    def _likely_zones(self) -> list[str]:
+        """
+        Return the zones a home may be in while none is chosen, as when one is about to move here.
+
+        Those of the country set in Home Assistant, and of the countries of the homes at other sources.
+        """
+        countries = {self.hass.config.country} | {
+            home.country for entry in self._async_current_entries() for home in iter_home_configs(entry)
+        }
+        return [code for code, zone in ZONES.items() if countries & set(zone.all_countries)]
+
+    async def async_step_zones(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Choose the zones; the handler has the step."""
+        raise NotImplementedError
 
     async def async_step_reconfigure_exchange(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the services of the entry, their order and what they need."""
@@ -72,22 +92,25 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         self._reason = "reconfigure"
         self._credentials = ElectricityPricesExchangeProvider.config_from(entry.data)
         return await self._async_step_services(
-            "reconfigure_exchange", ElectricityPricesExchangeProvider.chosen(entry.data), user_input
+            "reconfigure_exchange",
+            list(EXCHANGE_SERVICES),
+            ElectricityPricesExchangeProvider.chosen(entry.data),
+            user_input,
         )
 
     async def _async_step_services(
-        self, step_id: str, current: list[str], user_input: dict[str, Any] | None
+        self, step_id: str, offered: list[str], current: list[str], user_input: dict[str, Any] | None
     ) -> ConfigFlowResult:
         """Show the services and their order, and go on to what the chosen ones need."""
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
-        slots = [CONF_SERVICE_SLOT.format(slot) for slot in range(1, len(EXCHANGE_SERVICES) + 1)]
+        slots = [CONF_SERVICE_SLOT.format(slot) for slot in range(1, len(offered) + 1)]
         if user_input is not None:
             services = [user_input[slot] for slot in slots if user_input.get(slot)]
             current = services
             if len(set(services)) != len(services):
                 errors = {"base": "duplicate_service"}
-            elif self._reason == "reconfigure" and (homes := self._uncovered_homes(services)):
+            elif homes := self._uncovered(services):
                 errors = {"base": "zone_not_covered"}
                 placeholders["homes"] = ", ".join(homes)
             else:
@@ -98,16 +121,40 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
-                get_services_schema(list(EXCHANGE_SERVICES)), dict(zip(slots, current, strict=False))
+                get_services_schema(offered), dict(zip(slots, current, strict=False))
             ),
             errors=errors,
-            description_placeholders=placeholders,
+            description_placeholders=placeholders
+            | (await self._async_describe_services(offered) if step_id == "exchange" else {}),
         )
 
-    def _uncovered_homes(self, services: list[str]) -> list[str]:
-        """Return the homes whose price zone none of the services has."""
+    def _uncovered(self, services: list[str]) -> list[str]:
+        """Return the homes, or in the setup the chosen zones, whose price zone none of the services has."""
         zones = ElectricityPricesExchangeProvider.zones_of(services)
-        return [home.title for home in iter_home_configs(self._get_reconfigure_entry()) if home.home_id not in zones]
+        if self._reason == "reconfigure":
+            entry = self._get_reconfigure_entry()
+            return [home.title for home in iter_home_configs(entry) if home.home_id not in zones]
+        return [ZONES[zone].name for zone in self._zones or () if zone not in zones]
+
+    async def _async_describe_services(self, offered: list[str]) -> dict[str, str]:
+        """Return what the step says about the services on offer: each in a line, and which zone one lacks."""
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+
+        def text(key: str) -> str:
+            return texts[f"component.{DOMAIN}.selector.{key}"]
+
+        zones = self._zones or self._likely_zones()
+        lines = [f"- {text(f'exchange_service_info.options.{key}')}" for key in offered]
+        lacking = [
+            text("exchange_zone.options.missing").format(
+                service=EXCHANGE_SERVICES[key].name, zones=", ".join(ZONES[zone].name for zone in missing)
+            )
+            for key in offered
+            if (missing := [zone for zone in zones if zone not in EXCHANGE_SERVICES[key].zones])
+        ]
+        only_one = "only_one_zones" if len(zones) > 1 else "only_one"
+        note = text(f"exchange_note.options.{'several' if len(offered) > 1 else only_one}")
+        return {"note": note, "services": "\n".join(lines), "lacking": "".join(f"\n\n{line}" for line in lacking)}
 
     def _needs_step(self, key: str) -> bool:
         """Return whether a chosen service asks for something: a token, or a tick if it is new to the entry."""
@@ -133,7 +180,7 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         return await self._async_finish_exchange()
 
     async def _async_finish_exchange(self) -> ConfigFlowResult:
-        """Go on with the zones; the handler creates the entry."""
+        """Create the entry; the handler has the step."""
         raise NotImplementedError
 
     async def _async_step_service(
@@ -149,6 +196,9 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             entered = {field.key: value for field in service.credentials if (value := user_input.get(field.key))}
             if confirm and not user_input.get(CONF_CONFIRM):
                 error = "not_confirmed"
+            elif not kept and len(entered) < len(service.credentials):
+                # An empty field is no token
+                error = "auth"
             elif entered:
                 error = await async_check_service(self.hass, service, entered)
             if error is None:
@@ -178,7 +228,10 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         """Replace the token of a service that rejected it."""
         error = None
         if user_input is not None:
-            error = await async_check_service(self.hass, service, user_input)
+            if all(user_input.get(field.key) for field in service.credentials):
+                error = await async_check_service(self.hass, service, user_input)
+            else:
+                error = "auth"
             if error is None:
                 entry = self._get_reauth_entry()
                 data = ElectricityPricesExchangeProvider.config_from(entry.data) | user_input

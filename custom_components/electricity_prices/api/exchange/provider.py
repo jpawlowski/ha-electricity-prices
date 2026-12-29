@@ -29,7 +29,6 @@ from custom_components.electricity_prices.api.exceptions import (
 from custom_components.electricity_prices.api.nord_pool import ElectricityPricesNordPoolService
 from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
-from custom_components.electricity_prices.api.source_profile import ElectricityPricesSourceProfile
 from custom_components.electricity_prices.api.zones import ZONES
 
 if TYPE_CHECKING:
@@ -85,9 +84,6 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
     home_details = frozenset({"price_area_code"})
     redact_keys = frozenset({"security_token"})
     services: ClassVar[Mapping[str, type[ElectricityPricesExchangeService]]] = SERVICES
-    profile = ElectricityPricesSourceProfile(
-        zones=frozenset().union(*(service.profile.zones for service in SERVICES.values()))
-    )
 
     @override
     @classmethod
@@ -126,12 +122,41 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
     @classmethod
     def zones_of(cls, services: list[str]) -> tuple[str, ...]:
         """Return every zone that at least one of the services has."""
-        return tuple(code for code in ZONES if any(code in cls.services[key].profile.zones for key in services))
+        return tuple(code for code in ZONES if any(code in cls.services[key].zones for key in services))
+
+    @classmethod
+    def services_for(cls, zones: list[str]) -> list[str]:
+        """Return the services that have at least one of the zones; all of them for no zone."""
+        return [key for key, service in cls.services.items() if not zones or service.zones & set(zones)]
+
+    @classmethod
+    def preselect(cls, zones: list[str]) -> list[str]:
+        """
+        Return the services a new setup starts with for these zones, the one to ask first first.
+
+        The best is one without an account whose terms allow the use, else one that needs an account, and only where
+        nothing else has a zone one whose terms forbid it. Each further one is there for a zone the others lack.
+        """
+
+        def rank(key: str) -> tuple[bool, bool]:
+            service = cls.services[key]
+            return service.terms_forbid_use, bool(service.credentials)
+
+        ranked = sorted(cls.services_for(zones), key=rank)
+        if not zones:
+            return ranked[:1]
+        chosen: list[str] = []
+        missing = set(zones)
+        for key in ranked:
+            if missing & cls.services[key].zones:
+                chosen.append(key)
+                missing -= cls.services[key].zones
+        return chosen
 
     @classmethod
     def lacking(cls, services: list[str], zone: str) -> list[str]:
         """Return the names of the services that do not have a zone."""
-        return [cls.services[key].name for key in services if zone not in cls.services[key].profile.zones]
+        return [cls.services[key].name for key in services if zone not in cls.services[key].zones]
 
     @override
     def __init__(
@@ -170,7 +195,7 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         if start >= end:
             msg = f"Invalid time range: start ({start}) must be before end ({end})"
             raise ElectricityPricesApiClientError(msg)
-        candidates = [key for key in self._services if home.id in self._services[key].profile.zones]
+        candidates = [key for key in self._services if home.id in self._services[key].zones]
         if not candidates:
             msg = f"No chosen service has the bidding zone {home.id}"
             raise ElectricityPricesApiClientError(msg)

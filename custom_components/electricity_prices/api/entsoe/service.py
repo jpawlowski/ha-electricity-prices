@@ -9,10 +9,6 @@ from custom_components.electricity_prices.api.exchange_rate import ElectricityPr
 from custom_components.electricity_prices.api.exchange_service import ElectricityPricesExchangeService
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
 from custom_components.electricity_prices.api.provider import ElectricityPricesCredentialField
-from custom_components.electricity_prices.api.source_profile import (
-    ElectricityPricesReservation,
-    ElectricityPricesSourceProfile,
-)
 
 from .client import AREAS, async_get_entsoe_prices
 
@@ -37,9 +33,7 @@ class ElectricityPricesEntsoeService(ElectricityPricesExchangeService):
         "entsoe_mail": "transparency@entsoe.eu",
     }
     data_credit = "ENTSO-E Transparency Platform"
-    profile = ElectricityPricesSourceProfile(
-        zones=frozenset(AREAS), reservations=frozenset({ElectricityPricesReservation.UNTESTED})
-    )
+    zones = frozenset(AREAS)
 
     @override
     def __init__(

@@ -47,3 +47,8 @@ ZONES = {
         ElectricityPricesZone("SK", "Slovakia", "SK", "Europe/Bratislava"),
     )
 }
+
+
+def zones_in(country: str, zones: frozenset[str]) -> tuple[str, ...]:
+    """Return those of the zones that are in a country, in the order of the zones."""
+    return tuple(code for code, zone in ZONES.items() if code in zones and country in zone.all_countries)

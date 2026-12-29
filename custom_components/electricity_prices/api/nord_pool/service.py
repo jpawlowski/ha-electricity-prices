@@ -13,10 +13,6 @@ from custom_components.electricity_prices.api.exchange_price import async_to_int
 from custom_components.electricity_prices.api.exchange_rate import ElectricityPricesExchangeRates
 from custom_components.electricity_prices.api.exchange_service import ElectricityPricesExchangeService
 from custom_components.electricity_prices.api.interval import ElectricityPricesInterval
-from custom_components.electricity_prices.api.source_profile import (
-    ElectricityPricesReservation,
-    ElectricityPricesSourceProfile,
-)
 
 from .client import AREAS, async_get_nord_pool_prices
 
@@ -38,10 +34,8 @@ class ElectricityPricesNordPoolService(ElectricityPricesExchangeService):
     name = "Nord Pool"
     requires_confirmation = True
     asks_by_day = True
-    profile = ElectricityPricesSourceProfile(
-        zones=frozenset(AREAS),
-        reservations=frozenset({ElectricityPricesReservation.TERMS, ElectricityPricesReservation.UNTESTED}),
-    )
+    zones = frozenset(AREAS)
+    terms_forbid_use = True
 
     # For all instances: a refusal also counts for the next attempt to set up, which makes a new one
     _paused_until: ClassVar[datetime | None] = None

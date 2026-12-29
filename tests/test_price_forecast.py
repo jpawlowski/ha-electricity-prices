@@ -65,7 +65,6 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
     hass.config.country = "DE"
     await hass.config.async_set_time_zone("Europe/Berlin")
     result = await _connect(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     created = result["result"]  # pyright: ignore[reportTypedDictNotRequiredAccess]
     await hass.async_block_till_done()
     yield created
