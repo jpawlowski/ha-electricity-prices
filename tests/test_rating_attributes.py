@@ -6,8 +6,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .test_energy_charts_setup import entry
 from .test_feed_in import _save
+from .test_smard_setup import entry
 
 __all__ = ["entry"]
 

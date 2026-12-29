@@ -174,7 +174,7 @@
       },
       "service_nord_pool": {
         "title": "Børspriser fra Nord Pool",
-        "description": "**Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. For de fleste prisområder er Energy-Charts eller ENTSO-E alternativet.",
+        "description": "**Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. For de fleste prisområder er SMARD eller ENTSO-E alternativet.",
         "data": {
           "confirm": "Jeg tar denne risikoen"
         },
@@ -185,7 +185,7 @@
       },
       "reconfigure_nord_pool": {
         "title": "Børspriser fra Nord Pool",
-        "description": "Du legger til Nord Pool. **Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. For de fleste prisområder er Energy-Charts eller ENTSO-E alternativet.",
+        "description": "Du legger til Nord Pool. **Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. For de fleste prisområder er SMARD eller ENTSO-E alternativet.",
         "data": {
           "confirm": "Jeg tar denne risikoen"
         },
@@ -7617,7 +7617,7 @@
     },
     "exchange_service": {
       "options": {
-        "energy_charts": "Energy-Charts (ingen konto)",
+        "smard": "SMARD (ingen konto)",
         "entsoe": "ENTSO-E (gratis token)",
         "nord_pool": "Nord Pool (ikke tillatt etter vilkårene)"
       }
@@ -7630,7 +7630,7 @@
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** ingen konto, med SMARD (data fra det tyske nettilsynet) som en ekstra vei",
+        "smard": "**SMARD:** ingen konto, data fra det tyske nettilsynet",
         "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; ikke prøvd med et ekte token ennå",
         "nord_pool": "**Nord Pool:** ingen konto, men vilkårene for nettstedet tillater ikke automatisk henting av data"
       }

@@ -106,6 +106,11 @@ class ElectricityPricesProvider(ABC):
         return cls.data_credit or cls.name
 
     @classmethod
+    def extra_credits(cls, delivered_by: frozenset[str]) -> list[str]:
+        """Return who else the attribution has to name, for prices that came from there."""
+        return []
+
+    @classmethod
     @abstractmethod
     def price_basis(cls, country: str | None) -> ElectricityPricesPriceBasis:
         """

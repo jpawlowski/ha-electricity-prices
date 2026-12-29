@@ -174,7 +174,7 @@
       },
       "service_nord_pool": {
         "title": "Beursprijzen van Nord Pool",
-        "description": "**De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn Energy-Charts of ENTSO-E het alternatief.",
+        "description": "**De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn SMARD of ENTSO-E het alternatief.",
         "data": {
           "confirm": "Ik neem dit risico"
         },
@@ -185,7 +185,7 @@
       },
       "reconfigure_nord_pool": {
         "title": "Beursprijzen van Nord Pool",
-        "description": "Je voegt Nord Pool toe. **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn Energy-Charts of ENTSO-E het alternatief.",
+        "description": "Je voegt Nord Pool toe. **De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn SMARD of ENTSO-E het alternatief.",
         "data": {
           "confirm": "Ik neem dit risico"
         },
@@ -7617,7 +7617,7 @@
     },
     "exchange_service": {
       "options": {
-        "energy_charts": "Energy-Charts (geen account)",
+        "smard": "SMARD (geen account)",
         "entsoe": "ENTSO-E (gratis token)",
         "nord_pool": "Nord Pool (niet toegestaan volgens de voorwaarden)"
       }
@@ -7630,7 +7630,7 @@
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** geen account, met SMARD (gegevens van de Duitse netwerktoezichthouder) als tweede weg",
+        "smard": "**SMARD:** geen account, gegevens van de Duitse netwerktoezichthouder",
         "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token; nog niet met een echt token geprobeerd",
         "nord_pool": "**Nord Pool:** geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe"
       }

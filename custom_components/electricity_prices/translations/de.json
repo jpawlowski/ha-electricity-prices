@@ -174,7 +174,7 @@
       },
       "service_nord_pool": {
         "title": "Börsenpreise von Nord Pool",
-        "description": "**Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Für die meisten Preiszonen sind Energy-Charts oder ENTSO-E die Alternative.",
+        "description": "**Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Für die meisten Preiszonen sind SMARD oder ENTSO-E die Alternative.",
         "data": {
           "confirm": "Ich trage dieses Risiko"
         },
@@ -185,7 +185,7 @@
       },
       "reconfigure_nord_pool": {
         "title": "Börsenpreise von Nord Pool",
-        "description": "Du fügst Nord Pool hinzu. **Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Für die meisten Preiszonen sind Energy-Charts oder ENTSO-E die Alternative.",
+        "description": "Du fügst Nord Pool hinzu. **Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Für die meisten Preiszonen sind SMARD oder ENTSO-E die Alternative.",
         "data": {
           "confirm": "Ich trage dieses Risiko"
         },
@@ -7617,7 +7617,7 @@
     },
     "exchange_service": {
       "options": {
-        "energy_charts": "Energy-Charts (kein Konto)",
+        "smard": "SMARD (kein Konto)",
         "entsoe": "ENTSO-E (kostenloser Token)",
         "nord_pool": "Nord Pool (laut Nutzungsbedingungen nicht erlaubt)"
       }
@@ -7630,7 +7630,7 @@
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** kein Konto, mit SMARD (Daten der Bundesnetzagentur) als zweitem Weg",
+        "smard": "**SMARD:** kein Konto, Daten der Bundesnetzagentur",
         "entsoe": "**ENTSO-E:** fast ganz Europa, mit kostenlosem Token; noch nicht mit einem echten Token ausprobiert",
         "nord_pool": "**Nord Pool:** kein Konto, aber die Nutzungsbedingungen der Website erlauben keinen automatischen Abruf"
       }

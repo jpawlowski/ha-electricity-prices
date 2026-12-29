@@ -2,7 +2,6 @@
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
-import re
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
@@ -21,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
-from .test_energy_charts import ENERGY_CHARTS, energy_charts_answer
+from .test_smard import serve_smard
 
 BERLIN = ZoneInfo("Europe/Berlin")
 FIRST_DAY = datetime(2026, 12, 23, tzinfo=BERLIN)
@@ -50,8 +49,8 @@ async def _connect(hass: HomeAssistant) -> dict[str, Any]:
     result = await flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
     assert result["step_id"] == "exchange"
     [first, *_] = result["data_schema"].schema
-    assert first.description == {"suggested_value": "energy_charts"}
-    return dict(await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"}))
+    assert first.description == {"suggested_value": "smard"}
+    return dict(await flow.async_configure(result["flow_id"], {"service_1": "smard"}))
 
 
 @pytest.fixture
@@ -60,7 +59,7 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Asy
     today = 6 * 96
     prices = [100.0] * (7 * 96)
     prices[today + 48 : today + 52] = [50.0] * 4
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, list(prices)))
+    serve_smard(aioclient_mock, FIRST_DAY, list(prices))
     hass.config.country = "DE"
 
     result = await _connect(hass)
@@ -219,7 +218,7 @@ async def test_a_contract_that_bills_by_the_hour(
     prices[today + 48 : today + 52] = [40.0, 80.0, 120.0, 160.0]
     await hass.config_entries.async_unload(entry.entry_id)
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, list(prices)))
+    serve_smard(aioclient_mock, FIRST_DAY, list(prices))
     [subentry] = entry.subentries
     await async_remove_pool_storage(hass, subentry_storage_id(entry.entry_id, subentry))
     await hass.config_entries.async_setup(entry.entry_id)
@@ -251,7 +250,6 @@ async def test_a_contract_that_bills_by_the_hour(
     assert answer is not None
     assert [round(each["total"], 6) for each in answer["price_info"]] == [0.11, 0.13]
 
-    aioclient_mock.get(re.compile("https://www.smard.de/.*"), json={"timestamps": []})
     requests = aioclient_mock.call_count
     unpublished = {
         "start_time": datetime(2026, 12, 29, 23, 30, tzinfo=BERLIN),
@@ -347,7 +345,7 @@ async def test_reconfigure_offers_the_services(hass: HomeAssistant, entry: MockC
 
     assert result["step_id"] == "reconfigure_exchange"
     [first, *_] = result["data_schema"].schema
-    assert first.description == {"suggested_value": "energy_charts"}
+    assert first.description == {"suggested_value": "smard"}
 
 
 async def test_the_history_covers_72_hours_when_summer_time_begins(entry: ConfigEntry) -> None:

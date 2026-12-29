@@ -1,8 +1,8 @@
 """
 The bidding zones whose prices may be used and passed on.
 
-Energy-Charts knows more zones, but only these come from SMARD under CC BY 4.0; it allows the others for private and
-internal use only.
+SMARD publishes them under CC BY 4.0. Energy-Charts, the reserve, knows more zones but allows the others for private
+and internal use only.
 """
 
 SMARD_IDS = {
@@ -22,4 +22,4 @@ SMARD_IDS = {
     "SE4": 258,
     "SI": 260,
 }
-"""The number of the price series of each zone at SMARD."""
+"""The filter of the price series of each zone at SMARD."""

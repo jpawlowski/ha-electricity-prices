@@ -14,7 +14,7 @@ from custom_components.electricity_prices.coordinator.interval_pool import Elect
 from custom_components.electricity_prices.coordinator.interval_pool.garbage_collector import MAX_CACHE_SIZE
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
-from tests.test_energy_charts import ENERGY_CHARTS, energy_charts_answer
+from tests.test_smard import serve_smard
 
 pytestmark = pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")
 
@@ -98,13 +98,13 @@ async def test_get_price_returns_sixty_days(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hourly_billing: bool
 ) -> None:
     first = TODAY - timedelta(days=70)
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(first, [100.0] * (72 * 96)))
+    serve_smard(aioclient_mock, first, [100.0] * (72 * 96))
     hass.config.country = "DE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
     result = await flow.async_configure(result["flow_id"], {"homes": ["DE-LU"]})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "smard"})
     await hass.async_block_till_done()
     entry = result["result"]
     [home] = entry.subentries.values()

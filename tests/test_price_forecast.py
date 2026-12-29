@@ -21,9 +21,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from . import conftest
-from .test_energy_charts import ENERGY_CHARTS, energy_charts_answer
-from .test_energy_charts_setup import FIRST_DAY, _connect
 from .test_price_forecast_source import forecast_answer
+from .test_smard import ENERGY_CHARTS, serve_smard
+from .test_smard_setup import FIRST_DAY, _connect
 
 BERLIN = ZoneInfo("Europe/Berlin")
 NOW = datetime(2026, 12, 29, 12, 5, tzinfo=BERLIN)
@@ -47,8 +47,7 @@ def _forecast() -> dict[str, Any]:
 
 def _mock_exchange(aioclient_mock: AiohttpClientMocker) -> None:
     """Answer for the published prices; neither source has any for tomorrow yet."""
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, _published()))
-    aioclient_mock.get(SMARD, json={"timestamps": [1794783600000], "series": []})
+    serve_smard(aioclient_mock, FIRST_DAY, _published())
 
 
 def _published() -> list[float | None]:
