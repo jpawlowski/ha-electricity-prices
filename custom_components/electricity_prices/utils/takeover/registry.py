@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .identifiers import OLD_DOMAIN, new_identifiers, new_unique_ids
+from .identifiers import OLD_DOMAIN, ElectricityPricesOldIds, new_identifiers, new_unique_ids
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 class ElectricityPricesPendingEntries:
     """The registry entries of one old entry that are not here yet."""
 
-    old: ConfigEntry
+    old: ElectricityPricesOldIds
     entities: list[tuple[er.RegistryEntry, str]] = field(default_factory=list)
     devices: list[tuple[dr.DeviceEntry, set[tuple[str, str]]]] = field(default_factory=list)
 
@@ -35,9 +35,11 @@ class ElectricityPricesMovedEntries:
     devices: list[dr.DeviceEntry] = field(default_factory=list)
 
 
-def find_pending(hass: HomeAssistant, entry: ConfigEntry, old: ConfigEntry) -> ElectricityPricesPendingEntries:
+def find_pending(
+    hass: HomeAssistant, entry: ConfigEntry, old: ElectricityPricesOldIds
+) -> ElectricityPricesPendingEntries:
     """
-    Return what of an old entry is not here yet.
+    Return what of an old entry is not here yet, which the registries can still name when the entry itself is gone.
 
     What is here already and older stays, and so does its younger copy with the old entry: when only the registries were
     saved, the old integration creates everything a second time.
@@ -92,7 +94,7 @@ def move_here(
     moves = list(moves)
     entities, devices = er.async_get(hass), dr.async_get(hass)
 
-    def subentry_of(item: er.RegistryEntry | dr.DeviceEntry, old: ConfigEntry) -> str:
+    def subentry_of(item: er.RegistryEntry | dr.DeviceEntry, old: ElectricityPricesOldIds) -> str:
         view = item.config_subentry_id
         return view if view and view in entry.subentries else old.entry_id
 

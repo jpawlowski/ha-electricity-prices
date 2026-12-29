@@ -6,13 +6,7 @@ unique IDs and device identifiers, and references.py lists what a user wrote tha
 them changes anything. move.py moves the homes here, or gives them back.
 """
 
-from .move import (
-    ElectricityPricesTakeover,
-    async_take_over_into,
-    forget_finished_takeovers,
-    prepare_takeover,
-    takeover_entry,
-)
+from .move import ElectricityPricesTakeover, async_take_over_into, prepare_takeover, resume_takeovers, takeover_entry
 from .old_entries import (
     ElectricityPricesOldAccount,
     ElectricityPricesOldHome,
@@ -39,8 +33,8 @@ __all__ = [
     "async_find_references",
     "async_take_over_into",
     "find_old_accounts",
-    "forget_finished_takeovers",
     "prepare_takeover",
+    "resume_takeovers",
     "takeover_entry",
     "translate_home",
     "translate_options",

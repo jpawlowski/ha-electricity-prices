@@ -19,8 +19,8 @@ from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.utils.takeover import (
     async_take_over_into,
     find_old_accounts,
-    forget_finished_takeovers,
     move,
+    resume_takeovers,
     takeover_entry,
 )
 from homeassistant.config_entries import (
@@ -31,7 +31,8 @@ from homeassistant.config_entries import (
     ConfigEntryDisabler,
     ConfigEntryState,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
@@ -173,7 +174,9 @@ def _registry(hass: HomeAssistant, *entry_ids: str, with_owner: bool = False) ->
 
 
 def _phases(entry: ConfigEntry) -> dict[str, str] | None:
-    return entry.data.get("takeover")
+    """Return the phase of each old entry, or None without a note."""
+    note = entry.data.get("takeover")
+    return note and {old_id: old["phase"] for old_id, old in note.items()}
 
 
 async def test_everything_a_user_knows_stays(hass: HomeAssistant, running: MockConfigEntry) -> None:
@@ -714,7 +717,7 @@ async def test_the_old_entry_enabled_again_later_takes_nothing_back(
 
     assert new.state is ConfigEntryState.LOADED
     assert _registry(hass, new.entry_id, with_owner=True) == taken_over
-    forget_finished_takeovers(hass)
+    resume_takeovers(hass)
     assert _phases(new) is None
 
 
@@ -750,6 +753,68 @@ def _put_on_disk(
     return device.id, entity.id
 
 
+def _note_moved(hass: HomeAssistant, new: MockConfigEntry) -> None:
+    note = {old_id: {**old, "phase": "moved"} for old_id, old in new.data["takeover"].items()}
+    hass.config_entries.async_update_entry(new, data={**new.data, "takeover": note})
+
+
+@pytest.mark.usefixtures("installed", "mock_api")
+@pytest.mark.parametrize("disabled", [False, True], ids=["enabled", "disabled"])
+@pytest.mark.parametrize("device_moved", [False, True], ids=["device-old", "device-moved"])
+@pytest.mark.parametrize("entities_moved", [False, True], ids=["entities-old", "entities-moved"])
+async def test_an_old_entry_deleted_before_the_registries_were_saved_loses_nothing(
+    hass: HomeAssistant,
+    entities_moved: bool,
+    device_moved: bool,
+    disabled: bool,
+) -> None:
+    """The registries still name it, and Home Assistant clears away what belongs to no entry once it has started."""
+    hass.set_state(CoreState.starting)
+    old = old_entry()
+    old.add_to_hass(hass)
+    new = _new_entry(hass)
+    device_id, entity_id = _put_on_disk(hass, old, new, entities_moved=entities_moved, device_moved=device_moved)
+    _note_moved(hass, new)
+    # As if only the config entries were saved: removing it would clear the registries
+    del hass.config_entries._entries[OLD_ENTRY_ID]  # noqa: SLF001
+    if disabled:
+        object.__setattr__(new, "disabled_by", ConfigEntryDisabler.USER)
+    dr.async_setup_cleanup(hass, dr.async_get(hass))
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+    hass.bus.async_fire_internal(EVENT_HOMEASSISTANT_STARTED)
+    hass.set_state(CoreState.running)
+    await hass.async_block_till_done()
+
+    entity = er.async_get(hass).async_get(MY_PRICE)
+    assert entity is not None
+    assert (entity.id, entity.unique_id) == (entity_id, f"{PREFIX}_{SENSORS[0]}")
+    assert (entity.config_entry_id, entity.config_subentry_id) == (new.entry_id, OLD_ENTRY_ID)
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, PREFIX), new.entry_id)
+    assert (device.id, device.name_by_user, entity.device_id) == (device_id, "My house", device_id)
+    resume_takeovers(hass)
+    assert _phases(new) is None
+
+
+@pytest.mark.usefixtures("mock_api", "two_homes")
+async def test_no_old_entry_starts_while_another_is_disabled(hass: HomeAssistant) -> None:
+    """At a start the old integration may load only then, and would create the entities of a home a second time."""
+    new_entries: list[MockConfigEntry] = []
+    phases: list[Any] = []
+    with old_integration(hass, on_setup=lambda _entry: phases.append(set(_phases(new_entries[0]).values()))):
+        old_entry("a1").add_to_hass(hass)
+        old_entry("a2", home_id="home-2").add_to_hass(hass)
+        new_entries.append(_new_entry(hass))
+
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+
+    assert new_entries[0].state is ConfigEntryState.LOADED
+    assert _phases(new_entries[0]) == {"a1": "moved", "a2": "moved"}
+    assert {"moved"} not in phases
+
+
 @pytest.mark.usefixtures("installed", "mock_api")
 @pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
 @pytest.mark.parametrize("device_moved", [False, True], ids=["device-old", "device-moved"])
@@ -769,7 +834,7 @@ async def test_a_restart_in_between_ends_in_the_same_place(
     new = _new_entry(hass)
     device_id, entity_id = _put_on_disk(hass, old, new, entities_moved=entities_moved, device_moved=device_moved)
     if phase == "moved":
-        hass.config_entries.async_update_entry(new, data={**new.data, "takeover": {OLD_ENTRY_ID: "moved"}})
+        _note_moved(hass, new)
         object.__setattr__(old, "disabled_by", ConfigEntryDisabler.USER)
     freezer.tick(60)
 
@@ -788,7 +853,7 @@ async def test_a_restart_in_between_ends_in_the_same_place(
     assert (device.id, device.name_by_user, entity.device_id) == (device_id, "My house", device_id)
 
     # What the next start finds is what was saved
-    forget_finished_takeovers(hass)
+    resume_takeovers(hass)
     assert _phases(new) is None
 
 

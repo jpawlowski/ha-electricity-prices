@@ -1,6 +1,6 @@
 """The unique IDs and device identifiers of the old integration, and what they become here."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.entity_utils.device import entity_unique_id
@@ -20,6 +20,20 @@ OLD_DOMAIN = "tibber_prices"
 _RENAMED_KEYS = {"trend_change_in_minutes": "next_price_trend_change_in"}
 
 
+class ElectricityPricesOldIds(Protocol):
+    """What the IDs of an old home are made of: its config entry, or what is remembered of it."""
+
+    @property
+    def entry_id(self) -> str:
+        """Return the ID of the entry."""
+        ...
+
+    @property
+    def unique_id(self) -> str | None:
+        """Return the unique ID of the entry, which names the account and the home."""
+        ...
+
+
 def account_of(entry: ConfigEntry) -> str | None:
     """Return the account an old entry belongs to, or None where its unique ID does not name one with the home."""
     home_id = entry.data.get("home_id")
@@ -35,7 +49,7 @@ def old_home_device(hass: HomeAssistant, entry: ConfigEntry) -> DeviceEntry | No
     return dr.async_get(hass).async_get_device_by_identifier(identifier, entry.entry_id)
 
 
-def new_unique_ids(entry: ConfigEntry, prefix: str, entities: Iterable[RegistryEntry]) -> dict[str, str]:
+def new_unique_ids(entry: ElectricityPricesOldIds, prefix: str, entities: Iterable[RegistryEntry]) -> dict[str, str]:
     """
     Return the unique ID each entity of an old entry gets here, by its registry ID.
 
@@ -44,7 +58,7 @@ def new_unique_ids(entry: ConfigEntry, prefix: str, entities: Iterable[RegistryE
     it is still there.
 
     Args:
-        entry: The old entry.
+        entry: The old entry, or what is remembered of it.
         prefix: What the unique IDs of the home start with here.
         entities: Its registry entries.
 
@@ -78,7 +92,7 @@ def _renamed(rest: str) -> str:
     return rest
 
 
-def new_identifiers(entry: ConfigEntry, prefix: str, device: DeviceEntry) -> set[tuple[str, str]]:
+def new_identifiers(entry: ElectricityPricesOldIds, prefix: str, device: DeviceEntry) -> set[tuple[str, str]]:
     """Return the identifiers a device of an old entry gets here; those of other integrations stay."""
 
     def translate(value: str) -> str:

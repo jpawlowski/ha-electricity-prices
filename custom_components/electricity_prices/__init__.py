@@ -54,7 +54,7 @@ from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
 from .utils.providers import create_provider, find_provider
 from .utils.registry_move import finish_interrupted_moves
-from .utils.takeover import ElectricityPricesTakeover, forget_finished_takeovers, prepare_takeover
+from .utils.takeover import ElectricityPricesTakeover, prepare_takeover, resume_takeovers
 from .utils.translations import async_load_translations
 
 if TYPE_CHECKING:
@@ -87,7 +87,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_services(hass)
     # Before any entry is set up, which would create the entities of a copy a second time
     finish_interrupted_moves(hass)
-    forget_finished_takeovers(hass)
+    resume_takeovers(hass)
     if await async_install_selected(hass):
         async_at_started(hass, async_reload_automations)
 

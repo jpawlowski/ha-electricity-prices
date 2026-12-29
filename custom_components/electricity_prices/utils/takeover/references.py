@@ -1,12 +1,13 @@
 """
-What a user wrote that names the old integration: in automations, scripts and dashboards kept by Home Assistant.
+What a user wrote that needs a change: in automations, scripts, dashboards and helpers kept by Home Assistant.
 
-Entities and devices keep their IDs, so only what names the integration itself needs a change: its actions, cards,
-blueprints, its event, its color variables, and templates or filters that ask for its entities.
+Entities and devices keep their IDs, so what names one goes on working. Two things do not: what names the integration
+itself, such as its actions, cards, blueprints, event, color variables, and templates or filters that ask for its
+entities; and what reads one of the few values that are other ones here than in 1.1.0.
 """
 
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 import re
 from typing import TYPE_CHECKING, Any
@@ -77,6 +78,23 @@ _TEMPLATE = re.compile(rf"integration_entities\(\s*(['\"]){OLD_DOMAIN}\1\s*\)")
 _DOMAIN = re.compile(rf"^{OLD_DOMAIN}$|(?<=['\"]){OLD_DOMAIN}(?=['\"])")
 
 
+# What some entities say in another way than 1.1.0 did, by the end of their keys
+_RATING = "_price_rating"
+_RATING_ATTRIBUTE = re.compile(r"\blevel_(id|value)\b")
+_MINUTES = ("_period_duration", "_phase_duration", "_remaining_minutes", "_in_minutes")
+_MINUTES_ATTRIBUTE = re.compile(r"\b(?:period_duration|phase_duration|remaining|next_in)_minutes\b")
+_STARTS_IN = "_price_next_in_minutes"
+
+
+class ElectricityPricesReferencePlace(StrEnum):
+    """Where something is written."""
+
+    AUTOMATION = "automation"
+    SCRIPT = "script"
+    DASHBOARD = "dashboard"
+    HELPER = "helper"
+
+
 class ElectricityPricesReferenceKind(StrEnum):
     """What of the old integration is named."""
 
@@ -88,6 +106,12 @@ class ElectricityPricesReferenceKind(StrEnum):
     TEMPLATE = "template"
     DOMAIN = "domain"
     """The name of the integration alone, such as in the filter of a card or in JavaScript."""
+    RENAMED_ATTRIBUTE = "renamed_attribute"
+    """An attribute of an entity that has another name here."""
+    MINUTES = "minutes"
+    """An attribute in minutes that held seconds in 1.1.0."""
+    NO_PERIOD = "no_period"
+    """The time until a period starts, which is unknown without one and was 0 in 1.1.0."""
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -104,14 +128,17 @@ class ElectricityPricesFieldChange:
 class ElectricityPricesReference:
     """A place that names the old integration, and what to write there instead."""
 
+    place: ElectricityPricesReferencePlace
     owner: str
-    """The entity ID of an automation or script, or the path of a dashboard."""
+    """The entity ID of an automation or script, the path of a dashboard, or the ID of the config entry of a helper."""
     owner_name: str
     kind: ElectricityPricesReferenceKind
     found: str
     use: str | None
     """What to write instead, or None where there is no counterpart."""
     fields: tuple[ElectricityPricesFieldChange, ...] = ()
+    entity_id: str | None = None
+    """The entity whose value is another one here."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -131,6 +158,7 @@ class ElectricityPricesFinding:
     found: str
     use: str | None
     fields: tuple[ElectricityPricesFieldChange, ...] = ()
+    entity_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +167,8 @@ class ElectricityPricesNewIds:
 
     devices: Mapping[str, str]
     accounts: Mapping[str, str]
+    entities: Mapping[str, str] = field(default_factory=dict)
+    """The unique IDs, which end in the key, of the entities that have another value here, by their entity ID."""
 
 
 async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferences:
@@ -146,14 +176,20 @@ async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferen
     Return what names the old integration, before homes are taken over as well as after.
 
     Dashboards in YAML, templates in the configuration, packages and themes are not searched, and Home Assistant does
-    not load an automation or a script that is disabled as an entity.
+    not load an automation or a script that is disabled as an entity. A value that changed is found where the entity ID
+    is written in the same automation, script, dashboard or helper.
     """
     ids = _new_ids(hass)
     found: list[ElectricityPricesReference] = []
     unread: list[str] = []
-    components = [hass.data.get(AUTOMATIONS), hass.data.get(SCRIPT_DOMAIN)]
-    for entity in (entity for component in components if component for entity in component.entities):
-        found += _describe(entity.entity_id, str(entity.name or entity.entity_id), _config_of(entity), ids)
+    components = {
+        ElectricityPricesReferencePlace.AUTOMATION: hass.data.get(AUTOMATIONS),
+        ElectricityPricesReferencePlace.SCRIPT: hass.data.get(SCRIPT_DOMAIN),
+    }
+    for place, component in components.items():
+        for entity in component.entities if component else ():
+            name = str(entity.name or entity.entity_id)
+            found += _describe(place, entity.entity_id, name, _config_of(entity), ids)
     unread += [
         entity.entity_id
         for entity in er.async_get(hass).entities.values()
@@ -172,7 +208,12 @@ async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferen
             # Home Assistant puts it together itself
             continue
         title = (dashboard.config or {}).get("title") or config.get("title") or name
-        found += _describe(name, str(title), config, ids)
+        found += _describe(ElectricityPricesReferencePlace.DASHBOARD, name, str(title), config, ids)
+
+    for entry in hass.config_entries.async_entries(include_ignore=False):
+        if entry.domain not in (DOMAIN, OLD_DOMAIN):
+            config = [entry.options, *(subentry.data for subentry in entry.subentries.values())]
+            found += _describe(ElectricityPricesReferencePlace.HELPER, entry.entry_id, entry.title, config, ids)
     return ElectricityPricesReferences(found=tuple(found), unread=tuple(sorted(unread)))
 
 
@@ -205,22 +246,69 @@ def _new_ids(hass: HomeAssistant) -> ElectricityPricesNewIds:
             if device := dr.async_get(hass).async_get_device_by_identifier(identifier, entry.entry_id):
                 device_ids[home.subentry_id] = device.id
                 accounts[home.subentry_id] = entry.entry_id
-    return ElectricityPricesNewIds(device_ids, accounts)
+    entities = {
+        entity.entity_id: entity.unique_id
+        for entity in er.async_get(hass).entities.values()
+        if entity.platform in (DOMAIN, OLD_DOMAIN) and entity.unique_id.endswith((_RATING, *_MINUTES))
+    }
+    return ElectricityPricesNewIds(device_ids, accounts, entities)
 
 
-def _describe(owner: str, name: str, config: Any, ids: ElectricityPricesNewIds) -> list[ElectricityPricesReference]:
+def _describe(
+    place: ElectricityPricesReferencePlace, owner: str, name: str, config: Any, ids: ElectricityPricesNewIds
+) -> list[ElectricityPricesReference]:
     """Return each different thing once that a configuration names, in the order it stands there."""
+    findings = [*find_in_config(config, ids), *_find_changed_values("\n".join(_texts(config)), ids.entities)]
     return [
         ElectricityPricesReference(
+            place=place,
             owner=owner,
             owner_name=name,
             kind=finding.kind,
             found=finding.found,
             use=finding.use,
             fields=finding.fields,
+            entity_id=finding.entity_id,
         )
-        for finding in dict.fromkeys(find_in_config(config, ids))
+        for finding in dict.fromkeys(findings)
     ]
+
+
+def _texts(config: Any) -> Iterator[str]:
+    """Yield every key and value of a configuration."""
+    if isinstance(config, Mapping):
+        for key, value in config.items():
+            yield str(key)
+            yield from _texts(value)
+    elif isinstance(config, (list, tuple)):
+        for item in config:
+            yield from _texts(item)
+    elif config is not None:
+        yield str(config)
+
+
+def _find_changed_values(text: str, entities: Mapping[str, str]) -> Iterator[ElectricityPricesFinding]:
+    """Yield what a text reads of the entities that have another value here."""
+    kind = ElectricityPricesReferenceKind
+    used = {
+        entity_id: unique_id
+        for entity_id, unique_id in entities.items()
+        if entity_id in text and re.search(rf"(?<![\w]){re.escape(entity_id)}(?!\w)", text)
+    }
+    # The ID of an entity may contain the name of an attribute
+    for entity_id in sorted(used, key=len, reverse=True):
+        text = text.replace(entity_id, "")
+    for entity_id, unique_id in used.items():
+        if unique_id.endswith(_RATING):
+            for match in _RATING_ATTRIBUTE.finditer(text):
+                yield ElectricityPricesFinding(
+                    kind.RENAMED_ATTRIBUTE, match[0], f"rating_{match[1]}", entity_id=entity_id
+                )
+        else:
+            for match in _MINUTES_ATTRIBUTE.finditer(text):
+                yield ElectricityPricesFinding(kind.MINUTES, match[0], match[0], entity_id=entity_id)
+        if unique_id.endswith(_STARTS_IN):
+            yield ElectricityPricesFinding(kind.NO_PERIOD, entity_id, None, entity_id=entity_id)
 
 
 def find_in_config(config: Any, ids: ElectricityPricesNewIds) -> Iterator[ElectricityPricesFinding]:

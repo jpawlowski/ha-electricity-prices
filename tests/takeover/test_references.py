@@ -19,6 +19,7 @@ from custom_components.electricity_prices.utils.takeover.references import (
     COLORS,
     ElectricityPricesFieldChange as Change,
     ElectricityPricesNewIds,
+    ElectricityPricesReferencePlace as Place,
     find_in_config,
 )
 from homeassistant.components.lovelace.const import LOVELACE_DATA
@@ -287,3 +288,70 @@ async def test_an_automation_from_a_blueprint_names_the_blueprint_once(hass: Hom
         ("automation.old", "tibber_prices/appliance_smart_plug.yaml"),
         ("automation.copy", "tibber_prices.get_price"),
     ]
+
+
+def _registered(hass: HomeAssistant, entry: MockConfigEntry, key: str, name: str) -> str:
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "tibber_prices", f"{entry.entry_id}_{key}", config_entry=entry, suggested_object_id=name
+    )
+    return entity.entity_id
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("config_dir")
+@pytest.mark.parametrize(
+    ("key", "text", "expected"),
+    [
+        pytest.param(
+            "current_interval_price_rating",
+            "{{ state_attr('sensor.mine', 'level_id') }}",
+            [(Kind.RENAMED_ATTRIBUTE, "level_id", "rating_id")],
+            id="renamed",
+        ),
+        pytest.param(
+            "best_price_remaining_minutes",
+            "{{ states.sensor.mine.attributes.remaining_minutes > 600 }}",
+            [(Kind.MINUTES, "remaining_minutes", "remaining_minutes")],
+            id="seconds-before",
+        ),
+        pytest.param(
+            "best_price_next_in_minutes",
+            "{{ states('sensor.mine') == '0' }}",
+            [(Kind.NO_PERIOD, "sensor.mine", None)],
+            id="no-period",
+        ),
+        pytest.param("current_interval_price_level", "{{ state_attr('sensor.mine', 'level_id') }}", [], id="level"),
+        pytest.param("current_interval_price_rating", "{{ states('sensor.mine') }}", [], id="no-attribute"),
+        pytest.param(
+            "current_interval_price_rating", "{{ state_attr('sensor.mine_too', 'level_id') }}", [], id="another-entity"
+        ),
+    ],
+)
+async def test_values_that_changed_since_1_1_0_are_found(
+    hass: HomeAssistant, key: str, text: str, expected: list[tuple[Any, ...]]
+) -> None:
+    """A value can only be told by the entity it belongs to, whose ID is the user's choice."""
+    entry = old_entry()
+    entry.add_to_hass(hass)
+    assert _registered(hass, entry, key, "mine") == "sensor.mine"
+    steps = [{"condition": "template", "value_template": text}]
+    assert await async_setup_component(hass, "script", {"script": {"plan": {"sequence": steps}}})
+
+    found = (await async_find_references(hass)).found
+
+    assert [(item.kind, item.found, item.use) for item in found] == expected
+    assert all(item.entity_id == "sensor.mine" for item in found)
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("config_dir")
+async def test_helpers_made_in_the_user_interface_are_searched(hass: HomeAssistant) -> None:
+    """They keep their templates in the options of a config entry."""
+    options = {"name": "Homes", "state": "{{ integration_entities('tibber_prices') | count }}"}
+    MockConfigEntry(domain="template", title="Homes", options=options).add_to_hass(hass)
+    MockConfigEntry(domain="template", title="Other", options={"state": "{{ 1 }}"}).add_to_hass(hass)
+    old_entry().add_to_hass(hass)
+
+    [item] = (await async_find_references(hass)).found
+
+    assert (item.place, item.owner_name, item.kind) == (Place.HELPER, "Homes", Kind.TEMPLATE)

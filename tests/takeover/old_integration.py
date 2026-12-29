@@ -1,6 +1,6 @@
 """A stand-in for tibber_prices that creates its devices and entities the way 1.1.0 does."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
@@ -56,10 +56,12 @@ def _device_info(entry: ConfigEntry, view_id: str | None) -> DeviceInfo:
 
 
 @contextmanager
-def old_integration(hass: HomeAssistant) -> Iterator[None]:
+def old_integration(hass: HomeAssistant, on_setup: Callable[[ConfigEntry], None] | None = None) -> Iterator[None]:
     """Install it, so that Home Assistant finds it."""
 
     async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+        if on_setup:
+            on_setup(entry)
         dr.async_get(hass).async_get_or_create_from_info(
             config_entry_id=entry.entry_id, device_info=_device_info(entry, None)
         )
