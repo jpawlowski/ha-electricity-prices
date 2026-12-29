@@ -30,6 +30,7 @@ import {
   chartViews,
   hashText,
 } from "./chart-card.js";
+import { withoutFeedIn } from "./config.js";
 
 const SOLAR_MODES = ["power", "energy"];
 const SOLAR_REFRESH_MS = 5 * 60000;
@@ -359,6 +360,9 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     if (!(Array.isArray(curves) && curves.every((c) => SOLAR_CURVES.includes(c)))) {
       throw new Error(`\`energy_curves\` lists the curves shown at first: ${SOLAR_CURVES.join(", ")}`);
     }
+    // The energy of the home costs what is paid; the feed-in price would turn its sums into nonsense
+    if (merged.price_source === "feed_in") throw new Error("The energy card shows `total` or `energy` prices");
+    if (merged.feed_in_line) throw new Error("The energy card draws no `feed_in_line`");
     super.setConfig(merged);
     const key = `electricity-prices-energy:${hashText(JSON.stringify(config))}`;
     this._modeKey = `${key}:mode`;
@@ -1537,7 +1541,8 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     ];
     // Right under the views
     const at = form.schema.findIndex((field) => field.name === "views") + 1;
-    return { ...form, schema: [...form.schema.slice(0, at), ...fields, ...form.schema.slice(at)] };
+    const schema = [...form.schema.slice(0, at), ...fields, ...form.schema.slice(at)];
+    return { ...form, schema: withoutFeedIn(schema) };
   }
 
   static async getConfigElement() {

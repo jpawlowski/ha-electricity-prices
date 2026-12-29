@@ -288,7 +288,8 @@ def _find_significant_extrema(
     entries sorted by index.
     """
     n = len(smoothed)
-    if n < MIN_EXTREMA_INTERVALS:
+    # A constant day has no amplitude to measure against: every point would pass the prominence filter
+    if n < MIN_EXTREMA_INTERVALS or min_amplitude <= 0:
         return []
 
     # ── raw local extrema (strict local min/max) ────────────────────────────────
@@ -613,7 +614,7 @@ def _detect_segments(
         delta = price_end - price_start
         span = max(seg_prices) - min(seg_prices)
 
-        if span < (max(prices) - min(prices)) * 0.05:
+        if span <= (max(prices) - min(prices)) * 0.05:
             seg_type = SEGMENT_TYPE_FLAT
         elif delta > 0:
             seg_type = SEGMENT_TYPE_RISING

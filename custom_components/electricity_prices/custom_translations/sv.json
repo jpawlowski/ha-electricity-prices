@@ -647,6 +647,21 @@
       "long_description": "Visar var det 5-intervallsgenomsnitt centrerat på nästa intervall placerar sig i den kombinerade idag+imorgon-rangordningen (upp till 192 slotar). Faller tillbaka på enbart idag. Attribut: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Bredaste timframtidsskick: 'Om next_hour_price_rank_today_tomorrow < 10, är den kommande timmen bland de billigaste i tvådagarsfönstret'."
     },
+    "best_feed_in_next_start_time": {
+      "description": "När nästa bästa inmatningstid börjar",
+      "long_description": "Start för nästa bästa inmatningsperiod efter den pågående",
+      "usage_tips": "Planera laddningen så att batteriet är fullt till dess"
+    },
+    "best_feed_in_end_time": {
+      "description": "När pågående eller nästa bästa inmatningstid slutar",
+      "long_description": "Slut för pågående eller nästa bästa inmatningsperiod",
+      "usage_tips": "Använd den för att sluta ladda ur batteriet"
+    },
+    "best_feed_in_remaining_minutes": {
+      "description": "Hur länge den pågående bästa inmatningstiden varar",
+      "long_description": "Minuter tills den pågående bästa inmatningsperioden slutar, 0 utanför",
+      "usage_tips": "Fördela urladdningseffekten över tiden som återstår"
+    },
     "feed_in_price": {
       "description": "Vad du får just nu per kWh som du matar in på nätet",
       "long_description": "Räknas ut från börspriset eller din fasta ersättning och komponenterna i hemmets inställningar. Ett negativt värde betyder att du betalar för att mata in",
@@ -743,6 +758,11 @@
       "description": "Om realtidsförbrukningsövervakning är aktiv",
       "long_description": "Indikerar om realtidsövervakning av elförbrukning är aktiverad och aktiv för ditt {provider}-hem. Detta kräver kompatibel mätutrustning (t.ex. {provider} Pulse) och en aktiv prenumeration.",
       "usage_tips": "Använd detta för att verifiera att realtidsförbrukningen är tillgänglig. Aktivera meddelanden om detta oväntat ändras till 'av', vilket indikerar potentiella hårdvaru- eller anslutningsproblem."
+    },
+    "best_feed_in_period": {
+      "description": "Om det nu är en av de bästa tiderna att mata in lagrad energi på nätet",
+      "long_description": "På så länge inmatningspriset ligger nära dagens högsta. Av när det är noll eller lägre och under dagar då priserna knappt skiljer sig åt, till exempel vid fast ersättning; attributet no_period_reason säger varför",
+      "usage_tips": "Använd den som urladdningskommando för ditt batteri, med egna gränser för laddningsnivån"
     },
     "feed_in_costs_money": {
       "description": "Om du betalar för att mata in på nätet just nu",

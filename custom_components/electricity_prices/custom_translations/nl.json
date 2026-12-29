@@ -647,6 +647,21 @@
       "long_description": "Toont waar het voortschrijdend gemiddelde van 5 intervallen gecentreerd op het volgende interval staat in de gecombineerde ranglijst vandaag+morgen (tot 192 slots). Valt terug op alleen vandaag. Attributen: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Breedste uurvooruitblik: 'Als next_hour_price_rank_today_tomorrow < 10, is het komende uur één van de goedkoopste van het twee-dagenvenster'."
     },
+    "best_feed_in_next_start_time": {
+      "description": "Wanneer het volgende beste terugleveren begint",
+      "long_description": "Begin van de volgende beste terugleverperiode na de lopende",
+      "usage_tips": "Plan het laden zo dat de batterij dan vol is"
+    },
+    "best_feed_in_end_time": {
+      "description": "Wanneer het huidige of volgende beste terugleveren eindigt",
+      "long_description": "Einde van de huidige of volgende beste terugleverperiode",
+      "usage_tips": "Gebruik het om het ontladen van de batterij te stoppen"
+    },
+    "best_feed_in_remaining_minutes": {
+      "description": "Hoe lang het huidige beste terugleveren nog duurt",
+      "long_description": "Minuten tot het einde van de huidige beste terugleverperiode, 0 daarbuiten",
+      "usage_tips": "Verdeel het ontlaadvermogen over de resterende tijd"
+    },
     "feed_in_price": {
       "description": "Wat je nu krijgt per kWh die je teruglevert",
       "long_description": "Volgt uit de beursprijs of je vaste vergoeding en de onderdelen in de instellingen van de woning. Een negatieve waarde betekent dat je betaalt voor terugleveren",
@@ -743,6 +758,11 @@
       "description": "Of realtime verbruiksmonitoring actief is",
       "long_description": "Geeft aan of realtime elektriciteitsverbruikmonitoring is ingeschakeld en actief voor je {provider}-woning. Dit vereist compatibele meethardware (bijv. {provider} Pulse) en een actief abonnement.",
       "usage_tips": "Gebruik dit om te verifiëren dat realtimeverbruiksgegevens beschikbaar zijn. Schakel meldingen in als dit onverwacht verandert naar 'uit', wat wijst op mogelijke hardware- of verbindingsproblemen."
+    },
+    "best_feed_in_period": {
+      "description": "Of dit een van de beste momenten is om opgeslagen energie terug te leveren",
+      "long_description": "Aan zolang de terugleverprijs dicht bij de hoogste van de dag ligt. Uit bij nul of lager en op dagen waarop de prijzen nauwelijks verschillen, bijvoorbeeld bij een vaste vergoeding; het attribuut no_period_reason zegt waarom",
+      "usage_tips": "Gebruik hem als ontlaadopdracht voor je batterij, met eigen grenzen voor het laadniveau"
     },
     "feed_in_costs_money": {
       "description": "Of je nu betaalt voor terugleveren",

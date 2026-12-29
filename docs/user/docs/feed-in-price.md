@@ -46,12 +46,63 @@ The feed-in price starts from the exchange price. A **fixed payment** takes its 
 | **Lowest**, **highest** and **average** feed-in price | For today and tomorrow. The average is over all hours, not only those with sun |
 | **Price Difference to Feed-In** | What a kilowatt hour from the grid costs more than a fed-in one brings, right now |
 | **Feed-In Price (Energy Dashboard)** | The feed-in price in the base currency, off by default |
+| **Best Feed-In Period** (binary sensor) | On during the [best times to feed in](#best-times-to-feed-in) |
+| **Best Feed-In Start** | When the next best time starts, after the running one |
+| **Best Feed-In End**, **Remaining Time** | When the current or next best time ends, and how much of the current one is left |
 | **Feed-In Costs Money** (binary sensor) | On while the feed-in price is below zero |
 | **Consumption Earns Money** (binary sensor) | On while the price you pay is below zero |
 
-There are no price levels, ratings and best price periods for feeding in. They compare a price with its average, and an average close to zero makes that meaningless.
+There are no price levels and ratings for feeding in. They compare a price with its average, and an average close to zero makes that meaningless.
 
 **Energy dashboard:** select **Feed-In Price (Energy Dashboard)** as the entity with the current price of your return to the grid. If your prices are shown in the base currency anyway, use **Feed-In Price**.
+
+## Best times to feed in
+
+If you have a battery, **Best Feed-In Period** tells you when to empty it into the grid. It does not use percentages of an average, only differences between prices, so it works with prices around and below zero. It works out each day on its own:
+
+1. **Does the day have a best time at all?** Its highest price must be above zero, and at least about one euro cent above its lowest price (0.01 in EUR, CHF and other currencies not listed; 0.1 in DKK, NOK and SEK; 0.04 PLN, 0.05 RON, 0.25 CZK, 4 HUF).
+2. **Which quarter hours are good?** Those within the top share of the gap between the lowest and highest price. With the share at 20 %, a day from 2 ct to 12 ct counts every quarter hour of 10 ct or more. Quarter hours of zero or less never count.
+3. **Join them.** Good quarter hours that follow each other are one period, also across midnight.
+4. **Keep periods long enough.** A period shorter than the minimum grows by the more valuable quarter hour next to it until it is long enough, even if that one is below the share. It can only take quarter hours above zero of days that have a best time; if it cannot grow far enough, it is left out.
+
+Two settings on the **☀️ Feed-In Price** page:
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| **Shortest time to feed in** | 60 minutes | Shorter periods are extended |
+| **How close to the highest price** | 20 % | Smaller is more selective, larger gives longer periods |
+
+While there is no period today, the attribute `no_period_reason` of the binary sensor says why:
+
+| Value | Meaning |
+|-------|---------|
+| `spread_too_small` | The price hardly changes over the day. A fixed payment has no best time |
+| `not_above_zero` | Feeding in brings nothing at any time |
+| `no_feed_in_price` | Nothing says what you get today |
+| `too_short` | The good quarter hours cannot be extended to the minimum length |
+
+Without a reason, the prices of today are not known to the end of the day yet.
+
+A day counts once its prices are known to its end, today as well: tomorrow only after the auction has decided all of it. A day on which every price above zero is a fixed payment is judged by these prices only, so hours without a payment (while the exchange price is negative, for example) do not make a best time.
+
+The attributes `period_count_today` and `period_count_tomorrow` count the periods that start on that day, like those of the best and peak price periods, so one that began yesterday evening is not counted today.
+
+The binary sensor also lists all periods of today and tomorrow in `periods`, each with start, end and the lowest, highest and mean price.
+
+```yaml
+automation:
+  - alias: "Feed stored energy into the grid at the best time"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.<home_name>_best_feed_in_period
+        to: "on"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.battery_discharge_to_grid
+```
+
+The periods do not know how full your battery is or what you use yourself. Compare **Price Difference to Feed-In** if you would rather use the energy at home.
 
 ## Finding times
 
@@ -67,7 +118,7 @@ data:
 response_variable: discharge
 ```
 
-`get_price` returns the feed-in price of an interval as `feed_in`, and `get_chartdata` delivers it with `price_source: feed_in`, though not together with `period_filter`: best and peak price periods are those of the price you pay. The field is missing where nothing says what you get, for example outside of the times of a fixed payment if your source does not tell the exchange price.
+`get_price` returns the feed-in price of an interval as `feed_in`, and `get_chartdata` delivers it with `price_source: feed_in`, though not together with `period_filter`: best and peak price periods are those of the price you pay. The best feed-in periods are the attribute `periods` of **Best Feed-In Period**. The field is missing where nothing says what you get, for example outside of the times of a fixed payment if your source does not tell the exchange price.
 
 ## Example: use, store or feed in
 

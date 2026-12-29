@@ -1,6 +1,7 @@
 {
   "languages": ["en", "de", "nb", "nl", "sv"],
   "names": {
+    "no_period_reason": ["Why there is no period today", "Warum es heute keinen Zeitraum gibt", "Hvorfor det ikke er noen periode i dag", "Waarom er vandaag geen periode is", "Varför det inte finns någon period i dag"],
     "timestamp": ["Timestamp", "Zeitstempel", "Tidsstempel", "Tijdstempel", "Tidsstämpel"],
     "description": ["Description", "Beschreibung", "Beskrivelse", "Beschrijving", "Beskrivning"],
     "usage_tips": ["Usage tips", "Anwendungstipps", "Brukstips", "Gebruikstips", "Användningstips"],

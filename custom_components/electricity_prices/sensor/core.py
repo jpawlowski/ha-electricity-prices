@@ -769,6 +769,11 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         now = time.now()
         return start <= now < end
 
+    def _is_best_feed_in_period_active(self) -> bool:
+        """Check if the current time is within a best feed-in period."""
+        periods = ((self.coordinator.data or {}).get("feedInPeriods") or {}).get("periods", [])
+        return any(self.coordinator.time.is_current_interval(period["start"], period["end"]) for period in periods)
+
     def _is_peak_price_period_active(self) -> bool:
         """Check if the current time is within a peak price period."""
         if not self.coordinator.data:
@@ -803,6 +808,8 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             period_is_active_callback = self._is_best_price_period_active
         elif key.startswith("peak_price_"):
             period_is_active_callback = self._is_peak_price_period_active
+        elif key.startswith("best_feed_in_"):
+            period_is_active_callback = self._is_best_feed_in_period_active
 
         # For next_price_trend_change, pass direction from cached attributes via context
         trend_change_direction = None

@@ -210,6 +210,8 @@ const CHART_DEFAULTS = {
   price_unit: "auto",
   price_source: "total",
   price_source_switch: false,
+  // What a fed-in kilowatt hour brings, as a second line beside the price to pay
+  feed_in_line: false,
   time_zone: DEFAULTS.time_zone,
   average: "mean",
   appearance: "auto",
@@ -286,6 +288,9 @@ function validateChartConfig(config) {
   }
   if (config.cursor_group !== undefined && typeof config.cursor_group !== "string") {
     throw new Error("`cursor_group` is a name: chart and energy cards with the same one move their cursors together");
+  }
+  if (config.feed_in_line !== undefined && typeof config.feed_in_line !== "boolean") {
+    throw new Error("`feed_in_line` is `true` (a second line with the feed-in price) or `false`");
   }
   if (config.header && !CHART_HEADERS.includes(config.header)) {
     throw new Error("`header` is `chips` (a line with chips), `dial` (a ring) or `none`");
@@ -662,8 +667,8 @@ const CHART_STYLE = `
   /* A day's low and high: the forecast card's arrows (drawn as lines), green and red */
   .chip .extreme-icon { width: 12px; height: 12px; fill: none; stroke-width: 1.6; stroke-linecap: round;
                         stroke-linejoin: round; }
-  .chip.extreme-low .extreme-icon { stroke: var(--success-color, #43a047); }
-  .chip.extreme-high .extreme-icon { stroke: var(--error-color, #db4437); }
+  .chip.extreme-low .extreme-icon { stroke: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .chip.extreme-high .extreme-icon { stroke: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   /* The comparisons: one pill of two halves, each tinted in its direction */
   .chip.compare { gap: 0; padding: 0; overflow: hidden; background: none; }
   .chip.compare .part { display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 9px;
@@ -769,6 +774,9 @@ const CHART_STYLE = `
   .plot .reference { stroke: var(--secondary-text-color); stroke-width: 1.25; stroke-dasharray: 4 4; opacity: 0.7; fill: none; }
   .plot .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
   /* The day before, to compare with: behind the curve, quiet */
+  .plot .feed-in-line { fill: none; stroke: var(--electricity-prices-feed-in-color, #1e88e5); stroke-width: 1.75;
+                        stroke-linejoin: round; }
+  .chip.feed-in { color: var(--electricity-prices-feed-in-color, #1e88e5); }
   .plot .previous { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.5; }
   .plot .cursor-previous { fill: var(--ha-card-background, var(--card-background-color, #fff));
                            stroke: var(--secondary-text-color); stroke-width: 1.5; }
@@ -794,8 +802,8 @@ const CHART_STYLE = `
   .plot .extreme-label rect { fill: var(--ha-card-background, var(--card-background-color, #fff)); opacity: 0.85; }
   .plot .extreme-label text { font-size: 11px; font-weight: var(--ha-font-weight-medium, 500); fill: var(--primary-text-color); }
   .plot .extreme-label path { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .plot .extreme-label.low path { stroke: var(--success-color, #43a047); }
-  .plot .extreme-label.high path { stroke: var(--error-color, #db4437); }
+  .plot .extreme-label.low path { stroke: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .plot .extreme-label.high path { stroke: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .plot .extreme-dot { stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 1.5; }
   /* The cursor: the slot it points at, a line and a dot on the curve, its time above */
   .plot .cursor-band { fill: rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.07); }
@@ -1075,12 +1083,16 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
 
   // Whether the chart shows a switch between them
   _styleSwitch(view = this._view) {
+    // (The feed-in price has one color, so there is nothing to switch between)
+    if (this._priceSource() === "feed_in") return false;
     return this._viewOptions(view).style_switch && this._styles(view).length > 1;
   }
 
   // The style a view is painted in: the one picked last (with a switch), else its first
   _style(view = this._view) {
-    return this._styles(view)[this._styleIndex(view)];
+    const style = this._styles(view)[this._styleIndex(view)];
+    // The feed-in price has no levels, so no average to color below and above either
+    return this._priceSource() === "feed_in" ? { ...style, line: "level", fill: "level" } : style;
   }
 
   // Its place among the view's styles (compared by place: the styles are built anew each time)
@@ -1410,7 +1422,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         })
         .join("");
     }
-    const sourceSwitch = this._config.price_source_switch
+    const sourceSwitch = this._config.price_source_switch && this._config.price_source !== "feed_in"
       ? `<label class="price-source"><input type="checkbox" data-price-source${this._priceSource() === "energy" ? " checked" : ""}><span>${e.price_source_energy}</span></label>`
       : "";
     controls.innerHTML = viewButtons + sourceSwitch;
@@ -1555,11 +1567,18 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
   }
 
   // The quarter hours of a stretch, or its clock hours (whole) with their quarters' average and level
-  _slots(from, to, resolution) {
-    const d = this._data;
+  _slots(from, to, resolution, prices) {
+    const d = prices ? { ...this._data, prices } : this._data;
     if (resolution !== "hour") return quarterSlots(d, from, to, d.step, d.averageKind);
     const start = localFloor(from, HOUR_MS, d.zone);
     return quarterSlots(d, start, localFloor(to - 1, HOUR_MS, d.zone) + HOUR_MS, HOUR_MS, d.averageKind);
+  }
+
+  // The slots of the feed-in price, where the card draws it beside the price to pay
+  _feedInSlots(from, to, resolution) {
+    const d = this._data;
+    if (!this._config.feed_in_line || !d.feedIn || this._priceSource() === "feed_in") return [];
+    return this._slots(from, to, resolution, d.feedIn);
   }
 
   // The day before's price at each slot's clock time (null: not known) where the view compares;
@@ -1699,6 +1718,10 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       for (const price of this._previousOf(scaleSlots)) {
         if (price !== null) scaleValues.push(price);
       }
+    }
+    const feedIn = this._feedInSlots(from, to, resolution);
+    for (const slot of this._feedInSlots(scaleFrom, to, "quarter_hour")) {
+      if (slot.price !== null) scaleValues.push(slot.price);
     }
     const min = Math.min(...scaleValues);
     const max = Math.max(...scaleValues);
@@ -2030,6 +2053,20 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       }
       parts.push(`<path class="line${r.past ? " past" : ""}" d="${line}" style="stroke:${r.paint}"></path>`);
     });
+    // The feed-in price over it, broken where it is unknown
+    if (feedIn.length) {
+      let path = "";
+      let drawing = false;
+      for (const slot of feedIn) {
+        if (slot.price === null) {
+          drawing = false;
+          continue;
+        }
+        path += drawing ? `V${y(slot.price)}H${x(slot.end)}` : `M${x(slot.start)},${y(slot.price)}H${x(slot.end)}`;
+        drawing = true;
+      }
+      if (path) parts.push(`<path class="feed-in-line" d="${path}"></path>`);
+    }
     // The area's color at a slot (the ring above the curve takes it: it stays the level's or the
     // average's also with a line of one color)
     const fillColorAt = (slot) => {
@@ -2169,6 +2206,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       y,
       nowIndex,
       previous,
+      feedIn,
       format,
       colorAt,
       fillColorAt,
@@ -2476,7 +2514,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // outlook, both days), else the day's
     const viewWide = g.viewAverage !== undefined && t.chart.vs_view[this._view];
     const reference = viewWide ? g.viewAverage : d.references[date];
-    const change = typeof reference === "number" ? shownChange(slot.price, reference, g.format) : undefined;
+    const change =
+      typeof reference === "number" && !this._feedIn() ? shownChange(slot.price, reference, g.format) : undefined;
     const percent = change !== undefined ? formatPercent(this._hass.language, change, "always") : "";
     const delta = percent
       ? fill((viewWide ? t.chart.vs_view[this._view] : t.detail.pick.vs_day)[d.averageKind], { percent })
@@ -2493,6 +2532,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const levelShown =
       shows(view.header_level) && (!view.header_level_at.length || view.header_level_at.includes(slot.level));
     const deltaShown =
+      !this._feedIn() &&
       shows(view.header_delta) &&
       change !== undefined &&
       Math.round(Math.abs(change) * 100) >= (Number(view.header_delta_from) || 0);
@@ -2509,7 +2549,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // the level's chip (on its own without it); the sentence as its tooltip. Not beside the ring,
     // which shows where the price lies already
     const dial = this._config.header === "dial";
-    const rank = shows(view.header_rank) ? this._rankInDay(slot, date) : undefined;
+    // (The rank's colors run from cheap to dear, the wrong way round for what you are paid)
+    const rank = shows(view.header_rank) && !this._feedIn() ? this._rankInDay(slot, date) : undefined;
     const rankSentence = rank && rankText(t.detail.pick.rank, this._hass.language, rank);
     // The mark amid the prices as high as this one (several quarter hours often share a price)
     const meter =
@@ -2551,7 +2592,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const previousKind =
       previous === null ? undefined : date === d.today ? "yesterday" : date === d.tomorrow ? "today" : undefined;
     const previousChange =
-      previousKind && shows(view.header_compare) ? shownChange(slot.price, previous, g.format) : undefined;
+      previousKind && !this._feedIn() && shows(view.header_compare) ? shownChange(slot.price, previous, g.format) : undefined;
     const previousText =
       previousChange !== undefined &&
       fill(t.chart.vs_previous[previousKind], {
@@ -2569,7 +2610,11 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const compareChip = parts.length > 0 && this._chip(parts.join(""), { cls: "compare" });
     // Steady widths first, the level's names and the period that comes and goes last, so nothing
     // jumps from slot to slot; what gives way where it's short is _fitChips' order
-    const chips = [compareChip, averageChip, levelChip, periodChip, ...this._extraChips(slot)];
+    const paid = g.feedIn[index] ? g.feedIn[index].price : null;
+    const feedInText = typeof paid === "number" && `${t.feed_in_price} ${g.format(paid)}`;
+    const feedInChip =
+      feedInText && this._chip(`<span class="chip-text">${feedInText}</span>`, { title: `${feedInText} ${d.unit}`, cls: "feed-in plain" });
+    const chips = [compareChip, averageChip, levelChip, periodChip, feedInChip, ...this._extraChips(slot)];
     // The ring: the price where it lies between the view's lowest and highest, in the area's
     // color; below it the day (or now), the average it's measured against, how far off, a period
     const span = g.valueMax - g.valueMin;
@@ -2591,6 +2636,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         nowPrice !== null && `${t.now} ${g.format(nowPrice)} ${d.unit}`,
         level,
         periodName,
+        feedInText && `${feedInText} ${d.unit}`,
         delta,
         previousText,
         rankSentence,
@@ -3008,6 +3054,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
             EDITOR_FIELDS.timeZone(e),
             // The tick box "Energy price only" beside the views, to switch while looking
             { name: "price_source_switch", selector: { boolean: {} } },
+            { name: "feed_in_line", selector: { boolean: {} } },
             // Where the unit shows, and how much of it (nested under units)
             {
               name: "units",

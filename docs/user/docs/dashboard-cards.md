@@ -29,7 +29,7 @@ device_id: YOUR_HOME_DEVICE_ID # Your home; the visual editor offers only Electr
 show_title: false # Optional: true shows a title inside the card, top left like Home Assistant's own cards
 title: Strompreise # Optional: your own title (empty: “Electricity prices” in the card's language)
 price_unit: auto # Optional: auto (as set in the integration), base (€/kWh) or subunit (ct/kWh)
-price_source: total # Optional: total (taxes and fees included, default) or energy (the energy price alone)
+price_source: total # Optional: total (taxes and fees included, default), energy (the energy price alone) or feed_in
 time_zone: home # Optional: the clock times are shown on: home (the home's time zone, default), server (Home Assistant's) or browser (the device's)
 average: mean # Optional: the average of the prices shown and the strips' dashed line: auto (as set for the ⌀ sensors), mean (default) or median
 show: # Optional, default: all four, in this order (shown in the order you list them)
@@ -136,7 +136,7 @@ type: custom:electricity-prices-now-card
 device_id: YOUR_HOME_DEVICE_ID
 style: tile # tile (default), gauge or clock
 price_unit: auto # Optional, as for the forecast card
-price_source: total # Optional: total (default) or energy, as for the forecast card
+price_source: total # Optional: total (default), energy or feed_in, as for the forecast card
 time_zone: home # Optional: home (default), server or browser, as for the forecast card
 average: mean # Optional: the day's average on the scale: auto, mean (default) or median
 now_decimals: entity # Optional: decimals of the current price: entity (default) or 0–4
@@ -181,7 +181,8 @@ device_id: YOUR_HOME_DEVICE_ID
 views: [outlook, today, tomorrow, two_days] # Optional, default: these four, in this order (also: yesterday); the first one opens first
 header: chips # Optional: chips (the price with its chips in a line, default), dial (the price in a ring) or none
 price_unit: auto # Optional: auto, base (€/kWh) or subunit (ct/kWh)
-price_source: total # Optional: total (default) or energy (the energy price alone)
+price_source: total # Optional: total (default), energy (the energy price alone) or feed_in
+feed_in_line: false # Optional: true draws the feed-in price as a second line, if your home feeds into the grid
 price_source_switch: false # Optional: true adds an “Energy price only” tick box beside the views, to switch while looking
 time_zone: home # Optional: home (default), server or browser, as for the forecast card
 average: mean # Optional: what the 60-minute prices and the dashed line are: mean (default), median or auto
@@ -316,6 +317,14 @@ Tibber sends two prices for every quarter hour: the **total** you pay, with taxe
 
 Only the numbers and the curve change. The price levels and their colors, the best and peak price periods and the volatility are the integration's, worked out from the total price, so the cards never disagree with your sensors and automations.
 
+## Feed-in price
+
+If you turned on the [feed-in price](feed-in-price.md), the forecast, now and chart cards and the price outlook tile feature can show it: set `price_source: feed_in` (in the visual editor: **Price shown → Feed-in price**; the tile feature has YAML only). The visual editor offers it only for homes that have it, and a card set to it for another home shows that it has no data.
+
+Price levels, ratings and best and peak price periods belong to the price you pay, so a card showing the feed-in price has none: one color (`--electricity-prices-feed-in-color`, if your theme sets it), no percentages or hints at the cheapest time, and the [best times to feed in](feed-in-price.md#best-times-to-feed-in) marked instead. A day's highest price is green and its lowest red, as more is better. Hours and days for which nothing says what you get are left out. The energy card shows the price you pay only and refuses `price_source: feed_in` and `feed_in_line`.
+
+To see both prices at once, set `feed_in_line: true` in the chart card (**Show feed-in price as a line**). The line is drawn over the price you pay, and the line above the curve says what you get at the time you point at.
+
 ## Days and clock times
 
 Tibber's days are the days of your home: "today", "tomorrow", the parts of the day, the day averages and where a day starts and ends always follow the home's time zone (`home_time_zone` on the price sensor), as in the integration's sensors. This cannot be changed, so the cards never disagree with your sensors and automations.
@@ -352,7 +361,7 @@ entity: sensor.<home_name>_current_electricity_price
 features_position: bottom # or inline: next to the name on wide tiles
 features:
   - type: custom:electricity-prices-outlook-feature
-    price_source: total # Optional, YAML only: total (default) or energy (the energy price alone)
+    price_source: total # Optional, YAML only: total (default), energy (the energy price alone) or feed_in
     time_zone: home # Optional, YAML only: home (default), server or browser, as for the cards
 ```
 

@@ -40,8 +40,9 @@ export const STRINGS = {
         then: "then {price} ({change})",
         this_hour: "This hour",
         this_part: "This part of the day",
-        in_period: { best: "Best price period until {time}", peak: "Peak price period until {time}" },
+        in_period: { best: "Best price period until {time}", peak: "Peak price period until {time}", feed_in: "Best time to feed in until {time}" },
         next_best: "Next best price period from {time} ({wait})",
+        next_feed_in: "Next best time to feed in from {time} ({wait})",
         wait: "in {duration}",
         rank: {
           dearer: "More expensive than {percent} of today's quarter hours.",
@@ -128,7 +129,7 @@ export const STRINGS = {
       below: { median: "below the daily median", mean: "below the daily average" },
       same: { median: "at the daily median", mean: "at the daily average" },
       at: "{label} {price} {unit} at {time}",
-      period: { best: "Best price period", peak: "Peak price period" },
+      period: { best: "Best price period", peak: "Peak price period", feed_in: "Best time to feed in" },
     },
     until: "until {time}",
     partial_note: "known only until {time}",
@@ -141,6 +142,8 @@ export const STRINGS = {
     summer_time: "summer time",
     standard_time: "standard time",
     legend: {
+      feed_in_now: ["Best time to feed in now", "The arrow at the bar of now: a best time to feed stored energy into the grid is running"],
+      feed_in: "Colored line under a column: a best time to feed in falls in this time",
       best_now: [
         "Best price now",
         "The piggy bank at the bar of now: a best price period is running, a good time to run appliances",
@@ -167,7 +170,7 @@ export const STRINGS = {
       level: ["Price level", "The color shows the price level:"],
       bar: ["Bar", { mean: "Its height is the hour's average price", median: "Its height is the hour's median price" }],
       span: ["Span", "Lowest to highest price of the part of the day; the pointer marks its median"],
-      reference: "Anything below the dashed line is cheaper than the day as a whole",
+      reference: "Anything below the dashed line is a lower price than that of the day as a whole",
       cheapest: [
         "Cheapest of the day",
         "Per day, how much cheaper than now its cheapest hour or part of the day is: today's from now on, tomorrow's once its prices are in. A night counts towards the day it ends on",
@@ -215,6 +218,8 @@ export const STRINGS = {
     now: "Now",
     // "Now" at a glance (the line on top of the card, the now card)
     now_block: {
+      feed_in: "Best time to feed in now",
+      next_feed_in: "best feed-in from {time}",
       best: "Best price period running",
       peak: "Peak price period running",
       ends: "ends {time}",
@@ -226,6 +231,8 @@ export const STRINGS = {
       next_peak: "peak price from {time}",
       // One line in the tile, after the level
       short: {
+        feed_in: "feed in for {duration}",
+        next_feed_in: "feed in in {duration}",
         best: "best price for {duration}",
         peak: "peak price until {time}",
         peak_soon: "peak price in {duration}",
@@ -242,6 +249,8 @@ export const STRINGS = {
     best: "Best price",
     trend: "Trend",
     peak: "Peak price",
+    feed_in: "Best time to feed in",
+    feed_in_price: "Feed-in",
     no_data: "No price outlook yet.",
     // The card's title, unless one of its own is set
     card_title: "Electricity prices",
@@ -332,8 +341,9 @@ export const STRINGS = {
         then: "danach {price} ({change})",
         this_hour: "Diese Stunde",
         this_part: "Diese Tageszeit",
-        in_period: { best: "Bestpreis-Zeitraum bis {time}", peak: "Spitzenpreis-Zeitraum bis {time}" },
+        in_period: { best: "Bestpreis-Zeitraum bis {time}", peak: "Spitzenpreis-Zeitraum bis {time}", feed_in: "Beste Einspeisezeit bis {time}" },
         next_best: "Nächster Bestpreis-Zeitraum ab {time} ({wait})",
+        next_feed_in: "Nächste beste Einspeisezeit ab {time} ({wait})",
         wait: "in {duration}",
         rank: {
           dearer: "Teurer als {percent} der Viertelstunden heute.",
@@ -422,7 +432,7 @@ export const STRINGS = {
       below: { median: "unter dem Tagesmedian", mean: "unter dem Tagesdurchschnitt" },
       same: { median: "auf dem Tagesmedian", mean: "auf dem Tagesdurchschnitt" },
       at: "{label} {price} {unit} um {time}",
-      period: { best: "Bestpreis-Zeitraum", peak: "Spitzenpreis-Zeitraum" },
+      period: { best: "Bestpreis-Zeitraum", peak: "Spitzenpreis-Zeitraum", feed_in: "Beste Einspeisezeit" },
     },
     until: "bis {time}",
     partial_note: "nur bis {time} bekannt",
@@ -435,6 +445,8 @@ export const STRINGS = {
     summer_time: "Sommerzeit",
     standard_time: "Normalzeit",
     legend: {
+      feed_in_now: ["Jetzt einspeisen", "Der Pfeil an der Säule von jetzt: Gerade läuft eine beste Zeit, gespeicherte Energie einzuspeisen"],
+      feed_in: "Farbige Linie unter einer Spalte: In diese Zeit fällt eine beste Einspeisezeit",
       best_now: [
         "Bestpreis jetzt",
         "Das Sparschwein am Balken von jetzt: Gerade läuft ein Bestpreis-Zeitraum, ein guter Moment für Verbraucher",
@@ -470,7 +482,7 @@ export const STRINGS = {
         { mean: "Seine Höhe ist der Durchschnittspreis der Stunde", median: "Seine Höhe ist der Median der Stunde" },
       ],
       span: ["Spanne", "Niedrigster bis höchster Preis der Tageszeit, der Zeiger markiert ihren Median"],
-      reference: "Was unter der gestrichelten Linie liegt, ist günstiger als der Tag insgesamt",
+      reference: "Was unter der gestrichelten Linie liegt, ist ein niedrigerer Preis als der des Tages insgesamt",
       cheapest: [
         "Günstigste des Tages",
         "Je Tag, um wie viel die günstigste Stunde oder Tageszeit billiger ist als jetzt: heute ab jetzt, morgen, sobald die Preise da sind. Eine Nacht zählt zum Tag, an dem sie endet",
@@ -519,6 +531,8 @@ export const STRINGS = {
     day_parts: "Tageszeiten",
     now: "Jetzt",
     now_block: {
+      feed_in: "Jetzt beste Einspeisezeit",
+      next_feed_in: "beste Einspeisung ab {time}",
       best: "Bestpreis-Zeitraum läuft",
       peak: "Spitzenpreis-Zeitraum läuft",
       ends: "endet {time}",
@@ -529,6 +543,8 @@ export const STRINGS = {
       next_best: "Bestpreis ab {time}",
       next_peak: "Spitzenpreis ab {time}",
       short: {
+        feed_in: "einspeisen noch {duration}",
+        next_feed_in: "Einspeisen in {duration}",
         best: "Bestpreis noch {duration}",
         peak: "Spitzenpreis bis {time}",
         peak_soon: "Spitzenpreis in {duration}",
@@ -545,6 +561,8 @@ export const STRINGS = {
     best: "Bestpreis",
     trend: "Trend",
     peak: "Spitzenpreis",
+    feed_in: "Beste Einspeisezeit",
+    feed_in_price: "Einspeisen",
     no_data: "Noch keine Preisvorschau.",
     // The card's title, unless one of its own is set
     card_title: "Strompreise",
@@ -633,8 +651,9 @@ export const STRINGS = {
         then: "deretter {price} ({change})",
         this_hour: "Denne timen",
         this_part: "Denne delen av dagen",
-        in_period: { best: "Periode med beste pris til {time}", peak: "Periode med topppris til {time}" },
+        in_period: { best: "Periode med beste pris til {time}", peak: "Periode med topppris til {time}", feed_in: "Beste innmatingstid til {time}" },
         next_best: "Neste periode med beste pris fra {time} ({wait})",
+        next_feed_in: "Neste beste innmatingstid fra {time} ({wait})",
         wait: "om {duration}",
         rank: {
           dearer: "Dyrere enn {percent} av dagens kvarter.",
@@ -728,7 +747,7 @@ export const STRINGS = {
       below: { median: "under dagsmedianen", mean: "under dagsgjennomsnittet" },
       same: { median: "på dagsmedianen", mean: "på dagsgjennomsnittet" },
       at: "{label} {price} {unit} kl. {time}",
-      period: { best: "Periode med beste pris", peak: "Periode med topppris" },
+      period: { best: "Periode med beste pris", peak: "Periode med topppris", feed_in: "Beste innmatingstid" },
     },
     until: "til {time}",
     partial_note: "kjent bare til {time}",
@@ -741,6 +760,8 @@ export const STRINGS = {
     summer_time: "sommertid",
     standard_time: "normaltid",
     legend: {
+      feed_in_now: ["Mat inn nå", "Pilen ved søylen for nå: en beste tid til å mate lagret energi inn på nettet pågår"],
+      feed_in: "Farget linje under en kolonne: en beste innmatingstid faller i denne tiden",
       best_now: [
         "Beste pris nå",
         "Sparegrisen ved stolpen for nå: en periode med beste pris pågår, et godt tidspunkt for apparater",
@@ -770,7 +791,7 @@ export const STRINGS = {
       level: ["Prisnivå", "Fargen viser prisnivået:"],
       bar: ["Stolpe", { mean: "Høyden er timens gjennomsnittspris", median: "Høyden er timens medianpris" }],
       span: ["Spenn", "Laveste til høyeste pris i tiden på døgnet, pekeren markerer medianen"],
-      reference: "Det som ligger under den stiplede linjen, er billigere enn døgnet totalt",
+      reference: "Det som ligger under den stiplede linjen, er en lavere pris enn for døgnet totalt",
       cheapest: [
         "Billigst per dag",
         "Per dag, hvor mye billigere enn nå den billigste timen eller tiden på døgnet er: i dag fra nå, i morgen når prisene er kommet. En natt teller for dagen den slutter",
@@ -817,6 +838,8 @@ export const STRINGS = {
     day_parts: "Tider på døgnet",
     now: "Nå",
     now_block: {
+      feed_in: "Beste innmatingstid nå",
+      next_feed_in: "beste innmating fra {time}",
       best: "Periode med beste pris pågår",
       peak: "Periode med topppris pågår",
       ends: "slutter {time}",
@@ -827,6 +850,8 @@ export const STRINGS = {
       next_best: "beste pris fra {time}",
       next_peak: "topppris fra {time}",
       short: {
+        feed_in: "mat inn i {duration}",
+        next_feed_in: "innmating om {duration}",
         best: "beste pris, {duration} igjen",
         peak: "topppris til {time}",
         peak_soon: "topppris om {duration}",
@@ -843,6 +868,8 @@ export const STRINGS = {
     best: "Beste pris",
     trend: "Trend",
     peak: "Topppris",
+    feed_in: "Beste innmatingstid",
+    feed_in_price: "Innmating",
     no_data: "Ingen prisoversikt ennå.",
     // The card's title, unless one of its own is set
     card_title: "Strømpriser",
@@ -931,8 +958,9 @@ export const STRINGS = {
         then: "daarna {price} ({change})",
         this_hour: "Dit uur",
         this_part: "Dit dagdeel",
-        in_period: { best: "Periode met beste prijs tot {time}", peak: "Periode met piekprijs tot {time}" },
+        in_period: { best: "Periode met beste prijs tot {time}", peak: "Periode met piekprijs tot {time}", feed_in: "Beste terugleveren tot {time}" },
         next_best: "Volgende periode met beste prijs vanaf {time} ({wait})",
+        next_feed_in: "Volgende beste terugleveren vanaf {time} ({wait})",
         wait: "over {duration}",
         rank: {
           dearer: "Duurder dan {percent} van de kwartieren van vandaag.",
@@ -1025,7 +1053,7 @@ export const STRINGS = {
       below: { median: "onder de dagmediaan", mean: "onder het daggemiddelde" },
       same: { median: "op de dagmediaan", mean: "op het daggemiddelde" },
       at: "{label} {price} {unit} om {time}",
-      period: { best: "Periode met beste prijs", peak: "Periode met piekprijs" },
+      period: { best: "Periode met beste prijs", peak: "Periode met piekprijs", feed_in: "Beste terugleveren" },
     },
     until: "tot {time}",
     partial_note: "alleen bekend tot {time}",
@@ -1038,6 +1066,8 @@ export const STRINGS = {
     summer_time: "zomertijd",
     standard_time: "wintertijd",
     legend: {
+      feed_in_now: ["Nu terugleveren", "De pijl bij de staaf van nu: er loopt een beste moment om opgeslagen energie terug te leveren"],
+      feed_in: "Gekleurde lijn onder een kolom: een beste teruglevertijd valt in deze tijd",
       best_now: [
         "Beste prijs nu",
         "Het spaarvarken bij de balk van nu: er loopt een periode met beste prijs, een goed moment voor apparaten",
@@ -1070,7 +1100,7 @@ export const STRINGS = {
         { mean: "De hoogte is de gemiddelde prijs van het uur", median: "De hoogte is de mediaanprijs van het uur" },
       ],
       span: ["Bereik", "Laagste tot hoogste prijs van het dagdeel; de wijzer markeert de mediaan"],
-      reference: "Wat onder de stippellijn ligt, is goedkoper dan de dag als geheel",
+      reference: "Wat onder de stippellijn ligt, is een lagere prijs dan die van de dag als geheel",
       cheapest: [
         "Goedkoopst per dag",
         "Per dag hoeveel goedkoper dan nu het goedkoopste uur of dagdeel is: vandaag vanaf nu, morgen zodra de prijzen er zijn. Een nacht telt mee voor de dag waarop hij eindigt",
@@ -1116,6 +1146,8 @@ export const STRINGS = {
     day_parts: "Dagdelen",
     now: "Nu",
     now_block: {
+      feed_in: "Nu beste terugleveren",
+      next_feed_in: "beste terugleveren vanaf {time}",
       best: "Periode met beste prijs loopt",
       peak: "Periode met piekprijs loopt",
       ends: "eindigt {time}",
@@ -1126,6 +1158,8 @@ export const STRINGS = {
       next_best: "beste prijs vanaf {time}",
       next_peak: "piekprijs vanaf {time}",
       short: {
+        feed_in: "terugleveren nog {duration}",
+        next_feed_in: "terugleveren over {duration}",
         best: "beste prijs nog {duration}",
         peak: "piekprijs tot {time}",
         peak_soon: "piekprijs over {duration}",
@@ -1142,6 +1176,8 @@ export const STRINGS = {
     best: "Beste prijs",
     trend: "Trend",
     peak: "Piekprijs",
+    feed_in: "Beste terugleveren",
+    feed_in_price: "Terugleveren",
     no_data: "Nog geen prijsvooruitblik.",
     // The card's title, unless one of its own is set
     card_title: "Stroomprijzen",
@@ -1236,8 +1272,9 @@ export const STRINGS = {
         then: "sedan {price} ({change})",
         this_hour: "Den här timmen",
         this_part: "Den här tiden på dagen",
-        in_period: { best: "Period med bästa pris till {time}", peak: "Period med topppris till {time}" },
+        in_period: { best: "Period med bästa pris till {time}", peak: "Period med topppris till {time}", feed_in: "Bästa inmatningstid till {time}" },
         next_best: "Nästa period med bästa pris från {time} ({wait})",
+        next_feed_in: "Nästa bästa inmatningstid från {time} ({wait})",
         wait: "om {duration}",
         rank: {
           dearer: "Dyrare än {percent} av dagens kvartar.",
@@ -1324,7 +1361,7 @@ export const STRINGS = {
       below: { median: "under dagsmedianen", mean: "under dagsgenomsnittet" },
       same: { median: "på dagsmedianen", mean: "på dagsgenomsnittet" },
       at: "{label} {price} {unit} kl. {time}",
-      period: { best: "Period med bästa pris", peak: "Period med topppris" },
+      period: { best: "Period med bästa pris", peak: "Period med topppris", feed_in: "Bästa inmatningstid" },
     },
     until: "till {time}",
     partial_note: "känt bara till {time}",
@@ -1337,6 +1374,8 @@ export const STRINGS = {
     summer_time: "sommartid",
     standard_time: "normaltid",
     legend: {
+      feed_in_now: ["Mata in nu", "Pilen vid stapeln för nu: en bästa tid att mata in lagrad energi på nätet pågår"],
+      feed_in: "Färgad linje under en kolumn: en bästa inmatningstid infaller då",
       best_now: [
         "Bästa pris nu",
         "Spargrisen vid stapeln för nu: en period med bästa pris pågår, ett bra tillfälle för apparater",
@@ -1366,7 +1405,7 @@ export const STRINGS = {
       level: ["Prisnivå", "Färgen visar prisnivån:"],
       bar: ["Stapel", { mean: "Höjden är timmens genomsnittspris", median: "Höjden är timmens medianpris" }],
       span: ["Spann", "Lägsta till högsta pris under tiden på dygnet, pekaren markerar medianen"],
-      reference: "Det som ligger under den streckade linjen är billigare än dygnet som helhet",
+      reference: "Det som ligger under den streckade linjen är ett lägre pris än dygnet som helhet",
       cheapest: [
         "Billigast per dag",
         "Per dag, hur mycket billigare än nu den billigaste timmen eller tiden på dygnet är: i dag från nu, imorgon när priserna har kommit. En natt räknas till dagen den slutar",
@@ -1414,6 +1453,8 @@ export const STRINGS = {
     day_parts: "Tider på dygnet",
     now: "Nu",
     now_block: {
+      feed_in: "Bästa inmatningstid nu",
+      next_feed_in: "bästa inmatning från {time}",
       best: "Period med bästa pris pågår",
       peak: "Period med topppris pågår",
       ends: "slutar {time}",
@@ -1424,6 +1465,8 @@ export const STRINGS = {
       next_best: "bästa pris från {time}",
       next_peak: "topppris från {time}",
       short: {
+        feed_in: "mata in i {duration}",
+        next_feed_in: "inmatning om {duration}",
         best: "bästa pris, {duration} kvar",
         peak: "topppris till {time}",
         peak_soon: "topppris om {duration}",
@@ -1440,6 +1483,8 @@ export const STRINGS = {
     best: "Bästa pris",
     trend: "Trend",
     peak: "Topppris",
+    feed_in: "Bästa inmatningstid",
+    feed_in_price: "Inmatning",
     no_data: "Ingen prisöversikt än.",
     // The card's title, unless one of its own is set
     card_title: "Elpriser",
@@ -1590,7 +1635,10 @@ export const EDITOR_STRINGS = {
     price_source: "Price shown",
     price_source_total: "Total (incl. taxes & fees)",
     price_source_energy: "Energy price only",
-    price_source_help: "Levels and colors always follow the total price",
+    price_source_feed_in: "Feed-in price",
+    feed_in_line: "Show feed-in price as a line",
+    feed_in_line_help: "What you get for feeding in, drawn over the price you pay",
+    price_source_help: "Levels and colors follow the total price; the feed-in price has none",
     price_source_switch: "Tick box in the card",
     price_source_switch_help: "“Energy price only” beside the views, to switch while looking",
     interactions: "Interactions",
@@ -1837,7 +1885,10 @@ export const EDITOR_STRINGS = {
     price_source: "Angezeigter Preis",
     price_source_total: "Gesamt (inkl. Steuern & Gebühren)",
     price_source_energy: "Nur Energiepreis",
-    price_source_help: "Preisniveaus und Farben folgen immer dem Gesamtpreis",
+    price_source_feed_in: "Einspeisepreis",
+    feed_in_line: "Einspeisepreis als Linie zeigen",
+    feed_in_line_help: "Was du fürs Einspeisen bekommst, über den Preis gezeichnet, den du zahlst",
+    price_source_help: "Preisniveaus und Farben folgen dem Gesamtpreis; der Einspeisepreis hat keine",
     price_source_switch: "Haken in der Karte",
     price_source_switch_help: "„Nur Energiepreis“ neben den Ansichten, zum Umschalten beim Anschauen",
     interactions: "Interaktionen",
@@ -2087,7 +2138,10 @@ export const EDITOR_STRINGS = {
     price_source: "Pris som vises",
     price_source_total: "Totalt (inkl. skatter og avgifter)",
     price_source_energy: "Kun energipris",
-    price_source_help: "Prisnivåer og farger følger alltid totalprisen",
+    price_source_feed_in: "Innmatingspris",
+    feed_in_line: "Vis innmatingsprisen som linje",
+    feed_in_line_help: "Det du får for å mate inn, tegnet over prisen du betaler",
+    price_source_help: "Prisnivåer og farger følger totalprisen; innmatingsprisen har ingen",
     price_source_switch: "Avkrysning i kortet",
     price_source_switch_help: "«Kun energipris» ved siden av visningene, for å bytte mens du ser",
     interactions: "Interaksjoner",
@@ -2335,7 +2389,10 @@ export const EDITOR_STRINGS = {
     price_source: "Getoonde prijs",
     price_source_total: "Totaal (incl. belastingen & kosten)",
     price_source_energy: "Alleen energieprijs",
-    price_source_help: "Prijsniveaus en kleuren volgen altijd de totaalprijs",
+    price_source_feed_in: "Terugleverprijs",
+    feed_in_line: "Terugleverprijs als lijn tonen",
+    feed_in_line_help: "Wat je krijgt voor terugleveren, over de prijs die je betaalt getekend",
+    price_source_help: "Prijsniveaus en kleuren volgen de totaalprijs; de terugleverprijs heeft geen",
     price_source_switch: "Vinkje in de kaart",
     price_source_switch_help: "“Alleen energieprijs” naast de weergaven, om te wisselen terwijl je kijkt",
     interactions: "Interacties",
@@ -2582,7 +2639,10 @@ export const EDITOR_STRINGS = {
     price_source: "Pris som visas",
     price_source_total: "Totalt (inkl. skatter & avgifter)",
     price_source_energy: "Enbart energipris",
-    price_source_help: "Prisnivåer och färger följer alltid totalpriset",
+    price_source_feed_in: "Inmatningspris",
+    feed_in_line: "Visa inmatningspriset som linje",
+    feed_in_line_help: "Det du får för att mata in, ritat över priset du betalar",
+    price_source_help: "Prisnivåer och färger följer totalpriset; inmatningspriset har inga",
     price_source_switch: "Kryssruta i kortet",
     price_source_switch_help: "”Enbart energipris” bredvid vyerna, för att växla medan du tittar",
     interactions: "Interaktioner",

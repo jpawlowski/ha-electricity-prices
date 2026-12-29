@@ -27,13 +27,13 @@ _PHASE_TIMING_KEYS = frozenset(
 )
 
 
-def _hours_to_minutes(state_value: Any) -> int | None:
-    """Convert hour-based state back to rounded minutes for attributes."""
+def _whole_minutes(state_value: Any) -> int | None:
+    """Round the value of a sensor, which is in minutes although Home Assistant shows hours."""
     if state_value is None:
         return None
 
     try:
-        return round(float(state_value) * 60)
+        return round(float(state_value))
     except TypeError, ValueError:
         return None
 
@@ -43,8 +43,16 @@ def _is_timing_or_volatility_sensor(key: str) -> bool:
     if key.endswith("_volatility"):
         return True
     # best/peak price timing sensors
-    if key.startswith(("best_price_", "peak_price_")) and any(
-        suffix in key for suffix in ["end_time", "remaining_minutes", "progress", "next_start_time", "next_in_minutes"]
+    if key.startswith(("best_price_", "peak_price_", "best_feed_in_")) and any(
+        suffix in key
+        for suffix in [
+            "end_time",
+            "remaining_minutes",
+            "period_duration",
+            "progress",
+            "next_start_time",
+            "next_in_minutes",
+        ]
     ):
         return True
     # price phase timing sensors
@@ -91,8 +99,8 @@ def add_period_timing_attributes(
 
     attributes["timestamp"] = timestamp
 
-    # Add minute-precision attributes for hour-based states to keep automation-friendly values
-    minute_value = _hours_to_minutes(state_value)
+    # The state shows in hours, the attributes keep the minutes for automations
+    minute_value = _whole_minutes(state_value)
 
     if minute_value is not None:
         if key.endswith("period_duration"):

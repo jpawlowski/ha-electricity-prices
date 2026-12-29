@@ -647,6 +647,21 @@
       "long_description": "Viser plasseringen til det 5-intervall-gjennomsnittet sentrert på neste intervall i den kombinerte i dag+i morgen-rangeringen (opptil 192 tidsluker). Fæller tilbake til kun i dag. Attributter: `next_hour_avg_price`, `prices_below_count`, `interval_count`, `reference_min`, `reference_max`, `reference_mean`.",
       "usage_tips": "Bredeste timefremtidsvisning: 'Hvis next_hour_price_rank_today_tomorrow < 10, er den kommende timen blant de billigste i to-dagers-vinduet'."
     },
+    "best_feed_in_next_start_time": {
+      "description": "Når den neste beste innmatingstiden starter",
+      "long_description": "Start på neste beste innmatingsperiode etter den pågående",
+      "usage_tips": "Planlegg ladingen slik at batteriet er fullt innen da"
+    },
+    "best_feed_in_end_time": {
+      "description": "Når pågående eller neste beste innmatingstid slutter",
+      "long_description": "Slutt på pågående eller neste beste innmatingsperiode",
+      "usage_tips": "Bruk den til å stoppe utladingen av batteriet"
+    },
+    "best_feed_in_remaining_minutes": {
+      "description": "Hvor lenge den pågående beste innmatingstiden varer",
+      "long_description": "Minutter til den pågående beste innmatingsperioden slutter, 0 utenfor",
+      "usage_tips": "Fordel utladingseffekten på tiden som gjenstår"
+    },
     "feed_in_price": {
       "description": "Det du får akkurat nå per kWh du mater inn på nettet",
       "long_description": "Beregnes fra børsprisen eller den faste betalingen din og komponentene i innstillingene for hjemmet. En negativ verdi betyr at du betaler for å mate inn",
@@ -743,6 +758,11 @@
       "description": "Om sanntidsforbruksovervåking er aktiv",
       "long_description": "Indikerer om sanntidsovervåking av strømforbruk er aktivert og aktiv for ditt {provider}-hjem. Dette krever kompatibel målehardware (f.eks. {provider} Pulse) og et aktivt abonnement.",
       "usage_tips": "Bruk dette for å bekrefte at sanntidsforbruksdata er tilgjengelig. Aktiver varsler hvis dette endres til 'av' uventet, noe som indikerer potensielle maskinvare- eller tilkoblingsproblemer."
+    },
+    "best_feed_in_period": {
+      "description": "Om dette er en av de beste tidene til å mate lagret energi inn på nettet",
+      "long_description": "På så lenge innmatingsprisen ligger nær dagens høyeste. Av når den er null eller lavere, og på dager der prisene knapt varierer, for eksempel med fast betaling; attributtet no_period_reason forteller hvorfor",
+      "usage_tips": "Bruk den som utladingskommando for batteriet ditt, med egne grenser for ladenivået"
     },
     "feed_in_costs_money": {
       "description": "Om du betaler for å mate inn på nettet akkurat nå",

@@ -676,6 +676,11 @@ BINARY_SENSOR_ICON_MAPPING = {
         "off": "mdi:timer-sand",  # Has future periods
         "off_no_future": "mdi:sleep",  # No future periods in next 6h
     },
+    "best_feed_in_period": {
+        "on": "mdi:battery-arrow-up",
+        "off": "mdi:timer-sand",
+        "off_no_future": "mdi:sleep",
+    },
     "peak_price_period": {
         "on": "mdi:alert-circle",
         "off": "mdi:shield-check",  # Has future periods
@@ -690,6 +695,10 @@ BINARY_SENSOR_ICON_MAPPING = {
 # Color mapping for binary sensors (CSS variables for theme compatibility)
 BINARY_SENSOR_COLOR_MAPPING = {
     "best_price_period": {
+        "on": "var(--success-color)",
+        "off": "var(--state-icon-color)",
+    },
+    "best_feed_in_period": {
         "on": "var(--success-color)",
         "off": "var(--state-icon-color)",
     },

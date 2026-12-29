@@ -5,7 +5,11 @@
 
 import { escapeHtml } from "./util.js";
 
-export const MARK_COLORS = { best: "var(--success-color, #43a047)", peak: "var(--error-color, #db4437)" };
+export const MARK_COLORS = {
+  best: "var(--success-color, #43a047)",
+  peak: "var(--error-color, #db4437)",
+  feed_in: "var(--electricity-prices-feed-in-color, #1e88e5)",
+};
 
 // A period running right now, marked at the bar of now: a piggy bank for best price (a good
 // time to save), a warning sign for peak price (better later). mdi:piggy-bank and mdi:alert,
@@ -13,10 +17,12 @@ export const MARK_COLORS = { best: "var(--success-color, #43a047)", peak: "var(-
 export const PERIOD_PATHS = {
   best: "M19.83 7.5L17.56 5.23C17.63 4.81 17.74 4.42 17.88 4.08C17.96 3.9 18 3.71 18 3.5C18 2.67 17.33 2 16.5 2C14.86 2 13.41 2.79 12.5 4H7.5C4.46 4 2 6.46 2 9.5S4.5 21 4.5 21H10V19H12V21H17.5L19.18 15.41L22 14.47V7.5H19.83M13 9H8V7H13V9M16 11C15.45 11 15 10.55 15 10S15.45 9 16 9C16.55 9 17 9.45 17 10S16.55 11 16 11Z",
   peak: "M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z",
+  // mdi:arrow-up-bold: a good time to feed into the grid
+  feed_in: "M15,20H9V12H4.16L12,4.16L19.84,12H15V20Z",
 };
 // Optically centered in the circle: a triangle's weight sits low, so it goes up a little (half
 // way between its box's center and its center of mass)
-export const PERIOD_NUDGE = { best: "", peak: "translate(0 -1.5)" };
+export const PERIOD_NUDGE = { best: "", peak: "translate(0 -1.5)", feed_in: "" };
 
 // mdi:chevron-left / mdi:chevron-right
 export const CHEVRON_LEFT = "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z";

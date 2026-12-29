@@ -793,8 +793,8 @@ relaxation_level: "price_diff_18.0%+level_any"  # Found at 18% flex, level filte
 
 # Calculation summary (always shown – diagnostic overview of this calculation run):
 min_periods_configured: 2           # What you configured as target
-period_count_today: 2               # How many periods are scheduled today
-period_count_tomorrow: 2            # How many periods are scheduled tomorrow (when data available)
+period_count_today: 2               # How many periods start today (one that began yesterday is not counted)
+period_count_tomorrow: 2            # How many periods start tomorrow (when data available)
 flat_days_detected: 1               # Days where prices were so flat that 1 period is enough (0 if none)
 relaxation_incomplete: true         # Some days couldn't reach the configured target (false otherwise)
 

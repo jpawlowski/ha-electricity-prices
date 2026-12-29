@@ -218,7 +218,9 @@ into every frontend with `add_extra_js_url`. They are plain web components as na
 - The energy card extends the chart card through hooks and adds the Energy dashboard's solar forecast, production,
   battery and grid. Its data comes from `energy/get_prefs`, `energy/solar_forecast` and
   `recorder/statistics_during_period`, cached once per page (`solarData()`).
-- All cards read the price sensor through `priceState()` (`data.js`), which applies the `price_source` option.
+- All cards read the price sensor through `priceState()` (`data.js`), which applies the `price_source` option. With
+  `feed_in`, it takes the prices from `outlook_quarters.feed_in`, without levels, and `homePeriods()` returns the best
+  feed-in periods instead of the best and peak price periods.
 - `reload.js` tells a page that stayed open across an update that its cards are outdated, using the websocket command
   `electricity_prices/frontend`.
 

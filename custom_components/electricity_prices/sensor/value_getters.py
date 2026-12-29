@@ -320,6 +320,16 @@ def get_value_getter_mapping(
         # BEST/PEAK PRICE TIMING SENSORS - via TimingCalculator
         # ================================================================
         # Best Price timing sensors
+        "best_feed_in_end_time": lambda: timing_calculator.get_period_timing_value(
+            period_type="best_feed_in", value_type="end_time"
+        ),
+        "best_feed_in_remaining_minutes": lambda: cast(
+            "float | None",
+            timing_calculator.get_period_timing_value(period_type="best_feed_in", value_type="remaining_minutes"),
+        ),
+        "best_feed_in_next_start_time": lambda: timing_calculator.get_period_timing_value(
+            period_type="best_feed_in", value_type="next_start_time"
+        ),
         "best_price_end_time": lambda: timing_calculator.get_period_timing_value(
             period_type="best_price", value_type="end_time"
         ),

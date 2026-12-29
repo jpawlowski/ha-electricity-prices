@@ -6,7 +6,8 @@
  * out against what it showed.)
  */
 
-import { capitalize, escapeHtml, fill, isPlainObject } from "./util.js";
+import { capitalize, escapeHtml, fill, homeEntities, isPlainObject } from "./util.js";
+import { withoutFeedIn } from "./config.js";
 import { BACK_PATH, CHEVRON_DOWN, CHEVRON_RIGHT, CHEVRON_UP, CLOSE_PATH, svgIcon, trackKeyboard } from "./ui.js";
 import { EDITOR_STRINGS, STRINGS, languageStrings } from "./strings.js";
 import { BASE_STYLE } from "./styles.js";
@@ -185,6 +186,8 @@ class ElectricityPricesFormEditor extends HTMLElement {
     // (A call while the form is still loading: the first one sets it up with the latest values)
     if (!this._form) return;
     this._form.hass = this._hass;
+    // Another home: with or without the choices of the feed-in price
+    if (this._feedInShown !== this._feedInOffered()) this._form.schema = this._formSchema();
     this._shownData = this._shown();
     this._form.data = this._shownData;
     this._update();
@@ -194,8 +197,18 @@ class ElectricityPricesFormEditor extends HTMLElement {
   // The fields of the form on top (an editor with panels of its own may keep some for the end);
   // a level down, without the home and the price shown: the card in the window takes them from
   // the outer card
+  // Whether the home picked feeds into the grid: its price sensor carries the feed-in prices then
+  // (unlike its own entities for them, which the user may disable)
+  _feedInOffered() {
+    const { price } = homeEntities(this._hass, this._config);
+    const state = price && this._hass.states[price];
+    return Boolean(state && state.attributes.outlook_quarters && state.attributes.outlook_quarters.feed_in);
+  }
+
   _formSchema() {
-    const schema = this._card.getConfigForm().schema;
+    this._feedInShown = this._feedInOffered();
+    const full = this._card.getConfigForm().schema;
+    const schema = this._feedInShown ? full : withoutFeedIn(full);
     if (!this._nested) return schema;
     const outer = (fields) =>
       fields

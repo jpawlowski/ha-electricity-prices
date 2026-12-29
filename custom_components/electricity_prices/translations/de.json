@@ -760,14 +760,18 @@
             "components": "Bestandteile",
             "hourly": "Mein Vertrag vergütet stündlich",
             "stops_when_negative": "Keine Vergütung bei negativem Börsenpreis",
-            "never_negative": "Ich zahle nie fürs Einspeisen"
+            "never_negative": "Ich zahle nie fürs Einspeisen",
+            "period_min_length": "Kürzeste Einspeisezeit",
+            "period_share": "Wie nah am höchsten Preis"
           },
           "data_description": {
             "enabled": "Schalte es ein, um die Sensoren für den Einspeisepreis zu bekommen.",
             "components": "Ein Eintrag ohne Wert bewirkt nichts. Gib Abzüge als positive Beträge ein. Begrenze einen Eintrag auf Zeiten oder Tage, wenn sich der Betrag ändert.",
             "hourly": "Für Verträge, die den durchschnittlichen Börsenpreis jeder Uhrstunde verwenden statt des Preises jeder Viertelstunde.",
             "stops_when_negative": "Für Verträge und Gesetze, nach denen es dann nichts gibt, zum Beispiel § 51 EEG für neuere Anlagen in Deutschland.",
-            "never_negative": "Der Preis fällt dann nicht unter null."
+            "never_negative": "Der Preis fällt dann nicht unter null.",
+            "period_min_length": "Kürzere Zeiten werden um die besten benachbarten Viertelstunden verlängert.",
+            "period_share": "Eine Viertelstunde zählt, wenn ihr Preis innerhalb dieses Anteils der Spanne zwischen niedrigstem und höchstem Tagespreis liegt, vom höchsten aus gerechnet. Kleiner ist wählerischer."
           },
           "submit": "↩ Speichern & Zurück"
         },
@@ -5267,6 +5271,84 @@
           }
         }
       },
+      "best_feed_in_next_start_time": {
+        "name": "Beste Einspeisung startet",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitstempel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "usage_tips": {
+            "name": "Anwendungstipps"
+          },
+          "icon_color": {
+            "name": "Symbolfarbe"
+          },
+          "period_duration_minutes": {
+            "name": "Dauer der Periode (Min.)"
+          },
+          "remaining_minutes": {
+            "name": "Verbleibende Minuten"
+          },
+          "next_in_minutes": {
+            "name": "Minuten bis zum nächsten Beginn"
+          }
+        }
+      },
+      "best_feed_in_end_time": {
+        "name": "Beste Einspeisung endet",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitstempel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "usage_tips": {
+            "name": "Anwendungstipps"
+          },
+          "icon_color": {
+            "name": "Symbolfarbe"
+          },
+          "period_duration_minutes": {
+            "name": "Dauer der Periode (Min.)"
+          },
+          "remaining_minutes": {
+            "name": "Verbleibende Minuten"
+          },
+          "next_in_minutes": {
+            "name": "Minuten bis zum nächsten Beginn"
+          }
+        }
+      },
+      "best_feed_in_remaining_minutes": {
+        "name": "Beste Einspeisung verbleibend",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitstempel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "usage_tips": {
+            "name": "Anwendungstipps"
+          },
+          "icon_color": {
+            "name": "Symbolfarbe"
+          },
+          "period_duration_minutes": {
+            "name": "Dauer der Periode (Min.)"
+          },
+          "remaining_minutes": {
+            "name": "Verbleibende Minuten"
+          },
+          "next_in_minutes": {
+            "name": "Minuten bis zum nächsten Beginn"
+          }
+        }
+      },
       "feed_in_price": {
         "name": "Einspeisepreis",
         "state_attributes": {
@@ -5793,6 +5875,53 @@
           },
           "usage_tips": {
             "name": "Anwendungstipps"
+          }
+        }
+      },
+      "best_feed_in_period": {
+        "name": "Bester Einspeise-Zeitraum",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitstempel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "usage_tips": {
+            "name": "Anwendungstipps"
+          },
+          "start": {
+            "name": "Beginn"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "duration_minutes": {
+            "name": "Dauer (Min.)"
+          },
+          "price_mean": {
+            "name": "Mittlerer Preis"
+          },
+          "price_min": {
+            "name": "Niedrigster Preis"
+          },
+          "price_max": {
+            "name": "Höchster Preis"
+          },
+          "periods": {
+            "name": "Perioden"
+          },
+          "period_count_today": {
+            "name": "Perioden heute"
+          },
+          "period_count_tomorrow": {
+            "name": "Perioden morgen"
+          },
+          "no_period_reason": {
+            "name": "Warum es heute keinen Zeitraum gibt"
+          },
+          "icon_color": {
+            "name": "Symbolfarbe"
           }
         }
       },

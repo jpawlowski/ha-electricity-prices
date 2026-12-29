@@ -75,6 +75,7 @@ def test_transformation_cache_invalidation_on_new_timestamp() -> None:
     - Lifecycle attributes MUST be recalculated with new data
     """
     home_config = Mock()
+    home_config.feed_in_model = None
     home_config.entry_id = "test_entry"
     home_config.data = {"home_id": "home_123"}
     home_config.options = {
@@ -149,6 +150,7 @@ def test_cache_behavior_on_config_change() -> None:
     3. Options changes are handled at coordinator level via invalidate_config_cache()
     """
     home_config = Mock()
+    home_config.feed_in_model = None
     home_config.entry_id = "test_entry"
     home_config.data = {"home_id": "home_123"}
     home_config.options = {
@@ -207,6 +209,7 @@ def test_cache_preserved_when_neither_timestamp_nor_config_changed() -> None:
     This ensures we're not invalidating cache unnecessarily.
     """
     home_config = Mock()
+    home_config.feed_in_model = None
     home_config.entry_id = "test_entry"
     home_config.data = {"home_id": "home_123"}
     home_config.options = {
@@ -252,6 +255,7 @@ def test_cache_preserved_when_neither_timestamp_nor_config_changed() -> None:
 def test_transform_data_uses_raw_levels_for_period_calculation() -> None:
     """Period calculation must see raw Tibber levels even when priceInfo is smoothed."""
     home_config = Mock()
+    home_config.feed_in_model = None
     home_config.entry_id = "test_entry"
     home_config.data = {"home_id": "home_123"}
     home_config.options = {

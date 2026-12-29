@@ -16,6 +16,8 @@ The calculator provides smart defaults:
 
 from typing import TYPE_CHECKING
 
+from custom_components.electricity_prices.logic.time import as_utc
+
 from .base import ElectricityPricesBaseCalculator  # Constants
 
 if TYPE_CHECKING:
@@ -53,13 +55,13 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
 
         Value types behavior:
         - end_time: Active period → current end | No active → next period end | None if no periods
-        - next_start_time: Active period → next-next start | No active → next start | None if no more
+        - next_start_time: start of the next period after the running one | None if there is none
         - remaining_minutes: Active period → minutes to end | No active → 0
         - progress: Active period → 0-100% | No active → 0
-        - next_in_minutes: Active period → minutes to next-next | No active → minutes to next | None if no more
+        - next_in_minutes: minutes until that start | None if there is none
 
         Args:
-            period_type: "best_price" or "peak_price"
+            period_type: "best_price", "peak_price" or "best_feed_in"
             value_type: "end_time", "remaining_minutes", "progress", "next_start_time", "next_in_minutes"
 
         Returns:
@@ -72,8 +74,10 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
             return None
 
         # Get period data from coordinator
-        periods_data = self.coordinator_data.get("pricePeriods", {})
-        period_data = periods_data.get(period_type)
+        if period_type == "best_feed_in":
+            period_data = self.coordinator_data.get("feedInPeriods")
+        else:
+            period_data = self.coordinator_data.get("pricePeriods", {}).get(period_type)
 
         if not period_data or not period_data.get("periods"):
             # No periods available - return 0 for numeric sensors, None for timestamps
@@ -86,7 +90,7 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
         # Find current, previous and next periods
         current_period = self._find_active_period(period_summaries)
         previous_period = self._find_previous_period(period_summaries)
-        next_period = self._find_next_period(period_summaries, skip_current=bool(current_period))
+        next_period = self._find_next_period(period_summaries, current_period)
 
         # Delegate to specific calculators
         return self._calculate_timing_value(value_type, current_period, previous_period, next_period, now)
@@ -155,35 +159,21 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
         past_periods.sort(key=lambda p: p["end"], reverse=True)
         return past_periods[0]
 
-    def _find_next_period(self, periods: list, *, skip_current: bool = False) -> dict | None:
+    def _find_next_period(self, periods: list, current_period: dict | None) -> dict | None:
         """
-        Find next future period.
+        Find the first period that starts from now on and is not the running one.
 
         Args:
             periods: List of period dictionaries
-            skip_current: If True, try to skip the first future period (to get next-next)
-                         If only one future period exists, return it anyway (pragmatic fallback)
+            current_period: The running period, which starts "from now on" at the moment it begins
 
         Returns:
-            Next period dict or None if no future periods
+            Next period dict or None if there is no further one
 
         """
         time = self.coordinator.time
-        future_periods = [p for p in periods if p.get("start") and time.is_in_future(p["start"])]
-
-        if not future_periods:
-            return None
-
-        # Sort by start time to ensure correct order
-        future_periods.sort(key=lambda p: p["start"])
-
-        # If skip_current requested and we have multiple periods, return second
-        # If only one period left, return it anyway (pragmatic: better than showing unknown)
-        if skip_current and len(future_periods) > 1:
-            return future_periods[1]
-
-        # Default: return first future period
-        return future_periods[0]
+        upcoming = (p for p in periods if p is not current_period and p.get("start") and time.is_in_future(p["start"]))
+        return min(upcoming, key=lambda p: as_utc(p["start"]), default=None)
 
     def _calc_remaining_minutes(self, period: dict) -> int:
         """

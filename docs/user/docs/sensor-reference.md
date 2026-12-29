@@ -230,6 +230,9 @@ explanations of each sensor's purpose, attributes, and automation examples.
 
 | Entity ID suffix | 🇬🇧 English | 🇩🇪 Deutsch | 🇳🇴 Norsk | 🇳🇱 Nederlands | 🇸🇪 Svenska | Default |
 |---|---|---|---|---|---|---|
+| <span id="ref-best_feed_in_end_time" class="entity-anchor"></span>`best_feed_in_end_time` | Best Feed-In End | Beste Einspeisung endet | Beste innmating slutter | Beste Teruglevering Einde | Bästa inmatning slutar | ✅ |
+| <span id="ref-best_feed_in_next_start_time" class="entity-anchor"></span>`best_feed_in_next_start_time` | Best Feed-In Start | Beste Einspeisung startet | Beste innmating starter | Beste Teruglevering Start | Bästa inmatning startar | ✅ |
+| <span id="ref-best_feed_in_remaining_minutes" class="entity-anchor"></span>`best_feed_in_remaining_minutes` | Best Feed-In Remaining Time | Beste Einspeisung verbleibend | Beste innmating gjenværende tid | Beste Teruglevering Resterende Tijd | Bästa inmatning återstående tid | ✅ |
 | <span id="ref-current_hour_price_rank_today" class="entity-anchor" data-refs="sensors-volatility#available-sensors"></span>`current_hour_price_rank_today` | ⌀ Hourly Price Current Rank (Today) | ⌀ Stündlicher Preisrang Aktuell (heute) | ⌀ Timesprisrang nå (i dag) | ⌀ Uurlijkse prijsrang huidig (vandaag) | ⌀ Timprisrang aktuell (idag) | ❌ |
 | <span id="ref-current_hour_price_rank_today_tomorrow" class="entity-anchor" data-refs="sensors-volatility#available-sensors"></span>`current_hour_price_rank_today_tomorrow` | ⌀ Hourly Price Current Rank (Today+Tomorrow) | ⌀ Stündlicher Preisrang Aktuell (heute+morgen) | ⌀ Timesprisrang nå (i dag+i morgen) | ⌀ Uurlijkse prijsrang huidig (vandaag+morgen) | ⌀ Timprisrang aktuell (idag+imorgon) | ❌ |
 | <span id="ref-current_interval_price_rank_today" class="entity-anchor" data-refs="sensors-volatility#available-sensors"></span>`current_interval_price_rank_today` | Current Price Rank (Today) | Aktueller Preisrang (heute) | Aktuell prisrang (i dag) | Huidige prijsrang (vandaag) | Aktuellt prisrang (idag) | ✅ |
@@ -283,6 +286,7 @@ explanations of each sensor's purpose, attributes, and automation examples.
 
 | Entity ID suffix | 🇬🇧 English | 🇩🇪 Deutsch | 🇳🇴 Norsk | 🇳🇱 Nederlands | 🇸🇪 Svenska | Default |
 |---|---|---|---|---|---|---|
+| <span id="ref-best_feed_in_period" class="entity-anchor"></span>`best_feed_in_period` | Best Feed-In Period | Bester Einspeise-Zeitraum | Beste innmatingsperiode | Beste Terugleverperiode | Bästa inmatningsperiod | ✅ |
 | <span id="ref-in_falling_price_phase" class="entity-anchor" data-refs="sensors-price-phases#binary-phase-sensors"></span>`in_falling_price_phase` | In Falling Price Phase | In fallender Preisphase | I fallende prisfase | In Dalende Prijsfase | I fallande prisfas | ✅ |
 | <span id="ref-in_flat_price_phase" class="entity-anchor" data-refs="sensors-price-phases#binary-phase-sensors"></span>`in_flat_price_phase` | In Flat Price Phase | In flacher Preisphase | I flat prisfase | In Vlakke Prijsfase | I platt prisfas | ✅ |
 | <span id="ref-in_rising_price_phase" class="entity-anchor" data-refs="sensors-price-phases#binary-phase-sensors"></span>`in_rising_price_phase` | In Rising Price Phase | In steigender Preisphase | I stigende prisfase | In Stijgende Prijsfase | I stigande prisfas | ✅ |

@@ -13,6 +13,12 @@ export const BASE_STYLE = `
   :host([data-keyboard]) { --focus-ring: 2px solid var(--primary-color, #03a9f4); }
   :host(:not([data-keyboard])) :focus-visible { outline: none; }
   [hidden] { display: none !important; }
+  /* The feed-in price has no levels: what they would color takes one color of its own */
+  /* And for what you are paid, the high price is the good one. On what the card draws, not on the card itself: a card
+     it opens in a window stands beside these and keeps the colors of the theme */
+  :host([data-feed-in]) :is(ha-card, dialog, [popover]) { --electricity-prices-normal-color: var(--electricity-prices-feed-in-color, #1e88e5);
+                          --electricity-prices-low-color: var(--error-color, #db4437);
+                          --electricity-prices-high-color: var(--success-color, #43a047); }
 `;
 
 // The pulsing dot of what's live (now): a ring slowly pulsing out of it, like a live broadcast's
@@ -400,8 +406,8 @@ export const STYLE = `
   /* The day's low and high: when exactly (quarter hour), under the column it falls in */
   .extreme { height: var(--label-h); line-height: var(--label-h); font-size: var(--ha-font-size-xs, 10px); white-space: nowrap;
              font-weight: var(--ha-font-weight-medium, 500); font-variant-numeric: tabular-nums; }
-  .extreme .low, .day-info .low { color: var(--success-color, #43a047); }
-  .extreme .high, .day-info .high { color: var(--error-color, #db4437); }
+  .extreme .low, .day-info .low { color: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .extreme .high, .day-info .high { color: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .day-info .extremes { white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* A low or high already behind us: greyed, the value stays readable */
   .day-info .passed, .day-min.passed, .day-max.passed { color: var(--secondary-text-color); opacity: 0.6; }
@@ -414,6 +420,7 @@ export const STYLE = `
   .period-badge svg { width: 12px; height: 12px; fill: currentColor; }
   .period-badge.best { --badge: var(--success-color, #43a047); }
   .period-badge.peak { --badge: var(--error-color, #db4437); }
+  .period-badge.feed_in { --badge: var(--electricity-prices-feed-in-color, #1e88e5); }
   /* Centered on the top right corner of the highlighted column, like a badge on an app icon:
      out of the flow, it takes no room. In a strip, its top on the column's top instead (above it
      is the day row, where the day's name runs across the columns) and 3 px further out, so its
@@ -682,6 +689,7 @@ export const STYLE = `
                  background: rgba(127, 127, 127, 0.1); background: color-mix(in srgb, var(--line) 14%, transparent); }
   .status-line.best { --line: var(--success-color, #43a047); }
   .status-line.peak { --line: var(--error-color, #db4437); }
+  .status-line.feed_in { --line: var(--electricity-prices-feed-in-color, #1e88e5); }
   .status-line.upcoming { background: none; border-left-width: 2px; color: var(--secondary-text-color); }
   .prose { margin: 0; font-size: var(--ha-font-size-m, 14px); line-height: 21px; }
   /* The way to all values: a row like HA's links to a view of their own */
@@ -751,8 +759,8 @@ export const STYLE = `
   .zref-off .dash { stroke: var(--secondary-text-color); stroke-width: 1.5; stroke-dasharray: 3 2; fill: none; }
   .swatch .zref-off.swatch-ref-off { position: static; }
   .zmark { font-size: var(--ha-font-size-s, 12px); line-height: 14px; font-weight: var(--ha-font-weight-bold, 600); }
-  .zmark .low { color: var(--success-color, #43a047); }
-  .zmark .high { color: var(--error-color, #db4437); }
+  .zmark .low { color: var(--electricity-prices-low-color, var(--success-color, #43a047)); }
+  .zmark .high { color: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .zlabel { font-size: var(--ha-font-size-s, 12px); line-height: 14px; white-space: nowrap; color: var(--secondary-text-color); }
   .zcol.current .zlabel { color: var(--primary-text-color); font-weight: var(--ha-font-weight-bold, 600); }
   /* A whole day: narrow bars, a label every third hour, the parts of the day below */
@@ -977,4 +985,5 @@ export const STYLE = `
   ha-card.is-fixed .now-verdict > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .now-verdict.best { background: color-mix(in srgb, var(--success-color, #43a047) 14%, transparent); }
   .now-verdict.peak { background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
+  .now-verdict.feed_in { background: color-mix(in srgb, var(--electricity-prices-feed-in-color, #1e88e5) 14%, transparent); }
 `;

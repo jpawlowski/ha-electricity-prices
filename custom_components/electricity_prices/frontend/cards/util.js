@@ -35,6 +35,8 @@ const HOME_ENTITIES = {
   trend: "current_price_trend",
   best: "best_price_period",
   peak: "peak_price_period",
+  // The best times to feed in (only for a home that feeds in)
+  feedIn: "best_feed_in_period",
   // Whether tomorrow's prices are complete
   tomorrow: "tomorrow_data_available",
 };
@@ -111,10 +113,13 @@ export function formatPercent(language, value, signDisplay) {
   return PERCENT_FORMATS.get(key).format(value).replace("-", "\u2212");
 }
 
-// The best and peak price periods overlapping a stretch of time, as { k, a, b }
+// The kinds of periods the cards mark
+export const PERIOD_KINDS = ["best", "peak", "feed_in"];
+
+// The periods overlapping a stretch of time, as { k, a, b }
 export function periodsTouching(periods, start, end) {
-  return ["best", "peak"].flatMap((k) =>
-    periods[k].filter(([a, b]) => a < end && start < b).map(([a, b]) => ({ k, a, b }))
+  return PERIOD_KINDS.flatMap((k) =>
+    (periods[k] || []).filter(([a, b]) => a < end && start < b).map(([a, b]) => ({ k, a, b }))
   );
 }
 

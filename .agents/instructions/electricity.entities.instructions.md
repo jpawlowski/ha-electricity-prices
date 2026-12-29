@@ -67,6 +67,9 @@ the sensor platform is built: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
 - **Read the time from `coordinator.time` (or the `time` service passed in), never `dt_util.now()`.** A time-travel
   view runs the same entities on a moved clock.
   Source: docs/development/decisions/20261123-time-travel-moved-clock.md
-- **An entity of the feed-in price goes into `FEED_IN_SENSORS` or `FEED_IN_BINARY_SENSOR_KEYS`**, so that it only exists for a home that
-  feeds in. Do not add levels, ratings or periods for it: they compare with an average that is often close to zero.
-  Source: docs/development/decisions/20261229-feed-in-price.md
+- **An entity of the feed-in price goes into `FEED_IN_SENSORS` or `FEED_IN_BINARY_SENSOR_KEYS`**, so that it only
+  exists for a home that feeds in. Do not add levels or ratings for it: they compare with an average that is often close
+  to zero.
+- **The best times to feed in come from `logic/feed_in_periods.py`, never from the best and peak price periods.** The
+  latter compare with the average in percent; the former only uses differences between prices.
+  Source: docs/development/decisions/20261229-feed-in-best-periods.md

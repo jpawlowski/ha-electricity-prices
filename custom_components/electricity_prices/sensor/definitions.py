@@ -1522,6 +1522,34 @@ DIAGNOSTIC_SENSORS = (
 
 # What a home gets for feeding into the grid. They only exist for a home that does
 FEED_IN_SENSORS = (
+    # The times to act on of the binary sensor for the best feed-in period
+    ElectricityPricesSensorDescription(
+        key="best_feed_in_next_start_time",
+        translation_key="best_feed_in_next_start_time",
+        attributes=PERIOD_TIMING,
+        fallback_icon="mdi:clock-start",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        state_class=None,
+    ),
+    ElectricityPricesSensorDescription(
+        key="best_feed_in_end_time",
+        translation_key="best_feed_in_end_time",
+        attributes=PERIOD_TIMING,
+        fallback_icon="mdi:clock-end",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        state_class=None,
+    ),
+    ElectricityPricesSensorDescription(
+        key="best_feed_in_remaining_minutes",
+        translation_key="best_feed_in_remaining_minutes",
+        attributes=PERIOD_TIMING,
+        fallback_icon="mdi:timer-sand",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=None,
+        suggested_display_precision=2,
+    ),
     ElectricityPricesSensorDescription(
         key="feed_in_price",
         translation_key="feed_in_price",

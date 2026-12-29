@@ -299,6 +299,10 @@ class ElectricityPricesFeedInModel:
     never_negative: bool = False
     hourly: bool = False
 
+    def pays_fixed(self, moment: datetime) -> bool:
+        """Return whether a fixed payment takes the place of the exchange price at a moment, in the time of the home."""
+        return any(part.kind == KIND.FIXED_ENERGY for part in _applying(self.components, moment))
+
     def price(self, moment: datetime, exchange_price: float | None) -> float | None:
         """
         Return the price at a moment, or None if nothing says what is paid.

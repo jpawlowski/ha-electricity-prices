@@ -6,6 +6,7 @@ from typing import Any
 import probatio
 
 from custom_components.electricity_prices.const import CONF_HOURLY_BILLING, DOMAIN
+from custom_components.electricity_prices.logic.feed_in_periods import DEFAULT_MIN_PERIOD_LENGTH, DEFAULT_SHARE
 from custom_components.electricity_prices.logic.price.components import (
     BASE_ENERGY,
     BASE_KINDS,
@@ -142,6 +143,16 @@ def get_feed_in_schema(
                 kinds, FEED_IN_KINDS_LABELS, texts, with_threshold=False
             ),
             **{probatio.Required(key, default=bool(stored.get(key))): BooleanSelector() for key in switches},
+            probatio.Required(
+                "period_min_length", default=int(stored.get("period_min_length", DEFAULT_MIN_PERIOD_LENGTH))
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=15, max=240, step=15, unit_of_measurement="min", mode=NumberSelectorMode.SLIDER
+                )
+            ),
+            probatio.Required("period_share", default=int(stored.get("period_share", DEFAULT_SHARE))): NumberSelector(
+                NumberSelectorConfig(min=5, max=50, step=5, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER)
+            ),
         }
     )
 

@@ -760,14 +760,18 @@
             "components": "Components",
             "hourly": "My contract pays by the hour",
             "stops_when_negative": "No payment while the exchange price is negative",
-            "never_negative": "I never pay for feeding in"
+            "never_negative": "I never pay for feeding in",
+            "period_min_length": "Shortest time to feed in",
+            "period_share": "How close to the highest price"
           },
           "data_description": {
             "enabled": "Turn it on to get the sensors for the feed-in price.",
             "components": "An entry without a value does nothing. Enter deductions as positive amounts. Limit an entry to times or dates where the amount changes.",
             "hourly": "For contracts that use the average exchange price of each clock hour instead of the price of each quarter hour.",
             "stops_when_negative": "For contracts and laws that pay nothing then, for example § 51 EEG for newer systems in Germany.",
-            "never_negative": "Keeps the price from falling below zero."
+            "never_negative": "Keeps the price from falling below zero.",
+            "period_min_length": "Shorter times are extended with the best neighbouring quarter hours.",
+            "period_share": "A quarter hour counts if its price is within this share of the gap between the lowest and highest price of the day, counted from the highest. Smaller is more selective."
           },
           "submit": "↩ Save & Back"
         },
@@ -5267,6 +5271,84 @@
           }
         }
       },
+      "best_feed_in_next_start_time": {
+        "name": "Best Feed-In Start",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          },
+          "icon_color": {
+            "name": "Icon color"
+          },
+          "period_duration_minutes": {
+            "name": "Period duration (min)"
+          },
+          "remaining_minutes": {
+            "name": "Minutes remaining"
+          },
+          "next_in_minutes": {
+            "name": "Minutes until next start"
+          }
+        }
+      },
+      "best_feed_in_end_time": {
+        "name": "Best Feed-In End",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          },
+          "icon_color": {
+            "name": "Icon color"
+          },
+          "period_duration_minutes": {
+            "name": "Period duration (min)"
+          },
+          "remaining_minutes": {
+            "name": "Minutes remaining"
+          },
+          "next_in_minutes": {
+            "name": "Minutes until next start"
+          }
+        }
+      },
+      "best_feed_in_remaining_minutes": {
+        "name": "Best Feed-In Remaining Time",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          },
+          "icon_color": {
+            "name": "Icon color"
+          },
+          "period_duration_minutes": {
+            "name": "Period duration (min)"
+          },
+          "remaining_minutes": {
+            "name": "Minutes remaining"
+          },
+          "next_in_minutes": {
+            "name": "Minutes until next start"
+          }
+        }
+      },
       "feed_in_price": {
         "name": "Feed-In Price",
         "state_attributes": {
@@ -5793,6 +5875,53 @@
           },
           "usage_tips": {
             "name": "Usage tips"
+          }
+        }
+      },
+      "best_feed_in_period": {
+        "name": "Best Feed-In Period",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Timestamp"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "usage_tips": {
+            "name": "Usage tips"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "End"
+          },
+          "duration_minutes": {
+            "name": "Duration (min)"
+          },
+          "price_mean": {
+            "name": "Mean price"
+          },
+          "price_min": {
+            "name": "Lowest price"
+          },
+          "price_max": {
+            "name": "Highest price"
+          },
+          "periods": {
+            "name": "Periods"
+          },
+          "period_count_today": {
+            "name": "Periods today"
+          },
+          "period_count_tomorrow": {
+            "name": "Periods tomorrow"
+          },
+          "no_period_reason": {
+            "name": "Why there is no period today"
+          },
+          "icon_color": {
+            "name": "Icon color"
           }
         }
       },
