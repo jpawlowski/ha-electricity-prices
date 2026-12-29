@@ -1,0 +1,450 @@
+// Renders every dashboard card against a fake `hass` and a minimal fake DOM, without any
+// dependency, and fails on an exception or on "undefined", "null", "NaN" or "Infinity" in what the
+// cards write. Run by tests/test_card_rendering.py: node render-cards.mjs <cards directory> <case>
+//
+// The fake DOM does not parse HTML: every query finds an element, and everything written as markup,
+// text or attribute is collected and searched. That checks the texts, not the layout.
+
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [cardsDir, caseName] = process.argv.slice(2);
+const NOW = Date.parse("2027-01-13T12:07:00+01:00");
+const QUARTER = 15 * 60000;
+const HOUR = 4 * QUARTER;
+
+const RealDate = Date;
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length ? args : [NOW]));
+  }
+  static now() {
+    return NOW;
+  }
+};
+
+const written = [];
+const note = (text) => written.push(String(text));
+const failures = [];
+const frames = [];
+const registry = new Map();
+
+class FakeClassList {
+  constructor() {
+    this.names = new Set();
+  }
+  add(...names) {
+    names.forEach((n) => this.names.add(n));
+  }
+  remove(...names) {
+    names.forEach((n) => this.names.delete(n));
+  }
+  contains(name) {
+    return this.names.has(name);
+  }
+  toggle(name, force = !this.names.has(name)) {
+    if (force) this.names.add(name);
+    else this.names.delete(name);
+    return force;
+  }
+}
+
+class FakeElement {
+  constructor(tag = "div") {
+    this.localName = tag;
+    this.tagName = tag.toUpperCase();
+    this.nodeName = this.tagName;
+    this.classList = new FakeClassList();
+    this.attributes = new Map();
+    this.dataset = {};
+    this.style = { setProperty: (_, v) => note(v), removeProperty() {}, getPropertyValue: () => "" };
+    this.childNodes = [];
+    this.children = [];
+    this.found = new Map();
+    this.isConnected = true;
+    this.hidden = false;
+    this.html = "";
+  }
+  set innerHTML(value) {
+    this.html = String(value);
+    this.found.clear();
+    note(value);
+  }
+  get innerHTML() {
+    return this.html;
+  }
+  set textContent(value) {
+    note(value);
+  }
+  get textContent() {
+    return "";
+  }
+  set title(value) {
+    note(value);
+  }
+  set className(value) {
+    note(value);
+  }
+  setAttribute(name, value) {
+    note(value);
+    this.attributes.set(name, String(value));
+  }
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
+  }
+  hasAttribute(name) {
+    return this.attributes.has(name);
+  }
+  removeAttribute(name) {
+    this.attributes.delete(name);
+  }
+  toggleAttribute(name, force) {
+    if (force) this.attributes.set(name, "");
+    else this.attributes.delete(name);
+  }
+  attachShadow() {
+    this.shadowRoot = new FakeElement("shadow-root");
+    return this.shadowRoot;
+  }
+  querySelector(selector) {
+    if (!this.found.has(selector)) this.found.set(selector, new FakeElement(selector.match(/^[a-z-]+/)?.[0]));
+    return this.found.get(selector);
+  }
+  querySelectorAll() {
+    return [];
+  }
+  closest() {
+    return null;
+  }
+  contains() {
+    return false;
+  }
+  matches() {
+    return false;
+  }
+  append(...nodes) {
+    this.children.push(...nodes);
+  }
+  prepend() {}
+  appendChild(node) {
+    this.children.push(node);
+    return node;
+  }
+  insertBefore(node) {
+    return node;
+  }
+  replaceWith() {}
+  replaceChildren() {}
+  remove() {}
+  cloneNode() {
+    return new FakeElement(this.localName);
+  }
+  insertAdjacentHTML(_, html) {
+    note(html);
+  }
+  insertAdjacentElement() {}
+  addEventListener() {}
+  removeEventListener() {}
+  dispatchEvent() {
+    return true;
+  }
+  focus() {}
+  blur() {}
+  click() {}
+  scrollTo() {}
+  scrollBy() {}
+  scrollIntoView() {}
+  showModal() {
+    this.open = true;
+  }
+  showPopover() {}
+  hidePopover() {}
+  close() {
+    this.open = false;
+  }
+  animate() {
+    return { finished: Promise.resolve(), cancel() {} };
+  }
+  getAnimations() {
+    return [];
+  }
+  setPointerCapture() {}
+  releasePointerCapture() {}
+  getRootNode() {
+    return this;
+  }
+  getBoundingClientRect() {
+    return { left: 0, top: 0, right: 460, bottom: 260, width: 460, height: 260, x: 0, y: 0 };
+  }
+  get clientWidth() {
+    return 460;
+  }
+  get clientHeight() {
+    return 260;
+  }
+  get offsetWidth() {
+    return 0;
+  }
+  get offsetHeight() {
+    return 0;
+  }
+  get offsetLeft() {
+    return 0;
+  }
+  get scrollWidth() {
+    return 460;
+  }
+  get scrollLeft() {
+    return 0;
+  }
+  set scrollLeft(_) {}
+  get firstElementChild() {
+    return (this.first ??= new FakeElement());
+  }
+  get lastElementChild() {
+    return (this.last ??= new FakeElement());
+  }
+  get parentElement() {
+    return (this.parent ??= new FakeElement());
+  }
+  get parentNode() {
+    return this.parentElement;
+  }
+  get content() {
+    return (this.fragment ??= new FakeElement("fragment"));
+  }
+}
+
+const listen = { addEventListener() {}, removeEventListener() {} };
+globalThis.ShadowRoot = class {};
+globalThis.DOMParser = class {};
+globalThis.HTMLElement = class extends FakeElement {};
+globalThis.customElements = {
+  define: (name, cls) => registry.set(name, cls),
+  get: (name) => registry.get(name),
+  whenDefined: () => Promise.resolve(),
+};
+globalThis.document = {
+  ...listen,
+  createElement: (tag) => (registry.has(tag) ? new (registry.get(tag))() : new FakeElement(tag)),
+  createElementNS: (_, tag) => new FakeElement(tag),
+  querySelector: () => null,
+  body: new FakeElement("body"),
+  documentElement: Object.assign(new FakeElement("html"), { lang: "en" }),
+};
+globalThis.window = {
+  ...listen,
+  customElements: globalThis.customElements,
+  dispatchEvent() {},
+  matchMedia: () => ({ matches: false, ...listen }),
+  innerWidth: 1000,
+  innerHeight: 800,
+  localStorage: { getItem: () => null, setItem() {} },
+};
+globalThis.localStorage = globalThis.window.localStorage;
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => "", color: "rgb(0, 0, 0)" });
+globalThis.requestAnimationFrame = (callback) => frames.push(callback);
+globalThis.cancelAnimationFrame = () => {};
+globalThis.ResizeObserver = window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+globalThis.setTimeout = (callback) => frames.push(callback);
+globalThis.setInterval = () => 0;
+globalThis.clearTimeout = globalThis.clearInterval = () => {};
+
+// ---- The data
+
+const midnight = Date.parse("2027-01-13T00:00:00+01:00");
+const start = midnight - 96 * QUARTER;
+const count = 3 * 96;
+const iso = (time) => new RealDate(time).toISOString();
+const day = (i) => Math.floor(i / 96); // 0 yesterday, 1 today, 2 tomorrow
+const wave = (i) => Math.sin(((i % 96) / 96) * 2 * Math.PI);
+
+const SERIES = {
+  normal: { total: (i) => 30 + 10 * wave(i), energy: (i) => 12 + 8 * wave(i), feed_in: (i) => 8 + 6 * wave(i) },
+  negative: { total: (i) => -5 + 3 * wave(i), energy: (i) => -12 + 8 * wave(i), feed_in: (i) => -8 + 6 * wave(i) },
+  constant: { total: () => 30, energy: () => 12, feed_in: () => 7.78 },
+  zero: { total: () => 0, energy: () => 0, feed_in: () => 0 },
+  // No price for tomorrow, and none for yesterday
+  gaps: {
+    total: (i) => 30 + 10 * wave(i),
+    energy: (i) => (day(i) === 2 ? null : 12 + 8 * wave(i)),
+    feed_in: (i) => (day(i) === 1 ? 8 + 6 * wave(i) : null),
+  },
+  // Nothing for today
+  today_missing: {
+    total: (i) => 30 + 10 * wave(i),
+    energy: (i) => (day(i) === 1 ? null : 12),
+    feed_in: (i) => (day(i) === 1 ? null : 8 + 6 * wave(i)),
+  },
+};
+
+function makeHass(series) {
+  const list = (value) => Array.from({ length: count }, (_, i) => value(i));
+  const prices = list(series.total);
+  const block = (from, to, extra = {}) => {
+    const values = prices.slice((from - start) / QUARTER, (to - start) / QUARTER);
+    const sorted = [...values].sort((a, b) => a - b);
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    return {
+      start: iso(from),
+      end: iso(to),
+      price_mean: mean,
+      price_median: sorted[sorted.length >> 1],
+      price_min: sorted[0],
+      price_max: sorted[sorted.length - 1],
+      price_min_at: iso(from + values.indexOf(sorted[0]) * QUARTER),
+      price_max_at: iso(from + values.indexOf(sorted[sorted.length - 1]) * QUARTER),
+      level: "cheap",
+      volatility: "low",
+      ...extra,
+    };
+  };
+  const daily = (i) => {
+    const entry = block(start + i * 96 * QUARTER, start + (i + 1) * 96 * QUARTER);
+    return { ...entry, date: `2027-01-${12 + i}`, reference: "mean", price_reference: entry.price_mean };
+  };
+  const hours = [];
+  for (let at = midnight + 11 * HOUR; at < midnight + 48 * HOUR; at += HOUR) hours.push(block(at, at + HOUR));
+  const parts = ["morning", "day", "evening", "night"].map((part, i) =>
+    block(midnight + (6 + 6 * i) * HOUR, midnight + (12 + 6 * i) * HOUR, { part, complete: true })
+  );
+  const spans = [
+    [NOW - HOUR, NOW + HOUR],
+    [midnight + 42 * HOUR, midnight + 44 * HOUR],
+  ].map(([a, b]) => ({ start: iso(a), end: iso(b) }));
+  const entities = {};
+  const states = {};
+  const add = (key, id, state, attributes) => {
+    entities[id] = { entity_id: id, platform: "electricity_prices", device_id: "home", translation_key: key };
+    states[id] = { entity_id: id, state, attributes };
+  };
+  add("current_interval_price", "sensor.price", String(prices[96 + 48]), {
+    unit_of_measurement: "ct/kWh",
+    home_time_zone: "Europe/Berlin",
+    outlook_units: { display: "subunit", base: "€/kWh", subunit: "ct/kWh" },
+    outlook_hours: hours,
+    outlook_day_parts: parts,
+    outlook_days: [daily(1), daily(2)],
+    outlook_yesterday: daily(0),
+    outlook_day_part_hours: {},
+    outlook_past_periods: {},
+    outlook_quarters: {
+      start: iso(start),
+      minutes: 15,
+      prices,
+      energy: list(series.energy),
+      feed_in: list(series.feed_in),
+      levels: list(() => "cheap"),
+    },
+  });
+  add("best_price_period", "binary_sensor.best", "on", { periods: spans });
+  add("peak_price_period", "binary_sensor.peak", "off", { periods: [] });
+  add("best_feed_in_period", "binary_sensor.feed_in", "on", { periods: spans });
+  add("tomorrow_data_available", "binary_sensor.tomorrow", "on", {});
+  add("current_price_trend", "sensor.trend", "rising", { icon: "mdi:trending-up" });
+  return {
+    language: "en",
+    locale: { language: "en" },
+    config: { time_zone: "Europe/Berlin" },
+    themes: {},
+    entities,
+    states,
+    devices: { home: { name: "Home" } },
+    callWS: () => new Promise(() => {}),
+    connection: {
+      subscribeMessage: () => Promise.resolve(() => {}),
+      sendMessagePromise: () => new Promise(() => {}),
+      ...listen,
+    },
+  };
+}
+
+// ---- The run
+
+const CARDS = [
+  ["electricity-prices-chart-card", {}],
+  ["electricity-prices-chart-card", { feed_in_line: true, header: "dial" }],
+  ["electricity-prices-forecast-card", {}],
+  ["electricity-prices-now-card", {}],
+  ["electricity-prices-now-card", { style: "gauge" }],
+  ["electricity-prices-now-card", { style: "clock" }],
+  ["electricity-prices-energy-card", {}],
+];
+
+const flush = () => {
+  for (let round = 0; frames.length && round < 20; round += 1) frames.splice(0).forEach((callback) => callback());
+  frames.length = 0;
+};
+
+function attempt(label, run) {
+  try {
+    run();
+    flush();
+  } catch (error) {
+    failures.push(`${label}: ${error.stack.split("\n").slice(0, 4).join(" | ")}`);
+  }
+}
+
+// Every detail a tap can open, and every slot the chart's cursor can rest on
+function explore(label, element) {
+  for (const i of (element._details || []).keys()) {
+    attempt(`${label}, details ${i}`, () => element._openDetails(i, new FakeElement()));
+  }
+  for (const i of (element._dayDetails || []).keys()) {
+    attempt(`${label}, day ${i}`, () => element._openDayDetails(i, new FakeElement()));
+  }
+  const slots = element._geo?.slots || [];
+  for (let i = 0; i < slots.length; i += 7) {
+    attempt(`${label}, cursor ${i}`, () => {
+      element._cursor = i;
+      element._drawCursor();
+    });
+  }
+}
+
+function search(label) {
+  for (const text of written.splice(0)) {
+    const visible = text.replace(/<style[\s\S]*?<\/style>/g, "");
+    const found = visible.match(/.{0,60}(?<![\w-])(undefined|null|NaN|Infinity)(?![\w-]).{0,40}/);
+    if (found) failures.push(`${label}: "${found[1]}" in …${found[0]}…`);
+  }
+}
+
+await import(pathToFileURL(path.resolve(cardsDir, "electricity-prices-cards.js")));
+flush();
+written.length = 0;
+
+const hass = makeHass(SERIES[caseName]);
+for (const source of ["total", "energy", "feed_in"]) {
+  for (const [tag, options] of CARDS) {
+    // The energy card refuses the feed-in price
+    if (source === "feed_in" && tag === "electricity-prices-energy-card") continue;
+    const label = `${tag} ${JSON.stringify(options)} ${source}`;
+    attempt(label, () => {
+      const element = new (registry.get(tag))();
+      element.setConfig({ device_id: "home", price_source: source, ...options });
+      element.hass = hass;
+      flush();
+      explore(label, element);
+    });
+    search(label);
+  }
+  const label = `tile feature ${source}`;
+  attempt(label, () => {
+    const feature = new (registry.get("electricity-prices-outlook-feature"))();
+    feature.setConfig({ price_source: source });
+    feature.hass = hass;
+    feature.stateObj = hass.states["sensor.price"];
+  });
+  search(label);
+}
+
+if (failures.length) {
+  console.error([...new Set(failures)].slice(0, 40).join("\n"));
+  process.exit(1);
+}
+process.exit(0);
