@@ -279,15 +279,15 @@ def iter_time_travel_subentries(entry: ConfigEntry) -> Iterator[ConfigSubentry]:
             yield subentry
 
 
-def build_log_prefix(home_id: str, view: ConfigSubentry | None) -> str:
+def build_log_prefix(home_key: str, view: ConfigSubentry | None) -> str:
     """
     Return the prefix that identifies a coordinator's home and view in every log line.
 
-    Users attach debug logs to public issues, so the home ID is masked and the entry and
+    Users attach debug logs to public issues, so the home's key is masked and the entry and
     subentry titles, which carry the home's address, never appear. A view is told apart
     by its offset, which together with the home is what makes a view unique.
     """
-    label = f"home {partial_redact(home_id)}"
+    label = f"home {partial_redact(home_key)}"
     if view is not None:
         label = f"{label} view {get_time_shift(view).short_label()}"
     return f"[{label}]"

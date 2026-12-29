@@ -26,6 +26,7 @@ def _manager() -> ElectricityPricesPriceDataManager:
     provider = Mock()
     provider.name = "Tibber"
     return ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=provider,
         store=Mock(),
         log=_LOG,

@@ -51,6 +51,7 @@ def _pool(source: _Source, *, wanted: bool = True) -> ElectricityPricesIntervalP
         wants_history=lambda: wanted,
     )
     manager = ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=Mock(),
         store=Mock(async_save=AsyncMock()),
         log=Mock(),

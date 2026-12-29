@@ -48,6 +48,7 @@ def _running(price_info: dict[str, Any] | None) -> dict[str, Any]:
 
 def _manager(account: ElectricityPricesAccount | None = None) -> ElectricityPricesPriceDataManager:
     manager = ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=Mock(),
         store=Mock(),
         log=_LOG,

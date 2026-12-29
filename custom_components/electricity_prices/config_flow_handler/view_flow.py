@@ -30,6 +30,7 @@ from custom_components.electricity_prices.time_travel import (
 from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
     home_config_of_view,
+    home_reference,
     iter_home_configs,
 )
 from custom_components.electricity_prices.utils.translations import get_custom_translation
@@ -129,16 +130,14 @@ class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
 
     async def async_step_home(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Pick the home of a new time-travel view."""
-        homes = {home_config.home_id: home_config for home_config in iter_home_configs(self._get_entry())}
+        homes = {home_config.key: home_config for home_config in iter_home_configs(self._get_entry())}
         if user_input is not None:
             self._home_config = homes.get(user_input[CONF_HOME_ID])
             return await self.async_step_user()
 
         return self.async_show_form(
             step_id="home",
-            data_schema=get_home_schema(
-                [SelectOptionDict(value=home_id, label=home.title) for home_id, home in homes.items()]
-            ),
+            data_schema=get_home_schema([SelectOptionDict(value=key, label=home.title) for key, home in homes.items()]),
         )
 
     async def async_step_offset(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -158,7 +157,10 @@ class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
                 if any(subentry.unique_id == unique_id for subentry in parent_entry.subentries.values()):
                     return self.async_abort(reason="already_configured")
 
-                data = {CONF_HOME_ID: home_config.home_id, **_build_data(offsets, self._mode, user_input)}
+                data = {
+                    **home_reference(home_config.home_id, home_config.key),
+                    **_build_data(offsets, self._mode, user_input),
+                }
                 title = self._build_title(home_config, data)
                 return self.async_create_entry(
                     title=title,
@@ -348,7 +350,7 @@ class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
     def _build_unique_id(self, home_config: ElectricityPricesHomeConfig, offsets: _Offsets) -> str:
         """Build a unique ID identifying this home plus offset combination."""
         primary = f"y{offsets.years}" if self._mode == MODE_YEARLY else f"d{offsets.days}"
-        return f"{home_config.home_id}_hist_{primary}h{offsets.hours}m{offsets.minutes}"
+        return f"{home_config.key}_hist_{primary}h{offsets.hours}m{offsets.minutes}"
 
     def _build_title(self, home_config: ElectricityPricesHomeConfig, data: dict[str, Any]) -> str:
         """Build the view title: home name, offset description, headless marker."""

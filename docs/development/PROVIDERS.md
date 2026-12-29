@@ -10,25 +10,27 @@ the smallest complete one.
 A folder has one class derived from `ElectricityPricesProvider` (`api/provider.py`). How it splits the rest is its own
 business; `api/tibber/` has the HTTP client, the queries and the translation into the neutral types in separate modules.
 
-| Part of the class       | What it says                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `key`                   | Identifies the source in config entries and names its setup steps. Never change it |
-| `name`, `url`           | Shown in the attribution, on the device page and in messages                       |
-| `credentials`           | The fields of the setup form; empty for a source without login                     |
-| `setup_placeholders`    | Values for the texts of the setup steps, such as a link                            |
-| `home_details`          | Which entries of `HOME_DETAILS` it can fill; the other entities are not created    |
-| `price_basis()`         | What the prices contain in a country, and whether `energy` is the exchange price   |
-| `offers_zones`          | True if its homes are price zones to choose from, not the homes of an account      |
-| `states_levels`         | False if its prices have no level; the integration then works it out               |
-| `requires_confirmation` | True if users have to tick a box under the text of the setup step                  |
-| `data_credit`           | Who the attribution has to name, where a licence asks for more than `name`         |
-| `redact_keys`           | Keys in its own answers that diagnostics and logs must hide                        |
-| `profile`               | Whom the source suits, for **Help me choose** in the setup (see below)             |
-| `async_get_account()`   | Checks the credentials and returns the account with its homes                      |
-| `async_get_prices()`    | Returns the prices of one home for a range                                         |
+| Part of the class       | What it says                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `key`                   | Identifies the source in config entries and names its setup steps. Never change it  |
+| `name`, `url`           | Shown in the attribution, on the device page and in messages                        |
+| `credentials`           | The fields of the setup form; empty for a source without login                      |
+| `setup_placeholders`    | Values for the texts of the setup steps, such as a link                             |
+| `home_details`          | Which entries of `HOME_DETAILS` it can fill; the other entities are not created     |
+| `price_basis()`         | What the prices contain in a country, and whether `energy` is the exchange price    |
+| `offers_zones`          | True if its homes are price zones to choose from, not the homes of an account       |
+| `market_timezone`       | With zones: the time zone the server counts its days in, if it is one for all zones |
+| `states_levels`         | False if its prices have no level; the integration then works it out                |
+| `requires_confirmation` | True if users have to tick a box under the text of the setup step                   |
+| `data_credit`           | Who the attribution has to name, where a licence asks for more than `name`          |
+| `redact_keys`           | Keys in its own answers that diagnostics and logs must hide                         |
+| `profile`               | Whom the source suits, for **Help me choose** in the setup (see below)              |
+| `async_get_account()`   | Checks the credentials and returns the account with its homes                       |
+| `async_get_prices()`    | Returns the prices of one home for a range                                          |
 
 The setup form, replacing the credentials, the interval pool, caching, quarter hours and the home's clock come from the shared
-code.
+code. So does asking only once for a zone that several homes are in (`coordinator/shared_prices.py`): a source with
+`offers_zones` is asked for whole days of the zone, and its answer must depend on nothing but the zone and the range. What it leaves out, it has to get elsewhere itself, if there is an elsewhere: nobody asks again for a part of a day.
 
 ## Adding a source
 

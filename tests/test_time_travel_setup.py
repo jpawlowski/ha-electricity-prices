@@ -128,7 +128,11 @@ def _running(view: Mock | None = None, **coordinator: object) -> ElectricityPric
 def _runtime(homes: dict[str, ElectricityPricesHomeData], *views: ElectricityPricesHomeData) -> ElectricityPricesData:
     """Return the runtime data of an entry with these homes and views."""
     return ElectricityPricesData(
-        provider=Mock(), integration=Mock(), homes=homes, views={str(view.subentry_id): view for view in views}
+        provider=Mock(),
+        price_source=Mock(),
+        integration=Mock(),
+        homes=homes,
+        views={str(view.subentry_id): view for view in views},
     )
 
 

@@ -49,6 +49,7 @@ def _client(*responses: Any) -> tuple[ElectricityPricesTibberClient, AsyncMock]:
 
 def _manager() -> ElectricityPricesPriceDataManager:
     return ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=Mock(),
         store=Mock(),
         log=_LOG,

@@ -126,6 +126,7 @@ def test_status_follows_a_time_travel_clock(berlin: ZoneInfo) -> None:
 
 def _manager(time: ElectricityPricesTimeService) -> ElectricityPricesPriceDataManager:
     return ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=Mock(),
         store=Mock(),
         log=_LOG,

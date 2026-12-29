@@ -363,6 +363,27 @@ async def test_without_another_source_the_page_says_how_to_add_one(
     assert result["reason"] == "no_other_source"
 
 
+async def test_a_home_added_while_the_page_was_open_is_not_set_up_twice(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
+) -> None:
+    """Only a price zone can be there more than once."""
+    tibber = init_integration
+    await _move(hass, tibber, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
+    page = await _confirm_page(hass, exchange, TEST_HOME_SUBENTRY_ID, tibber, TEST_HOME_ID)
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init((tibber.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
+    await subentries.async_configure(result["flow_id"], {CONF_HOME_ID: TEST_HOME_ID})
+    await hass.async_block_till_done()
+
+    result = await subentries.async_configure(page["flow_id"], {})
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "source_home_taken"
+    assert len(tibber.subentries) == 1
+    assert list(exchange.subentries) == [TEST_HOME_SUBENTRY_ID]
+    assert exchange.state is ConfigEntryState.LOADED
+
+
 async def _add_zone(hass: HomeAssistant, entry: ConfigEntry, zone: str) -> str:
     """Add a price zone as a home and return its subentry ID."""
     subentries = hass.config_entries.subentries
@@ -460,13 +481,13 @@ async def test_a_second_copy_of_the_home_is_never_replaced(
     assert exchange.subentries[TEST_HOME_SUBENTRY_ID].title == "Copy"
 
 
-def _zone_entry(hass: HomeAssistant) -> MockConfigEntry:
+def _zone_entry(hass: HomeAssistant, key: str | None = None) -> MockConfigEntry:
     """Return an Energy-Charts entry that has the home of ``config_entry`` as a price zone."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="energy_charts_x",
         data={CONF_PROVIDER: "energy_charts", CONF_ACCOUNT_ID: "x", CONF_ACCOUNT_NAME: ""},
-        subentries_data=[home_subentry(home_id="DE-LU", home={"timezone": "Europe/Berlin", "country": "DE"})],
+        subentries_data=[home_subentry(home_id="DE-LU", key=key, home={"timezone": "Europe/Berlin", "country": "DE"})],
     )
     entry.add_to_hass(hass)
     return entry
@@ -544,6 +565,28 @@ async def test_an_interrupted_change_is_finished_at_the_next_start(
     assert _device(hass, kept, prefixes[keeper]).id == registered.id
     assert _device(hass, kept, prefixes[keeper]).name_by_user == "My house"
     for entry in entries.values():
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_an_interrupted_change_of_a_further_home_in_a_zone_is_finished(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: AsyncMock
+) -> None:
+    """The unique IDs get the key of the home, not the code of its zone, which another home has."""
+    config_entry.add_to_hass(hass)
+    zone = _zone_entry(hass, key="DE-LU_2")
+    prefix = f"{config_entry.unique_id}_{TEST_HOME_ID}"
+    registered, entity = _register(hass, config_entry, prefix)
+    er.async_get(hass).async_update_entity(entity.entity_id, new_entity_id=MY_PRICE)
+    _drop_subentries(config_entry)
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    after = er.async_get(hass).async_get(MY_PRICE)
+    assert after is not None
+    assert after.unique_id == f"{zone.unique_id}_DE-LU_2_current_interval_price"
+    assert _device(hass, zone, f"{zone.unique_id}_DE-LU_2").id == registered.id
+    for entry in (config_entry, zone):
         await hass.config_entries.async_unload(entry.entry_id)
 
 

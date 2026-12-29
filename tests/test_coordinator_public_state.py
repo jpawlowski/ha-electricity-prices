@@ -140,6 +140,7 @@ async def test_refresh_user_data_updates_the_copy_the_manager_keeps() -> None:
     time = Mock()
     time.now.return_value = USER_UPDATE
     manager = ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=provider,
         store=Mock(),
         log=_LOG,
@@ -176,6 +177,7 @@ async def test_get_intervals_fetches_with_the_pools_provider_and_the_managers_ho
     )
     pool = ElectricityPricesIntervalPool(home_id="home1", provider=provider)
     manager = ElectricityPricesPriceDataManager(
+        provider_name="Tibber",
         provider=Mock(),
         store=Mock(),
         log=_LOG,

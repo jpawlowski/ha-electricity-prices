@@ -6,6 +6,7 @@ import probatio
 
 from custom_components.electricity_prices.api import ElectricityPricesFeedIn, ElectricityPricesPricing
 from custom_components.electricity_prices.const import CONF_HOME_ID
+from homeassistant.const import CONF_NAME
 from homeassistant.helpers.selector import (
     BooleanSelector,
     CountrySelector,
@@ -115,6 +116,11 @@ def get_home_schema(home_options: list[SelectOptionDict]) -> probatio.Schema:
             )
         }
     )
+
+
+def get_home_name_schema(suggestion: str) -> probatio.Schema:
+    """Return a form to name a home."""
+    return probatio.Schema({probatio.Required(CONF_NAME, default=suggestion): TextSelector()})
 
 
 def get_source_home_schema(options: list[SelectOptionDict]) -> probatio.Schema:

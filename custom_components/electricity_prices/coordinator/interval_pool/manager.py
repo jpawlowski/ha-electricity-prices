@@ -26,7 +26,7 @@ from .index import ElectricityPricesIntervalPoolTimestampIndex
 from .storage import async_save_pool_state
 
 if TYPE_CHECKING:
-    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
+    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesPriceSource
     from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
     from homeassistant.config_entries import ConfigEntry
 
@@ -51,6 +51,13 @@ def _normalize_starts_at(starts_at: datetime | str) -> str:
     if isinstance(starts_at, datetime):
         return starts_at.strftime("%Y-%m-%dT%H:%M:%S")
     return starts_at[:19]
+
+
+def _merge_intervals(cached: list[dict[str, Any]], fetched: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return both in the order of time, each moment once. The cache wins, as it keeps what it has for the next call."""
+    by_moment = {datetime.fromisoformat(each["startsAt"]): dict(each) for each in fetched}
+    by_moment.update({datetime.fromisoformat(each["startsAt"]): each for each in cached})
+    return [by_moment[moment] for moment in sorted(by_moment)]
 
 
 def _is_same_instant(first: datetime, second: datetime) -> bool:
@@ -126,7 +133,7 @@ class ElectricityPricesIntervalPool:
         self,
         *,
         home_id: str,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
         hass: Any | None = None,
         entry_id: str | None = None,
         config_entry: ConfigEntry | None = None,
@@ -180,6 +187,7 @@ class ElectricityPricesIntervalPool:
         # coordinator can expose this on the connection sensor. Reset on success.
         self._last_fetch_degraded = False
         self._last_fetch_error: str | None = None
+        self._sensor_request_made = False
 
         # DST fall-back extra intervals.
         # On DST fall-back nights (e.g. last Sunday October in EU), wall-clock
@@ -231,6 +239,11 @@ class ElectricityPricesIntervalPool:
     def last_fetch_degraded(self) -> bool:
         """Return True if the most recent API fetch fell back to cached data."""
         return self._last_fetch_degraded
+
+    @property
+    def sensor_request_made(self) -> bool:
+        """Return True if the last sensor fetch asked the source, rather than using what another pool had asked."""
+        return self._sensor_request_made
 
     @property
     def last_fetch_error(self) -> str | None:
@@ -315,9 +328,20 @@ class ElectricityPricesIntervalPool:
                 "Coverage check: full coverage in cache - no API calls needed",
             )
 
+        requests: list[bool] = []
+        if track_degraded:
+            self._sensor_request_made = False
+
         # Fetch missing ranges from API
         api_fetch_failed = False
         fallback_intervals: list[dict[str, Any]] | None = None
+        # Kept beside the cache, which holds less than a long range has
+        fetched: list[dict[str, Any]] = []
+
+        def keep(intervals: list[dict[str, Any]], fetch_time_iso: str) -> None:
+            fetched.extend(self.intervals_within(intervals, start_time_iso, end_time_iso))
+            self._add_intervals(intervals, fetch_time_iso)
+
         if missing_ranges:
             fetch_time_iso = dt_util.now().isoformat()
 
@@ -326,7 +350,8 @@ class ElectricityPricesIntervalPool:
                 await self._fetcher.fetch_missing_ranges(
                     home=home,
                     missing_ranges=missing_ranges,
-                    on_intervals_fetched=lambda intervals, _: self._add_intervals(intervals, fetch_time_iso),
+                    on_intervals_fetched=lambda intervals, _: keep(intervals, fetch_time_iso),
+                    on_request=lambda: requests.append(True),
                 )
             except ElectricityPricesApiClientTransientError as err:
                 if not track_degraded:
@@ -341,9 +366,8 @@ class ElectricityPricesIntervalPool:
                 # working benevolently through temporary outages. The next regular update
                 # cycle will retry the API automatically.
                 #
-                # Re-read the cache because the fetcher may have partially cached some
-                # ranges before failing.
-                available_intervals = self._get_cached_intervals(start_time_iso, end_time_iso)
+                # With what the ranges before the failure brought
+                available_intervals = _merge_intervals(cached_intervals, fetched)
                 if self._covers_current_interval(available_intervals):
                     self._log.log(
                         logging.INFO
@@ -378,15 +402,16 @@ class ElectricityPricesIntervalPool:
                     self._last_fetch_degraded = False
                     self._last_fetch_error = None
 
-        # After caching all API responses, read from cache again to get final result.
-        # This ensures we return exactly what user requested, filtering out extra intervals.
-        # When we fell back to cache during an outage, reuse the already-read intervals
-        # instead of querying the cache a second time.
-        final_result = (
-            fallback_intervals
-            if fallback_intervals is not None
-            else self._get_cached_intervals(start_time_iso, end_time_iso)
-        )
+        # Not read from the cache again: it evicts what is beyond its size, also what was just asked for
+        if fallback_intervals is not None:
+            final_result = fallback_intervals
+        elif missing_ranges:
+            final_result = _merge_intervals(cached_intervals, fetched)
+        else:
+            final_result = cached_intervals
+
+        if track_degraded:
+            self._sensor_request_made = bool(requests)
 
         # Track if API was called (True if any missing ranges were attempted)
         # If fetch failed but we fell back to cache, treat as "no API call succeeded"
@@ -792,9 +817,15 @@ class ElectricityPricesIntervalPool:
 
         return False
 
-    def get_cached_intervals(self, start_time: datetime, end_time: datetime) -> list[dict[str, Any]]:
-        """Return what the pool holds of a range from start (inclusive) to end (exclusive), without a request."""
-        return self._get_cached_intervals(start_time.isoformat(), end_time.isoformat())
+    @staticmethod
+    def intervals_within(intervals: list[dict[str, Any]], start: str, end: str) -> list[dict[str, Any]]:
+        """
+        Return the intervals that start from start (inclusive) to end (exclusive), as the cache selects them.
+
+        Both sides are compared by the clock on the wall of the home, which spans a change of the clocks.
+        """
+        first, after = _normalize_starts_at(start), _normalize_starts_at(end)
+        return [each for each in intervals if first <= _normalize_starts_at(each["startsAt"]) < after]
 
     def _get_cached_intervals(
         self,
@@ -1183,7 +1214,7 @@ class ElectricityPricesIntervalPool:
         cls,
         data: dict[str, Any],
         *,
-        provider: ElectricityPricesProvider,
+        provider: ElectricityPricesPriceSource,
         hass: Any | None = None,
         entry_id: str | None = None,
         config_entry: ConfigEntry | None = None,

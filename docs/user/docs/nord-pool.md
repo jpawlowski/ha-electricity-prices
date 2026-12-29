@@ -39,7 +39,7 @@ It has not been tested against the service. Compare the first prices with those 
 5. Select your price zone
 6. Enter your [price components](price-components.md). **Until then, all prices are too low**
 
-To add another zone later, select **Add home** on the page of the integration.
+To add another zone or another home later, select **Add home** on the page of the integration.
 
 ## Data updates
 
@@ -52,6 +52,6 @@ Tomorrow's prices are published around 13:00. The integration looks for them fro
 
 ## Limitations
 
-- One home per price zone.
+- Several homes can be in one price zone, see [Several homes in one zone](energy-charts.md#several-homes-in-one-zone).
 - Access can end at any time. The integration then keeps the prices it already has, and there is no second source that stands in.
 - How far back Nord Pool gives prices without an account is not known. Older days may be missing, for example in a [time-travel view](time-travel.md).

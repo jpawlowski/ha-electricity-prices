@@ -75,7 +75,8 @@ config entry = account at one price source (credentials)
 ```
 
 `entry.runtime_data` (`data.py`) holds both as `homes` and `views`, by subentry ID. Settings and identity of a home are
-read through `ElectricityPricesHomeConfig` (`utils/home_config.py`) only. Why:
+read through `ElectricityPricesHomeConfig` (`utils/home_config.py`) only. Its `home_id` is the ID at the source and is
+not unique for price zones; its `key` is ([decision](decisions/20261229-several-homes-per-price-zone.md)). Why:
 [the decision record](decisions/20261216-account-entry-home-subentry.md).
 
 ## Data flow
@@ -98,7 +99,8 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
    platforms. A home that fails leaves the others running; setup is retried when all of them fail.
 2. **Fetch.** The coordinator updates every `UPDATE_INTERVAL`. The account (homes, contract, currency) is
    refreshed daily and kept in `coordinator/cache.py`. Prices come from the interval pool, which asks the API only
-   for intervals it does not hold yet.
+   for intervals it does not hold yet. For a source with price zones, the pools of an entry ask through
+   `coordinator/shared_prices.py`, so a zone is fetched once for all homes and views in it.
 3. **Complete.** `coordinator/price_completion.py` adds the price components of the home (`logic/price/components.py`) that the
    source does not contain, the feed-in price (`feed_in`) for a home that has one, and the price level (`logic/price/level.py`) unless the source's own still holds.
 4. **Enrich.** `ElectricityPricesDataTransformer` passes every quarter-hour interval through

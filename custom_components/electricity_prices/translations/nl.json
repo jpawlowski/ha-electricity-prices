@@ -430,7 +430,7 @@
       "no_homes": "Dit {provider}-account heeft geen huizen.",
       "reconfigure_successful": "De integratie gebruikt de nieuwe toegangsgegevens.",
       "no_credentials": "{provider} heeft geen toegangsgegevens nodig, dus hier valt niets te wijzigen. De instellingen van een huis open je met het tandwiel ernaast.",
-      "source_already_configured": "{provider} is al ingesteld. Om nog een prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**."
+      "source_already_configured": "{provider} is al ingesteld. Om nog een huis of prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**."
     }
   },
   "common": {
@@ -731,12 +731,23 @@
         },
         "zone": {
           "title": "Een prijszone toevoegen",
-          "description": "Selecteer nog een prijszone. Die krijgt een eigen apparaat, eigen entiteiten en eigen instellingen.",
+          "description": "Selecteer een prijszone. Elke woning krijgt een eigen apparaat, eigen entiteiten en eigen instellingen, ook als er al een in de zone ligt.",
           "data": {
             "home_id": "Prijszone"
           },
           "data_description": {
             "home_id": "De zone waarin het huis ligt."
+          },
+          "submit": "Toevoegen"
+        },
+        "name": {
+          "title": "Het huis een naam geven",
+          "description": "Geef dit huis in **{zone}** een eigen naam, zodat je het van je andere huizen kunt onderscheiden. Zijn apparaat heet zo, en zijn entiteiten zijn ernaar genoemd. De prijscomponenten vul je daarna in via het tandwiel.",
+          "data": {
+            "name": "Naam"
+          },
+          "data_description": {
+            "name": "Hoe het huis heet, bijvoorbeeld Vakantiehuis."
           },
           "submit": "Toevoegen"
         },
@@ -783,7 +794,7 @@
             "source_home": "Nieuwe prijsbron"
           },
           "data_description": {
-            "source_home": "Woningen en prijszones van de toegevoegde prijsbronnen die nog door geen woning worden gebruikt."
+            "source_home": "Prijszones van de toegevoegde prijsbronnen, en hun woningen die je nog niet gebruikt. In een zone kunnen meerdere woningen liggen."
           },
           "submit": "Volgende"
         },
@@ -854,6 +865,7 @@
         "source_change_failed": "De prijsbron kon niet worden gewijzigd. De woning gebruikt nog steeds {provider}; het logboek zegt waarom.",
         "source_unavailable": "{provider} is ingesteld, maar nu niet beschikbaar. Controleer het onder Apparaten en diensten en probeer het daarna opnieuw.",
         "source_change_not_now": "De wijziging kan nu niet beginnen: een van de twee prijsbronnen is niet geladen. Controleer beide onder Apparaten en diensten en probeer het daarna opnieuw. Er is niets gewijzigd.",
+        "source_home_taken": "Deze woning is ondertussen aan {new_provider} toegevoegd. Er is niets gewijzigd.",
         "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw."
       }
     },

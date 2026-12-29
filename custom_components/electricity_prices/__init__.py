@@ -33,6 +33,7 @@ from .coordinator.interval_pool import (
     async_remove_pool_storage,
     async_save_pool_state,
 )
+from .coordinator.shared_prices import ElectricityPricesSharedPrices
 from .data import ElectricityPricesData, ElectricityPricesHomeData
 from .entity_utils.device import build_device_info
 from .frontend import async_register_frontend
@@ -59,7 +60,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.typing import ConfigType
 
-    from .api import ElectricityPricesProvider
+    from .api import ElectricityPricesPriceSource, ElectricityPricesProvider
     from .data import ElectricityPricesConfigEntry
     from .utils.home_config import ElectricityPricesHomeConfig
 
@@ -110,6 +111,19 @@ def _create_entry_provider(hass: HomeAssistant, entry: ConfigEntry) -> Electrici
     )
 
 
+def _create_price_source(
+    hass: HomeAssistant, entry: ConfigEntry, provider: ElectricityPricesProvider
+) -> ElectricityPricesPriceSource:
+    """Return where the homes and views of the entry get their prices: shared for a source with price zones."""
+    if not provider.offers_zones:
+        return provider
+    return ElectricityPricesSharedPrices(
+        provider,
+        # Not a task of the entry: unloading it would cancel a request that a running action still waits for
+        lambda request: hass.async_create_background_task(request, f"{DOMAIN}_shared_prices"),
+    )
+
+
 # https://developers.home-assistant.io/docs/config_entries_index/#setting-up-an-entry
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -125,19 +139,22 @@ async def async_setup_entry(
 
     provider = _create_entry_provider(hass, entry)
     await _async_clean_up_removed_homes(hass, entry)
+    price_source = _create_price_source(hass, entry, provider)
 
     # Each home and each time-travel view gets a coordinator and a pool of its own; a view
     # runs on a shifted clock (see time_travel.py).
     homes = {
-        home_config.subentry_id: await _async_create_home_data(hass, entry, home_config, provider)
+        home_config.subentry_id: await _async_create_home_data(hass, entry, home_config, price_source)
         for home_config in iter_home_configs(entry)
     }
     views = {
-        view.subentry_id: await _async_create_home_data(hass, entry, home_config, provider, view)
+        view.subentry_id: await _async_create_home_data(hass, entry, home_config, price_source, view)
         for view in iter_time_travel_subentries(entry)
         if (home_config := home_config_of_view(entry, view))
     }
-    entry.runtime_data = ElectricityPricesData(provider=provider, integration=integration, homes=homes, views=views)
+    entry.runtime_data = ElectricityPricesData(
+        provider=provider, price_source=price_source, integration=integration, homes=homes, views=views
+    )
 
     # Reload when a home or view is added, removed or reconfigured - each one owns a
     # coordinator and a set of entities that are wired up during setup. Fetching takes a
@@ -231,7 +248,7 @@ async def _async_create_interval_pool(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
     home_config: ElectricityPricesHomeConfig,
-    provider: ElectricityPricesProvider,
+    price_source: ElectricityPricesPriceSource,
     view: ConfigSubentry | None = None,
 ) -> ElectricityPricesIntervalPool:
     """
@@ -246,7 +263,7 @@ async def _async_create_interval_pool(
         hass: HomeAssistant instance.
         entry: The config entry the pool belongs to.
         home_config: The home whose prices the pool holds.
-        provider: Price source to fetch intervals from.
+        price_source: Where to fetch intervals from.
         view: Time-travel view the pool belongs to, or None for the home itself.
 
     Returns:
@@ -255,18 +272,20 @@ async def _async_create_interval_pool(
     """
     home_id = home_config.home_id
     storage_id = subentry_storage_id(entry.entry_id, view.subentry_id if view else home_config.subentry_id)
-    log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_id, view))
+    log = ElectricityPricesLogAdapter(LOGGER, build_log_prefix(home_config.key, view))
     # Levels compare with the 72 hours before; one day more, because a local day in spring has 23 hours
     history_days = LEVEL_WINDOW.days + 1
 
     def wants_history() -> bool:
-        return not provider.states_levels or home_config.price_model.changes_price or home_config.bills_hourly
+        return (
+            not home_config.provider.states_levels or home_config.price_model.changes_price or home_config.bills_hourly
+        )
 
     pool_state = await async_load_pool_state(hass, storage_id)
     if pool_state:
         restored = ElectricityPricesIntervalPool.from_dict(
             pool_state,
-            provider=provider,
+            provider=price_source,
             hass=hass,
             entry_id=storage_id,
             config_entry=entry,
@@ -287,7 +306,7 @@ async def _async_create_interval_pool(
 
     return ElectricityPricesIntervalPool(
         home_id=home_id,
-        provider=provider,
+        provider=price_source,
         hass=hass,
         entry_id=storage_id,
         config_entry=entry,
@@ -301,16 +320,16 @@ async def _async_create_home_data(
     hass: HomeAssistant,
     entry: ElectricityPricesConfigEntry,
     home_config: ElectricityPricesHomeConfig,
-    provider: ElectricityPricesProvider,
+    price_source: ElectricityPricesPriceSource,
     view: ConfigSubentry | None = None,
 ) -> ElectricityPricesHomeData:
     """Create the coordinator and the interval pool of a home, or of a time-travel view of it."""
-    pool = await _async_create_interval_pool(hass, entry, home_config, provider, view)
+    pool = await _async_create_interval_pool(hass, entry, home_config, price_source, view)
     coordinator = ElectricityPricesDataUpdateCoordinator(
         hass=hass,
         config_entry=entry,
         home_config=home_config,
-        provider=provider,
+        provider=price_source,
         interval_pool=pool,
         view=view,
     )

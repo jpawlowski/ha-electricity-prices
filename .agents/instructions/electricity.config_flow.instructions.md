@@ -33,3 +33,6 @@ paths:
 - **A home changes its price source through `config_flow_handler/source_change.py`**, and `utils/registry_move.py`
   moves its devices and registry entries; whatever else belongs to a home or a view has to move there too.
   Source: docs/development/decisions/20261229-move-home-between-sources.md
+- **`home_id` is not unique: several homes can be in one price zone.** Whatever must differ between homes (unique IDs,
+  device identifiers, the link of a view) comes from `home_config.key`; a home is added with `new_home_key()`.
+  Source: docs/development/decisions/20261229-several-homes-per-price-zone.md

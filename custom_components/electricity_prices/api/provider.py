@@ -6,7 +6,7 @@ How to add a source: docs/development/PROVIDERS.md.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -35,6 +35,20 @@ class ElectricityPricesCredentialField:
     secret: bool = False
 
 
+class ElectricityPricesPriceSource(Protocol):
+    """What fetching prices needs of a source: a provider itself, or what stands in front of one."""
+
+    async def async_get_account(self) -> ElectricityPricesAccount:
+        """Check the credentials and return what they give access to."""
+        ...
+
+    async def async_get_prices(
+        self, home: ElectricityPricesHome, start: datetime, end: datetime
+    ) -> list[ElectricityPricesInterval]:
+        """Return the prices of the home for a range, as `ElectricityPricesProvider.async_get_prices()` does."""
+        ...
+
+
 class ElectricityPricesProvider(ABC):
     """
     A price source.
@@ -50,6 +64,8 @@ class ElectricityPricesProvider(ABC):
         home_details: The keys from `HOME_DETAILS` the source fills in `ElectricityPricesHome.details`. Entities for the other
             details are not created.
         offers_zones: Whether its homes are price zones to choose from, not the homes of an account.
+        market_timezone: For a source with zones whose server counts days in one time zone for all of them, its name.
+            None where a day is that of the zone.
         states_levels: Whether its prices come with a level. Otherwise the integration works it out.
         requires_confirmation: Whether the setup only goes on once the user ticks a box, under the text of its step. The
             tick is not stored.
@@ -66,6 +82,7 @@ class ElectricityPricesProvider(ABC):
     setup_placeholders: ClassVar[Mapping[str, str]] = {}
     home_details: ClassVar[frozenset[str]] = frozenset()
     offers_zones: ClassVar[bool] = False
+    market_timezone: ClassVar[str | None] = None
     states_levels: ClassVar[bool] = True
     requires_confirmation: ClassVar[bool] = False
     data_credit: ClassVar[str | None] = None

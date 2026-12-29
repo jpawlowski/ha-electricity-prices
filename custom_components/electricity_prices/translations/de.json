@@ -430,7 +430,7 @@
       "no_homes": "In diesem {provider}-Konto gibt es kein Zuhause.",
       "reconfigure_successful": "Die Integration verwendet die neuen Zugangsdaten.",
       "no_credentials": "{provider} braucht keine Zugangsdaten, hier gibt es also nichts zu ändern. Die Einstellungen eines Zuhauses öffnest du mit dem Zahnrad daneben.",
-      "source_already_configured": "{provider} ist bereits eingerichtet. Um eine weitere Preiszone hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**."
+      "source_already_configured": "{provider} ist bereits eingerichtet. Um ein weiteres Zuhause oder eine weitere Preiszone hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**."
     }
   },
   "common": {
@@ -731,12 +731,23 @@
         },
         "zone": {
           "title": "Preiszone hinzufügen",
-          "description": "Wähle eine weitere Preiszone. Sie bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.",
+          "description": "Wähle eine Preiszone. Jedes Zuhause bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen, auch wenn schon eines in der Zone liegt.",
           "data": {
             "home_id": "Preiszone"
           },
           "data_description": {
             "home_id": "Die Zone, in der das Zuhause liegt."
+          },
+          "submit": "Hinzufügen"
+        },
+        "name": {
+          "title": "Zuhause benennen",
+          "description": "Gib diesem Zuhause in **{zone}** einen eigenen Namen, damit du es von deinen anderen unterscheiden kannst. Sein Gerät heißt so, und seine Entitäten sind danach benannt. Seine Preisbestandteile trägst du danach über das Zahnrad ein.",
+          "data": {
+            "name": "Name"
+          },
+          "data_description": {
+            "name": "Wie das Zuhause heißen soll, zum Beispiel Ferienhaus."
           },
           "submit": "Hinzufügen"
         },
@@ -783,7 +794,7 @@
             "source_home": "Neue Preisquelle"
           },
           "data_description": {
-            "source_home": "Zuhause und Gebotszonen deiner eingerichteten Preisquellen, die noch kein Zuhause nutzt."
+            "source_home": "Preiszonen deiner eingerichteten Preisquellen und deren noch nicht genutzte Zuhause. In einer Preiszone können mehrere Zuhause liegen."
           },
           "submit": "Weiter"
         },
@@ -854,6 +865,7 @@
         "source_change_failed": "Die Preisquelle konnte nicht gewechselt werden. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll.",
         "source_unavailable": "{provider} ist eingerichtet, aber gerade nicht verfügbar. Prüfe das unter Geräte & Dienste und versuche es dann erneut.",
         "source_change_not_now": "Der Wechsel kann gerade nicht beginnen: Eine der beiden Preisquellen ist nicht geladen. Prüfe beide unter Geräte & Dienste und versuche es dann erneut. Es wurde nichts geändert.",
+        "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert.",
         "source_change_interrupted": "{new_provider} enthält von einem unterbrochenen Wechsel schon eine Kopie dieses Zuhauses. Starte Home Assistant neu, was ihn abschließt, und versuche es dann erneut."
       }
     },

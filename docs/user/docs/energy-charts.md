@@ -41,7 +41,15 @@ Other zones are missing because their prices may not be passed on. For those, us
 4. Select your price zone
 5. Enter your [price components](#price-components)
 
-To add another zone later, select **Add home** on the page of the integration.
+To add another zone or another home later, select **Add home** on the page of the integration.
+
+## Several homes in one zone
+
+Everybody in a zone has the same price at the exchange, but not the same fees. The grid fee, above all, differs from place to place. So you can set up each home of its own, also when several are in the same zone.
+
+**Example:** you have a house in Hamburg and a holiday house in the Allgäu, both in `DE-LU`. Select **Add home**, choose Germany and Luxembourg again and give the second one a name, such as "Holiday house". Each home has its own device and sensors, and its own price components: enter the grid fee of the house in Hamburg for the one, that of the holiday house for the other.
+
+The prices of a zone are fetched once for all homes and views in it, so another home costs the source no further request.
 
 ## Price components
 
@@ -67,10 +75,9 @@ The limits were compared with Tibber's levels on two days in November 2026. The 
 
 Tomorrow's prices are published around 13:00. The integration looks for them from then on every 15 minutes until it has them.
 
-- **Energy-Charts** is asked first. When it does not answer, the same prices come from **SMARD** for the next hour.
+- **Energy-Charts** is asked first. When it does not answer, the same prices come from **SMARD** for the next hour. Where its answer has gaps, SMARD fills them.
 - **Exchange rates** come from the [European Central Bank](https://www.ecb.europa.eu). A day is converted with the last rate from before its auction. Your supplier may use another rate, so expect small differences outside the euro.
 
 ## Limitations
 
-- One home per price zone. If you need two sets of price components for the same zone, that is not possible yet.
 - The price components apply to all days that are shown. A [time-travel view](time-travel.md) also calculates the past with the components of today.

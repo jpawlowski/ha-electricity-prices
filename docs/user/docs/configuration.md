@@ -28,6 +28,8 @@ You connect a Tibber account once. To add another home of the same account later
 
 For a home that belongs to a different Tibber account, select **Add service** on the same page and enter that account's token.
 
+With a price zone instead of an account, **Add home** offers every zone, also one that a home is in already. See [Several homes in one zone](energy-charts.md#several-homes-in-one-zone).
+
 ### Replacing the API Token
 
 Open the **⋮** menu of the account and select **Reconfigure**. The new token has to belong to the same Tibber account. If Tibber no longer accepts the old token, Home Assistant asks you for a new one by itself. Your homes, entities and settings stay as they are.
@@ -38,7 +40,7 @@ A home can move to another price source, for example when you change your suppli
 
 1. Add the new source: **Settings → Devices & Services → + Add Integration → Electricity Prices & Planning**. When you are asked for homes or price zones, select **none**. Skip this step if the source is already added.
 2. Open the settings of the home that shall move and choose **🔁 Change Price Source**
-3. Select the home or price zone of the new source
+3. Select the home or price zone of the new source. A price zone that a home is in already can be chosen too
 4. Read what changes, then select **Change price source**
 
 If Home Assistant restarts in the middle of a change, it finishes it at the next start.

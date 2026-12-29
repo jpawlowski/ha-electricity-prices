@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.loader import Integration
 
-    from .api import ElectricityPricesProvider
+    from .api import ElectricityPricesPriceSource, ElectricityPricesProvider
     from .coordinator import ElectricityPricesDataUpdateCoordinator
     from .coordinator.interval_pool import ElectricityPricesIntervalPool
 
@@ -34,6 +34,8 @@ class ElectricityPricesData:
     """Data for the electricity_prices integration."""
 
     provider: ElectricityPricesProvider
+    price_source: ElectricityPricesPriceSource
+    """What the pools and coordinators ask: the provider, shared between them for a source with price zones."""
     integration: Integration
     homes: dict[str, ElectricityPricesHomeData]
     """The homes by their subentry ID."""

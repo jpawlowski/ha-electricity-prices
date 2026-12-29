@@ -10,6 +10,7 @@ from custom_components.electricity_prices.const import (
     CONF_FORECAST_SERVER,
     CONF_HOME,
     CONF_HOME_ID,
+    CONF_HOME_KEY,
     CONF_HOURLY_BILLING,
     CONF_OPTIONS,
     CONF_PRICE_COMPONENTS,
@@ -23,7 +24,7 @@ from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesFeedInModel,
     ElectricityPricesPriceModel,
 )
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, ulid as ulid_util
 
 from .providers import get_provider
 
@@ -63,6 +64,15 @@ class ElectricityPricesHomeConfig:
     def home_id(self) -> str:
         """Return the ID of the home at its price source."""
         return self._subentry.data[CONF_HOME_ID]
+
+    @property
+    def key(self) -> str:
+        """
+        Return what tells the home apart from every other of its entry, for good.
+
+        `home_id` cannot: several homes can be in one price zone. See `new_home_key()`.
+        """
+        return _key_of(self._subentry.data)
 
     @property
     def home(self) -> Mapping[str, Any]:
@@ -166,8 +176,8 @@ class ElectricityPricesHomeConfig:
 
     @property
     def unique_id(self) -> str:
-        """Return what every unique ID of the home starts with: source, account and home, the same after a new setup."""
-        return f"{self._entry.unique_id}_{self.home_id}"
+        """Return what every unique ID of the home starts with: source, account and the key of the home."""
+        return f"{self._entry.unique_id}_{self.key}"
 
 
 def iter_home_configs(entry: ConfigEntry) -> Iterator[ElectricityPricesHomeConfig]:
@@ -179,4 +189,31 @@ def iter_home_configs(entry: ConfigEntry) -> Iterator[ElectricityPricesHomeConfi
 
 def home_config_of_view(entry: ConfigEntry, view: ConfigSubentry) -> ElectricityPricesHomeConfig | None:
     """Return the home a time-travel view belongs to, or None if it was removed."""
-    return next((home for home in iter_home_configs(entry) if home.home_id == view.data.get(CONF_HOME_ID)), None)
+    return next((home for home in iter_home_configs(entry) if home.key == _key_of(view.data)), None)
+
+
+def _key_of(data: Mapping[str, Any]) -> str:
+    """Return the key of the home that the data of a home or a view names; without one of its own, its ID."""
+    return data.get(CONF_HOME_KEY) or data.get(CONF_HOME_ID, "")
+
+
+def home_reference(home_id: str, key: str) -> dict[str, str]:
+    """Return how the data of a home or a view names a home: its ID at the source, and its key where that differs."""
+    return {CONF_HOME_ID: home_id} | ({CONF_HOME_KEY: key} if key != home_id else {})
+
+
+def new_home_key(entry: ConfigEntry, home_id: str) -> str:
+    """
+    Return the key for a home that is about to be added to an entry.
+
+    The first home in a price zone has the ID of the zone, so it gets the same unique IDs again when it is removed and
+    added. Another one gets a key that no home had before, so it never takes over what a removed home left behind.
+
+    Args:
+        entry: The entry the home is added to.
+        home_id: The ID of the home at its price source.
+
+    """
+    if all(home.home_id != home_id for home in iter_home_configs(entry)):
+        return home_id
+    return f"{home_id}_{ulid_util.ulid_now()}"
