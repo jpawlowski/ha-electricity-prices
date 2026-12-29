@@ -6339,6 +6339,15 @@
     },
     "source_gone": {
       "message": "{title} använder en priskälla som inte längre finns i den här versionen. Ta bort posten och lägg till integrationen igen med Börspriser."
+    },
+    "battery_charging_needs": {
+      "message": "Laddning från nätet kräver {field}."
+    },
+    "battery_target_below_reserve": {
+      "message": "Nivån att ladda till ({target} %) måste vara över reserven ({reserve} %)."
+    },
+    "battery_value_out_of_range": {
+      "message": "{field} är {value}; värdet måste vara mellan {minimum} och {maximum}."
     }
   },
   "services": {
@@ -7239,6 +7248,60 @@
         "include_forecast": {
           "name": "Ta med prognos",
           "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
+        }
+      }
+    },
+    "plan_battery": {
+      "name": "Planera batteri (experimentell)",
+      "description": "För ett litet batteri som täcker husets förbrukning: talar om hur dyr varje kommande kvart är och, om det är tillåtet, vilket enda laddblock från elnätet som sparar mest, med besparingen eller orsaken till att det inte finns något. Styr ingenting och känner ingen prognos för förbrukning eller solproduktion.",
+      "fields": {
+        "device_id": {
+          "name": "Hem eller tidsresevy",
+          "description": "Enheten det svaras för: ett hem eller en av dess tidsresevyer med vyns klocka och priser. Behövs bara om du har fler än ett hem, eller för en vy."
+        },
+        "battery_capacity_kwh": {
+          "name": "Batterikapacitet",
+          "description": "Batteriets användbara kapacitet."
+        },
+        "current_soc_percent": {
+          "name": "Laddningsnivå",
+          "description": "Laddningsnivån nu. Behövs för att planera laddning."
+        },
+        "average_consumption_w": {
+          "name": "Genomsnittlig förbrukning",
+          "description": "Vad huset drar medan batteriet täcker det."
+        },
+        "reserve_soc_percent": {
+          "name": "Reserv",
+          "description": "Laddningsnivå som aldrig används."
+        },
+        "allow_grid_charging": {
+          "name": "Ladda från nätet",
+          "description": "Tillåt att ett laddblock från nätet planeras."
+        },
+        "target_soc_percent": {
+          "name": "Ladda upp till",
+          "description": "Laddningsnivå där laddningen från nätet slutar. Måste vara över reserven."
+        },
+        "max_charge_power_w": {
+          "name": "Laddeffekt",
+          "description": "Vad batteriet tar från nätet. Behövs för att planera laddning."
+        },
+        "round_trip_efficiency": {
+          "name": "Verkningsgrad tur och retur",
+          "description": "Uttagen energi delad med tillförd, som en andel mellan 0,4 och 1."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minsta fördel per kWh",
+          "description": "Vad en kWh måste ge, i hemmets prisenhet. Priserna delas in i band med den här bredden, räknat från det billigaste, och ett band räknas som lika dyrt."
+        },
+        "charge_not_before": {
+          "name": "Inte före",
+          "description": "Tidigaste start för ett laddblock."
+        },
+        "use_base_unit": {
+          "name": "Använd basvalutaenhet",
+          "description": "Läs och returnera belopp i basvalutan (EUR, NOK) i stället för den konfigurerade visningsenheten (ct, öre)."
         }
       }
     },

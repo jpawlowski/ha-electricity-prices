@@ -6339,6 +6339,15 @@
     },
     "source_gone": {
       "message": "{title} gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het item en voeg de integratie opnieuw toe met Beursprijzen."
+    },
+    "battery_charging_needs": {
+      "message": "Laden van het net heeft {field} nodig."
+    },
+    "battery_target_below_reserve": {
+      "message": "Het niveau tot waar wordt geladen ({target} %) moet boven de reserve ({reserve} %) liggen."
+    },
+    "battery_value_out_of_range": {
+      "message": "{field} is {value}; de waarde moet tussen {minimum} en {maximum} liggen."
     }
   },
   "services": {
@@ -7239,6 +7248,60 @@
         "include_forecast": {
           "name": "Voorspelling meenemen",
           "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        }
+      }
+    },
+    "plan_battery": {
+      "name": "Batterij plannen (experimenteel)",
+      "description": "Voor een kleine batterij die het verbruik van het huis dekt: zegt hoe duur elk komend kwartier is en, indien toegestaan, welk ene laadblok van het net het meest bespaart, met de besparing of de reden dat er geen is. Stuurt niets aan en kent geen verwachting van verbruik of zonneopwek.",
+      "fields": {
+        "device_id": {
+          "name": "Woning of tijdreisweergave",
+          "description": "Het apparaat waarvoor wordt geantwoord: een woning, of een van haar tijdreisweergaven met de klok en prijzen van die weergave. Alleen nodig bij meer dan één woning, of voor een weergave."
+        },
+        "battery_capacity_kwh": {
+          "name": "Batterijcapaciteit",
+          "description": "Bruikbare capaciteit van de batterij."
+        },
+        "current_soc_percent": {
+          "name": "Laadtoestand",
+          "description": "Laadtoestand nu. Nodig om laden te plannen."
+        },
+        "average_consumption_w": {
+          "name": "Gemiddeld verbruik",
+          "description": "Wat het huis afneemt terwijl de batterij het dekt."
+        },
+        "reserve_soc_percent": {
+          "name": "Reserve",
+          "description": "Laadtoestand die nooit wordt gebruikt."
+        },
+        "allow_grid_charging": {
+          "name": "Van het net laden",
+          "description": "Sta toe een laadblok van het net te plannen."
+        },
+        "target_soc_percent": {
+          "name": "Laden tot",
+          "description": "Laadtoestand waarbij laden van het net stopt. Moet boven de reserve liggen."
+        },
+        "max_charge_power_w": {
+          "name": "Laadvermogen",
+          "description": "Wat de batterij van het net neemt. Nodig om laden te plannen."
+        },
+        "round_trip_efficiency": {
+          "name": "Rendement heen en terug",
+          "description": "Energie die je eruit haalt gedeeld door de energie die je erin stopt, als deel tussen 0,4 en 1."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minimaal voordeel per kWh",
+          "description": "Wat een kWh moet opleveren, in de prijseenheid van de woning. De prijzen worden vanaf de goedkoopste in banden van deze breedte verdeeld; één band telt als even duur."
+        },
+        "charge_not_before": {
+          "name": "Niet vóór",
+          "description": "Vroegste begin van een laadblok."
+        },
+        "use_base_unit": {
+          "name": "Basisvaluta-eenheid gebruiken",
+          "description": "Lees en geef bedragen in de basisvaluta (EUR, NOK) in plaats van de ingestelde weergave-eenheid (ct, øre)."
         }
       }
     },

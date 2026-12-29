@@ -6339,6 +6339,15 @@
     },
     "source_gone": {
       "message": "{title} uses a price source that this version no longer has. Remove the entry and add the integration again with Exchange prices."
+    },
+    "battery_charging_needs": {
+      "message": "Charging from the grid needs {field}."
+    },
+    "battery_target_below_reserve": {
+      "message": "The level to charge to ({target} %) has to be above the reserve ({reserve} %)."
+    },
+    "battery_value_out_of_range": {
+      "message": "{field} is {value}; it has to be between {minimum} and {maximum}."
     }
   },
   "services": {
@@ -7239,6 +7248,60 @@
         "include_forecast": {
           "name": "Include forecast",
           "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
+        }
+      }
+    },
+    "plan_battery": {
+      "name": "Plan Battery (Experimental)",
+      "description": "For a small battery that covers the consumption of the house: tells how dear each coming quarter hour is and, if allowed, the one block of charging from the grid that saves most, with what it saves or why there is none. Controls nothing and knows no forecast of consumption or solar production.",
+      "fields": {
+        "device_id": {
+          "name": "Home or time-travel view",
+          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
+        },
+        "battery_capacity_kwh": {
+          "name": "Battery capacity",
+          "description": "Usable capacity of the battery."
+        },
+        "current_soc_percent": {
+          "name": "State of charge",
+          "description": "State of charge now. Needed to plan charging."
+        },
+        "average_consumption_w": {
+          "name": "Average consumption",
+          "description": "What the house draws while the battery covers it."
+        },
+        "reserve_soc_percent": {
+          "name": "Reserve",
+          "description": "State of charge that is never used."
+        },
+        "allow_grid_charging": {
+          "name": "Charge from the grid",
+          "description": "Allow planning a block of charging from the grid."
+        },
+        "target_soc_percent": {
+          "name": "Charge up to",
+          "description": "State of charge that charging from the grid stops at. Has to be above the reserve."
+        },
+        "max_charge_power_w": {
+          "name": "Charging power",
+          "description": "What the battery takes from the grid. Needed to plan charging."
+        },
+        "round_trip_efficiency": {
+          "name": "Round-trip efficiency",
+          "description": "Energy taken out divided by energy put in, as a share between 0.4 and 1."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minimum advantage per kWh",
+          "description": "What a kWh has to gain, in the price unit of the home. Prices are grouped in bands this wide, counted from the cheapest, and one band counts as equally dear."
+        },
+        "charge_not_before": {
+          "name": "Not before",
+          "description": "The earliest start of a charging block."
+        },
+        "use_base_unit": {
+          "name": "Use base currency unit",
+          "description": "Read and return amounts in the base currency (EUR, NOK) instead of the configured display unit (ct, øre)."
         }
       }
     },

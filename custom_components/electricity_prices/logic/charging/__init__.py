@@ -1,13 +1,15 @@
 """
-Charging-specific calculation modules for the plan_charging service.
+Charging-specific calculation modules for the plan_charging and plan_battery services.
 
 Packages:
     energy_calculator: Pure SoC/energy math (Phase 1)
     power_scheduler:   Variable power distribution (Phase 2)
     deadline_solver:   Deadline constraint solving (Phase 3)
     economics:         Round-trip economic analysis (Phase 4)
+    battery_plan:      Price bands and charging block of a small home battery (plan_battery)
 """
 
+from .battery_plan import BalconyBattery, BalconyPlan, ChargingBlock, plan_balcony_battery, price_bands
 from .deadline_solver import build_deadline_schedule, get_deadline_events, resolve_deadline
 from .economics import (
     calculate_break_even_price,
@@ -25,6 +27,9 @@ from .energy_calculator import (
 from .power_scheduler import apply_segment_constraints, build_power_schedule, determine_power_mode, energy_for_power
 
 __all__ = [
+    "BalconyBattery",
+    "BalconyPlan",
+    "ChargingBlock",
     "apply_segment_constraints",
     "build_deadline_schedule",
     "build_power_schedule",
@@ -39,6 +44,8 @@ __all__ = [
     "energy_for_power",
     "filter_intervals_by_profitability",
     "get_deadline_events",
+    "plan_balcony_battery",
+    "price_bands",
     "resolve_deadline",
     "soc_percent_to_kwh",
 ]

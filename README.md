@@ -242,18 +242,19 @@ The integration provides **100+ entities** across sensors, binary sensors, switc
 
 ## 🛠️ Actions
 
-| Action                                         | What it does                                               |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| `electricity_prices.find_cheapest_block`       | Cheapest contiguous window                                 |
-| `electricity_prices.find_cheapest_hours`       | Cheapest hours, not necessarily contiguous                 |
-| `electricity_prices.find_cheapest_schedule`    | Several appliances without overlap                         |
-| `electricity_prices.find_most_expensive_block` | Most expensive contiguous window                           |
-| `electricity_prices.find_most_expensive_hours` | Most expensive hours                                       |
-| `electricity_prices.plan_charging`             | Battery or EV charging from state of charge (experimental) |
-| `electricity_prices.get_price`                 | Price intervals for a time range                           |
-| `electricity_prices.get_chartdata`             | Price data in chart-friendly formats                       |
-| `electricity_prices.get_dashboard_yaml`        | A complete dashboard view to paste into your dashboard     |
-| `electricity_prices.refresh_user_data`         | Refresh homes and subscriptions from Tibber                |
+| Action                                         | What it does                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| `electricity_prices.find_cheapest_block`       | Cheapest contiguous window                                       |
+| `electricity_prices.find_cheapest_hours`       | Cheapest hours, not necessarily contiguous                       |
+| `electricity_prices.find_cheapest_schedule`    | Several appliances without overlap                               |
+| `electricity_prices.find_most_expensive_block` | Most expensive contiguous window                                 |
+| `electricity_prices.find_most_expensive_hours` | Most expensive hours                                             |
+| `electricity_prices.plan_charging`             | Battery or EV charging from state of charge (experimental)       |
+| `electricity_prices.plan_battery`              | Dear hours and charging block for a small battery (experimental) |
+| `electricity_prices.get_price`                 | Price intervals for a time range                                 |
+| `electricity_prices.get_chartdata`             | Price data in chart-friendly formats                             |
+| `electricity_prices.get_dashboard_yaml`        | A complete dashboard view to paste into your dashboard           |
+| `electricity_prices.refresh_user_data`         | Refresh homes and subscriptions from Tibber                      |
 
 📖 **[Actions reference →](https://jpawlowski.github.io/ha-electricity-prices/user/actions)**
 
@@ -465,7 +466,7 @@ script/develop          # Home Assistant runs at http://localhost:8123
 > - **Automated tests:** linting (Ruff), type checking (Pyright), hassfest and a pytest suite in CI
 > - **Real-device or service testing:** runs daily in the maintainer's own Home Assistant with a real Tibber account
 > - **Work behind it:** in development since April 2025, released since November 2025
-> - **Maturity and known limitations:** before 1.0, so breaking changes can happen; `plan_charging` is experimental; see [Known limitations](https://jpawlowski.github.io/ha-electricity-prices/user/known-limitations)
+> - **Maturity and known limitations:** before 1.0, so breaking changes can happen; `plan_charging` and `plan_battery` are experimental; see [Known limitations](https://jpawlowski.github.io/ha-electricity-prices/user/known-limitations)
 >
 > If you encounter unexpected behavior, please [open an issue](https://github.com/jpawlowski/ha-electricity-prices/issues/new) on GitHub.
 
