@@ -162,45 +162,23 @@ blueprint:
           selector:
             text:
 
-# Several sensors change at the same moment, and only the last of them starts a run that gets past the delay.
-mode: restart
-
-trigger_variables:
-  period_sensor: !input period_sensor
-  level_sensor: !input level_sensor
-  trend_sensor: !input trend_sensor
+# One run takes in all changes of the same moment, and looks again before it ends
+mode: single
+max_exceeded: silent
 
 triggers:
-  - trigger: template
-    value_template: >
-      {{ is_state(period_sensor, 'on')
-         or (states(level_sensor) in ['very_cheap', 'cheap']
-             and state_attr(trend_sensor, 'trend_value') | int(0) >= 0) }}
-    for:
-      seconds: 5
-    id: boost_start
-  - trigger: template
-    value_template: >
-      {{ is_state(period_sensor, 'off')
-         and states(level_sensor) not in ['unknown', 'unavailable']
-         and not (states(level_sensor) in ['very_cheap', 'cheap']
-                  and state_attr(trend_sensor, 'trend_value') | int(0) >= 0) }}
-    for:
-      seconds: 5
-    id: boost_end
-  # Sets the temperature again every quarter hour, also after a restart
+  - trigger: state
+    entity_id: !input period_sensor
+    to: null
+  # Update every 15 minutes, which sets the temperature again
   - trigger: state
     entity_id:
-      - !input period_sensor
       - !input level_sensor
       - !input trend_sensor
-    id: update
   - trigger: homeassistant
     event: start
-    id: update
   - trigger: event
     event_type: automation_reloaded
-    id: update
 
 variables:
   _blueprint_variant: "heat_pump_smart_boost"
@@ -210,23 +188,26 @@ variables:
   heat_pump_entity: !input heat_pump_entity
   _boost_temp_default: !input boost_temperature
   _boost_temp_override: !input boost_temperature_override
-  boost_temperature: >
-    {% set o = _boost_temp_override %}
-    {% if o and states(o) not in ['unknown', 'unavailable'] %}
-      {{ states(o) | float(_boost_temp_default) }}
-    {% else %}
-      {{ _boost_temp_default }}
-    {% endif %}
   _normal_temp_default: !input normal_temperature
   _normal_temp_override: !input normal_temperature_override
-  normal_temperature: >
-    {% set o = _normal_temp_override %}
-    {% if o and states(o) not in ['unknown', 'unavailable'] %}
-      {{ states(o) | float(_normal_temp_default) }}
-    {% else %}
-      {{ _normal_temp_default }}
-    {% endif %}
   notify_service: !input notify_service
+  # Before the change that started this run; unknown if a sensor was not there, as after a restart
+  was_boosting: >
+    {% set changed = trigger.entity_id | default('') %}
+    {% set old = trigger.from_state | default(none) %}
+    {% set old_state = old.state if old else 'unknown' %}
+    {% set period = old_state if changed == period_sensor else states(period_sensor) %}
+    {% set level = old_state if changed == level_sensor else states(level_sensor) %}
+    {% if changed == trend_sensor %}
+      {% set trend = old.attributes.get('trend_value') if old else none %}
+    {% else %}
+      {% set trend = state_attr(trend_sensor, 'trend_value') %}
+    {% endif %}
+    {% if period in ['unknown', 'unavailable'] or level in ['unknown', 'unavailable'] %}
+      unknown
+    {% else %}
+      {{ period == 'on' or (level in ['very_cheap', 'cheap'] and trend | int(0) >= 0) }}
+    {% endif %}
 
 actions:
   # Check: Electricity Prices integration installed?
@@ -238,95 +219,62 @@ actions:
     then:
       - stop: "Electricity Prices integration not found"
 
-  - if:
-      - condition: template
-        value_template: "{{ trigger.id == 'update' }}"
-    then:
-      # Sensors that are gone while the integration loads say nothing about the price
-      - wait_template: >
-          {{ states(period_sensor) not in ['unknown', 'unavailable']
-             and states(level_sensor) not in ['unknown', 'unavailable'] }}
-        timeout:
-          minutes: 5
-      # Longer than the triggers above wait, whose message depends on the temperature set before
-      - delay:
-          seconds: 6
+  - repeat:
+      sequence:
+        # Sensors that are gone while Home Assistant or the integration starts say nothing about the price
+        - wait_template: >
+            {{ states(period_sensor) not in ['unknown', 'unavailable']
+               and states(level_sensor) not in ['unknown', 'unavailable'] }}
+          timeout:
+            minutes: 5
 
-  # ════════════════════════════════════════════════════════
-  # EVALUATE BOOST CONDITIONS
-  # ════════════════════════════════════════════════════════
-  - variables:
-      in_period: >
-        {{ is_state(period_sensor, 'on') }}
-      is_cheap: >
-        {{ states(level_sensor) in ['very_cheap', 'cheap'] }}
-      not_falling: >
-        {{ state_attr(trend_sensor, 'trend_value')
-           | int(0) >= 0 }}
-      should_boost: >
-        {{ in_period or (is_cheap and not_falling) }}
-      # A sensor that changes for a moment only also triggers, but leaves the heat pump where it should be
-      is_set_already: >
-        {% set set_to = state_attr(heat_pump_entity, 'temperature') %}
-        {{ set_to is number and boost_temperature | float != normal_temperature | float
-           and set_to == (boost_temperature if should_boost else normal_temperature) | float }}
-      # A sensor that was not there before shows how things stand, not that they changed
-      has_changed: >
-        {{ trigger.id in ['boost_start', 'boost_end'] and not is_set_already
-           and trigger.from_state is not none
-           and trigger.from_state.state not in ['unknown', 'unavailable'] }}
+        # Until every sensor has its new value; the variables below have to be evaluated after it
+        - delay:
+            seconds: 5
 
-  - choose:
-      # ── BOOST ──
-      - conditions:
-          - condition: template
-            value_template: "{{ should_boost }}"
-        sequence:
-          # Before the temperature, as a change during a slow call to the device restarts the automation
-          - if:
-              - condition: template
-                value_template: >
-                  {{ notify_service | length > 0
-                     and has_changed }}
-            then:
-              - repeat:
-                  for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-                  sequence:
-                    - action: "{{ repeat.item }}"
-                      continue_on_error: true
-                      data:
-                        title: "🌡️ Heat Pump — Boost Active"
-                        message: >
-                          {% if in_period %}Best price period started.
-                          {% else %}Price is cheap and trend is favorable.
-                          {% endif %}
-                          Target set to {{ boost_temperature }}°C.
-          - action: climate.set_temperature
-            target:
-              entity_id: "{{ heat_pump_entity }}"
-            data:
-              temperature: "{{ boost_temperature | float }}"
+        - variables:
+            in_period: >
+              {{ is_state(period_sensor, 'on') }}
+            should_boost: &should_boost >
+              {{ is_state(period_sensor, 'on')
+                 or (states(level_sensor) in ['very_cheap', 'cheap']
+                     and state_attr(trend_sensor, 'trend_value') | int(0) >= 0) }}
+            target: >
+              {% set default = _boost_temp_default if should_boost else _normal_temp_default %}
+              {% set helper = _boost_temp_override if should_boost else _normal_temp_override %}
+              {{ (states(helper) if helper else default) | float(default) }}
 
-    # ── RETURN TO NORMAL ──
-    default:
-      - if:
-          - condition: template
-            value_template: >
-              {{ notify_service | length > 0
-                 and has_changed }}
-        then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  continue_on_error: true
-                  data:
-                    title: "🌡️ Heat Pump — Normal Mode"
-                    message: >
-                      Cheap window ended. Target back to
-                      {{ normal_temperature }}°C.
-      - action: climate.set_temperature
-        target:
-          entity_id: "{{ heat_pump_entity }}"
-        data:
-          temperature: "{{ normal_temperature | float }}"
+        - action: climate.set_temperature
+          continue_on_error: true
+          target:
+            entity_id: "{{ heat_pump_entity }}"
+          data:
+            temperature: "{{ target }}"
+
+        - if:
+            - condition: template
+              value_template: >
+                {{ notify_service | length > 0
+                   and was_boosting is boolean and was_boosting != should_boost }}
+          then:
+            - repeat:
+                for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
+                sequence:
+                  - action: "{{ repeat.item }}"
+                    continue_on_error: true
+                    data:
+                      title: >
+                        {% if should_boost %}🌡️ Heat Pump — Boost Active
+                        {% else %}🌡️ Heat Pump — Normal Mode
+                        {% endif %}
+                      message: >
+                        {% if in_period %}Best price period is active.
+                        {%- elif should_boost %}Price is cheap and not falling.
+                        {%- else %}Boost ended.
+                        {%- endif %}
+                        Target temperature: {{ target }}°C.
+
+        - variables:
+            was_boosting: "{{ should_boost }}"
+            boosts_now: *should_boost
+      until: "{{ boosts_now == was_boosting }}"
