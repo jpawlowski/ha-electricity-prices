@@ -7,10 +7,10 @@ entities; and what reads one of the few values that are other ones here than in 
 """
 
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
-from enum import StrEnum
 import re
 from typing import TYPE_CHECKING, Any
+
+from awesomeversion import AwesomeVersion
 
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.utils.home_config import iter_home_configs
@@ -18,7 +18,18 @@ from homeassistant.components.automation.const import DATA_COMPONENT as AUTOMATI
 from homeassistant.components.lovelace.const import LOVELACE_DATA, MODE_STORAGE, ConfigNotFound
 from homeassistant.components.script.const import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 
+from .changed_values import MINUTES, RATING, find_changed_values
+from .findings import (
+    ElectricityPricesFieldChange,
+    ElectricityPricesFinding,
+    ElectricityPricesNewIds,
+    ElectricityPricesReference,
+    ElectricityPricesReferenceKind,
+    ElectricityPricesReferencePlace,
+    ElectricityPricesReferences,
+)
 from .identifiers import OLD_DOMAIN, old_home_device
 
 if TYPE_CHECKING:
@@ -78,99 +89,6 @@ _TEMPLATE = re.compile(rf"integration_entities\(\s*(['\"]){OLD_DOMAIN}\1\s*\)")
 _DOMAIN = re.compile(rf"^{OLD_DOMAIN}$|(?<=['\"]){OLD_DOMAIN}(?=['\"])")
 
 
-# What some entities say in another way than 1.1.0 did, by the end of their keys
-_RATING = "_price_rating"
-_RATING_ATTRIBUTE = re.compile(r"\blevel_(id|value)\b")
-_MINUTES = ("_period_duration", "_phase_duration", "_remaining_minutes", "_in_minutes")
-_MINUTES_ATTRIBUTE = re.compile(r"\b(?:period_duration|phase_duration|remaining|next_in)_minutes\b")
-_STARTS_IN = "_price_next_in_minutes"
-
-
-class ElectricityPricesReferencePlace(StrEnum):
-    """Where something is written."""
-
-    AUTOMATION = "automation"
-    SCRIPT = "script"
-    DASHBOARD = "dashboard"
-    HELPER = "helper"
-
-
-class ElectricityPricesReferenceKind(StrEnum):
-    """What of the old integration is named."""
-
-    ACTION = "action"
-    BLUEPRINT = "blueprint"
-    CARD = "card"
-    COLOR = "color"
-    EVENT = "event"
-    TEMPLATE = "template"
-    DOMAIN = "domain"
-    """The name of the integration alone, such as in the filter of a card or in JavaScript."""
-    RENAMED_ATTRIBUTE = "renamed_attribute"
-    """An attribute of an entity that has another name here."""
-    MINUTES = "minutes"
-    """An attribute in minutes that held seconds in 1.1.0."""
-    NO_PERIOD = "no_period"
-    """The time until a period starts, which is unknown without one and was 0 in 1.1.0."""
-
-
-@dataclass(frozen=True, slots=True, order=True)
-class ElectricityPricesFieldChange:
-    """A field of an action or an input of a blueprint that has another name here."""
-
-    old: str
-    new: str
-    value: str | None = None
-    """What to enter, or None where the user has to choose."""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ElectricityPricesReference:
-    """A place that names the old integration, and what to write there instead."""
-
-    place: ElectricityPricesReferencePlace
-    owner: str
-    """The entity ID of an automation or script, the path of a dashboard, or the ID of the config entry of a helper."""
-    owner_name: str
-    kind: ElectricityPricesReferenceKind
-    found: str
-    use: str | None
-    """What to write instead, or None where there is no counterpart."""
-    fields: tuple[ElectricityPricesFieldChange, ...] = ()
-    entity_id: str | None = None
-    """The entity whose value is another one here."""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ElectricityPricesReferences:
-    """What was found, and where nothing could be read."""
-
-    found: tuple[ElectricityPricesReference, ...]
-    unread: tuple[str, ...]
-    """Entity IDs of disabled automations and scripts, and paths of dashboards kept in YAML."""
-
-
-@dataclass(frozen=True, slots=True)
-class ElectricityPricesFinding:
-    """A name of the old integration, and what to write instead."""
-
-    kind: ElectricityPricesReferenceKind
-    found: str
-    use: str | None
-    fields: tuple[ElectricityPricesFieldChange, ...] = ()
-    entity_id: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class ElectricityPricesNewIds:
-    """What to enter for the config entry of an old home: its device, and the entry of its account."""
-
-    devices: Mapping[str, str]
-    accounts: Mapping[str, str]
-    entities: Mapping[str, str] = field(default_factory=dict)
-    """The unique IDs, which end in the key, of the entities that have another value here, by their entity ID."""
-
-
 async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferences:
     """
     Return what names the old integration, before homes are taken over as well as after.
@@ -179,7 +97,7 @@ async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferen
     not load an automation or a script that is disabled as an entity. A value that changed is found where the entity ID
     is written in the same automation, script, dashboard or helper.
     """
-    ids = _new_ids(hass)
+    ids = _new_ids(hass, has_old_times=await _async_has_old_times(hass))
     found: list[ElectricityPricesReference] = []
     unread: list[str] = []
     components = {
@@ -214,7 +132,22 @@ async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferen
         if entry.domain not in (DOMAIN, OLD_DOMAIN):
             config = [entry.options, *(subentry.data for subentry in entry.subentries.values())]
             found += _describe(ElectricityPricesReferencePlace.HELPER, entry.entry_id, entry.title, config, ids)
-    return ElectricityPricesReferences(found=tuple(found), unread=tuple(sorted(unread)))
+    return ElectricityPricesReferences(
+        found=tuple(found), unread=tuple(sorted(unread)), has_old_times=ids.has_old_times
+    )
+
+
+async def _async_has_old_times(hass: HomeAssistant) -> bool:
+    """
+    Return whether the old integration tells times the way 1.1.0 does, and no later version.
+
+    Its attributes for minutes held seconds, and the time until a period was 0 without one.
+    """
+    try:
+        version = (await async_get_integration(hass, OLD_DOMAIN)).version
+    except IntegrationNotFound:
+        return True
+    return version is None or version < AwesomeVersion("1.1.99")
 
 
 def _config_of(entity: Any) -> Any:
@@ -232,7 +165,7 @@ def _config_of(entity: Any) -> Any:
     return [inputs, config]
 
 
-def _new_ids(hass: HomeAssistant) -> ElectricityPricesNewIds:
+def _new_ids(hass: HomeAssistant, *, has_old_times: bool) -> ElectricityPricesNewIds:
     """Return the device and the account of every home, by the ID of its old entry, wherever the home is now."""
     device_ids: dict[str, str] = {}
     accounts: dict[str, str] = {}
@@ -249,16 +182,16 @@ def _new_ids(hass: HomeAssistant) -> ElectricityPricesNewIds:
     entities = {
         entity.entity_id: entity.unique_id
         for entity in er.async_get(hass).entities.values()
-        if entity.platform in (DOMAIN, OLD_DOMAIN) and entity.unique_id.endswith((_RATING, *_MINUTES))
+        if entity.platform in (DOMAIN, OLD_DOMAIN) and entity.unique_id.endswith((RATING, *MINUTES))
     }
-    return ElectricityPricesNewIds(device_ids, accounts, entities)
+    return ElectricityPricesNewIds(device_ids, accounts, entities, has_old_times)
 
 
 def _describe(
     place: ElectricityPricesReferencePlace, owner: str, name: str, config: Any, ids: ElectricityPricesNewIds
 ) -> list[ElectricityPricesReference]:
     """Return each different thing once that a configuration names, in the order it stands there."""
-    findings = [*find_in_config(config, ids), *_find_changed_values("\n".join(_texts(config)), ids.entities)]
+    findings = [*find_in_config(config, ids), *find_changed_values(config, ids)]
     return [
         ElectricityPricesReference(
             place=place,
@@ -272,43 +205,6 @@ def _describe(
         )
         for finding in dict.fromkeys(findings)
     ]
-
-
-def _texts(config: Any) -> Iterator[str]:
-    """Yield every key and value of a configuration."""
-    if isinstance(config, Mapping):
-        for key, value in config.items():
-            yield str(key)
-            yield from _texts(value)
-    elif isinstance(config, (list, tuple)):
-        for item in config:
-            yield from _texts(item)
-    elif config is not None:
-        yield str(config)
-
-
-def _find_changed_values(text: str, entities: Mapping[str, str]) -> Iterator[ElectricityPricesFinding]:
-    """Yield what a text reads of the entities that have another value here."""
-    kind = ElectricityPricesReferenceKind
-    used = {
-        entity_id: unique_id
-        for entity_id, unique_id in entities.items()
-        if entity_id in text and re.search(rf"(?<![\w]){re.escape(entity_id)}(?!\w)", text)
-    }
-    # The ID of an entity may contain the name of an attribute
-    for entity_id in sorted(used, key=len, reverse=True):
-        text = text.replace(entity_id, "")
-    for entity_id, unique_id in used.items():
-        if unique_id.endswith(_RATING):
-            for match in _RATING_ATTRIBUTE.finditer(text):
-                yield ElectricityPricesFinding(
-                    kind.RENAMED_ATTRIBUTE, match[0], f"rating_{match[1]}", entity_id=entity_id
-                )
-        else:
-            for match in _MINUTES_ATTRIBUTE.finditer(text):
-                yield ElectricityPricesFinding(kind.MINUTES, match[0], match[0], entity_id=entity_id)
-        if unique_id.endswith(_STARTS_IN):
-            yield ElectricityPricesFinding(kind.NO_PERIOD, entity_id, None, entity_id=entity_id)
 
 
 def find_in_config(config: Any, ids: ElectricityPricesNewIds) -> Iterator[ElectricityPricesFinding]:
@@ -339,14 +235,10 @@ def find_in_config(config: Any, ids: ElectricityPricesNewIds) -> Iterator[Electr
 def _find_in_text(text: str, ids: ElectricityPricesNewIds) -> Iterator[ElectricityPricesFinding]:
     """Yield what a text names, which may be a whole template or a piece of JavaScript."""
     kind = ElectricityPricesReferenceKind
-    # The home stands somewhere in the same text, if at all
-    fields = tuple(
-        ElectricityPricesFieldChange("entry_id", "device_id", device)
-        for entry_id, device in ids.devices.items()
-        if entry_id in text
-    )
+    # JavaScript may name the integration and the action apart from each other
+    actions = {action for action in ACTIONS if re.search(rf"(?<!\w){action}(?!\w)", text)}
     for match in _ACTION.finditer(text):
-        yield _action(match, fields)
+        yield _action(match, _text_fields(text, {match[1]}, ids))
     for match in _BLUEPRINT.finditer(text):
         yield _blueprint(match, ())
     for match in _CARD.finditer(text):
@@ -360,7 +252,22 @@ def _find_in_text(text: str, ids: ElectricityPricesNewIds) -> Iterator[Electrici
     for match in _TEMPLATE.finditer(text):
         yield ElectricityPricesFinding(kind.TEMPLATE, match[0], match[0].replace(OLD_DOMAIN, DOMAIN))
     if _DOMAIN.search(_TEMPLATE.sub("", text)):
-        yield ElectricityPricesFinding(kind.DOMAIN, OLD_DOMAIN, DOMAIN, fields)
+        yield ElectricityPricesFinding(kind.DOMAIN, OLD_DOMAIN, DOMAIN, _text_fields(text, actions, ids))
+
+
+def _text_fields(
+    text: str, actions: set[str], ids: ElectricityPricesNewIds
+) -> tuple[ElectricityPricesFieldChange, ...]:
+    """Return what to enter for the home that stands somewhere in the same text as these actions, if any does."""
+    fields = []
+    for entry_id, device in ids.devices.items():
+        if entry_id not in text:
+            continue
+        if _ACCOUNT_ACTION in actions:
+            fields.append(ElectricityPricesFieldChange("entry_id", "entry_id", ids.accounts.get(entry_id)))
+        if actions != {_ACCOUNT_ACTION}:
+            fields.append(ElectricityPricesFieldChange("entry_id", "device_id", device))
+    return tuple(fields)
 
 
 def _action(match: re.Match[str], fields: tuple[ElectricityPricesFieldChange, ...]) -> ElectricityPricesFinding:

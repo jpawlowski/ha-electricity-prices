@@ -288,10 +288,11 @@
       "takeover_unfinished": "**De verhuizing is nog niet klaar.** Er is niets verloren. Herstart Home Assistant, dan gaat ze vanzelf verder. Verwijder „Tibber Prices & Planning” tot dan niet.",
       "takeover_blocked": "**De verhuizing kan nog niet beginnen.** Er is niets veranderd.\n\n{problems}\n\nStart de verhuizing daarna opnieuw.",
       "takeover_no_connection": "Tibber is nu niet bereikbaar of antwoordt niet goed. Er is niets veranderd. Controleer je internetverbinding en start de verhuizing over een paar minuten opnieuw.",
-      "takeover_nothing": "„Tibber Prices & Planning” heeft geen huizen meer die kunnen verhuizen."
+      "takeover_nothing": "„Tibber Prices & Planning” heeft geen huizen meer die kunnen verhuizen.",
+      "takeover_successful_in_use": "**Je huizen zijn verhuisd.** Entiteiten, apparaten en geschiedenis staan nu hier.\n\nIn „Tibber Prices & Planning” zijn deze huizen uitgeschakeld, maar niet verwijderd. **Verwijder ze nog niet.** Na de volgende herstart van Home Assistant biedt een melding onder **Instellingen → Systeem → Reparaties** aan om ze te verwijderen. De andere huizen daar blijven werken, dus verwijder „Tibber Prices & Planning” zelf niet.\n\n**Dit moet je nu zelf aanpassen:**\n\n{changes}\n\nJe vindt deze lijst onder **Instellingen → Systeem → Reparaties** totdat je haar daar bevestigt."
     },
     "progress": {
-      "takeover": "Je huizen verhuizen. Dit duurt even. Laat dit venster open.",
+      "takeover": "Je huizen verhuizen. Dit duurt even. Als je dit venster sluit, gaat de verhuizing door.",
       "check_token": "{provider} controleert je token. Dit kan tot een minuut duren."
     }
   },
@@ -6142,6 +6143,39 @@
           }
         }
       }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Oude huizen in „Tibber Prices & Planning” kunnen nu worden verwijderd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Oude huizen verwijderen?",
+            "description": "Deze huizen zijn verhuisd en alles staat op zijn plaats: {homes}. In „Tibber Prices & Planning” zijn ze tot nu toe alleen uitgeschakeld.\n\nAls je bevestigt, worden deze huizen daar verwijderd. Je entiteiten en hun geschiedenis blijven. „Tibber Prices & Planning” heeft nog andere huizen, dus verwijder het niet."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Overstap van Tibber Prices: De verhuizing is niet gelukt en er is niets veranderd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "De verhuizing is niet gelukt en er is niets veranderd",
+            "description": "**De verhuizing is niet gelukt en er is niets veranderd.** „Tibber Prices & Planning” blijft gewoon werken. De reden staat in het logboek onder **Instellingen → Systeem → Logboeken**. Herstart Home Assistant en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Overstap van Tibber Prices: De verhuizing is nog niet klaar",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "De verhuizing is nog niet klaar",
+            "description": "**De verhuizing is nog niet klaar.** Er is niets verloren. Herstart Home Assistant, dan gaat ze vanzelf verder. Verwijder „Tibber Prices & Planning” tot dan niet."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -7897,7 +7931,13 @@
         "no_period": "`{entity}`: de waarde is nu onbekend als er geen volgende periode bekend is, eerst was die 0",
         "nothing_found": "Er is niets gevonden dat je moet aanpassen.",
         "unread": "**Niet doorzocht**, omdat ze uitgeschakeld zijn of in YAML staan: {places}",
-        "not_searched": "**Kijk zelf** als je YAML-bestanden schrijft: dashboards, sjablonen, packages en thema's in bestanden kunnen niet worden doorzocht. Zoek daar naar `tibber_prices` en `tibber-prices`. Ook drie waarden zijn anders: prijsbeoordelingen hebben `rating_id` en `rating_value` in plaats van `level_id` en `level_value`, attributen die eindigen op `_minutes` bevatten minuten in plaats van seconden, en de tijd tot de volgende periode is onbekend in plaats van 0 als er geen is."
+        "not_searched": "**Kijk zelf** als je YAML-bestanden schrijft: dashboards, sjablonen, packages en thema's in bestanden kunnen niet worden doorzocht. Zoek daar naar `tibber_prices` en `tibber-prices`.",
+        "changed_values": "**Prijsbeoordelingen:** de attributen heten hier `rating_id` en `rating_value`, niet meer `level_id` en `level_value`.",
+        "changed_times": "**Tijden:** attributen die eindigen op `_minutes` bevatten hier minuten, eerst waren het seconden. De tijd tot de volgende periode is onbekend in plaats van 0 als er geen is.",
+        "account": "vul bij `{new}` in: `{value}`, je Tibber-account hier",
+        "account_to_choose": "kies bij `{new}` je Tibber-account hier",
+        "maybe_renamed_attribute": "`{entity}`: als het attribuut `{found}` hiervan komt, heet het nu `{use}`",
+        "maybe_minutes": "`{entity}`: als het attribuut `{found}` hiervan komt, bevat het nu minuten, eerst waren het seconden"
       }
     }
   }

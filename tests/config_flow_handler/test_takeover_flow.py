@@ -12,9 +12,10 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
 )
+from custom_components.electricity_prices.config_flow_handler import takeover_flow
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.utils.blueprints import async_load_selection
-from custom_components.electricity_prices.utils.takeover import resume_takeovers
+from custom_components.electricity_prices.utils.takeover import ElectricityPricesTakeover, move, resume_takeovers
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.config_entries import SOURCE_USER, ConfigEntries, ConfigEntry, ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -23,7 +24,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_TOKEN, TEST_USER_ID, home_subentry
-from tests.takeover.common import OLD_ENTRY_ID, old_entry, old_view
+from tests.takeover.common import MOMENTS, OLD_ENTRY_ID, old_entry, old_view, paused
 from tests.takeover.old_integration import old_integration
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
@@ -146,9 +147,11 @@ async def test_from_the_menu_to_the_notice_that_deletes_the_old_entry(
 
     # What Home Assistant does when it starts
     resume_takeovers(hass)
-    assert issues.async_get_issue(DOMAIN, old_entries) is not None
+    assert issues.async_get_issue(DOMAIN, old_entries).translation_key == "takeover_old_entries"
 
     await _confirm_issue(hass, f"takeover_done_{account.entry_id}")
+    await hass.config_entries.async_reload(account.entry_id)
+    await hass.async_block_till_done()
     assert issues.async_get_issue(DOMAIN, f"takeover_done_{account.entry_id}") is None
     assert hass.config_entries.async_get_entry(OLD_ENTRY_ID) is not None
     await _confirm_issue(hass, old_entries)
@@ -176,8 +179,12 @@ async def test_one_of_two_accounts_is_chosen(hass: HomeAssistant) -> None:
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "takeover")
     result = await _move(hass, await _go_on(hass, result, {"account": TEST_USER_ID}))
 
-    assert result["reason"] == "takeover_successful"
+    # The old integration has to stay for the other one
+    assert result["reason"] == "takeover_successful_in_use"
     assert hass.config_entries.async_get_entry("b1").state is ConfigEntryState.LOADED
+    resume_takeovers(hass)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_old_entries_{_account(hass).entry_id}")
+    assert issue.translation_key == "takeover_old_entries_in_use"
 
 
 @pytest.mark.usefixtures("mock_api")
@@ -292,10 +299,85 @@ async def test_after_a_failure_the_user_can_start_again(
     assert result["reason"] == "takeover_successful"
 
 
+@pytest.fixture
+def two_homes(tibber_viewer: dict[str, Any]) -> None:
+    """Have a second home in the account."""
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-2", "appNickname": "Cabin"})
+
+
+@pytest.mark.usefixtures("mock_api", "two_homes")
+@pytest.mark.parametrize("account_is_here", [False, True], ids=["new-account", "account-here"])
+@pytest.mark.parametrize("moment", MOMENTS)
+async def test_closing_the_dialog_does_not_stop_the_move(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    moment: str,
+    account_is_here: bool,
+) -> None:
+    """The frontend deletes the flow then, and Home Assistant cancels the task whose progress it shows."""
+    for entry in [config_entry] * account_is_here:
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await _run_old(hass, old_entry(home_id="home-2"))
+    entities = {entity.id for entity in er.async_entries_for_config_entry(er.async_get(hass), OLD_ENTRY_ID)}
+    result = await _go_on(hass, await _choose(hass))
+
+    with paused(moment) as pause:
+        result = await _go_on(hass, result)
+        assert result["type"] is FlowResultType.SHOW_PROGRESS
+        await pause.reached.wait()
+        hass.config_entries.flow.async_abort(result["flow_id"])
+        await hass.async_add_executor_job(lambda: None)
+        pause.go_on.set()
+        await hass.async_block_till_done()
+
+    account = _account(hass)
+    assert account is not None
+    assert account.state is ConfigEntryState.LOADED
+    assert entities <= {entity.id for entity in er.async_entries_for_config_entry(er.async_get(hass), account.entry_id)}
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID).disabled_by is ConfigEntryDisabler.USER
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_done_{account.entry_id}") is not None
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_a_failure_keeps_an_account_that_had_no_homes(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """The user connected it, with its token, and may be about to add a home."""
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_remove_subentry(config_entry, next(iter(config_entry.subentries)))
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await _run_old(hass, old_entry())
+
+    with _failing_disable():
+        result = await _move(hass, await _choose(hass))
+        await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_failed"
+    assert hass.config_entries.async_entries(DOMAIN) == [config_entry]
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert not config_entry.subentries
+
+
+@pytest.mark.usefixtures("mock_api", "two_homes")
+async def test_a_home_added_while_the_page_is_open_is_shown_first(hass: HomeAssistant) -> None:
+    await _run_old(hass, old_entry("a1"))
+    result = await _go_on(hass, await _choose(hass))
+    assert result["step_id"] == "takeover_confirm"
+    await _run_old(hass, old_entry("a2", home_id="home-2"))
+
+    result = await _go_on(hass, result)
+
+    assert result["step_id"] == "takeover_preview"
+    assert result["description_placeholders"]["homes"].count("- **") == 2
+    assert _account(hass) is None
+    result = await _move(hass, result)
+    assert result["reason"] == "takeover_successful"
+    assert _account(hass).subentries.keys() == {"a1", "a2"}
+
+
 @pytest.mark.usefixtures("mock_api")
 async def test_a_home_set_up_here_while_the_page_was_open_stops_the_move(hass: HomeAssistant) -> None:
     await _run_old(hass, old_entry())
-    result = await _choose(hass)
+    result = await _go_on(hass, await _choose(hass))
     MockConfigEntry(
         domain=DOMAIN,
         unique_id=f"tibber_{TEST_USER_ID}",
@@ -303,7 +385,87 @@ async def test_a_home_set_up_here_while_the_page_was_open_stops_the_move(hass: H
         subentries_data=[home_subentry()],
     ).add_to_hass(hass)
 
-    result = await _move(hass, result)
+    result = await _go_on(hass, result)
 
     assert result["reason"] == "takeover_blocked"
     assert "set up here already" in result["description_placeholders"]["problems"]
+
+
+async def _close_and_fail(hass: HomeAssistant, failure: Any) -> None:
+    """Close the dialog while prices are fetched, and let the takeover fail after that."""
+    result = await _go_on(hass, await _choose(hass))
+    with failure, paused("fetching") as pause:
+        result = await _go_on(hass, result)
+        await pause.reached.wait()
+        hass.config_entries.flow.async_abort(result["flow_id"])
+        await hass.async_add_executor_job(lambda: None)
+        pause.go_on.set()
+        await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_a_failure_after_the_dialog_was_closed_leaves_a_notice(hass: HomeAssistant) -> None:
+    """Nobody reads the last step then. A later attempt that works takes the notice away."""
+    await _run_old(hass, old_entry())
+
+    await _close_and_fail(hass, _failing_disable())
+
+    issue_id = f"takeover_outcome_{OLD_ENTRY_ID}"
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id).translation_key == "takeover_failed"
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID).state is ConfigEntryState.LOADED
+
+    result = await _move(hass, await _choose(hass))
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_successful"
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_an_unfinished_move_after_the_dialog_was_closed_leaves_a_notice(hass: HomeAssistant) -> None:
+    """The entities are here and in use, so they cannot go back, and only a restart goes on."""
+    await _run_old(hass, old_entry())
+    [entity, *_] = er.async_entries_for_config_entry(er.async_get(hass), OLD_ENTRY_ID)
+    broken = patch.object(ElectricityPricesTakeover, "check_entities", side_effect=HomeAssistantError)
+
+    with patch.object(move, "entity_sources", return_value={entity.entity_id: {}}):
+        await _close_and_fail(hass, broken)
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_outcome_{OLD_ENTRY_ID}")
+    assert issue.translation_key == "takeover_unfinished"
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_a_failure_that_was_read_leaves_no_notice(hass: HomeAssistant) -> None:
+    await _run_old(hass, old_entry())
+
+    with _failing_disable():
+        result = await _move(hass, await _choose(hass))
+
+    assert result["reason"] == "takeover_failed"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_outcome_{OLD_ENTRY_ID}") is None
+
+
+@pytest.mark.usefixtures("mock_api")
+@pytest.mark.parametrize("account_is_here", [False, True], ids=["new-account", "account-here"])
+async def test_an_unexpected_exception_gives_everything_back(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    account_is_here: bool,
+) -> None:
+    """Whatever it is, the user learns that nothing changed and can start again."""
+    for entry in [config_entry] * account_is_here:
+        entry.add_to_hass(hass)
+        hass.config_entries.async_remove_subentry(entry, next(iter(entry.subentries)))
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await _run_old(hass, old_entry())
+    name = ["takeover_entry", "async_take_over_into"][account_is_here]
+
+    with patch.object(takeover_flow, name, side_effect=RuntimeError):
+        result = await _move(hass, await _choose(hass))
+        await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_failed"
+    assert hass.config_entries.async_entries(DOMAIN) == [config_entry] * account_is_here
+    assert hass.config_entries.async_get_entry(OLD_ENTRY_ID).state is ConfigEntryState.LOADED

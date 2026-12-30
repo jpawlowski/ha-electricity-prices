@@ -6,6 +6,7 @@ account's entry (see utils/takeover/move.py). For a new account that needs the e
 that this one can show the progress and the result.
 """
 
+import asyncio
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -24,10 +25,11 @@ from custom_components.electricity_prices.utils.takeover import (
     format_problems,
     format_references,
     has_taken_over,
+    report_outcome,
     takeover_entry,
 )
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigFlow, ConfigFlowResult
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from .homes import get_home_error
@@ -50,7 +52,11 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
     _old_account: ElectricityPricesOldAccount
     _token: str
     _homes: dict[str, ElectricityPricesHome]
+    # Goes on without the dialog, which only has the other one to watch it
     _takeover_task: Task[str] | None = None
+    _watcher: Task[None] | None = None
+    # The homes and views the user was shown
+    _shown: frozenset[str] = frozenset()
 
     def offers_takeover(self) -> bool:
         """Return whether the old integration has homes that are not here yet."""
@@ -114,6 +120,7 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
         """Show what moves, what does not, and what to change by hand."""
         if user_input is not None:
             return await self.async_step_takeover_confirm()
+        self._shown = _contents(self._old_account)
         texts = await async_get_texts(self.hass)
         references = await async_find_references(self.hass)
         without_prices = [
@@ -139,45 +146,69 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
                 data_schema=probatio.Schema({}),
                 description_placeholders={"backup_url": "/config/backup"},
             )
+        # The dialog may have been open for long, and only what the user saw may move
+        current = {account.account_id: account for account in find_old_accounts(self.hass)}
+        if (account := current.get(self._old_account.account_id)) is None:
+            return self.async_abort(reason="takeover_nothing")
+        self._old_account = account
+        if not account.can_be_taken_over:
+            return await self._async_abort_blocked()
+        if _contents(account) != self._shown:
+            return await self._async_try_tokens([self._token, *self._known_tokens()])
         return await self.async_step_takeover_progress()
 
     async def async_step_takeover_progress(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Take the homes over while the user waits."""
         if self._takeover_task is None:
-            self._takeover_task = self.hass.async_create_task(self._async_take_over())
+            self._takeover_task = self.hass.async_create_task(self._async_run_takeover())
         if not self._takeover_task.done():
+            if self._watcher is None:
+                self._watcher = self.hass.async_create_task(self._async_watch(self._takeover_task))
             return self.async_show_progress(
-                step_id="takeover_progress", progress_action="takeover", progress_task=self._takeover_task
+                step_id="takeover_progress", progress_action="takeover", progress_task=self._watcher
             )
         return self.async_show_progress_done(next_step_id="takeover_result")
 
+    async def _async_watch(self, task: Task[str]) -> None:
+        """
+        Wait for the takeover.
+
+        Home Assistant cancels this when the user closes the dialog. The takeover itself has to come to its end.
+        """
+        await asyncio.wait([task])
+
     async def async_step_takeover_result(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Say how it ended."""
-        reason = "takeover_failed"
-        if self._takeover_task is not None:
-            try:
-                reason = await self._takeover_task
-            except Exception:
-                LOGGER.exception("Unexpected exception")
-        if reason == "takeover_blocked":
-            return await self._async_abort_blocked()
+        reason = await self._takeover_task if self._takeover_task else "takeover_nothing"
         changes = ""
-        if reason == "takeover_successful":
+        if reason.startswith("takeover_successful"):
             changes = format_references(await async_find_references(self.hass), await async_get_texts(self.hass))
         return self.async_abort(reason=reason, description_placeholders={"changes": changes})
 
+    async def _async_run_takeover(self) -> str:
+        """Take the homes over, and leave a notice if it did not work and nobody is there any more to read it."""
+        try:
+            reason = await self._async_take_over()
+        except Exception:
+            LOGGER.exception("The takeover could not be brought to an end")
+            reason = "takeover_unfinished"
+        if not reason.startswith("takeover_successful") and self._is_closed():
+            report_outcome(self.hass, self._old_account, reason)
+        return reason
+
+    def _is_closed(self) -> bool:
+        """Return whether the user closed the dialog, for which the frontend deletes the flow."""
+        try:
+            self.hass.config_entries.flow.async_get(self.flow_id)
+        except UnknownFlow:
+            return True
+        return False
+
     async def _async_take_over(self) -> str:
         """Take the homes over and return the reason to end the flow with."""
-        # Since the page opened, the old integration may have changed
-        current = {account.account_id: account for account in find_old_accounts(self.hass)}
-        account = current.get(self._old_account.account_id)
-        if account is None:
-            return "takeover_nothing"
-        self._old_account = account
-        if not account.can_be_taken_over:
-            return "takeover_blocked"
-
+        account = self._old_account
         entry = account.target
+        is_new = entry is None
         try:
             if entry is None:
                 entry = await self._async_create_takeover_entry(account)
@@ -185,13 +216,15 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
                 data = {**entry.data, CREDENTIAL_TOKEN: self._token}
                 self.hass.config_entries.async_update_entry(entry, data=data)
                 await async_take_over_into(self.hass, entry, account, self._homes)
-        except HomeAssistantError:
+        except Exception:
             LOGGER.exception("The homes could not be taken over")
+            entry = entry or self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, account.unique_id)
         if entry is None:
             return "takeover_failed"
         if has_taken_over(entry, account):
-            return "takeover_successful"
-        return "takeover_failed" if await async_abandon_takeover(self.hass, entry, account) else "takeover_unfinished"
+            return "takeover_successful_in_use" if find_old_accounts(self.hass) else "takeover_successful"
+        is_undone = await async_abandon_takeover(self.hass, entry, account, is_new=is_new)
+        return "takeover_failed" if is_undone else "takeover_unfinished"
 
     async def _async_create_takeover_entry(self, account: ElectricityPricesOldAccount) -> ConfigEntry | None:
         """Create the entry of the account, whose setup takes the homes over."""
@@ -216,6 +249,15 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
         return self.async_create_entry(
             title=import_data["title"], data=import_data["data"], subentries=import_data["subentries"]
         )
+
+
+def _contents(account: ElectricityPricesOldAccount) -> frozenset[str]:
+    """Return what tells whether the homes and views of an account changed."""
+    return frozenset(
+        f"{home.entry.entry_id}/{home.is_disabled}/{view_id}"
+        for home in account.homes
+        for view_id in ("", *home.entry.subentries)
+    )
 
 
 def _get_accounts_schema(accounts: dict[str, ElectricityPricesOldAccount]) -> probatio.Schema:

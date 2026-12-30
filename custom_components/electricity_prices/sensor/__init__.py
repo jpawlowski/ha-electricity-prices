@@ -49,6 +49,7 @@ async def async_setup_entry(
     """Set up Electricity Prices sensor based on a config entry."""
     unavailable = unavailable_home_details(entry)
 
+    offered: set[str] = set()
     for home in entry.runtime_data.homes_and_views():
         coordinator = home.coordinator
         display_mode = coordinator.home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_BASE)
@@ -87,7 +88,8 @@ async def async_setup_entry(
                 )
             ]
 
-        async_add_entities(
-            (ElectricityPricesSensor(coordinator, description) for description in descriptions),
-            config_subentry_id=home.subentry_id,
-        )
+        entities = [ElectricityPricesSensor(coordinator, description) for description in descriptions]
+        async_add_entities(entities, config_subentry_id=home.subentry_id)
+        offered |= {str(entity.unique_id) for entity in entities}
+
+    entry.runtime_data.offered[Platform.SENSOR] = offered

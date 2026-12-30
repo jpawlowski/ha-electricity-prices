@@ -288,10 +288,11 @@
       "takeover_unfinished": "**Flyttingen er ikke ferdig ennå.** Ingenting er tapt. Start Home Assistant på nytt, så fortsetter den av seg selv. Ikke slett «Tibber Prices & Planning» før det.",
       "takeover_blocked": "**Flyttingen kan ikke starte ennå.** Ingenting er endret.\n\n{problems}\n\nStart flyttingen på nytt etterpå.",
       "takeover_no_connection": "Tibber kan ikke nås akkurat nå eller svarer ikke som det skal. Ingenting er endret. Sjekk internettforbindelsen og start flyttingen på nytt om noen minutter.",
-      "takeover_nothing": "«Tibber Prices & Planning» har ingen flere hjem som kan flyttes."
+      "takeover_nothing": "«Tibber Prices & Planning» har ingen flere hjem som kan flyttes.",
+      "takeover_successful_in_use": "**Hjemmene dine er flyttet.** Entiteter, enheter og historikk er her nå.\n\nI «Tibber Prices & Planning» er disse hjemmene slått av, men ikke slettet. **Ikke slett dem ennå.** Etter neste omstart av Home Assistant tilbyr en melding under **Innstillinger → System → Reparasjoner** å slette dem. De andre hjemmene der fortsetter, så ikke fjern selve «Tibber Prices & Planning».\n\n**Dette må du endre selv nå:**\n\n{changes}\n\nDu finner denne listen under **Innstillinger → System → Reparasjoner** til du bekrefter den der."
     },
     "progress": {
-      "takeover": "Hjemmene dine flyttes. Det tar et øyeblikk. La dette vinduet stå åpent.",
+      "takeover": "Hjemmene dine flyttes. Det tar et øyeblikk. Lukker du dette vinduet, fortsetter flyttingen.",
       "check_token": "{provider} kontrollerer tokenet ditt. Det kan ta opptil ett minutt."
     }
   },
@@ -6142,6 +6143,39 @@
           }
         }
       }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Gamle hjem i «Tibber Prices & Planning» kan slettes nå",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Slette de gamle hjemmene?",
+            "description": "Disse hjemmene er flyttet, og alt er på plass: {homes}. I «Tibber Prices & Planning» er de bare slått av så langt.\n\nNår du bekrefter, slettes disse hjemmene der. Entitetene dine og historikken blir værende. «Tibber Prices & Planning» har fortsatt andre hjem, så ikke fjern den."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Flytting fra Tibber Prices: Flyttingen virket ikke, og ingenting er endret",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Flyttingen virket ikke, og ingenting er endret",
+            "description": "**Flyttingen virket ikke, og ingenting er endret.** «Tibber Prices & Planning» fortsetter som før. Årsaken står i loggen under **Innstillinger → System → Logger**. Start Home Assistant på nytt og prøv igjen."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Flytting fra Tibber Prices: Flyttingen er ikke ferdig ennå",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Flyttingen er ikke ferdig ennå",
+            "description": "**Flyttingen er ikke ferdig ennå.** Ingenting er tapt. Start Home Assistant på nytt, så fortsetter den av seg selv. Ikke slett «Tibber Prices & Planning» før det."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -7897,7 +7931,13 @@
         "no_period": "`{entity}`: verdien er nå ukjent når ingen ny periode er kjent, før var den 0",
         "nothing_found": "Det ble ikke funnet noe du må endre.",
         "unread": "**Ikke gjennomsøkt**, fordi de er deaktivert eller skrevet i YAML: {places}",
-        "not_searched": "**Se etter selv** hvis du skriver YAML-filer: dashbord, maler, pakker og temaer i filer kan ikke gjennomsøkes. Se etter `tibber_prices` og `tibber-prices` der. Tre verdier er også annerledes: prisvurderinger har `rating_id` og `rating_value` i stedet for `level_id` og `level_value`, attributter som slutter på `_minutes` er i minutter i stedet for sekunder, og tiden til neste periode er ukjent i stedet for 0 når det ikke finnes noen."
+        "not_searched": "**Se etter selv** hvis du skriver YAML-filer: dashbord, maler, pakker og temaer i filer kan ikke gjennomsøkes. Se etter `tibber_prices` og `tibber-prices` der.",
+        "changed_values": "**Prisvurderinger:** attributtene heter `rating_id` og `rating_value` her, ikke lenger `level_id` og `level_value`.",
+        "changed_times": "**Tider:** attributter som slutter på `_minutes` er i minutter her, før var det sekunder. Tiden til neste periode er ukjent i stedet for 0 når det ikke finnes noen.",
+        "account": "i `{new}` skriver du `{value}`, Tibber-kontoen din her",
+        "account_to_choose": "i `{new}` velger du Tibber-kontoen din her",
+        "maybe_renamed_attribute": "`{entity}`: hvis attributtet `{found}` leses herfra, heter det nå `{use}`",
+        "maybe_minutes": "`{entity}`: hvis attributtet `{found}` leses herfra, er det nå i minutter, før var det sekunder"
       }
     }
   }

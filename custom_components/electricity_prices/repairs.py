@@ -16,7 +16,7 @@ from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 
-from .utils.takeover import async_delete_old_entries
+from .utils.takeover import async_delete_old_entries, close_conclusion
 
 if TYPE_CHECKING:
     from homeassistant.components.repairs import RepairsFlowResult
@@ -67,6 +67,20 @@ class ElectricityPricesDeleteOldEntriesFlow(ConfirmRepairFlow):
         return await super().async_step_confirm(user_input)
 
 
+class ElectricityPricesTakeoverDoneFlow(ConfirmRepairFlow):
+    """Confirm the list of what to change after a takeover, which then does not come back."""
+
+    def __init__(self, entry_id: str) -> None:
+        """Remember which account it is about."""
+        self._entry_id = entry_id
+
+    async def async_step_confirm(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
+        """Note that the user has read it."""
+        if user_input is not None and (entry := self.hass.config_entries.async_get_entry(self._entry_id)):
+            close_conclusion(self.hass, entry)
+        return await super().async_step_confirm(user_input)
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant,
     issue_id: str,
@@ -75,6 +89,8 @@ async def async_create_fix_flow(
     """Return the fix for an issue: removing what is gone or no longer needed, or confirming a notice."""
     if issue_id.startswith("home_not_found_") and data:
         return ElectricityPricesRemoveHomeFlow(str(data["entry_id"]), str(data["subentry_id"]))
+    if issue_id.startswith("takeover_done_") and data:
+        return ElectricityPricesTakeoverDoneFlow(str(data["entry_id"]))
     if issue_id.startswith("takeover_old_entries_") and data:
         return ElectricityPricesDeleteOldEntriesFlow(str(data["old_entries"]).split(","))
     return ConfirmRepairFlow()

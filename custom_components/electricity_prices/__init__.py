@@ -54,7 +54,7 @@ from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
 from .utils.providers import create_provider, find_provider
 from .utils.registry_move import finish_interrupted_moves
-from .utils.takeover import ElectricityPricesTakeover, async_conclude_takeover, prepare_takeover, resume_takeovers
+from .utils.takeover import ElectricityPricesTakeover, conclude_takeover, prepare_takeover, resume_takeovers
 from .utils.translations import async_load_translations
 
 if TYPE_CHECKING:
@@ -224,18 +224,18 @@ async def async_setup_entry(
         await hass.config_entries.async_forward_entry_setups(
             entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
         )
+        takeover.check_entities(entry.runtime_data.offered)
     except BaseException as err:
-        if takeover.has_moved and isinstance(err, Exception):
+        if takeover.has_moved:
             entry_log(entry, LOGGER).exception("Setting up the homes that were taken over failed, they go back")
             # Unloads what has begun, as entities in use cannot go back
-            await takeover.async_take_back(err, begun)
+            await takeover.async_give_up(err, begun)
         if begun:
             # Home Assistant unloads no platforms of a setup that failed, and refuses to set up a loaded one again
             await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
         raise
     if takeover.needs_conclusion:
-        await async_conclude_takeover(hass, entry)
-        takeover.conclude()
+        conclude_takeover(hass, entry)
 
     # A new contract or a new price component can make the price vary at any time
     for running in entry.runtime_data.homes_and_views():

@@ -13,33 +13,39 @@ in its place: as long as it is there, every start first moves what is still with
 
 import asyncio
 from collections.abc import Iterable
-from dataclasses import dataclass
-from enum import StrEnum
+from contextlib import suppress
 from typing import TYPE_CHECKING, Any, NoReturn
 
 from custom_components.electricity_prices.api import ElectricityPricesTibberProvider
 from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
-    CONF_HOME,
     CONF_PROVIDER,
     CONF_TAKEOVER,
     DOMAIN,
     LOGGER,
 )
-from custom_components.electricity_prices.time_travel import entry_log, iter_time_travel_subentries
-from custom_components.electricity_prices.utils.home_config import home_config_of_view, iter_home_configs
+from custom_components.electricity_prices.time_travel import entry_log
+from custom_components.electricity_prices.utils.home_config import iter_home_configs
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState, ConfigSubentryDataWithId
-from homeassistant.const import CONF_ACCESS_TOKEN
-from homeassistant.core import callback
+from homeassistant.const import ATTR_RESTORED, CONF_ACCESS_TOKEN
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
-from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.entity import entity_sources
-from homeassistant.util.hass_dict import HassKey
 
 from .identifiers import OLD_DOMAIN
+from .note import (
+    ElectricityPricesTakeoverPhase,
+    TakeoverNote,
+    has_notice,
+    has_open_conclusion,
+    old_entries_in,
+    read_note,
+    write_note,
+)
 from .old_entries import translate_home
 from .registry import ElectricityPricesMovedEntries, find_pending, give_back, move_here
+from .resume import follow_old_entry, takeover_failure, views_of_home
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -50,29 +56,6 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from .old_entries import ElectricityPricesOldAccount
-
-
-# The entries whose takeover went on after a restart, which may have come before their notice was saved, too
-_RESUMED: HassKey[set[str]] = HassKey(f"{DOMAIN}_resumed_takeovers")
-
-type _Takeover = dict[str, dict[str, str]]
-
-
-class ElectricityPricesTakeoverPhase(StrEnum):
-    """How far the takeover of an old entry is."""
-
-    PENDING = "pending"
-    """Everything is still with the old entry."""
-    MOVED = "moved"
-    """The home is here and the old entry disabled, but a restart may bring back what was saved before."""
-
-
-@dataclass(frozen=True, slots=True)
-class _OldHome:
-    """What the note remembers of an old entry."""
-
-    entry_id: str
-    unique_id: str
 
 
 def takeover_entry(
@@ -128,7 +111,7 @@ async def async_take_over_into(
         for subentry in _new_subentries(account, homes):
             hass.config_entries.async_add_subentry(entry, subentry)
             added.append(subentry.subentry_id)
-        _note(hass, entry, _takeover(entry) | _pending(account))
+        write_note(hass, entry, read_note(entry) | _pending(account))
     except Exception:
         for subentry_id in added:
             hass.config_entries.async_remove_subentry(entry, subentry_id)
@@ -137,7 +120,7 @@ async def async_take_over_into(
         await hass.config_entries.async_setup(entry.entry_id)
 
 
-def _pending(account: ElectricityPricesOldAccount) -> _Takeover:
+def _pending(account: ElectricityPricesOldAccount) -> TakeoverNote:
     return {
         home.entry.entry_id: {
             "phase": ElectricityPricesTakeoverPhase.PENDING.value,
@@ -158,190 +141,6 @@ def _new_subentries(
     ]
 
 
-def _takeover(entry: ConfigEntry) -> _Takeover:
-    """Return the phase and the unique ID of each old entry that this entry takes over, by its ID."""
-    return dict(entry.data.get(CONF_TAKEOVER) or {})
-
-
-@callback
-def _note(hass: HomeAssistant, entry: ConfigEntry, takeover: _Takeover) -> None:
-    """Store how far the takeover is; without anything left, no trace of it stays."""
-    data = {key: value for key, value in entry.data.items() if key != CONF_TAKEOVER}
-    if takeover:
-        data[CONF_TAKEOVER] = dict(takeover)
-    hass.config_entries.async_update_entry(entry, data=data)
-
-
-def _old_entries(hass: HomeAssistant, entry: ConfigEntry, phase: ElectricityPricesTakeoverPhase) -> list[ConfigEntry]:
-    """Return the old entries in a phase that still exist, and whose home does here."""
-    return [
-        old
-        for old_id, noted in _takeover(entry).items()
-        if noted["phase"] == phase
-        and old_id in entry.subentries
-        and (old := hass.config_entries.async_get_entry(old_id))
-        and old.domain == OLD_DOMAIN
-    ]
-
-
-def _moved_homes(hass: HomeAssistant, entry: ConfigEntry) -> list[_OldHome]:
-    """
-    Return the old homes that moved, whose registry entries belong here wherever they are.
-
-    An old entry that the user enabled again keeps what it has. One that the user deleted counts, because the registries
-    may have been saved before the move and still name it.
-    """
-    return [
-        _OldHome(old_id, noted["unique_id"])
-        for old_id, noted in _takeover(entry).items()
-        if noted["phase"] == ElectricityPricesTakeoverPhase.MOVED
-        and old_id in entry.subentries
-        and ((old := hass.config_entries.async_get_entry(old_id)) is None or old.disabled_by is not None)
-    ]
-
-
-@callback
-def resume_takeovers(hass: HomeAssistant) -> None:
-    """
-    Drop the note of what was taken over and is in its place, and finish what a restart brought back.
-
-    Call it when Home Assistant starts, before the entries are set up and before it clears away what belongs to no entry
-    any more. What is in the registries then was saved, so the note stays until a start that finds nothing to do.
-    """
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        unfinished = {old.entry_id for old in _moved_homes(hass, entry) if _is_to_be_finished(hass, entry, old)}
-        takeover = {
-            old_id: noted
-            for old_id, noted in _takeover(entry).items()
-            if noted["phase"] == ElectricityPricesTakeoverPhase.PENDING or old_id in unfinished
-        }
-        if takeover != _takeover(entry):
-            finished = [old for old in _moved_homes(hass, entry) if old.entry_id not in takeover]
-            _offer_to_delete(hass, entry, [old.entry_id for old in finished])
-            _note(hass, entry, takeover)
-        if unfinished:
-            hass.data.setdefault(_RESUMED, set()).add(entry.entry_id)
-            _finish(hass, entry)
-
-
-def _offer_to_delete(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[str]) -> None:
-    """Offer to delete the old entries whose homes are here for good (see repairs.py)."""
-    left = [old for old_id in old_ids if (old := hass.config_entries.async_get_entry(old_id))]
-    if not left:
-        return
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        f"takeover_old_entries_{entry.entry_id}",
-        config_entry_id=entry.entry_id,
-        is_fixable=True,
-        is_persistent=True,
-        severity=ir.IssueSeverity.WARNING,
-        translation_key="takeover_old_entries",
-        translation_placeholders={"homes": ", ".join(old.title for old in left)},
-        data={"old_entries": ",".join(old.entry_id for old in left)},
-    )
-
-
-async def async_delete_old_entries(hass: HomeAssistant, old_ids: Iterable[str]) -> None:
-    """Delete old entries that are still switched off; one that the user enabled again is in use."""
-    for old_id in old_ids:
-        old = hass.config_entries.async_get_entry(old_id)
-        if old is not None and old.domain == OLD_DOMAIN and old.disabled_by is not None:
-            await hass.config_entries.async_remove(old_id)
-
-
-def _is_to_be_finished(hass: HomeAssistant, entry: ConfigEntry, old: _OldHome) -> bool:
-    """Return whether something of a home that moved is not here."""
-    try:
-        move = find_pending(hass, entry, old)
-    except HomeAssistantError:
-        return True
-    return bool(move.entities or move.devices)
-
-
-@callback
-def _finish(hass: HomeAssistant, entry: ConfigEntry) -> Exception | None:
-    """Move what is not here of the homes that moved, and return why that was not possible."""
-    log = entry_log(entry, LOGGER)
-    moved = ElectricityPricesMovedEntries()
-    try:
-        move_here(hass, entry, [find_pending(hass, entry, old) for old in _moved_homes(hass, entry)], moved)
-    except Exception as err:
-        log.exception("Could not finish taking over the homes of the old integration")
-        give_back(hass, entry, moved)
-        return err
-    return None
-
-
-@callback
-def prepare_takeover(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """
-    Bring the entry in line with the old ones before its homes are set up.
-
-    As long as nothing moved, the old integration is in use, so its settings and views count. After that, what a restart
-    brought back moves again, before entities could be created a second time.
-
-    Raises:
-        ConfigEntryError: If something cannot be moved
-
-    """
-    if not (takeover := _takeover(entry)):
-        return
-    pending = _old_entries(hass, entry, ElectricityPricesTakeoverPhase.PENDING)
-    left = {old.entry_id for old in pending}
-    # Without the old entry, or without the home here, there is nothing to take over
-    kept = {
-        old_id: noted
-        for old_id, noted in takeover.items()
-        if noted["phase"] != ElectricityPricesTakeoverPhase.PENDING or old_id in left
-    }
-    if kept != takeover:
-        _note(hass, entry, kept)
-    for old in pending:
-        _follow(hass, entry, old)
-    if err := _finish(hass, entry):
-        raise _failure(entry) from err
-
-
-def _failure(entry: ConfigEntry) -> ConfigEntryError:
-    return ConfigEntryError(
-        translation_domain=DOMAIN,
-        translation_key="takeover_failed",
-        translation_placeholders={"title": entry.title},
-    )
-
-
-@callback
-def _follow(hass: HomeAssistant, entry: ConfigEntry, old: ConfigEntry) -> bool:
-    """Take the settings and views of an old entry over again and return whether they changed."""
-    if (home := entry.subentries.get(old.entry_id)) is None:
-        return False
-    wanted, *views = translate_home(old)
-    changed = hass.config_entries.async_update_subentry(
-        entry, home, data={**wanted.data, CONF_HOME: home.data[CONF_HOME]}
-    )
-    for view in views:
-        if (current := entry.subentries.get(view.subentry_id)) is None:
-            changed |= hass.config_entries.async_add_subentry(entry, view)
-        else:
-            changed |= hass.config_entries.async_update_subentry(
-                entry, current, data=view.data, title=view.title, unique_id=view.unique_id
-            )
-    for view_id in _views_of(entry, home.subentry_id) - {view.subentry_id for view in views}:
-        changed |= hass.config_entries.async_remove_subentry(entry, view_id)
-    return changed
-
-
-def _views_of(entry: ConfigEntry, home_subentry_id: str) -> set[str]:
-    """Return the time-travel views of a home."""
-    return {
-        view.subentry_id
-        for view in iter_time_travel_subentries(entry)
-        if (home := home_config_of_view(entry, view)) and home.subentry_id == home_subentry_id
-    }
-
-
 def _remove_homes(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[str]) -> bool:
     """
     Remove homes that did not move from the account again, and return whether that was possible.
@@ -349,7 +148,7 @@ def _remove_homes(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[str
     Home Assistant removes the registry entries of a subentry with it, so one that still has any stays.
     """
     homes = [old_id for old_id in old_ids if old_id in entry.subentries]
-    subentries = {view for home in homes for view in _views_of(entry, home)} | set(homes)
+    subentries = {view for home in homes for view in views_of_home(entry, home)} | set(homes)
     registered = [
         *er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id),
         *dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id),
@@ -358,34 +157,42 @@ def _remove_homes(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[str
         return False
     for subentry_id in subentries:
         hass.config_entries.async_remove_subentry(entry, subentry_id)
-    _note(hass, entry, {old_id: noted for old_id, noted in _takeover(entry).items() if old_id not in homes})
+    write_note(hass, entry, {old_id: noted for old_id, noted in read_note(entry).items() if old_id not in homes})
     return True
 
 
 def has_taken_over(entry: ConfigEntry, account: ElectricityPricesOldAccount) -> bool:
     """Return whether every home of an account moved to its entry, and the entry works."""
-    takeover = _takeover(entry)
+    takeover = read_note(entry)
     return entry.state is ConfigEntryState.LOADED and all(
         takeover.get(home.entry.entry_id, {}).get("phase") == ElectricityPricesTakeoverPhase.MOVED
         for home in account.homes
     )
 
 
-async def async_abandon_takeover(hass: HomeAssistant, entry: ConfigEntry, account: ElectricityPricesOldAccount) -> bool:
+async def async_abandon_takeover(
+    hass: HomeAssistant, entry: ConfigEntry, account: ElectricityPricesOldAccount, *, is_new: bool
+) -> bool:
     """
     Remove what was to be taken over and did not move, so that the user can start again from the beginning.
+
+    Args:
+        hass: Home Assistant.
+        entry: The entry of the account here.
+        account: The account.
+        is_new: Whether the entry was created for this takeover, so that it goes, too.
 
     Returns:
         Whether everything is with the old integration. If not, the next start goes on with the takeover.
 
     """
-    takeover = _takeover(entry)
+    takeover = read_note(entry)
     old_ids = [home.entry.entry_id for home in account.homes]
     if any(
         takeover.get(old_id, {}).get("phase") == ElectricityPricesTakeoverPhase.MOVED for old_id in old_ids
     ) or not _remove_homes(hass, entry, old_ids):
         return False
-    if not entry.subentries:
+    if is_new:
         await hass.config_entries.async_remove(entry.entry_id)
     elif entry.state is not ConfigEntryState.LOADED:
         hass.config_entries.async_schedule_reload(entry.entry_id)
@@ -400,9 +207,10 @@ class ElectricityPricesTakeover:
         self._hass = hass
         self._entry = entry
         self._moved = ElectricityPricesMovedEntries()
-        self._old = _old_entries(hass, entry, ElectricityPricesTakeoverPhase.PENDING)
+        self._old = old_entries_in(hass, entry, ElectricityPricesTakeoverPhase.PENDING)
         self._disabled: list[ConfigEntry] = []
         self._has_moved = False
+        self._had_open_conclusion = has_open_conclusion(entry)
 
     @property
     def has_moved(self) -> bool:
@@ -411,12 +219,8 @@ class ElectricityPricesTakeover:
 
     @property
     def needs_conclusion(self) -> bool:
-        """Return whether the homes have just arrived, in this setup or before a restart that interrupted it."""
-        return self._has_moved or self._entry.entry_id in self._hass.data.get(_RESUMED, ())
-
-    def conclude(self) -> None:
-        """Note that nothing is left to do."""
-        self._hass.data.get(_RESUMED, set()).discard(self._entry.entry_id)
+        """Return whether the notice for the user is to be made, for this takeover or for one before a restart."""
+        return self._has_moved or (has_open_conclusion(self._entry) and not has_notice(self._hass, self._entry))
 
     async def async_run(self) -> None:
         """
@@ -434,12 +238,12 @@ class ElectricityPricesTakeover:
             await self._async_load_old_integration()
             for old in self._old:
                 await self._async_unload(old)
-            changed = [_follow(self._hass, self._entry, old) for old in self._old]
+            changed = [follow_old_entry(self._hass, self._entry, old) for old in self._old]
             if not any(changed):
                 await self._async_move()
-        except Exception as err:
+        except BaseException as err:
             log.exception("Taking over the homes failed, they stay where they were")
-            await self.async_take_back(err)
+            await self.async_give_up(err)
         if any(changed):
             await self._async_start_old_entries()
             raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="takeover_changed")
@@ -486,7 +290,61 @@ class ElectricityPricesTakeover:
 
     def _note_phase(self, phase: ElectricityPricesTakeoverPhase) -> None:
         noted = {old.entry_id: {"phase": phase.value, "unique_id": str(old.unique_id)} for old in self._old}
-        _note(self._hass, self._entry, _takeover(self._entry) | noted)
+        is_moved = phase is ElectricityPricesTakeoverPhase.MOVED
+        write_note(
+            self._hass,
+            self._entry,
+            read_note(self._entry) | noted,
+            needs_conclusion=is_moved or self._had_open_conclusion,
+        )
+
+    def check_entities(self, offered: Mapping[str, set[str]]) -> None:
+        """
+        See whether the entities that moved are in use, because Home Assistant only logs what fails while it adds them.
+
+        Args:
+            offered: The unique IDs that each platform handed over to Home Assistant, without one that failed.
+
+        Raises:
+            HomeAssistantError: If an entity is missing
+
+        """
+        registry = er.async_get(self._hass)
+        missing = []
+        for moved in self._moved.entities:
+            entity = registry.async_get(moved.entity_id)
+            if entity is None or entity.disabled:
+                continue
+            state = self._hass.states.get(entity.entity_id)
+            in_use = state is not None and not state.attributes.get(ATTR_RESTORED)
+            # What a home does not have at the moment, such as prices before its contract starts, is not offered
+            if entity.domain not in offered or (entity.unique_id in offered[entity.domain] and not in_use):
+                missing.append(entity.entity_id)
+        if missing:
+            msg = f"{len(missing)} entities are missing after the takeover, such as {missing[0]}"
+            raise HomeAssistantError(msg)
+
+    async def async_give_up(self, err: BaseException, platforms: Iterable[Platform] = ()) -> NoReturn:
+        """
+        Give everything back, also when the setup was cancelled, and raise.
+
+        While Home Assistant stops, nothing goes back: the note is consistent, and the next start goes on from it.
+
+        Args:
+            err: Why.
+            platforms: What the entry has set up already, whose entities must not be in use.
+
+        """
+        if isinstance(err, Exception):
+            await self.async_take_back(err, platforms)
+        if isinstance(err, asyncio.CancelledError) and not self._hass.is_stopping:
+
+            async def take_back() -> None:
+                with suppress(ConfigEntryError, ConfigEntryNotReady):
+                    await self.async_take_back(HomeAssistantError("The setup was cancelled"), platforms)
+
+            await asyncio.shield(self._hass.async_create_task(take_back()))
+        raise err
 
     async def async_take_back(self, err: Exception, platforms: Iterable[Platform] = ()) -> NoReturn:
         """
@@ -508,14 +366,14 @@ class ElectricityPricesTakeover:
         in_use = entity_sources(hass)
         if any(entity.entity_id in in_use for entity in self._moved.entities):
             # They cannot move while they are loaded. The takeover stands, and the next setup goes on from here.
-            raise _failure(entry) from err
+            raise takeover_failure(entry) from err
         give_back(hass, entry, self._moved)
         self._moved = ElectricityPricesMovedEntries()
         self._has_moved = False
         self._note_phase(ElectricityPricesTakeoverPhase.PENDING)
         await self._async_start_old_entries()
 
-        if {home.subentry_id for home in iter_home_configs(entry)} - _takeover(entry).keys() and _remove_homes(
+        if {home.subentry_id for home in iter_home_configs(entry)} - read_note(entry).keys() and _remove_homes(
             hass, entry, [old.entry_id for old in self._old]
         ):
             raise ConfigEntryNotReady(
@@ -523,7 +381,7 @@ class ElectricityPricesTakeover:
                 translation_key="takeover_failed",
                 translation_placeholders={"title": entry.title},
             ) from err
-        raise _failure(entry) from err
+        raise takeover_failure(entry) from err
 
     async def _async_start_old_entries(self) -> None:
         """Set up the old entries again that were not disabled before."""

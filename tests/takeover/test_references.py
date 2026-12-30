@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 import yaml
 
 from custom_components.electricity_prices.const import DOMAIN
@@ -12,14 +12,17 @@ from custom_components.electricity_prices.utils.takeover import (
     ElectricityPricesReferenceKind as Kind,
     async_find_references,
 )
+from custom_components.electricity_prices.utils.takeover.changed_values import find_changed_values
+from custom_components.electricity_prices.utils.takeover.findings import (
+    ElectricityPricesFieldChange as Change,
+    ElectricityPricesNewIds,
+    ElectricityPricesReferencePlace as Place,
+)
 from custom_components.electricity_prices.utils.takeover.references import (
     ACTIONS,
     BLUEPRINTS,
     CARDS,
     COLORS,
-    ElectricityPricesFieldChange as Change,
-    ElectricityPricesNewIds,
-    ElectricityPricesReferencePlace as Place,
     find_in_config,
 )
 from homeassistant.components.lovelace.const import LOVELACE_DATA
@@ -355,3 +358,81 @@ async def test_helpers_made_in_the_user_interface_are_searched(hass: HomeAssista
     [item] = (await async_find_references(hass)).found
 
     assert (item.place, item.owner_name, item.kind) == (Place.HELPER, "Homes", Kind.TEMPLATE)
+
+
+RATING_AND_LEVEL = ElectricityPricesNewIds(
+    {}, {}, {"sensor.rating": "x_current_interval_price_rating", "sensor.left": "x_best_price_remaining_minutes"}
+)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        pytest.param(
+            [{"entity": "sensor.rating"}, {"entity": "sensor.level", "attribute": "level_id"}], [], id="another-card"
+        ),
+        pytest.param(
+            {"type": "entity", "entity": "sensor.rating", "attribute": "level_id"},
+            [(Kind.RENAMED_ATTRIBUTE, "sensor.rating")],
+            id="same-card",
+        ),
+        pytest.param(
+            {"trigger": "numeric_state", "entity_id": ["sensor.left"], "attribute": "remaining_minutes"},
+            [(Kind.MINUTES, "sensor.left")],
+            id="list-of-entities",
+        ),
+        pytest.param(
+            "{{ state_attr('sensor.level', 'level_id') }} {{ states('sensor.left') }}",
+            [],
+            id="same-template-of-another",
+        ),
+        pytest.param(
+            {"variables": {"rating": "sensor.rating"}, "then": [{"if": "{{ state_attr(rating, 'level_id') }}"}]},
+            [(Kind.MAYBE_RENAMED_ATTRIBUTE, "sensor.rating")],
+            id="through-a-variable",
+        ),
+        *(
+            pytest.param(
+                {
+                    "triggers": {"trigger": "state", "entity_id": "sensor.rating"},
+                    "if": f"{{{{ {read} == 'LOW' and states('sensor.other') }}}}",
+                },
+                [(Kind.MAYBE_RENAMED_ATTRIBUTE, "sensor.rating")],
+                id=name,
+            )
+            for name, read in {
+                "trigger": "trigger.to_state.attributes.level_id",
+                "trigger-by-key": "trigger.to_state.attributes['level_id']",
+                "trigger-get": "trigger.to_state.attributes.get('level_id')",
+                "trigger-entity": "state_attr(trigger.entity_id, 'level_id')",
+                "this": "this.attributes.level_id",
+            }.items()
+        ),
+        pytest.param(
+            "{{ trigger.id == 'x' and state_attr('sensor.rating', 'level_id') }}",
+            [(Kind.RENAMED_ATTRIBUTE, "sensor.rating")],
+            id="trigger-for-something-else",
+        ),
+    ],
+)
+def test_an_attribute_belongs_to_the_entity_beside_it(config: Any, expected: list[tuple[Any, ...]]) -> None:
+    """In one card or template; where none stands beside it, the entities of the same place may be meant."""
+    assert [(item.kind, item.entity_id) for item in find_changed_values(config, RATING_AND_LEVEL)] == expected
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("config_dir")
+@pytest.mark.parametrize(("version", "expected"), [("1.1.0", [Kind.MINUTES, Kind.NO_PERIOD]), ("1.2.0-beta.1", [])])
+async def test_later_versions_tell_times_as_here(hass: HomeAssistant, version: str, expected: list[Kind]) -> None:
+    mock_integration(hass, MockModule("tibber_prices", partial_manifest={"version": version}), built_in=False)
+    entry = old_entry()
+    entry.add_to_hass(hass)
+    _registered(hass, entry, "best_price_next_in_minutes", "mine")
+    steps = [{"condition": "template", "value_template": "{{ state_attr('sensor.mine', 'next_in_minutes') < 5 }}"}]
+    assert await async_setup_component(hass, "script", {"script": {"plan": {"sequence": steps}}})
+
+    result = await async_find_references(hass)
+
+    assert [item.kind for item in result.found] == expected
+    assert result.has_old_times == bool(expected)

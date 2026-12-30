@@ -288,10 +288,11 @@
       "takeover_unfinished": "**Der Umzug ist noch nicht fertig.** Es ist nichts verloren. Starte Home Assistant neu, dann geht er von selbst weiter. Lösche „Tibber Prices & Planning“ bis dahin nicht.",
       "takeover_blocked": "**Der Umzug kann noch nicht beginnen.** Es hat sich nichts geändert.\n\n{problems}\n\nStarte den Umzug danach noch einmal.",
       "takeover_no_connection": "Tibber ist gerade nicht erreichbar oder antwortet nicht richtig. Es hat sich nichts geändert. Prüfe deine Internetverbindung und starte den Umzug in ein paar Minuten noch einmal.",
-      "takeover_nothing": "„Tibber Prices & Planning“ hat keine Zuhause mehr, die umziehen könnten."
+      "takeover_nothing": "„Tibber Prices & Planning“ hat keine Zuhause mehr, die umziehen könnten.",
+      "takeover_successful_in_use": "**Deine Zuhause sind umgezogen.** Entitäten, Geräte und Verlauf sind jetzt hier.\n\nIn „Tibber Prices & Planning“ sind diese Zuhause abgeschaltet, aber nicht gelöscht. **Lösche sie noch nicht.** Nach dem nächsten Neustart von Home Assistant bietet dir ein Hinweis unter **Einstellungen → System → Reparaturen** das Löschen an. Die übrigen Zuhause dort laufen weiter, entferne „Tibber Prices & Planning“ selbst also nicht.\n\n**Das musst du jetzt selbst ändern:**\n\n{changes}\n\nDu findest diese Liste unter **Einstellungen → System → Reparaturen**, bis du sie dort bestätigst."
     },
     "progress": {
-      "takeover": "Deine Zuhause ziehen um. Das dauert einen Moment. Lass dieses Fenster bitte offen.",
+      "takeover": "Deine Zuhause ziehen um. Das dauert einen Moment. Schließt du dieses Fenster, geht der Umzug trotzdem weiter.",
       "check_token": "{provider} prüft dein Token. Das kann bis zu einer Minute dauern."
     }
   },
@@ -6142,6 +6143,39 @@
           }
         }
       }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Alte Zuhause in „Tibber Prices & Planning“ können jetzt gelöscht werden",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Alte Zuhause löschen?",
+            "description": "Diese Zuhause sind umgezogen, und alles ist an seinem Platz: {homes}. In „Tibber Prices & Planning“ sind sie bisher nur abgeschaltet.\n\nWenn du bestätigst, werden diese Zuhause dort gelöscht. Deine Entitäten und ihr Verlauf bleiben. „Tibber Prices & Planning“ hat noch andere Zuhause, entferne es also nicht."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Umzug von Tibber Prices: Der Umzug hat nicht geklappt, und es hat sich nichts geändert",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Der Umzug hat nicht geklappt, und es hat sich nichts geändert",
+            "description": "**Der Umzug hat nicht geklappt, und es hat sich nichts geändert.** „Tibber Prices & Planning“ läuft weiter wie bisher. Der Grund steht im Protokoll unter **Einstellungen → System → Protokolle**. Starte Home Assistant neu und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Umzug von Tibber Prices: Der Umzug ist noch nicht fertig",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Der Umzug ist noch nicht fertig",
+            "description": "**Der Umzug ist noch nicht fertig.** Es ist nichts verloren. Starte Home Assistant neu, dann geht er von selbst weiter. Lösche „Tibber Prices & Planning“ bis dahin nicht."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -7897,7 +7931,13 @@
         "no_period": "`{entity}`: Der Wert ist jetzt unbekannt, wenn keine weitere Periode feststeht, vorher war er 0",
         "nothing_found": "Es wurde nichts gefunden, was du ändern musst.",
         "unread": "**Nicht durchsucht**, weil sie deaktiviert sind oder in YAML stehen: {places}",
-        "not_searched": "**Sieh selbst nach**, wenn du YAML-Dateien schreibst: Dashboards, Templates, Packages und Themes in Dateien lassen sich nicht durchsuchen. Suche dort nach `tibber_prices` und `tibber-prices`. Außerdem sind drei Werte anders: Preisbewertungen haben `rating_id` und `rating_value` statt `level_id` und `level_value`, Attribute mit der Endung `_minutes` enthalten Minuten statt Sekunden, und die Zeit bis zur nächsten Periode ist unbekannt statt 0, wenn es keine gibt."
+        "not_searched": "**Sieh selbst nach**, wenn du YAML-Dateien schreibst: Dashboards, Templates, Packages und Themes in Dateien lassen sich nicht durchsuchen. Suche dort nach `tibber_prices` und `tibber-prices`.",
+        "changed_values": "**Preisbewertungen:** Die Attribute heißen hier `rating_id` und `rating_value`, nicht mehr `level_id` und `level_value`.",
+        "changed_times": "**Zeiten:** Attribute mit der Endung `_minutes` enthalten hier Minuten, vorher waren es Sekunden. Die Zeit bis zur nächsten Periode ist unbekannt statt 0, wenn es keine gibt.",
+        "account": "bei `{new}` trägst du `{value}` ein, dein Tibber-Konto hier",
+        "account_to_choose": "bei `{new}` wählst du dein Tibber-Konto hier",
+        "maybe_renamed_attribute": "`{entity}`: Falls das Attribut `{found}` von hier stammt, heißt es jetzt `{use}`",
+        "maybe_minutes": "`{entity}`: Falls das Attribut `{found}` von hier stammt, enthält es jetzt Minuten, vorher waren es Sekunden"
       }
     }
   }

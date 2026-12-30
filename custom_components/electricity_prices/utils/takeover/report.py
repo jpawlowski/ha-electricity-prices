@@ -5,11 +5,14 @@ from typing import TYPE_CHECKING
 from custom_components.electricity_prices.const import DOMAIN, LOGGER
 from custom_components.electricity_prices.time_travel import entry_log
 from custom_components.electricity_prices.utils.blueprints import async_adopt_selection
+from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.translation import async_get_translations
 
 from .identifiers import OLD_DOMAIN
-from .references import ElectricityPricesReferenceKind, async_find_references
+from .note import has_open_conclusion, notice_id
+from .references import async_find_references
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -17,8 +20,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
+    from .findings import ElectricityPricesReference, ElectricityPricesReferences
     from .old_entries import ElectricityPricesOldAccount
-    from .references import ElectricityPricesReference, ElectricityPricesReferences
 
 DOCS_URL = "https://jpawlowski.github.io/ha-electricity-prices/user/move-from-tibber-prices"
 
@@ -74,23 +77,37 @@ def format_references(references: ElectricityPricesReferences, texts: Mapping[st
         parts.append(texts["nothing_found"])
     if references.unread:
         parts.append(texts["unread"].format(places=", ".join(f"`{place}`" for place in references.unread)))
-    parts.append(texts["not_searched"])
+    parts += [texts["not_searched"], texts["changed_values"]]
+    if references.has_old_times:
+        parts.append(texts["changed_times"])
     return "\n\n".join(parts)
 
 
 def _format_change(item: ElectricityPricesReference, texts: Mapping[str, str]) -> str:
     """Return one thing to change."""
-    kind = ElectricityPricesReferenceKind
-    if item.kind in (kind.RENAMED_ATTRIBUTE, kind.MINUTES, kind.NO_PERIOD):
+    if item.entity_id:
         return texts[item.kind.value].format(found=item.found, use=item.use, entity=item.entity_id)
     text = texts["replace" if item.use else "no_counterpart"].format(found=item.found, use=item.use)
     for change in item.fields:
-        key = "field" if change.value else "field_to_choose"
+        # Only the account of an action keeps the name of its field
+        key = "account" if change.old == change.new else "field"
+        key = key if change.value else f"{key}_to_choose"
         text += f"; {texts[key].format(old=change.old, new=change.new, value=change.value)}"
     return text
 
 
-async def async_conclude_takeover(hass: HomeAssistant, entry: ConfigEntry) -> None:
+@callback
+def conclude_takeover(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Do what remains once the homes run here, as soon as every automation, script and dashboard is there."""
+
+    async def conclude(_hass: HomeAssistant) -> None:
+        if hass.config_entries.async_get_entry(entry.entry_id) and has_open_conclusion(entry):
+            await _async_conclude(hass, entry)
+
+    async_at_started(hass, conclude)
+
+
+async def _async_conclude(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     Do what remains once the homes run here: take the blueprints along and leave a notice with what to change by hand.
 
@@ -109,7 +126,7 @@ async def async_conclude_takeover(hass: HomeAssistant, entry: ConfigEntry) -> No
     ir.async_create_issue(
         hass,
         DOMAIN,
-        f"takeover_done_{entry.entry_id}",
+        notice_id(entry),
         config_entry_id=entry.entry_id,
         # A notice to read and confirm (see repairs.py)
         is_fixable=True,
@@ -117,5 +134,36 @@ async def async_conclude_takeover(hass: HomeAssistant, entry: ConfigEntry) -> No
         severity=ir.IssueSeverity.WARNING,
         translation_key="takeover_done",
         translation_placeholders={"title": entry.title, "changes": changes},
+        data={"entry_id": entry.entry_id},
+        learn_more_url=DOCS_URL,
+    )
+    # An attempt before this one may have told that it did not work
+    for subentry_id in entry.subentries:
+        ir.async_delete_issue(hass, DOMAIN, _outcome_id(subentry_id))
+
+
+def _outcome_id(old_id: str) -> str:
+    return f"takeover_outcome_{old_id}"
+
+
+@callback
+def report_outcome(hass: HomeAssistant, account: ElectricityPricesOldAccount, outcome: str) -> None:
+    """
+    Tell how an attempt that did not succeed ended, to a user who closed the dialog.
+
+    Args:
+        hass: Home Assistant.
+        account: The account that was to be taken over.
+        outcome: `takeover_failed` or `takeover_unfinished`.
+
+    """
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        _outcome_id(account.homes[0].entry.entry_id),
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key=outcome,
         learn_more_url=DOCS_URL,
     )

@@ -50,6 +50,13 @@ class ElectricityPricesData:
     asked_account_error: str | None = None
     """Why it did not answer then, or None."""
 
+    offered: dict[str, set[str]] = field(default_factory=dict)
+    """
+    The unique IDs each platform handed over to Home Assistant, written as the last thing of its setup.
+
+    Home Assistant only logs a platform that fails, so one that is not in here did not get to its end.
+    """
+
     def homes_and_views(self) -> list[ElectricityPricesHomeData]:
         """Return everything that runs, homes first: the device of a view links to that of its home."""
         return [*self.homes.values(), *self.views.values()]

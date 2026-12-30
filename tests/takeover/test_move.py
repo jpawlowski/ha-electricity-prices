@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
 from functools import partial
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -11,12 +12,14 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 import custom_components.electricity_prices as integration
+from custom_components.electricity_prices import sensor as sensor_platform
 from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
 )
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
+from custom_components.electricity_prices.sensor.core import ElectricityPricesSensor
 from custom_components.electricity_prices.utils.takeover import (
     async_take_over_into,
     find_old_accounts,
@@ -46,7 +49,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_HOME_ID, TEST_TOKEN, TEST_USER_ID, home_subentry
 
-from .common import OLD_DOMAIN, OLD_ENTRY_ID, VIEW_ID, old_entry, old_options, old_view
+from .common import MOMENTS, OLD_DOMAIN, OLD_ENTRY_ID, VIEW_ID, old_entry, old_options, old_view, paused
 from .old_integration import NUMBER, SENSORS, old_integration
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
@@ -766,7 +769,8 @@ def _put_on_disk(
 
 def _note_moved(hass: HomeAssistant, new: MockConfigEntry) -> None:
     note = {old_id: {**old, "phase": "moved"} for old_id, old in new.data["takeover"].items()}
-    hass.config_entries.async_update_entry(new, data={**new.data, "takeover": note})
+    data = {**new.data, "takeover": note, "takeover_conclusion": True}
+    hass.config_entries.async_update_entry(new, data=data)
 
 
 @pytest.mark.usefixtures("installed", "mock_api")
@@ -806,7 +810,7 @@ async def test_an_old_entry_deleted_before_the_registries_were_saved_loses_nothi
     assert (device.id, device.name_by_user, entity.device_id) == (device_id, "My house", device_id)
     # Its notice may have been lost as well
     notice = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_done_{new.entry_id}")
-    assert bool(notice) == (not disabled and not (entities_moved and device_moved))
+    assert bool(notice) == (not disabled)
     resume_takeovers(hass)
     assert _phases(new) is None
 
@@ -887,3 +891,178 @@ async def test_something_younger_in_the_way_stops_the_takeover(hass: HomeAssista
 
     assert new.state is ConfigEntryState.SETUP_ERROR
     assert _registry(hass, OLD_ENTRY_ID, with_owner=True) == before
+
+
+async def _interrupt(hass: HomeAssistant, moment: str, *, account: MockConfigEntry | None) -> MockConfigEntry:
+    """Start a takeover, cancel it at a moment, and return the entry of the account."""
+    with paused(moment) as pause:
+        if account is None:
+            entry = _new_entry(hass)
+            work = hass.config_entries.async_setup(entry.entry_id)
+        else:
+            entry = account
+            work = async_take_over_into(hass, account, find_old_accounts(hass)[0])
+        task = hass.async_create_task(work)
+        await pause.reached.wait()
+        task.cancel()
+        pause.go_on.set()
+        await asyncio.wait([task])
+    await hass.async_block_till_done()
+    return entry
+
+
+@pytest.mark.usefixtures("two_homes")
+@pytest.mark.parametrize("account_is_here", [False, True], ids=["new-account", "account-here"])
+@pytest.mark.parametrize("moment", MOMENTS)
+async def test_a_cancelled_takeover_gives_everything_back(
+    hass: HomeAssistant,
+    running: MockConfigEntry,
+    moment: str,
+    account_is_here: bool,
+) -> None:
+    """Nothing is left half done, and the old integration runs."""
+    account = _account_with_a_home(hass) if account_is_here else None
+    before = _registry(hass, OLD_ENTRY_ID, with_owner=True)
+
+    entry = await _interrupt(hass, moment, account=account)
+
+    assert _registry(hass, OLD_ENTRY_ID, with_owner=True) == before
+    assert running.disabled_by is None
+    assert running.state is ConfigEntryState.LOADED
+    assert "moved" not in (_phases(entry) or {}).values()
+
+
+@pytest.mark.usefixtures("two_homes")
+@pytest.mark.parametrize("account_is_here", [False, True], ids=["new-account", "account-here"])
+@pytest.mark.parametrize("moment", MOMENTS)
+async def test_a_shutdown_in_the_middle_is_finished_by_the_next_start(
+    hass: HomeAssistant,
+    running: MockConfigEntry,
+    moment: str,
+    account_is_here: bool,
+) -> None:
+    """Home Assistant cancels what is still running when it stops, and saves what it has."""
+    account = _account_with_a_home(hass) if account_is_here else None
+    before = _registry(hass, OLD_ENTRY_ID)
+
+    hass.set_state(CoreState.stopping)
+    entry = await _interrupt(hass, moment, account=account)
+
+    assert before.keys() <= _registry(hass, OLD_ENTRY_ID, entry.entry_id).keys()
+
+    # What a start does: everything is set up from what was saved
+    for platform in ("sensor", "binary_sensor", "number", "switch"):
+        await hass.config_entries.async_forward_entry_unload(entry, platform)
+    hass.set_state(CoreState.running)
+    resume_takeovers(hass)
+    await hass.config_entries.async_reload(OLD_ENTRY_ID)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    after = _registry(hass, entry.entry_id)
+    assert {key: after[key] for key in before} == before
+    assert running.disabled_by is ConfigEntryDisabler.USER
+
+
+def _broken_platform() -> AbstractContextManager[Any]:
+    """Fail in the setup of a platform, which Home Assistant catches and logs."""
+    return patch.object(sensor_platform, "ENTITY_DESCRIPTIONS", None)
+
+
+def _broken_entity() -> AbstractContextManager[Any]:
+    """Fail to add a single entity, which Home Assistant catches as well."""
+    original = ElectricityPricesSensor.async_added_to_hass
+
+    async def added(entity: ElectricityPricesSensor) -> None:
+        if entity.entity_description.key == SENSORS[0]:
+            raise ValueError(entity.entity_id)
+        await original(entity)
+
+    return patch.object(ElectricityPricesSensor, "async_added_to_hass", added)
+
+
+@pytest.mark.parametrize("failure", [_broken_platform, _broken_entity])
+async def test_entities_that_do_not_arrive_send_the_homes_back(
+    hass: HomeAssistant, running: MockConfigEntry, failure: Callable[[], AbstractContextManager[Any]]
+) -> None:
+    """Home Assistant only logs it, and the setup would succeed without the entities."""
+    before = _registry(hass, OLD_ENTRY_ID, with_owner=True)
+
+    with failure():
+        new = await _take_over(hass)
+
+    assert new.state is ConfigEntryState.SETUP_ERROR
+    assert _registry(hass, OLD_ENTRY_ID, with_owner=True) == before
+    assert running.state is ConfigEntryState.LOADED
+
+    await hass.config_entries.async_reload(new.entry_id)
+    await hass.async_block_till_done()
+    assert new.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.usefixtures("installed", "mock_api")
+async def test_the_list_after_a_restart_waits_for_automations_and_scripts(hass: HomeAssistant, tmp_path: Path) -> None:
+    """They are set up later than this integration, and a list without them would say that nothing is to be changed."""
+    hass.config.config_dir = str(tmp_path)
+    hass.set_state(CoreState.starting)
+    old = old_entry()
+    old.add_to_hass(hass)
+    new = _new_entry(hass)
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+    notice = f"takeover_done_{new.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, notice) is None
+
+    script = {"plan": {"sequence": [{"action": "tibber_prices.get_price"}]}}
+    assert await async_setup_component(hass, "script", {"script": script})
+    hass.bus.async_fire_internal(EVENT_HOMEASSISTANT_STARTED)
+    hass.set_state(CoreState.running)
+    await hass.async_block_till_done()
+
+    assert (
+        "tibber_prices.get_price"
+        in ir.async_get(hass).async_get_issue(DOMAIN, notice).translation_placeholders["changes"]
+    )
+
+
+@pytest.mark.usefixtures("installed")
+async def test_the_list_outlives_restarts_before_home_assistant_has_started(
+    hass: HomeAssistant, mock_api: AsyncMock, tmp_path: Path
+) -> None:
+    """It is owed until a start finds it, also when the first setup after a restart fails."""
+    hass.config.config_dir = str(tmp_path)
+    hass.set_state(CoreState.starting)
+    old = old_entry()
+    old.add_to_hass(hass)
+    new = _new_entry(hass)
+    _put_on_disk(hass, old, new, entities_moved=True, device_moved=True)
+    _note_moved(hass, new)
+    object.__setattr__(old, "disabled_by", ConfigEntryDisabler.USER)
+    answer = mock_api.side_effect
+    mock_api.side_effect = ElectricityPricesApiClientCommunicationError("no")
+    notice = f"takeover_done_{new.entry_id}"
+
+    # The first start finds the homes in their place, but the setup fails, and Home Assistant restarts once more
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+    assert new.state is ConfigEntryState.SETUP_RETRY
+    assert _phases(new) is None
+    resume_takeovers(hass)
+    mock_api.side_effect = answer
+    await hass.config_entries.async_reload(new.entry_id)
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, notice) is None
+
+    # And again, before the notice was made
+    resume_takeovers(hass)
+    assert new.data["takeover_conclusion"]
+    hass.bus.async_fire_internal(EVENT_HOMEASSISTANT_STARTED)
+    hass.set_state(CoreState.running)
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, notice) is not None
+
+    # A start that finds it knows that it was saved
+    resume_takeovers(hass)
+    assert "takeover_conclusion" not in new.data

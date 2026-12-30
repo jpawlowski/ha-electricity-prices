@@ -288,10 +288,11 @@
       "takeover_unfinished": "**The move is not finished yet.** Nothing is lost. Restart Home Assistant, it then continues on its own. Do not delete “Tibber Prices & Planning” until then.",
       "takeover_blocked": "**The move cannot start yet.** Nothing has changed.\n\n{problems}\n\nThen start the move again.",
       "takeover_no_connection": "Tibber cannot be reached right now or does not answer properly. Nothing has changed. Check your internet connection and start the move again in a few minutes.",
-      "takeover_nothing": "“Tibber Prices & Planning” has no homes left that could move."
+      "takeover_nothing": "“Tibber Prices & Planning” has no homes left that could move.",
+      "takeover_successful_in_use": "**Your homes have moved.** Entities, devices and history are here now.\n\nIn “Tibber Prices & Planning”, these homes are switched off, but not deleted. **Do not delete them yet.** After the next restart of Home Assistant, a notice under **Settings → System → Repairs** offers to delete them. The other homes there keep running, so do not remove “Tibber Prices & Planning” itself.\n\n**What you have to change yourself now:**\n\n{changes}\n\nYou find this list under **Settings → System → Repairs** until you confirm it there."
     },
     "progress": {
-      "takeover": "Your homes are moving. This takes a moment. Please leave this window open.",
+      "takeover": "Your homes are moving. This takes a moment. If you close this window, the move goes on.",
       "check_token": "{provider} is checking your token. This can take up to a minute."
     }
   },
@@ -6142,6 +6143,39 @@
           }
         }
       }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Old homes in “Tibber Prices & Planning” can be deleted now",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Delete the old homes?",
+            "description": "These homes have moved and everything is in its place: {homes}. In “Tibber Prices & Planning” they are only switched off so far.\n\nConfirming deletes these homes there. Your entities and their history stay. “Tibber Prices & Planning” still has other homes, so do not remove it."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Move from Tibber Prices: The move did not work, and nothing has changed",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "The move did not work, and nothing has changed",
+            "description": "**The move did not work, and nothing has changed.** “Tibber Prices & Planning” keeps running as before. The reason is in the log under **Settings → System → Logs**. Restart Home Assistant and try again."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Move from Tibber Prices: The move is not finished yet",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "The move is not finished yet",
+            "description": "**The move is not finished yet.** Nothing is lost. Restart Home Assistant, it then continues on its own. Do not delete “Tibber Prices & Planning” until then."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -7897,7 +7931,13 @@
         "no_period": "`{entity}`: the value is now unknown when no further period is known, it was 0 before",
         "nothing_found": "Nothing was found that you have to change.",
         "unread": "**Not searched**, because they are disabled or written in YAML: {places}",
-        "not_searched": "**Look for yourself** if you write YAML files: dashboards, templates, packages and themes in files cannot be searched. Look for `tibber_prices` and `tibber-prices` there. Three values are also different: price ratings have `rating_id` and `rating_value` instead of `level_id` and `level_value`, attributes ending in `_minutes` hold minutes instead of seconds, and the time until the next period is unknown instead of 0 without one."
+        "not_searched": "**Look for yourself** if you write YAML files: dashboards, templates, packages and themes in files cannot be searched. Look for `tibber_prices` and `tibber-prices` there.",
+        "changed_values": "**Price ratings:** the attributes are called `rating_id` and `rating_value` here, no longer `level_id` and `level_value`.",
+        "changed_times": "**Times:** attributes ending in `_minutes` hold minutes here, they held seconds before. The time until the next period is unknown instead of 0 when there is none.",
+        "account": "in `{new}`, enter `{value}`, your Tibber account here",
+        "account_to_choose": "in `{new}`, choose your Tibber account here",
+        "maybe_renamed_attribute": "`{entity}`: if the attribute `{found}` is read from here, it is now called `{use}`",
+        "maybe_minutes": "`{entity}`: if the attribute `{found}` is read from here, it now holds minutes, it held seconds before"
       }
     }
   }

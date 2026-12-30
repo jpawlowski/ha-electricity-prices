@@ -22,7 +22,7 @@ If you use the integration **Tibber Prices & Planning** (`tibber_prices`), the s
 5. Read what moves and what you have to change yourself, then select **Continue**
 6. Select **Move now** and wait for the result
 
-If Tibber no longer accepts your token, the setup asks for a new one. If something goes wrong during the move, everything goes back and Tibber Prices & Planning keeps running as before.
+If Tibber no longer accepts your token, the setup asks for a new one. If something goes wrong during the move, everything goes back and Tibber Prices & Planning keeps running as before. If you close the window, the move goes on, and the list waits under **Settings → System → Repairs**.
 
 ## What comes along
 
@@ -62,8 +62,8 @@ The setup searches your automations, scripts, dashboards and the helpers you mad
 | Entity | Before | Here |
 |---|---|---|
 | Price ratings | Attributes `level_id`, `level_value` | `rating_id`, `rating_value` |
-| Remaining time, starts in, duration of periods and price phases | Attributes ending in `_minutes` held seconds | They hold minutes |
-| **Best Price Starts In** (`best_price_next_in_minutes`), **Peak Price Starts In** (`peak_price_next_in_minutes`) | 0 without a further period | Unknown |
+| Remaining time, starts in, duration of periods and price phases | Attributes ending in `_minutes` held seconds, in version 1.1 | They hold minutes |
+| **Best Price Starts In** (`best_price_next_in_minutes`), **Peak Price Starts In** (`peak_price_next_in_minutes`) | 0 without a further period, in version 1.1 | Unknown |
 
 ### What the setup cannot search
 
@@ -76,11 +76,12 @@ Look for `tibber_prices` and `tibber-prices` yourself in:
 
 ## After the move
 
-Tibber Prices & Planning is switched off, but not deleted.
+In Tibber Prices & Planning, the homes that moved are switched off, but not deleted.
 
 1. Change what the list names.
 2. **Restart Home Assistant before you delete anything.** Once everything is in its place, a notice under **Settings → System → Repairs** offers to delete the old homes.
-3. Confirm that notice. Then remove Tibber Prices & Planning in the Marketplace.
+3. Confirm that notice.
+4. **Only when no home is left in Tibber Prices & Planning**, remove it in the Marketplace. With a second Tibber account that has not moved yet, keep it.
 
 :::caution Do not enable the old homes again
 Tibber Prices & Planning would create its entities a second time, under new IDs. The ones you moved stay as they are.

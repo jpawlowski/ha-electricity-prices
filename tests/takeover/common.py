@@ -1,11 +1,17 @@
-"""Config entries and registry entries as version 1.1.0 of tibber_prices writes them."""
+"""Config entries and registry entries as version 1.1.0 of tibber_prices writes them, and a pause during a takeover."""
 
-from collections.abc import Mapping, Sequence
+import asyncio
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import Any
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry, load_json_object_fixture
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryDisabler, ConfigSubentryDataWithId
+import custom_components.electricity_prices as integration
+from custom_components.electricity_prices.const import DOMAIN
+from homeassistant.config_entries import ConfigEntries, ConfigEntry, ConfigEntryDisabler, ConfigSubentryDataWithId
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -108,3 +114,61 @@ def register_entity(
         config_subentry_id=device.config_subentry_id if device else None,
         device_id=device.id if device else None,
     )
+
+
+@dataclass
+class Pause:
+    """A takeover that waits at one of its moments."""
+
+    reached: asyncio.Event = field(default_factory=asyncio.Event)
+    go_on: asyncio.Event = field(default_factory=asyncio.Event)
+
+    async def wait(self) -> None:
+        """Wait until the test lets it go on."""
+        self.reached.set()
+        await self.go_on.wait()
+
+
+MOMENTS = ("fetching", "unloading", "disabling", "loading")
+
+
+@contextmanager
+def paused(moment: str) -> Iterator[Pause]:
+    """Let a takeover wait: while it fetches prices, or while it unloads or disables an old entry, or loads platforms."""
+    pause = Pause()
+    refresh = integration._async_first_refresh  # noqa: SLF001 - The seam where the setup fetches
+    unload = ConfigEntries.async_unload
+    disable = ConfigEntries.async_set_disabled_by
+    forward = ConfigEntries.async_forward_entry_setups
+
+    async def slow_refresh(homes: list[Any]) -> None:
+        await pause.wait()
+        await refresh(homes)
+
+    async def slow_unload(entries: ConfigEntries, entry_id: str, _lock: bool = True) -> bool:
+        entry = entries.async_get_known_entry(entry_id)
+        if entry.domain == OLD_DOMAIN and entry.disabled_by is None:
+            await unload(entries, entry_id, _lock)
+            await pause.wait()
+            return True
+        return await unload(entries, entry_id, _lock)
+
+    async def slow_disable(entries: ConfigEntries, entry_id: str, disabled_by: ConfigEntryDisabler | None) -> bool:
+        result = await disable(entries, entry_id, disabled_by)
+        if disabled_by:
+            await pause.wait()
+        return result
+
+    async def slow_forward(entries: ConfigEntries, entry: ConfigEntry, platforms: Any) -> None:
+        await forward(entries, entry, platforms)
+        if entry.domain == DOMAIN:
+            await pause.wait()
+
+    patches = {
+        "fetching": patch.object(integration, "_async_first_refresh", slow_refresh),
+        "unloading": patch.object(ConfigEntries, "async_unload", slow_unload),
+        "disabling": patch.object(ConfigEntries, "async_set_disabled_by", slow_disable),
+        "loading": patch.object(ConfigEntries, "async_forward_entry_setups", slow_forward),
+    }
+    with patches[moment]:
+        yield pause

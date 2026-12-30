@@ -127,6 +127,7 @@ CONF_FORECAST_SERVER = "forecast_server"
 CONF_WIND_SUN = "wind_sun"
 CONF_HOURLY_BILLING = "hourly_billing"
 CONF_TAKEOVER = "takeover"
+CONF_TAKEOVER_CONCLUSION = "takeover_conclusion"
 
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations
 SUBENTRY_TYPE_HOME = "home"
