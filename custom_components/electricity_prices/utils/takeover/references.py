@@ -6,7 +6,7 @@ itself, such as its actions, cards, blueprints, event, color variables, and temp
 entities; and what reads one of the few values that are other ones here than in 1.1.0.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -89,15 +89,20 @@ _TEMPLATE = re.compile(rf"integration_entities\(\s*(['\"]){OLD_DOMAIN}\1\s*\)")
 _DOMAIN = re.compile(rf"^{OLD_DOMAIN}$|(?<=['\"]){OLD_DOMAIN}(?=['\"])")
 
 
-async def async_find_references(hass: HomeAssistant) -> ElectricityPricesReferences:
+async def async_find_references(hass: HomeAssistant, old_ids: Collection[str]) -> ElectricityPricesReferences:
     """
     Return what names the old integration, before homes are taken over as well as after.
 
     Dashboards in YAML, templates in the configuration, packages and themes are not searched, and Home Assistant does
     not load an automation or a script that is disabled as an entity. A value that changed is found where the entity ID
     is written in the same automation, script, dashboard or helper.
+
+    Args:
+        hass: Home Assistant.
+        old_ids: The IDs of the old entries whose homes are to move or did. Only the values of their entities changed.
+
     """
-    ids = _new_ids(hass, has_old_times=await _async_has_old_times(hass))
+    ids = _new_ids(hass, old_ids, has_old_times=await _async_has_old_times(hass))
     found: list[ElectricityPricesReference] = []
     unread: list[str] = []
     components = {
@@ -165,7 +170,7 @@ def _config_of(entity: Any) -> Any:
     return [inputs, config]
 
 
-def _new_ids(hass: HomeAssistant, *, has_old_times: bool) -> ElectricityPricesNewIds:
+def _new_ids(hass: HomeAssistant, old_ids: Collection[str], *, has_old_times: bool) -> ElectricityPricesNewIds:
     """Return the device and the account of every home, by the ID of its old entry, wherever the home is now."""
     device_ids: dict[str, str] = {}
     accounts: dict[str, str] = {}
@@ -182,9 +187,22 @@ def _new_ids(hass: HomeAssistant, *, has_old_times: bool) -> ElectricityPricesNe
     entities = {
         entity.entity_id: entity.unique_id
         for entity in er.async_get(hass).entities.values()
-        if entity.platform in (DOMAIN, OLD_DOMAIN) and entity.unique_id.endswith((RATING, *MINUTES))
+        if entity.unique_id.endswith((RATING, *MINUTES)) and _is_of_old_home(entity, old_ids)
     }
     return ElectricityPricesNewIds(device_ids, accounts, entities, has_old_times)
+
+
+def _is_of_old_home(entity: er.RegistryEntry, old_ids: Collection[str]) -> bool:
+    """
+    Return whether an entity belongs to one of these old entries, or moved here from one.
+
+    Home Assistant keeps the unique ID an entity had before, which starts with the ID of the old entry. An entity that
+    was created here never had another meaning, so what reads it is right.
+    """
+    if entity.platform == OLD_DOMAIN:
+        return entity.config_entry_id in old_ids
+    before = entity.previous_unique_id or ""
+    return entity.platform == DOMAIN and before.startswith(tuple(f"{old_id}_" for old_id in old_ids))
 
 
 def _describe(

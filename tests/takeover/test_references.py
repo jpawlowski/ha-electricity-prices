@@ -228,7 +228,7 @@ async def test_automations_scripts_and_dashboards_are_searched(hass: HomeAssista
         .async_save({"title": "Home", "views": [{"cards": [{"type": "custom:tibber-prices-chart-card"}]}]})
     )
 
-    result = await async_find_references(hass)
+    result = await async_find_references(hass, [OLD_ENTRY_ID])
 
     assert [(item.owner, item.owner_name, item.kind) for item in result.found] == [
         ("automation.washer", "Washer", Kind.ACTION),
@@ -262,7 +262,7 @@ async def test_after_the_move_the_same_home_is_named(hass: HomeAssistant) -> Non
     ]
     assert await async_setup_component(hass, "script", {"script": {"plan": {"sequence": actions}}})
 
-    price, refresh = (await async_find_references(hass)).found
+    price, refresh = (await async_find_references(hass, [OLD_ENTRY_ID])).found
 
     assert price.fields == (Change("entry_id", "device_id", device.id),)
     assert refresh.fields == (Change("entry_id", "entry_id", account.entry_id),)
@@ -285,7 +285,7 @@ async def test_an_automation_from_a_blueprint_names_the_blueprint_once(hass: Hom
         hass, "automation", {"automation": [{"alias": name, "use_blueprint": {"path": path}} for name, path in uses]}
     )
 
-    result = await async_find_references(hass)
+    result = await async_find_references(hass, [OLD_ENTRY_ID])
 
     assert [(item.owner, item.found) for item in result.found] == [
         ("automation.old", "tibber_prices/appliance_smart_plug.yaml"),
@@ -340,7 +340,7 @@ async def test_values_that_changed_since_1_1_0_are_found(
     steps = [{"condition": "template", "value_template": text}]
     assert await async_setup_component(hass, "script", {"script": {"plan": {"sequence": steps}}})
 
-    found = (await async_find_references(hass)).found
+    found = (await async_find_references(hass, [OLD_ENTRY_ID])).found
 
     assert [(item.kind, item.found, item.use) for item in found] == expected
     assert all(item.entity_id == "sensor.mine" for item in found)
@@ -355,7 +355,7 @@ async def test_helpers_made_in_the_user_interface_are_searched(hass: HomeAssista
     MockConfigEntry(domain="template", title="Other", options={"state": "{{ 1 }}"}).add_to_hass(hass)
     old_entry().add_to_hass(hass)
 
-    [item] = (await async_find_references(hass)).found
+    [item] = (await async_find_references(hass, [OLD_ENTRY_ID])).found
 
     assert (item.place, item.owner_name, item.kind) == (Place.HELPER, "Homes", Kind.TEMPLATE)
 
@@ -432,7 +432,7 @@ async def test_later_versions_tell_times_as_here(hass: HomeAssistant, version: s
     steps = [{"condition": "template", "value_template": "{{ state_attr('sensor.mine', 'next_in_minutes') < 5 }}"}]
     assert await async_setup_component(hass, "script", {"script": {"plan": {"sequence": steps}}})
 
-    result = await async_find_references(hass)
+    result = await async_find_references(hass, [OLD_ENTRY_ID])
 
     assert [item.kind for item in result.found] == expected
     assert result.has_old_times == bool(expected)

@@ -522,3 +522,57 @@ async def test_a_home_with_wind_and_sun_keeps_it_when_another_one_moves_in(
 
     assert result["reason"] == "takeover_successful"
     assert wind_and_sun(hass) == sensor
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_the_entities_of_a_home_that_did_not_move_are_not_listed(hass: HomeAssistant) -> None:
+    """They always held minutes and rating_id, so following the list would break what works."""
+    exchange = MockConfigEntry(
+        domain=DOMAIN,
+        title="Exchange",
+        unique_id="exchange_public",
+        data={"provider": "exchange", "services": ["smard"], "account_id": "public", "account_name": ""},
+        subentries_data=[home_subentry(subentry_id="zone", home_id="DE-LU", title="Zone")],
+        disabled_by=ConfigEntryDisabler.USER,
+    )
+    exchange.add_to_hass(hass)
+    other = old_entry("b1", home_id="home-9", user_id="user-9")
+    await _run_old(hass, old_entry(), other)
+    entities = er.async_get(hass)
+    keys = {
+        "current_interval_price_rating": "level_id",
+        "best_price_remaining_minutes": "remaining_minutes",
+        "best_price_next_in_minutes": "next_in_minutes",
+    }
+    for key in keys:
+        for name, platform, entry, unique_id in (
+            ("zone", DOMAIN, exchange, f"exchange_public_DE-LU_{key}"),
+            ("mine", "tibber_prices", hass.config_entries.async_get_entry(OLD_ENTRY_ID), f"{OLD_ENTRY_ID}_{key}"),
+            ("later", "tibber_prices", other, f"b1_{key}"),
+        ):
+            entities.async_get_or_create(
+                "sensor",
+                platform,
+                unique_id,
+                config_entry=entry,
+                config_subentry_id="zone" if name == "zone" else None,
+                suggested_object_id=f"{name}_{key}",
+            )
+    steps = [
+        {"condition": "template", "value_template": f"{{{{ state_attr('sensor.{name}_{key}', '{attribute}') }}}}"}
+        for name in ("zone", "mine", "later")
+        for key, attribute in keys.items()
+    ]
+    assert await async_setup_component(hass, "script", {"script": {"plan": {"alias": "Plan", "sequence": steps}}})
+
+    result = await _go_on(hass, await _choose(hass), {"account": TEST_USER_ID})
+    before = result["description_placeholders"]["changes"]
+    result = await _move(hass, result)
+    after = result["description_placeholders"]["changes"]
+    await hass.async_block_till_done()
+    notice = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_done_{_account(hass).entry_id}")
+
+    for changes in (before, after, notice.translation_placeholders["changes"]):
+        assert all(f"`sensor.mine_{key}`" in changes for key in keys)
+        assert "sensor.zone" not in changes
+        assert "sensor.later" not in changes
