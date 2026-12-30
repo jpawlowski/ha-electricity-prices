@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any, ClassVar, override
 from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.account import ElectricityPricesAccount, ElectricityPricesHome
-from custom_components.electricity_prices.api.energy_charts import ElectricityPricesEnergyChartsService
 from custom_components.electricity_prices.api.entsoe import ElectricityPricesEntsoeService
 from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
@@ -29,6 +28,7 @@ from custom_components.electricity_prices.api.exceptions import (
 from custom_components.electricity_prices.api.nord_pool import ElectricityPricesNordPoolService
 from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
+from custom_components.electricity_prices.api.smard import ElectricityPricesSmardService
 from custom_components.electricity_prices.api.zones import ZONES
 
 if TYPE_CHECKING:
@@ -47,7 +47,7 @@ CONF_SERVICES = "services"
 SERVICES: dict[str, type[ElectricityPricesExchangeService]] = {
     service.key: service
     for service in (
-        ElectricityPricesEnergyChartsService,
+        ElectricityPricesSmardService,
         ElectricityPricesEntsoeService,
         ElectricityPricesNordPoolService,
     )
@@ -114,10 +114,33 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         """Return who the attribution names: the services in use."""
         return "; ".join(cls.services[key].data_credit or cls.services[key].name for key in cls.chosen(data))
 
+    @override
+    @classmethod
+    def extra_credits(cls, delivered_by: frozenset[str]) -> list[str]:
+        """Return who else to name for prices a service took from its reserve."""
+        return [
+            credit
+            for service in cls.services.values()
+            for key, (_, credit) in service.reserves.items()
+            if key in delivered_by
+        ]
+
+    @classmethod
+    def delivery_name(cls, delivered_by: str) -> str | None:
+        """Return the name of the service or reserve that delivered prices."""
+        if service := cls.services.get(delivered_by):
+            return service.name
+        return next(
+            (name for each in cls.services.values() for key, (name, _) in each.reserves.items() if key == delivered_by),
+            None,
+        )
+
     @classmethod
     def chosen(cls, data: Mapping[str, Any]) -> list[str]:
         """Return the keys of the chosen services that exist, in their order."""
-        return [key for key in data.get(CONF_SERVICES) or () if key in cls.services]
+        # "energy_charts" is what the service SMARD was called before any release
+        keys = ("smard" if key == "energy_charts" else key for key in data.get(CONF_SERVICES) or ())
+        return [key for key in keys if key in cls.services]
 
     @classmethod
     def zones_of(cls, services: list[str]) -> tuple[str, ...]:
@@ -292,7 +315,8 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
 
         self._report_incomplete(request)
         result: _Prices = [
-            replace(interval, delivered_by=key)
+            # A service with a reserve says which of the two it was
+            replace(interval, delivered_by=interval.delivered_by or key)
             for day in request.days
             if day in request.best
             for key, prices in (request.best[day],)

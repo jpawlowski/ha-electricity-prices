@@ -28,7 +28,7 @@ See [Choose a price source](choose-a-source.md). Customers of Tibber or of Octop
 
 ### Does this work without Tibber?
 
-Yes. Customers of [Octopus Energy Germany](octopus-germany.md) use the login of the Octopus app. With another contract that follows the electricity exchange, use [exchange prices](exchange-prices.md) and enter the fees of your supplier and your grid. Its [Energy-Charts](energy-charts.md) service needs no account and covers [15 European price zones](energy-charts.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands. For nearly all other zones in Europe, choose [ENTSO-E](entsoe.md) with a free token; it can also stand in for Energy-Charts. [Nord Pool](nord-pool.md) works without an account too, but its website terms do not permit automatic extraction, so you use it at your own risk.
+Yes. Customers of [Octopus Energy Germany](octopus-germany.md) use the login of the Octopus app. With another contract that follows the electricity exchange, use [exchange prices](exchange-prices.md) and enter the fees of your supplier and your grid. Its [SMARD](smard.md) service needs no account and covers [15 European price zones](smard.md#supported-price-zones), among them Germany, Austria, Switzerland and the Netherlands. For nearly all other zones in Europe, choose [ENTSO-E](entsoe.md) with a free token; it can also stand in for SMARD. [Nord Pool](nord-pool.md) works without an account too, but its website terms do not permit automatic extraction, so you use it at your own risk.
 
 For [Tibber](tibber.md) as the price source, you need a Tibber contract and an access token.
 

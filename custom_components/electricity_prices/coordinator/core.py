@@ -279,6 +279,9 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         # Push the initial TimeService into every helper (pool, ...)
         self._propagate_time_service(self.time)
 
+        # Worked out once for each list of prices, which every entity asks about
+        self._delivered_by: tuple[list[dict[str, Any]], frozenset[str]] | None = None
+
         # Fires for every change of the entry, also those of another home
         self._applied_options = self.home_config.options
         config_entry.async_on_unload(config_entry.add_update_listener(self._handle_options_update))
@@ -481,6 +484,15 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
     def last_user_update(self) -> datetime | None:
         """Return when user data was last fetched from the API."""
         return self._price_data_manager.last_user_update
+
+    @property
+    def delivered_by(self) -> frozenset[str]:
+        """Return who delivered the prices shown, for a source that asks several services."""
+        intervals = (self.data or {}).get("priceInfo") or []
+        if self._delivered_by is None or self._delivered_by[0] is not intervals:
+            found = frozenset(each["delivered_by"] for each in intervals if each.get("delivered_by"))
+            self._delivered_by = (intervals, found)
+        return self._delivered_by[1]
 
     @property
     def known_account(self) -> tuple[datetime, ElectricityPricesAccount] | None:

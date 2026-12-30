@@ -35,7 +35,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .test_energy_charts import ECB
+from .test_smard import ECB
 
 API = "https://web-api.tp.entsoe.eu/api"
 TOKEN = "invented-token"

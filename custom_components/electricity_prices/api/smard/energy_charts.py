@@ -1,4 +1,4 @@
-"""Day-ahead prices from the public API of Energy-Charts (Fraunhofer ISE)."""
+"""Day-ahead prices from the public API of Energy-Charts (Fraunhofer ISE), the reserve behind SMARD."""
 
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 URL = "https://api.energy-charts.info/price"
 UNIT = "EUR/MWh"
-# Short, because the setup dialog waits for it and SMARD stands in
+# Short: it is only the reserve, and it may not answer
 REQUEST_TIMEOUT = 10
 
 QUARTER_HOUR = timedelta(minutes=15)

@@ -12,12 +12,12 @@ You get the same sensors, periods, actions and cards as with any other source.
 
 All services publish the results of the same auction, so the price is the same whoever delivers it. Only the conversion into a currency outside the euro can differ a little, because Nord Pool converts itself.
 
-| | [Energy-Charts](energy-charts.md) | [ENTSO-E](entsoe.md) | [Nord Pool](nord-pool.md) |
+| | [SMARD](smard.md) | [ENTSO-E](entsoe.md) | [Nord Pool](nord-pool.md) |
 |---|---|---|---|
-| **Zones** | [15 price zones](energy-charts.md#supported-price-zones) | [Nearly all of Europe](entsoe.md#supported-price-zones) | [Most of its auction area](nord-pool.md#supported-price-zones) |
+| **Zones** | [15 price zones](smard.md#supported-price-zones) | [Nearly all of Europe](entsoe.md#supported-price-zones) | [Most of its auction area](nord-pool.md#supported-price-zones) |
 | **Account or token** | None | Free token, up to three working days | None |
 | **Past days** | Yes | Yes | Older days may be missing |
-| **Keep in mind** | SMARD stands in within this service | New, not tested with a real token | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
+| **Keep in mind** | Energy-Charts is its reserve | New, not tested with a real token | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
 
 ## Setup
 
@@ -35,7 +35,7 @@ To change the services, their order or the token later, select **Reconfigure** i
 
 ## When a second service is worth it
 
-With one service, an outage of that service means no new prices until it works again; the integration keeps what it already has, including tomorrow's once they are there. A second service covers this. Add one if your automations depend on the prices every day. In the zones that [Energy-Charts](energy-charts.md) has, a free [ENTSO-E token](entsoe.md#get-a-token) gives you a second source that is permitted and does not need the first.
+With one service, an outage of that service means no new prices until it works again; the integration keeps what it already has, including tomorrow's once they are there. A second service covers this. Add one if your automations depend on the prices every day. In the zones that [SMARD](smard.md) has, a free [ENTSO-E token](entsoe.md#get-a-token) gives you a second source that is permitted and does not need the first.
 
 ## How standing in works
 
@@ -52,7 +52,7 @@ Two more rules protect you and the services:
 - **A whole day of exactly zero** for every quarter hour is taken for a fault of that service, and the next one is asked. For a day that must be published by now, it is believed if the others say the same or have nothing to say. For tomorrow before 14:00, every one of them has to say the same. While one of them does not answer, the day waits.
 - **A service that fails is left alone** for a while: 10 minutes after an outage, an hour after a refusal or a rejected token, and as long as it asks for after a "too many requests". After a failure, it is not tried again within the same request. A service that only stands in is asked at most once an hour for a day up to today that it had nothing to add to.
 
-**What it costs:** on a normal day, one request per service you actually need. While the first one has everything, the others are not asked at all. Homes and [time-travel views](time-travel.md) in one zone share the requests.
+**What it costs:** on a normal day, one request per service you actually need; SMARD serves files, so a price zone costs about two requests for them. While the first one has everything, the others are not asked at all. Homes and [time-travel views](time-travel.md) in one zone share the requests.
 
 **A rejected ENTSO-E token** raises a repair notice whenever the integration does not ask you to sign in again: you renew the token with **Reconfigure**, and until then the other services are asked. The integration only asks you to sign in again when no other selected service has your zone.
 

@@ -60,7 +60,7 @@ from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
-from tests.test_energy_charts import ENERGY_CHARTS, energy_charts_answer
+from tests.test_smard import ENERGY_CHARTS, serve_smard
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
 
@@ -81,10 +81,7 @@ def stored_files(hass_storage: dict[str, Any]) -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def exchange_prices(aioclient_mock: AiohttpClientMocker) -> None:
     """Answer Energy-Charts. Before the first setup, which creates the HTTP session the mock replaces."""
-    aioclient_mock.get(
-        ENERGY_CHARTS,
-        json=energy_charts_answer(datetime(2026, 12, 23, tzinfo=ZoneInfo("Europe/Berlin")), [100.0] * (7 * 96)),
-    )
+    serve_smard(aioclient_mock, datetime(2026, 12, 23, tzinfo=ZoneInfo("Europe/Berlin")), [100.0] * (7 * 96))
 
 
 @pytest.fixture
@@ -99,7 +96,7 @@ async def exchange(hass: HomeAssistant, init_integration: MockConfigEntry) -> As
     assert key.description == {"suggested_value": []}
     assert "Change price source" in result["description_placeholders"]["move_hint"]
     result = await flow.async_configure(result["flow_id"], {"homes": []})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "smard"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     created = result["result"]
@@ -496,7 +493,7 @@ def _zone_entry(hass: HomeAssistant, key: str | None = None) -> MockConfigEntry:
         unique_id="exchange_x",
         data={
             CONF_PROVIDER: "exchange",
-            CONF_SERVICES: ["energy_charts"],
+            CONF_SERVICES: ["smard"],
             CONF_ACCOUNT_ID: "x",
             CONF_ACCOUNT_NAME: "",
         },

@@ -1,7 +1,6 @@
 """What a household gets for feeding into the grid, from the model to entities and actions."""
 
 from datetime import datetime, timedelta
-import re
 from types import MappingProxyType
 from typing import Any
 from unittest.mock import Mock
@@ -27,9 +26,9 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
-from .test_energy_charts_setup import entry
 from .test_octopus_germany import server
 from .test_octopus_germany_setup import entry as octopus_entry
+from .test_smard_setup import entry
 
 __all__ = ["entry", "octopus_entry", "server"]
 
@@ -214,7 +213,6 @@ async def test_one_change_is_one_reload(
     hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Every coordinator listens for changes, that of a view too, but only the entry decides which entities exist."""
-    aioclient_mock.get(re.compile("https://www.smard.de/.*"), json={"timestamps": []})
     view = {CONF_HOME_ID: "DE-LU", CONF_VIRTUAL_TIME_OFFSET_DAYS: -1}
     hass.config_entries.async_add_subentry(
         entry,

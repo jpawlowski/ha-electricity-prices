@@ -174,7 +174,7 @@
       },
       "service_nord_pool": {
         "title": "Börspriser från Nord Pool",
-        "description": "**Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här tjänsten på egen risk. För de flesta prisområden är Energy-Charts eller ENTSO-E alternativet.",
+        "description": "**Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här tjänsten på egen risk. För de flesta prisområden är SMARD eller ENTSO-E alternativet.",
         "data": {
           "confirm": "Jag tar den risken"
         },
@@ -185,7 +185,7 @@
       },
       "reconfigure_nord_pool": {
         "title": "Börspriser från Nord Pool",
-        "description": "Du lägger till Nord Pool. **Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här tjänsten på egen risk. För de flesta prisområden är Energy-Charts eller ENTSO-E alternativet.",
+        "description": "Du lägger till Nord Pool. **Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här tjänsten på egen risk. För de flesta prisområden är SMARD eller ENTSO-E alternativet.",
         "data": {
           "confirm": "Jag tar den risken"
         },
@@ -7617,7 +7617,7 @@
     },
     "exchange_service": {
       "options": {
-        "energy_charts": "Energy-Charts (inget konto)",
+        "smard": "SMARD (inget konto)",
         "entsoe": "ENTSO-E (kostnadsfri token)",
         "nord_pool": "Nord Pool (inte tillåtet enligt villkoren)"
       }
@@ -7630,7 +7630,7 @@
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** inget konto, med SMARD (data från den tyska nätmyndigheten) som en andra väg",
+        "smard": "**SMARD:** inget konto, data från den tyska nätmyndigheten",
         "entsoe": "**ENTSO-E:** nästan hela Europa, med en kostnadsfri token; ännu inte provad med en riktig token",
         "nord_pool": "**Nord Pool:** inget konto, men webbplatsens villkor tillåter inte automatisk hämtning"
       }

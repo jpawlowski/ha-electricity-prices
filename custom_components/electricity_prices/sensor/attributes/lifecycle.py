@@ -23,7 +23,7 @@ exposed as a separate sensor if needed.
 
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.api import EXCHANGE_SERVICES
+from custom_components.electricity_prices.api import ElectricityPricesExchangeProvider
 from custom_components.electricity_prices.coordinator.helpers import get_intervals_for_day_offsets
 
 if TYPE_CHECKING:
@@ -89,4 +89,4 @@ def _price_services(coordinator: ElectricityPricesDataUpdateCoordinator) -> list
     """Return the names of the services that delivered today's prices."""
     today = get_intervals_for_day_offsets(coordinator.data, [0], time=coordinator.time)
     keys = dict.fromkeys(interval["delivered_by"] for interval in today if interval.get("delivered_by"))
-    return [EXCHANGE_SERVICES[key].name for key in keys if key in EXCHANGE_SERVICES]
+    return [name for key in keys if (name := ElectricityPricesExchangeProvider.delivery_name(key))]

@@ -12,7 +12,6 @@ from .account import (
     ElectricityPricesContractState,
     ElectricityPricesHome,
 )
-from .energy_charts import ElectricityPricesEnergyChartsService
 from .entsoe import ElectricityPricesEntsoeService
 from .epex_predictor import ElectricityPricesEpexPredictorSource
 from .exceptions import (
@@ -33,6 +32,7 @@ from .nord_pool import ElectricityPricesNordPoolService
 from .octopus_germany import ElectricityPricesOctopusGermanyProvider
 from .price_basis import ElectricityPricesPriceBasis, ElectricityPricesPricePart
 from .provider import ElectricityPricesCredentialField, ElectricityPricesPriceSource, ElectricityPricesProvider
+from .smard import ElectricityPricesSmardService
 from .tibber import ElectricityPricesTibberProvider
 
 PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
@@ -68,7 +68,6 @@ __all__ = [
     "ElectricityPricesContract",
     "ElectricityPricesContractState",
     "ElectricityPricesCredentialField",
-    "ElectricityPricesEnergyChartsService",
     "ElectricityPricesEntsoeService",
     "ElectricityPricesEpexPredictorSource",
     "ElectricityPricesExchangeProvider",
@@ -82,6 +81,7 @@ __all__ = [
     "ElectricityPricesPricePart",
     "ElectricityPricesPriceSource",
     "ElectricityPricesProvider",
+    "ElectricityPricesSmardService",
     "ElectricityPricesTibberProvider",
     "normalize_server_url",
     "with_delivered",

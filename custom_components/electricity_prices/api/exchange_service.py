@@ -34,6 +34,8 @@ class ElectricityPricesExchangeService(ABC):
         asks_by_day: Whether it makes a request for every day of a range, so that days nobody needs are not to be
             spanned.
         zones: The codes of the bidding zones it has.
+        reserves: Where else the service gets prices itself, by key: the name, and who to credit for them. Their
+            intervals carry the key as `delivered_by`.
         terms_forbid_use: Whether the terms of the service do not allow this use, so that it is never preselected
             while another service will do.
 
@@ -47,6 +49,7 @@ class ElectricityPricesExchangeService(ABC):
     requires_confirmation: ClassVar[bool] = False
     asks_by_day: ClassVar[bool] = False
     zones: ClassVar[frozenset[str]]
+    reserves: ClassVar[Mapping[str, tuple[str, str]]] = {}
     terms_forbid_use: ClassVar[bool] = False
 
     @abstractmethod

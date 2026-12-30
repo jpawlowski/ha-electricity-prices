@@ -28,7 +28,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
-from tests.test_energy_charts import ENERGY_CHARTS, energy_charts_answer
+from tests.test_smard import ENERGY_CHARTS, serve_smard
 
 # Several homes with all their entities are set up more than once, which takes a slow runner over ten seconds
 pytestmark = [
@@ -51,7 +51,7 @@ GERMAN_HOME = {"timezone": "Europe/Berlin", "country": "DE"}
 def _serve(aioclient_mock: AiohttpClientMocker, days: int = 16) -> None:
     """Answer Energy-Charts with 10 ct for so many days, counted from the first."""
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, json=energy_charts_answer(FIRST_DAY, [100.0] * (days * 96)))
+    serve_smard(aioclient_mock, FIRST_DAY, [100.0] * (days * 96))
 
 
 async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
@@ -61,7 +61,7 @@ async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
     result = await flow.async_configure(result["flow_id"], {"homes": zones})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "energy_charts"})
+    result = await flow.async_configure(result["flow_id"], {"service_1": "smard"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = result["result"]
@@ -266,8 +266,8 @@ async def test_two_homes_update_at_the_same_moment(
         await asyncio.gather(*(coordinator.async_refresh() for coordinator in coordinators))
         await hass.async_block_till_done()
 
-    # 1 p.m.: tomorrow's prices are looked for, and the source fails
-    freezer.move_to("2026-12-29T12:05:00+00:00")
+    # Past 1 p.m. and the longest random wait: tomorrow's prices are looked for, and the source fails
+    freezer.move_to("2026-12-29T12:15:00+00:00")
 
     async def fail_after_a_while(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
         # A real request takes time, during which the other home asks too
@@ -280,11 +280,12 @@ async def test_two_homes_update_at_the_same_moment(
     aioclient_mock.get(ENERGY_CHARTS, side_effect=fail_after_a_while)
     aioclient_mock.get(re.compile(r"https://www\.smard\.de/.*"), side_effect=fail_after_a_while)
     await update()
-    assert [url.host for _, url, _, _ in aioclient_mock.mock_calls] == ["api.energy-charts.info", "www.smard.de"]
+    # Tomorrow is not overdue yet, so Energy-Charts is not asked for it
+    assert [url.host for _, url, _, _ in aioclient_mock.mock_calls] == ["www.smard.de"]
     assert all(coordinator.last_update_success for coordinator in coordinators)
 
-    # Published by the next update, an hour later than the pause of Energy-Charts
-    freezer.move_to("2026-12-29T13:10:00+00:00")
+    # Published by the next update, an hour later, while Energy-Charts is still left alone
+    freezer.move_to("2026-12-29T13:15:00+00:00")
     _serve(aioclient_mock, days=17)
     await update()
     assert aioclient_mock.call_count == 1
@@ -343,13 +344,8 @@ async def test_an_action_that_waits_for_a_request_outlives_a_reload(
 ) -> None:
     release = asyncio.Event()
 
-    async def answer_when_released(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
-        await release.wait()
-        body = energy_charts_answer(FIRST_DAY, [100.0] * (16 * 96))
-        return AiohttpClientMockResponse(method, url, json=body)
-
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, side_effect=answer_when_released)
+    serve_smard(aioclient_mock, FIRST_DAY, [100.0] * (16 * 96), release=release)
     call = hass.async_create_task(
         hass.services.async_call(
             DOMAIN,

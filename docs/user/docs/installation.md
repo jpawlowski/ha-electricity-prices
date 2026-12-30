@@ -11,7 +11,7 @@ The Marketplace warns you that the Home Assistant project doesn't make or suppor
 ### Prerequisites
 
 - Home Assistant 2026.12.0 or newer
-- For Tibber: a [Tibber API token](https://developer.tibber.com/settings/access-token). For [Octopus Energy Germany](octopus-germany.md): the login of the Octopus app. For another contract that follows the electricity exchange, you need [nothing but your fees](exchange-prices.md), or a free [ENTSO-E token](entsoe.md#get-a-token) where Energy-Charts does not have your price zone. [Nord Pool](nord-pool.md) is another service without an account, at your own risk.
+- For Tibber: a [Tibber API token](https://developer.tibber.com/settings/access-token). For [Octopus Energy Germany](octopus-germany.md): the login of the Octopus app. For another contract that follows the electricity exchange, you need [nothing but your fees](exchange-prices.md), or a free [ENTSO-E token](entsoe.md#get-a-token) where SMARD does not have your price zone. [Nord Pool](nord-pool.md) is another service without an account, at your own risk.
 
 ### Steps
 

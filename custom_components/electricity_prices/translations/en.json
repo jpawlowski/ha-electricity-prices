@@ -174,7 +174,7 @@
       },
       "service_nord_pool": {
         "title": "Exchange prices from Nord Pool",
-        "description": "**The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this service at your own risk. For most price zones, Energy-Charts or ENTSO-E are the alternative.",
+        "description": "**The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this service at your own risk. For most price zones, SMARD or ENTSO-E are the alternative.",
         "data": {
           "confirm": "I take this risk"
         },
@@ -185,7 +185,7 @@
       },
       "reconfigure_nord_pool": {
         "title": "Exchange prices from Nord Pool",
-        "description": "You are adding Nord Pool. **The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this service at your own risk. For most price zones, Energy-Charts or ENTSO-E are the alternative.",
+        "description": "You are adding Nord Pool. **The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this service at your own risk. For most price zones, SMARD or ENTSO-E are the alternative.",
         "data": {
           "confirm": "I take this risk"
         },
@@ -7617,7 +7617,7 @@
     },
     "exchange_service": {
       "options": {
-        "energy_charts": "Energy-Charts (no account)",
+        "smard": "SMARD (no account)",
         "entsoe": "ENTSO-E (free token)",
         "nord_pool": "Nord Pool (not permitted by its terms)"
       }
@@ -7630,7 +7630,7 @@
     },
     "exchange_service_info": {
       "options": {
-        "energy_charts": "**Energy-Charts:** no account, with SMARD (data of the German Federal Network Agency) as a second way",
+        "smard": "**SMARD:** no account, data of the German Federal Network Agency",
         "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token; not tried with a real token yet",
         "nord_pool": "**Nord Pool:** no account, but the terms of its website do not permit automatic extraction"
       }
