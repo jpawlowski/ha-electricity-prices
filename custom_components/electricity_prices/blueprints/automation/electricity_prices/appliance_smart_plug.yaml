@@ -608,6 +608,30 @@ triggers:
   - trigger: homeassistant
     id: restart
     event: start
+  # Planned before the prices reach the deadline: planned again when new prices arrive, after a restart, for another
+  # deadline, and every quarter hour of the afternoon in case an event was missed.
+  - trigger: event
+    id: replan
+    event_type: electricity_prices_data_updated
+  - trigger: event
+    id: replan
+    event_type: state_changed
+    event_data:
+      entity_id: !input must_finish_by_override
+  - trigger: template
+    id: replan
+    value_template: >-
+      {% set m = states(memory_helper).split(';') if memory_helper else [] %}
+      {% set waiting = m | length == 11 and m[3] | float(0) <= -999999 %}
+      {{ waiting and now().hour >= 13 and now().minute % 15 == 0 }}
+  # Switched on while a plan still waits: somebody started the program by hand.
+  - trigger: state
+    id: started_meanwhile
+    entity_id: !input appliance_switch
+    from: "off"
+    to: "on"
+    for:
+      minutes: 5
   - trigger: event
     id: earlier
     event_type: mobile_app_notification_action
@@ -872,6 +896,9 @@ variables:
       not_worth: "Average {now_price} {unit} when starting now. Waiting until {start} would save only {saving} {unit}."
       fresh: "This way nothing sits finished for long."
       then_dry: "Drying afterwards is part of the plan."
+      waiting: "Prices up to your deadline are not published yet. It is planned again when they are and starts at {time} at the latest."
+      held: "Prices up to your deadline are not published yet. The program is sent once they are, to start at {time} at the latest. Keep Remote Start on."
+      switched_by_hand: "Switched on by hand, so the planned start is dropped."
       series: "Time is kept free until {time} for the loads after this one ({count})."
       series_tight: "Time until {time} is short for the loads after this one ({count}), so this one does not wait."
       series_next: "Loads still to wash: {count}. Put the next one in."
@@ -939,6 +966,9 @@ variables:
       not_worth: "Ø {now_price} {unit} beim Sofortstart. Warten bis {start} Uhr würde nur {saving} {unit} sparen."
       fresh: "So liegt nach dem Ende nichts lange herum."
       then_dry: "Das Trocknen danach ist mit eingeplant."
+      waiting: "Die Preise bis zu deinem Termin sind noch nicht veröffentlicht. Sobald sie da sind, wird neu geplant; spätestens um {time} geht es los."
+      held: "Die Preise bis zu deinem Termin sind noch nicht veröffentlicht. Sobald sie da sind, wird das Programm gesendet, mit Start spätestens um {time}. Lass den Fernstart eingeschaltet."
+      switched_by_hand: "Von Hand eingeschaltet, der geplante Start entfällt."
       series: "Für die weiteren Ladungen ({count}) bleibt bis {time} Platz."
       series_tight: "Bis {time} wird es für die weiteren Ladungen ({count}) knapp, darum wartet diese nicht."
       series_next: "Noch zu waschen: {count}. Nächste Ladung einlegen."
@@ -1005,6 +1035,9 @@ variables:
       not_worth: "Ø {now_price} {unit} bij direct starten. Wachten tot {start} uur bespaart maar {saving} {unit}."
       fresh: "Zo blijft er na afloop niets lang liggen."
       then_dry: "Het drogen erna is meegepland."
+      waiting: "De prijzen tot aan je tijdstip zijn nog niet bekend. Zodra ze er zijn, wordt opnieuw gepland; uiterlijk om {time} start het."
+      held: "De prijzen tot aan je tijdstip zijn nog niet bekend. Zodra ze er zijn, wordt het programma verzonden, met start uiterlijk om {time}. Laat Start op afstand aan staan."
+      switched_by_hand: "Met de hand ingeschakeld, de geplande start vervalt."
       series: "Tot {time} blijft er tijd voor de volgende ladingen ({count})."
       series_tight: "Tot {time} wordt het krap voor de volgende ladingen ({count}), daarom wacht deze niet."
       series_next: "Nog te wassen: {count}. Doe de volgende lading erin."
@@ -1071,6 +1104,9 @@ variables:
       not_worth: "Ø {now_price} {unit} ved start med en gang. Å vente til kl. {start} sparer bare {saving} {unit}."
       fresh: "Da blir ingenting liggende lenge etterpå."
       then_dry: "Tørkingen etterpå er tatt med i planen."
+      waiting: "Prisene fram til fristen din er ikke publisert ennå. Det planlegges på nytt når de kommer, og starter senest kl. {time}."
+      held: "Prisene fram til fristen din er ikke publisert ennå. Programmet sendes når de kommer, med start senest kl. {time}. La fjernstart være på."
+      switched_by_hand: "Slått på for hånd, den planlagte starten utgår."
       series: "Det er satt av tid frem til {time} til vaskene etterpå ({count})."
       series_tight: "Det blir knapt frem til {time} for vaskene etterpå ({count}), så denne venter ikke."
       series_next: "Igjen å vaske: {count}. Legg i neste."
@@ -1137,6 +1173,9 @@ variables:
       not_worth: "Ø {now_price} {unit} vid start direkt. Att vänta till kl. {start} sparar bara {saving} {unit}."
       fresh: "Då blir inget liggande länge efteråt."
       then_dry: "Torkningen efteråt är med i planen."
+      waiting: "Priserna fram till din tidsgräns är inte publicerade ännu. Det planeras om när de kommer och startar senast {time}."
+      held: "Priserna fram till din tidsgräns är inte publicerade ännu. Programmet skickas när de kommer, med start senast {time}. Låt fjärrstart vara på."
+      switched_by_hand: "Påslagen för hand, den planerade starten utgår."
       series: "Det finns tid kvar till {time} för tvättarna efter den här ({count})."
       series_tight: "Det blir ont om tid till {time} för tvättarna efter den här ({count}), så den här väntar inte."
       series_next: "Kvar att tvätta: {count}. Lägg i nästa."
@@ -1660,6 +1699,24 @@ actions:
           - *send
           - *remember
 
+      - alias: Started by hand before the planned time
+        conditions:
+          - condition: trigger
+            id: started_meanwhile
+          - condition: template
+            value_template: "{{ m_start > as_timestamp(now()) }}"
+        sequence:
+          - variables:
+              m_start: 0
+              m_end: 0
+              m_cost: 0
+              title: "{{ icons[appliance_type] }} {{ appliance_name }}"
+              message: "{{ texts[language].switched_by_hand }}"
+              actions: []
+              level: passive
+          - *remember
+          - *send
+
       - alias: Washing again by hand
         conditions:
           - condition: trigger
@@ -1771,11 +1828,17 @@ actions:
               - earlier
               - later
               - now
+              - replan
+              - restart
           # Not while a program runs; the buttons only change a plan that still waits.
           - condition: template
             value_template: >-
-              {{ (m_start > 0 or m_end == 0) if trigger.id == 'plan' else m_start > 0 }}
+              {{ (m_start > 0 or m_end == 0) if trigger.id == 'plan'
+                 else (m_cost <= -999999 and m_start - as_timestamp(now()) > 60) if trigger.id in ['replan', 'restart']
+                 else m_start > 0 }}
         sequence:
+          - variables:
+              was_start: "{{ m_start }}"
           - variables:
               tapped: >-
                 {% set k = trigger.event.data.action.split(':')[-1] | int(0)
@@ -1886,6 +1949,17 @@ actions:
             continue_on_error: true
           - variables:
               found: "{{ prices is mapping and prices.window_found }}"
+          # Whether the published prices reach the deadline; an answer that does not say counts as reaching it.
+          - variables:
+              waitable: >-
+                {{ true if prices is mapping and prices.get('success', false) and prices.get('latest_start')
+                   and not prices.get('search_range_covered', true) else false }}
+          - variables:
+              # The latest moment to start that still meets the deadline, with the dryer's run behind a washer.
+              safe_start: >-
+                {% set behind = (1 + (followup_minutes | int / 15) | round(0, 'ceil') | int) * 900
+                     if appliance_type == 'washing_machine' and followup_minutes | int > 0 and latest_ts == 0 else 0 %}
+                {{ as_timestamp(prices.latest_start) - behind if waitable else 0 }}
           - variables:
               reason: >-
                 {% if pinned_end > 0 %}pinned
@@ -2095,10 +2169,14 @@ actions:
                              or follow_saving | float >= min_savings | float
                                 / (1 if prices.price_unit.split('/')[0] in minor_units else 100) %}
                         {{ 'cheapest' if worth else 'not_worth' }}
+          # Waits for the prices instead of settling for the best of what is known so far.
+          - variables:
+              hold: >-
+                {{ waitable and pinned_end == 0 and safe_start | float - as_timestamp(now()) > min_delay_seconds }}
           - variables:
               # 0 means: start right away.
               start_in: >-
-                {% set start = pinned_end - duration_seconds if reason == 'pinned'
+                {% set start = safe_start | float if hold else pinned_end - duration_seconds if reason == 'pinned'
                      else as_timestamp(prices.window.start) if reason in ['cheapest', 'late']
                      else from_ts %}
                 {% set wait = start - as_timestamp(now()) %}
@@ -2153,11 +2231,14 @@ actions:
                   {% set tail = tail ~ ' ' ~ line.format(
                        count=loads_left - 1, time=night_ts | timestamp_custom('%H:%M')) %}
                 {% endif %}
+                {% if hold %}{% set tail = t.waiting.format(time=safe_start | float | timestamp_custom('%H:%M')) %}{% endif %}
                 {{ [head, tail] | select | join(' ') }}
           - variables:
               m_start: "{{ as_timestamp(now()) + start_in }}"
               m_end: "{{ as_timestamp(now()) + start_in + duration_seconds }}"
               m_base: "{{ now_price }}"
+              # This value marks a plan that waits for prices.
+              m_cost: "{{ -999999 if hold else 0 }}"
               m_finished: 0
               m_told: 0
               m_due: 0
@@ -2178,7 +2259,13 @@ actions:
               - condition: template
                 value_template: "{{ start_in > 0 }}"
             then:
-              - *send
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ trigger.id not in ['replan', 'restart'] or not hold
+                         or (m_start - was_start) | abs > 900 }}
+                then:
+                  - *send
               - *remember
             else:
               - variables:
