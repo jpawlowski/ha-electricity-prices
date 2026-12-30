@@ -304,7 +304,9 @@ async def _handle_find_hours(
     hass: HomeAssistant = call.hass
 
     # Resolve entity references
-    data, resolved_refs = resolve_entity_references(hass, call.data, _HOURS_ENTITY_PARAMS)
+    data, resolved_refs = resolve_entity_references(
+        hass, call.data, _HOURS_ENTITY_PARAMS, FIND_CHEAPEST_HOURS_SERVICE_SCHEMA
+    )
 
     device_id: str = data.get("device_id", "")
     duration_td: timedelta = data["duration"]

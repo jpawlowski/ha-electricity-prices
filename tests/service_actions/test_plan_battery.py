@@ -96,7 +96,7 @@ async def test_a_value_from_an_entity_has_the_same_limits(
     with pytest.raises(ServiceValidationError) as raised:
         await _plan(hass, {**REQUEST, field: "sensor.value"})
 
-    assert raised.value.translation_key == "battery_value_out_of_range"
+    assert raised.value.translation_key == "value_out_of_range"
 
 
 def _autumn_intervals(first_day: datetime, days: int) -> list[dict[str, Any]]:

@@ -82,9 +82,6 @@ COMMON_BLOCK_ENTITY_PARAMS: dict[str, type] = {
     "energy_kwh": float,
 }
 
-MIN_ENERGY_KWH = 0.001
-MAX_ENERGY_KWH = 1000
-
 _COMMON_BLOCK_SCHEMA = {
     probatio.Optional("device_id", default=""): cv.string,
     probatio.Required("duration"): or_entity_ref(
@@ -116,7 +113,7 @@ _COMMON_BLOCK_SCHEMA = {
         probatio.Length(min=1, max=48),
     ),
     probatio.Optional("energy_kwh"): or_entity_ref(
-        probatio.All(probatio.Coerce(float), probatio.Range(min=MIN_ENERGY_KWH, max=MAX_ENERGY_KWH)),
+        probatio.All(probatio.Coerce(float), probatio.Range(min=0.001, max=1000)),
     ),
     probatio.Optional("include_current_interval", default=True): cv.boolean,
     probatio.Optional("include_forecast", default=False): cv.boolean,
@@ -253,7 +250,9 @@ async def _handle_find_block(
     hass: HomeAssistant = call.hass
 
     # Resolve entity references (e.g., "input_number.wash_duration" → 90 minutes)
-    data, resolved_refs = resolve_entity_references(hass, call.data, COMMON_BLOCK_ENTITY_PARAMS)
+    data, resolved_refs = resolve_entity_references(
+        hass, call.data, COMMON_BLOCK_ENTITY_PARAMS, FIND_CHEAPEST_BLOCK_SERVICE_SCHEMA
+    )
 
     device_id: str = data.get("device_id", "")
     duration_td: timedelta = data["duration"]
@@ -305,17 +304,6 @@ async def _handle_find_block(
     # Validate parameter combinations
     validate_price_level_range(min_price_level, max_price_level)
     validate_power_profile_length(power_profile, duration_intervals)
-    # An entity reference passes the schema unchecked, so the resolved value is checked here.
-    if energy_kwh is not None and not MIN_ENERGY_KWH <= energy_kwh <= MAX_ENERGY_KWH:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="energy_kwh_out_of_range",
-            translation_placeholders={
-                "value": str(energy_kwh),
-                "min": str(MIN_ENERGY_KWH),
-                "max": str(MAX_ENERGY_KWH),
-            },
-        )
     if power_profile and energy_kwh is not None:
         raise ServiceValidationError(
             translation_domain=DOMAIN,

@@ -42,56 +42,26 @@ _ENTITY_PARAMS: dict[str, type] = {
 }
 
 
-# The schema checks what is written in the call, `_check_values()` also what an entity says.
-_LIMITS: dict[str, tuple[float, float]] = {
-    "battery_capacity_kwh": (0.1, 1000),
-    "current_soc_percent": (0, 100),
-    "reserve_soc_percent": (0, 100),
-    "target_soc_percent": (0, 100),
-    "max_charge_power_w": (50, 100000),
-    "average_consumption_w": (10, 100000),
-    "round_trip_efficiency": (0.4, 1),
-    "min_advantage_per_kwh": (0, 100000),
-}
-
-
-def _number(field: str, kind: type = float) -> Any:
-    minimum, maximum = _LIMITS[field]
+def _number(minimum: float, maximum: float, kind: type = float) -> Any:
     return or_entity_ref(probatio.All(probatio.Coerce(kind), probatio.Range(min=minimum, max=maximum)))
 
 
 PLAN_BATTERY_SERVICE_SCHEMA = probatio.Schema(
     {
         probatio.Optional("device_id", default=""): cv.string,
-        probatio.Required("battery_capacity_kwh"): _number("battery_capacity_kwh"),
-        probatio.Optional("current_soc_percent"): _number("current_soc_percent"),
-        probatio.Optional("reserve_soc_percent", default=10.0): _number("reserve_soc_percent"),
-        probatio.Optional("target_soc_percent", default=100.0): _number("target_soc_percent"),
-        probatio.Optional("max_charge_power_w"): _number("max_charge_power_w", int),
-        probatio.Required("average_consumption_w"): _number("average_consumption_w", int),
-        probatio.Optional("round_trip_efficiency", default=0.75): _number("round_trip_efficiency"),
-        probatio.Optional("min_advantage_per_kwh", default=0.0): _number("min_advantage_per_kwh"),
+        probatio.Required("battery_capacity_kwh"): _number(0.1, 1000),
+        probatio.Optional("current_soc_percent"): _number(0, 100),
+        probatio.Optional("reserve_soc_percent", default=10.0): _number(0, 100),
+        probatio.Optional("target_soc_percent", default=100.0): _number(0, 100),
+        probatio.Optional("max_charge_power_w"): _number(50, 100000, int),
+        probatio.Required("average_consumption_w"): _number(10, 100000, int),
+        probatio.Optional("round_trip_efficiency", default=0.75): _number(0.4, 1),
+        probatio.Optional("min_advantage_per_kwh", default=0.0): _number(0, 100000),
         probatio.Optional("allow_grid_charging", default=False): cv.boolean,
         probatio.Optional("charge_not_before"): or_entity_ref(cv.datetime),
         probatio.Optional("use_base_unit", default=False): cv.boolean,
     }
 )
-
-
-def _check_values(data: dict[str, Any]) -> None:
-    """Refuse a value outside its limits, wherever it came from."""
-    for field, (minimum, maximum) in _LIMITS.items():
-        if field in data and not minimum <= data[field] <= maximum:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="battery_value_out_of_range",
-                translation_placeholders={
-                    "field": field,
-                    "value": f"{data[field]:g}",
-                    "minimum": f"{minimum:g}",
-                    "maximum": f"{maximum:g}",
-                },
-            )
 
 
 def _check_charging(data: dict[str, Any]) -> None:
@@ -162,8 +132,7 @@ def _charging(block: ChargingBlock | None, start: datetime, factor: int, home_tz
 async def handle_plan_battery(call: ServiceCall) -> ServiceResponse:
     """Handle the plan_battery service call."""
     hass: HomeAssistant = call.hass
-    data, resolved_refs = resolve_entity_references(hass, call.data, _ENTITY_PARAMS)
-    _check_values(data)
+    data, resolved_refs = resolve_entity_references(hass, call.data, _ENTITY_PARAMS, PLAN_BATTERY_SERVICE_SCHEMA)
     _check_charging(data)
 
     target = resolve_service_target(hass, data.get("device_id", ""))
