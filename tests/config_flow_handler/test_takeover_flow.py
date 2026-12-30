@@ -13,11 +13,18 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientCommunicationError,
 )
 from custom_components.electricity_prices.config_flow_handler import takeover_flow
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.utils.blueprints import async_load_selection
 from custom_components.electricity_prices.utils.takeover import ElectricityPricesTakeover, move, resume_takeovers
 from homeassistant.components.repairs import repairs_flow_manager
-from homeassistant.config_entries import SOURCE_USER, ConfigEntries, ConfigEntry, ConfigEntryDisabler, ConfigEntryState
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigEntries,
+    ConfigEntry,
+    ConfigEntryDisabler,
+    ConfigEntryState,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
@@ -26,6 +33,9 @@ from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_TOKEN, TEST_USER_ID, home_subentry
 from tests.takeover.common import MOMENTS, OLD_ENTRY_ID, old_entry, old_view, paused
 from tests.takeover.old_integration import old_integration
+from tests.test_wind_sun import _sensor as wind_and_sun, _set as turn_wind_and_sun, berlin
+
+__all__ = ["berlin"]
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
 
@@ -469,3 +479,46 @@ async def test_an_unexpected_exception_gives_everything_back(
     assert result["reason"] == "takeover_failed"
     assert hass.config_entries.async_entries(DOMAIN) == [config_entry] * account_is_here
     assert hass.config_entries.async_get_entry(OLD_ENTRY_ID).state is ConfigEntryState.LOADED
+
+
+@pytest.mark.usefixtures("mock_api", "berlin")
+async def test_a_moved_home_is_asked_for_no_fees_and_starts_without_wind_and_sun(hass: HomeAssistant) -> None:
+    """Its prices include the fees, and the forecast is for the user to turn on."""
+    await _run_old(hass, old_entry())
+
+    result = await _move(hass, await _choose(hass))
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_successful"
+    account = _account(hass)
+    menu = await hass.config_entries.subentries.async_init(
+        (account.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_RECONFIGURE, "subentry_id": OLD_ENTRY_ID}
+    )
+    assert menu["description_placeholders"]["fees_hint"] == ""
+    assert "fees_answer" not in account.subentries[OLD_ENTRY_ID].data["options"]
+    assert wind_and_sun(hass) is None
+    moved = {state.entity_id for state in hass.states.async_all()}
+
+    await turn_wind_and_sun(hass, account, True)
+    assert wind_and_sun(hass) is not None
+    await turn_wind_and_sun(hass, account, False)
+    assert {state.entity_id for state in hass.states.async_all()} == moved
+
+
+@pytest.mark.usefixtures("mock_api", "berlin", "two_homes")
+async def test_a_home_with_wind_and_sun_keeps_it_when_another_one_moves_in(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """The check of what arrived is about the entities that moved, not about one that only a setting brings."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await turn_wind_and_sun(hass, config_entry, True)
+    sensor = wind_and_sun(hass)
+    assert sensor is not None
+    await _run_old(hass, old_entry(home_id="home-2"))
+
+    result = await _move(hass, await _choose(hass))
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "takeover_successful"
+    assert wind_and_sun(hass) == sensor
