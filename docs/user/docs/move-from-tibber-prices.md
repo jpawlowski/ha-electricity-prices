@@ -65,6 +65,13 @@ The setup searches your automations, scripts, dashboards and the helpers you mad
 | Remaining time, starts in, duration of periods and price phases | Attributes ending in `_minutes` held seconds, in version 1.1 | They hold minutes |
 | **Best Price Starts In** (`best_price_next_in_minutes`), **Peak Price Starts In** (`peak_price_next_in_minutes`) | 0 without a further period, in version 1.1 | Unknown |
 
+### Cards and tools of others
+
+- **Cards that only read an entity keep working.** The entity keeps its ID.
+- **Cards and tools that talk to `tibber_prices` directly no longer get data from it after the move**, until they support this integration. An example is the [Wattrio Energy Graph](https://github.com/spikesch/wattrio-energy-graph), which calls the actions `tibber_prices.get_chartdata` and `tibber_prices.get_price` with an `entry_id`.
+
+The list only names such a card if `tibber_prices` stands in its settings. A card that finds the integration on its own, or has nothing but the `entry_id` in its settings, is not listed.
+
 ### What the setup cannot search
 
 Look for `tibber_prices` and `tibber-prices` yourself in:
