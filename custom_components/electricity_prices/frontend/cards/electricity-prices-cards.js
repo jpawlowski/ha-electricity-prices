@@ -10,7 +10,7 @@
  * them under a URL with its version, so an update never mixes old and new modules.
  *
  * Each module imports only from those before it: util → time → data → ui → config → strings,
- * styles → reload → base → the cards (forecast → now, chart → energy) → this entry; the tile
+ * styles → reload → base → battery (the energy card's) → the cards (forecast → now, chart → energy) → this entry; the tile
  * feature (outlook-feature) needs only util to config, strings and reload. The editors
  * (editors.js) come after the cards and are loaded on demand only, by import() from base.js.
  */
@@ -31,6 +31,7 @@ import "./ui.js";
 import "./config.js";
 import "./styles.js";
 import "./reload.js";
+import "./battery.js";
 
 // Read when asked: Home Assistant sets the page's language after this module has loaded, and the
 // card picker reads the names when it opens

@@ -237,7 +237,8 @@ into every frontend with `add_extra_js_url`. They are plain web components as na
   other card's real editor one level down (`nestedCards`).
 - The energy card extends the chart card through hooks and adds the Energy dashboard's solar forecast, production,
   battery and grid. Its data comes from `energy/get_prefs`, `energy/solar_forecast` and
-  `recorder/statistics_during_period`, cached once per page (`solarData()`).
+  `recorder/statistics_during_period`, cached once per page (`solarData()`). The plan of a home battery (`battery.js`)
+  comes from the attributes of its recommendation sensor, found through the battery device's `via_device_id`.
 - All cards read the price sensor through `priceState()` (`data.js`), which applies the `price_source` option. With
   `feed_in`, it takes the prices from `outlook_quarters.feed_in`, without levels, and `homePeriods()` returns the best
   feed-in periods instead of the best and peak price periods.
