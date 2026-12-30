@@ -578,6 +578,59 @@ if (caseName === "forecast") {
   search("predicted prices");
 }
 
+// The energy card says where the Energy dashboard has nothing it adds, and shows made-up curves in
+// the card picker only
+const energy = async ({ sources, fail, picker, preview, admin = true }) => {
+  const hass = makeHass(SERIES[caseName]);
+  hass.user = { is_admin: admin };
+  hass.callWS = ({ type }) => {
+    if (type !== "energy/get_prefs") return Promise.resolve({});
+    return fail ? Promise.reject({ code: fail }) : Promise.resolve({ energy_sources: sources || [] });
+  };
+  // Each run asks anew: the answer is shared by time zone for a while
+  hass.states["sensor.price"].attributes.home_time_zone = energy.zones.shift();
+  const element = new (registry.get("electricity-prices-energy-card"))();
+  element.setConfig({ device_id: "home" });
+  if (picker) element.parent = { localName: "hui-card-picker" };
+  if (preview) element.preview = true;
+  element.hass = hass;
+  for (let round = 0; round < 5; round += 1) {
+    flush();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const note = element.shadowRoot.querySelector(".energy-note");
+  return { note: note.hidden ? "" : note.innerHTML, element };
+};
+energy.zones = ["Europe/Stockholm", "Europe/Paris", "Europe/Madrid", "Europe/Rome", "Europe/Vienna", "Europe/Prague"];
+if (caseName === "normal") {
+  try {
+    const none = await energy({ sources: [] });
+    expect("says what is missing, with the way there", none.note.includes("no solar panels") && none.note.includes('href="/config/energy"'));
+    expect("no setup at all counts too", (await energy({ fail: "not_found" })).note.includes("no solar panels"));
+    expect("a failed request says nothing", (await energy({ fail: "timeout" })).note === "");
+    expect("nothing to say with a battery", (await energy({ sources: [{ type: "battery" }] })).note === "");
+    // (The picker hands the card its config and `hass`, and never sets `preview`)
+    const picked = await energy({ sources: [], picker: true });
+    expect("the picker shows an example and says so", picked.note.includes("Example") && picked.element._availableSeries().includes("charge"));
+    expect("beside the editor the home's own data", !(await energy({ sources: [], preview: true })).note.includes("Example"));
+  } catch (error) {
+    failures.push(`energy card sources: ${error.stack}`);
+  }
+  search("energy card sources");
+}
+
+// Home Assistant sets the page's language after this module has loaded, and the picker reads the
+// names when it opens
+if (caseName === "normal") {
+  document.documentElement.lang = "de";
+  const card = window.customCards.find((each) => each.type === "electricity-prices-energy-card");
+  expect("the picker reads the card's name in the page's language", card.name === "Strompreise mit Solar & Batterie");
+  expect("and its description", card.description.startsWith("Das Preisdiagramm"));
+  expect("and the feature's name", window.customCardFeatures[0].name === "Preisvorschau");
+  document.documentElement.lang = "en";
+  written.length = 0;
+}
+
 // The now card's extra value: any sensor beside the price, nothing for one without a value
 function extraHass(state) {
   const hass = makeHass(SERIES[caseName]);
