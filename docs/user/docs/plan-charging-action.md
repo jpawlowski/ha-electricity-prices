@@ -160,7 +160,7 @@ Each entry in `charging.schedule.intervals[]` includes:
 
 ## Before tomorrow's prices are published
 
-The response carries `prices_known_until`, `search_range_covered` and `latest_start`, as described under [How far the prices are known](scheduling-actions.md#how-far-the-prices-are-known). `latest_start` counts back from `must_finish_by`, or else from `must_reach_by`, by the charging time planned.
+The response carries `prices_known_until`, `search_range_covered` and `latest_start`, as described under [How far the prices are known](scheduling-actions.md#how-far-the-prices-are-known). `latest_start` is the last start from which the amount you asked for still fits at full power before `must_finish_by` and `must_reach_by`. It stays the same when the plan is shortened or cannot be made. With `must_reach_by` alone, `search_range_covered` says whether the prices reach that moment.
 
 ## Reason Codes
 

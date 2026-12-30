@@ -115,3 +115,41 @@ async def test_covered_once_tomorrow_is_there(hass: HomeAssistant, init_integrat
 
     assert response["search_range_covered"] is True
     assert response["prices_known_until"] == (MIDNIGHT + timedelta(days=1)).isoformat()
+
+
+CHARGE = {"battery_capacity_kwh": 10, "current_soc_percent": 50, "target_soc_percent": 70, "max_charge_power_w": 2000}
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_the_latest_start_is_for_the_whole_amount(hass: HomeAssistant) -> None:
+    """A plan shortened or not made at all must not move the latest start to where only a part still fits."""
+    # Far more than the hours until the deadline hold: nothing full can be planned
+    response = await _call(
+        hass,
+        "plan_charging",
+        **{**CHARGE, "target_soc_percent": 100, "max_charge_power_w": 200},
+        must_finish_by=DEADLINE,
+    )
+
+    assert datetime.fromisoformat(response["latest_start"]) == DEADLINE - timedelta(hours=25)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_the_latest_start_is_there_without_a_plan(hass: HomeAssistant) -> None:
+    """With no price of the level asked for, the caller needs the latest start most."""
+    response = await _call(
+        hass, "plan_charging", **CHARGE, must_finish_by=DEADLINE, max_price_level="very_cheap", allow_relaxation=False
+    )
+
+    assert response["intervals_found"] is False
+    assert datetime.fromisoformat(response["latest_start"]) == DEADLINE - timedelta(hours=1)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_covered_up_to_the_deadline_of_the_charge(hass: HomeAssistant) -> None:
+    """By six tonight is within today's prices, however far the search looks by default."""
+    by_six = NOW.replace(hour=18)
+    response = await _call(hass, "plan_charging", **CHARGE, must_reach_soc_percent=70, must_reach_by=by_six)
+
+    assert response["search_range_covered"] is True
+    assert datetime.fromisoformat(response["latest_start"]) == by_six - timedelta(hours=1)
