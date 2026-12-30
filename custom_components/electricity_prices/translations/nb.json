@@ -5,11 +5,13 @@
         "title": "Velg priskilde",
         "description": "Hvor skal prisene komme fra?",
         "menu_options": {
+          "takeover": "Flytt fra Tibber Prices",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "exchange": "Børspriser"
         },
         "menu_option_descriptions": {
+          "takeover": "Du bruker integrasjonen «Tibber Prices & Planning»: ta med hjemmene dine med innstillinger, entiteter og historikk.",
           "tibber": "Hvis Tibber er strømleverandøren din: Tibber oppgir prisen i avtalen din. Utenfor Tyskland og Nederland kan nettleie og avgifter mangle.",
           "octopus_germany": "Hvis Octopus er strømleverandøren din i Tyskland: Octopus oppgir den ferdige prisen i avtalen din.",
           "exchange": "For alle andre strømleverandører, også med fast eller tidsavhengig pris: avgifter og nettleie legger du inn selv. I mange land trenger du ingen konto."
@@ -220,6 +222,38 @@
           "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
         },
         "submit": "Fortsett"
+      },
+      "takeover": {
+        "title": "Hvilken konto vil du flytte?",
+        "description": "«Tibber Prices & Planning» har hjem fra flere Tibber-kontoer. Én konto flyttes om gangen, med alle hjemmene.",
+        "data": {
+          "account": "Konto"
+        },
+        "data_description": {
+          "account": "Du kan flytte de andre etterpå på samme måte."
+        },
+        "submit": "Fortsett"
+      },
+      "takeover_token": {
+        "title": "Skriv inn Tibber API-token",
+        "description": "Tibber godtar ikke lenger tokenet som «Tibber Prices & Planning» bruker. Hent et nytt på {tibber_url} og skriv det inn her. Ingenting er endret så langt.",
+        "data": {
+          "access_token": "API-tilgangstoken"
+        },
+        "data_description": {
+          "access_token": "Det må høre til samme Tibber-konto som før."
+        },
+        "submit": "Sjekk token"
+      },
+      "takeover_preview": {
+        "title": "Hva som flyttes",
+        "description": "**Disse hjemmene flyttes:**\n{homes}\n\n**Dette blir med:** innstillinger, tidsreisevisninger, enheter og alle entiteter med navn, områder, etiketter og historikk. Automasjonene og dashbordene dine fortsetter å virke der de bruker en entitet eller en enhet.\n\n**Dette blir ikke med:** lagrede priser, som hentes på nytt, og en `chart_export`-del i `configuration.yaml`.\n\n**Dette må du endre selv etterpå, steder: {count}**\n\n{changes}\n\nDu ser denne listen igjen til slutt og under **Innstillinger → System → Reparasjoner**.",
+        "submit": "Fortsett"
+      },
+      "takeover_confirm": {
+        "title": "Ta en sikkerhetskopi først",
+        "description": "Når flyttingen er vellykket, finnes det ingen knapp for å angre. Bare en sikkerhetskopi gir deg tilbake det du hadde. [Ta en sikkerhetskopi nå]({backup_url}) hvis du ikke har en fersk.\n\nUnder flyttingen er prisentitetene dine utilgjengelige en kort stund. Går noe galt, fortsetter «Tibber Prices & Planning» som før.",
+        "submit": "Flytt nå"
       }
     },
     "error": {
@@ -248,9 +282,17 @@
       "reconfigure_successful": "Integrasjonen bruker de nye innstillingene.",
       "no_credentials": "{provider} trenger ingen tilgangsdata, så det er ingenting å endre her. Innstillingene til et hjem åpner du med tannhjulet ved siden av.",
       "source_already_configured": "{provider} er allerede satt opp. For å legge til et hjem eller prisområde til åpner du integrasjonen og velger **Legg til hjem**.",
-      "source_gone": "Denne oppføringen bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern den og legg til integrasjonen på nytt med **Børspriser**."
+      "source_gone": "Denne oppføringen bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern den og legg til integrasjonen på nytt med **Børspriser**.",
+      "takeover_successful": "**Hjemmene dine er flyttet.** Entiteter, enheter og historikk er her nå.\n\n«Tibber Prices & Planning» er slått av, men ikke slettet. **Ikke slett den ennå.** Etter neste omstart av Home Assistant tilbyr en melding under **Innstillinger → System → Reparasjoner** å slette den.\n\n**Dette må du endre selv nå:**\n\n{changes}\n\nDu finner denne listen under **Innstillinger → System → Reparasjoner** til du bekrefter den der.",
+      "takeover_failed": "**Flyttingen virket ikke, og ingenting er endret.** «Tibber Prices & Planning» fortsetter som før. Årsaken står i loggen under **Innstillinger → System → Logger**. Start Home Assistant på nytt og prøv igjen.",
+      "takeover_unfinished": "**Flyttingen er ikke ferdig ennå.** Ingenting er tapt. Start Home Assistant på nytt, så fortsetter den av seg selv. Ikke slett «Tibber Prices & Planning» før det.",
+      "takeover_blocked": "**Flyttingen kan ikke starte ennå.** Ingenting er endret.\n\n{problems}\n\nStart flyttingen på nytt etterpå.",
+      "takeover_no_connection": "Tibber kan ikke nås akkurat nå eller svarer ikke som det skal. Ingenting er endret. Sjekk internettforbindelsen og start flyttingen på nytt om noen minutter.",
+      "takeover_nothing": "«Tibber Prices & Planning» har ingen flere hjem som kan flyttes.",
+      "takeover_successful_in_use": "**Hjemmene dine er flyttet.** Entiteter, enheter og historikk er her nå.\n\nI «Tibber Prices & Planning» er disse hjemmene slått av, men ikke slettet. **Ikke slett dem ennå.** Etter neste omstart av Home Assistant tilbyr en melding under **Innstillinger → System → Reparasjoner** å slette dem. De andre hjemmene der fortsetter, så ikke fjern selve «Tibber Prices & Planning».\n\n**Dette må du endre selv nå:**\n\n{changes}\n\nDu finner denne listen under **Innstillinger → System → Reparasjoner** til du bekrefter den der."
     },
     "progress": {
+      "takeover": "Hjemmene dine flyttes. Det tar et øyeblikk. Lukker du dette vinduet, fortsetter flyttingen.",
       "check_token": "{provider} kontrollerer tokenet ditt. Det kan ta opptil ett minutt."
     }
   },
@@ -6079,6 +6121,61 @@
     "service_token_rejected": {
       "title": "{service} godtar ikke tokenet",
       "description": "{service} godtar ikke tokenet ditt lenger og kan ikke levere før du skriver inn et nytt. I mellomtiden spørres de andre tjenestene. Åpne integrasjonen, velg **Konfigurer på nytt** i menyen med tre prikker for oppføringen, og skriv inn et nytt token. Meldingen forsvinner så snart tokenet virker."
+    },
+    "takeover_done": {
+      "title": "Flytting fra Tibber Prices: dette må du fortsatt endre",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dette må du fortsatt endre",
+            "description": "Hjemmene i **{title}** er flyttet. Dette endrer du selv:\n\n{changes}\n\nBekreft når du er ferdig. Meldingen forsvinner da for godt."
+          }
+        }
+      }
+    },
+    "takeover_old_entries": {
+      "title": "«Tibber Prices & Planning» kan slettes nå",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Slette «Tibber Prices & Planning»?",
+            "description": "Disse hjemmene er flyttet, og alt er på plass: {homes}. «Tibber Prices & Planning» er bare slått av så langt.\n\nNår du bekrefter, slettes disse hjemmene der. Entitetene dine og historikken blir værende. Deretter kan du fjerne «Tibber Prices & Planning» i Marketplace."
+          }
+        }
+      }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Gamle hjem i «Tibber Prices & Planning» kan slettes nå",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Slette de gamle hjemmene?",
+            "description": "Disse hjemmene er flyttet, og alt er på plass: {homes}. I «Tibber Prices & Planning» er de bare slått av så langt.\n\nNår du bekrefter, slettes disse hjemmene der. Entitetene dine og historikken blir værende. «Tibber Prices & Planning» har fortsatt andre hjem, så ikke fjern den."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Flytting fra Tibber Prices: Flyttingen virket ikke, og ingenting er endret",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Flyttingen virket ikke, og ingenting er endret",
+            "description": "**Flyttingen virket ikke, og ingenting er endret.** «Tibber Prices & Planning» fortsetter som før. Årsaken står i loggen under **Innstillinger → System → Logger**. Start Home Assistant på nytt og prøv igjen."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Flytting fra Tibber Prices: Flyttingen er ikke ferdig ennå",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Flyttingen er ikke ferdig ennå",
+            "description": "**Flyttingen er ikke ferdig ennå.** Ingenting er tapt. Start Home Assistant på nytt, så fortsetter den av seg selv. Ikke slett «Tibber Prices & Planning» før det."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -6273,6 +6370,12 @@
     },
     "battery_target_below_reserve": {
       "message": "Nivået det lades opp til ({target} %) må være over reserven ({reserve} %)."
+    },
+    "takeover_failed": {
+      "message": "«{title}» kunne ikke overtas fra Tibber Prices & Planning. Loggen sier hvorfor. Last inn oppføringen på nytt for å prøve igjen."
+    },
+    "takeover_changed": {
+      "message": "Et hjem ble endret i Tibber Prices & Planning mens det ble overtatt. Oppsettet starter på nytt."
     }
   },
   "services": {
@@ -7802,6 +7905,39 @@
       "options": {
         "exchange": "Utgangspunktet er børsprisen, og en fast betaling kommer i stedet for den.",
         "fixed": "Priskilden din oppgir ikke børsprisen, så legg inn det du får som en fast betaling."
+      }
+    },
+    "takeover": {
+      "options": {
+        "problem_outdated": "Oppdater «Tibber Prices & Planning» til versjon 1.1.0 eller nyere og start Home Assistant på nytt. Er hjemmet deaktivert der, aktiver det én gang.",
+        "problem_too_new": "Dette hjemmet kommer fra en nyere versjon av «Tibber Prices & Planning». Oppdater «Electricity Prices & Planning».",
+        "problem_unreadable": "Opplysningene om dette hjemmet er ufullstendige. Slett det i «Tibber Prices & Planning» hvis du ikke trenger det lenger.",
+        "problem_already_set_up": "Dette hjemmet er allerede satt opp her. Fjern det her for å flytte det med historikken din, eller slett det i «Tibber Prices & Planning».",
+        "problem_ids_taken": "Det finnes rester av dette hjemmet her. Fjern entiteter fra «Electricity Prices & Planning» som ikke lenger leveres, og start Home Assistant på nytt.",
+        "problem_account_disabled": "Tibber-kontoen din er deaktivert i «Electricity Prices & Planning». Aktiver den.",
+        "views": "Tidsreisevisninger: {count}",
+        "was_disabled": "Deaktivert så langt. Det kjører etter flyttingen.",
+        "without_prices": "Har ingen priser akkurat nå. Det blir med, men entitetene er utilgjengelige til det finnes priser.",
+        "place_automation": "Automasjon",
+        "place_script": "Skript",
+        "place_dashboard": "Dashbord",
+        "place_helper": "Hjelper",
+        "replace": "Erstatt `{found}` med `{use}`",
+        "no_counterpart": "Fjern `{found}`, det finnes ingen erstatning",
+        "field": "i stedet for `{old}` skriver du `{new}: {value}`",
+        "field_to_choose": "i stedet for `{old}` velger du `{new}`",
+        "renamed_attribute": "`{entity}`: attributtet `{found}` heter nå `{use}`",
+        "minutes": "`{entity}`: attributtet `{found}` er nå i minutter, før var det sekunder",
+        "no_period": "`{entity}`: verdien er nå ukjent når ingen ny periode er kjent, før var den 0",
+        "nothing_found": "Det ble ikke funnet noe du må endre.",
+        "unread": "**Ikke gjennomsøkt**, fordi de er deaktivert eller skrevet i YAML: {places}",
+        "not_searched": "**Se etter selv** hvis du skriver YAML-filer: dashbord, maler, pakker og temaer i filer kan ikke gjennomsøkes. Se etter `tibber_prices` og `tibber-prices` der.",
+        "changed_values": "**Prisvurderinger:** attributtene heter `rating_id` og `rating_value` her, ikke lenger `level_id` og `level_value`.",
+        "changed_times": "**Tider:** attributter som slutter på `_minutes` er i minutter her, før var det sekunder. Tiden til neste periode er ukjent i stedet for 0 når det ikke finnes noen.",
+        "account": "i `{new}` skriver du `{value}`, Tibber-kontoen din her",
+        "account_to_choose": "i `{new}` velger du Tibber-kontoen din her",
+        "maybe_renamed_attribute": "`{entity}`: hvis attributtet `{found}` leses herfra, heter det nå `{use}`",
+        "maybe_minutes": "`{entity}`: hvis attributtet `{found}` leses herfra, er det nå i minutter, før var det sekunder"
       }
     }
   }

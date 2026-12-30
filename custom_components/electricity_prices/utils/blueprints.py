@@ -119,6 +119,14 @@ async def async_apply_selection(hass: HomeAssistant, selected: list[str]) -> Non
         await async_reload_automations(hass)
 
 
+async def async_adopt_selection(hass: HomeAssistant, domain: str) -> None:
+    """Install the blueprints that the user selected in an integration this one takes over, beside those selected here."""
+    data = await Store[dict[str, list[str]]](hass, 1, f"{domain}.blueprints").async_load()
+    selected = await async_load_selection(hass)
+    if added := [name for name in APPLIANCE_BLUEPRINTS if data and name in data["selected"] and name not in selected]:
+        await async_apply_selection(hass, [*selected, *added])
+
+
 async def async_forget_blueprints(hass: HomeAssistant) -> None:
     """Remove what nothing uses, and the selection, together with the last config entry."""
     removed = await hass.async_add_executor_job(remove_blueprints, hass.config.config_dir, _in_use(hass))

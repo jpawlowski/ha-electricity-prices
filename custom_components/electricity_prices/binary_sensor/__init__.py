@@ -39,6 +39,7 @@ async def async_setup_entry(
     unavailable = unavailable_home_details(entry)
     available = [description for description in ENTITY_DESCRIPTIONS if description.key not in unavailable]
 
+    offered: set[str] = set()
     for home in entry.runtime_data.homes_and_views():
         coordinator = home.coordinator
         # Headless views expose diagnostic sensors only (see sensor/__init__.py)
@@ -57,7 +58,8 @@ async def async_setup_entry(
                 and description.key not in PRICE_DEPENDENT_DIAGNOSTIC_KEYS
             )
         ]
-        async_add_entities(
-            (ElectricityPricesBinarySensor(coordinator, description) for description in descriptions),
-            config_subentry_id=home.subentry_id,
-        )
+        entities = [ElectricityPricesBinarySensor(coordinator, description) for description in descriptions]
+        async_add_entities(entities, config_subentry_id=home.subentry_id)
+        offered |= {str(entity.unique_id) for entity in entities}
+
+    entry.runtime_data.offered[Platform.BINARY_SENSOR] = offered

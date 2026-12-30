@@ -5,11 +5,13 @@
         "title": "Preisquelle wählen",
         "description": "Woher sollen die Preise kommen?",
         "menu_options": {
+          "takeover": "Von Tibber Prices umziehen",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "exchange": "Börsenpreise"
         },
         "menu_option_descriptions": {
+          "takeover": "Du nutzt die Integration „Tibber Prices & Planning“: Übernimm deine Zuhause mit Einstellungen, Entitäten und Verlauf.",
           "tibber": "Wenn Tibber dein Stromanbieter ist: Tibber liefert den Preis deines Vertrags. Außerhalb Deutschlands und der Niederlande können Netzentgelt und Steuern fehlen.",
           "octopus_germany": "Wenn Octopus in Deutschland dein Stromanbieter ist: Octopus liefert den fertigen Preis deines Tarifs.",
           "exchange": "Für jeden anderen Stromanbieter, auch bei festem oder zeitabhängigem Preis: Entgelte und Steuern trägst du selbst ein. In vielen Ländern ohne Konto."
@@ -220,6 +222,38 @@
           "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin."
         },
         "submit": "Weiter"
+      },
+      "takeover": {
+        "title": "Welches Konto möchtest du umziehen?",
+        "description": "„Tibber Prices & Planning“ hat Zuhause aus mehreren Tibber-Konten. Es zieht immer ein Konto um, mit allen seinen Zuhause.",
+        "data": {
+          "account": "Konto"
+        },
+        "data_description": {
+          "account": "Die anderen kannst du danach genauso umziehen."
+        },
+        "submit": "Weiter"
+      },
+      "takeover_token": {
+        "title": "Tibber-API-Token eingeben",
+        "description": "Tibber nimmt den Token nicht mehr an, den „Tibber Prices & Planning“ verwendet. Hol dir einen neuen unter {tibber_url} und gib ihn hier ein. Bisher hat sich nichts geändert.",
+        "data": {
+          "access_token": "API-Zugriffstoken"
+        },
+        "data_description": {
+          "access_token": "Er muss zum selben Tibber-Konto gehören wie bisher."
+        },
+        "submit": "Token prüfen"
+      },
+      "takeover_preview": {
+        "title": "Was umzieht",
+        "description": "**Diese Zuhause ziehen um:**\n{homes}\n\n**Das kommt mit:** Einstellungen, Zeitreise-Ansichten, Geräte und alle Entitäten mit Namen, Bereichen, Labels und Verlauf. Deine Automationen und Dashboards funktionieren weiter, soweit sie eine Entität oder ein Gerät verwenden.\n\n**Das kommt nicht mit:** gespeicherte Preise, sie werden neu abgerufen, und ein Abschnitt `chart_export` in der `configuration.yaml`.\n\n**Das musst du danach selbst ändern, Stellen: {count}**\n\n{changes}\n\nDu siehst diese Liste am Ende noch einmal und unter **Einstellungen → System → Reparaturen**.",
+        "submit": "Weiter"
+      },
+      "takeover_confirm": {
+        "title": "Mach zuerst ein Backup",
+        "description": "Hat der Umzug geklappt, gibt es keinen Knopf, um ihn rückgängig zu machen. Nur ein Backup bringt den alten Stand zurück. [Mach jetzt ein Backup]({backup_url}), wenn du kein aktuelles hast.\n\nWährend des Umzugs sind deine Preis-Entitäten kurz nicht verfügbar. Geht etwas schief, läuft „Tibber Prices & Planning“ weiter wie bisher.",
+        "submit": "Jetzt umziehen"
       }
     },
     "error": {
@@ -248,9 +282,17 @@
       "reconfigure_successful": "Die Integration verwendet die neuen Einstellungen.",
       "no_credentials": "{provider} braucht keine Zugangsdaten, hier gibt es also nichts zu ändern. Die Einstellungen eines Zuhauses öffnest du mit dem Zahnrad daneben.",
       "source_already_configured": "{provider} ist bereits eingerichtet. Um ein weiteres Zuhause oder eine weitere Preiszone hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",
-      "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu."
+      "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu.",
+      "takeover_successful": "**Deine Zuhause sind umgezogen.** Entitäten, Geräte und Verlauf sind jetzt hier.\n\n„Tibber Prices & Planning“ ist abgeschaltet, aber nicht gelöscht. **Lösche es noch nicht.** Nach dem nächsten Neustart von Home Assistant bietet dir ein Hinweis unter **Einstellungen → System → Reparaturen** das Löschen an.\n\n**Das musst du jetzt selbst ändern:**\n\n{changes}\n\nDu findest diese Liste unter **Einstellungen → System → Reparaturen**, bis du sie dort bestätigst.",
+      "takeover_failed": "**Der Umzug hat nicht geklappt, und es hat sich nichts geändert.** „Tibber Prices & Planning“ läuft weiter wie bisher. Der Grund steht im Protokoll unter **Einstellungen → System → Protokolle**. Starte Home Assistant neu und versuche es noch einmal.",
+      "takeover_unfinished": "**Der Umzug ist noch nicht fertig.** Es ist nichts verloren. Starte Home Assistant neu, dann geht er von selbst weiter. Lösche „Tibber Prices & Planning“ bis dahin nicht.",
+      "takeover_blocked": "**Der Umzug kann noch nicht beginnen.** Es hat sich nichts geändert.\n\n{problems}\n\nStarte den Umzug danach noch einmal.",
+      "takeover_no_connection": "Tibber ist gerade nicht erreichbar oder antwortet nicht richtig. Es hat sich nichts geändert. Prüfe deine Internetverbindung und starte den Umzug in ein paar Minuten noch einmal.",
+      "takeover_nothing": "„Tibber Prices & Planning“ hat keine Zuhause mehr, die umziehen könnten.",
+      "takeover_successful_in_use": "**Deine Zuhause sind umgezogen.** Entitäten, Geräte und Verlauf sind jetzt hier.\n\nIn „Tibber Prices & Planning“ sind diese Zuhause abgeschaltet, aber nicht gelöscht. **Lösche sie noch nicht.** Nach dem nächsten Neustart von Home Assistant bietet dir ein Hinweis unter **Einstellungen → System → Reparaturen** das Löschen an. Die übrigen Zuhause dort laufen weiter, entferne „Tibber Prices & Planning“ selbst also nicht.\n\n**Das musst du jetzt selbst ändern:**\n\n{changes}\n\nDu findest diese Liste unter **Einstellungen → System → Reparaturen**, bis du sie dort bestätigst."
     },
     "progress": {
+      "takeover": "Deine Zuhause ziehen um. Das dauert einen Moment. Schließt du dieses Fenster, geht der Umzug trotzdem weiter.",
       "check_token": "{provider} prüft dein Token. Das kann bis zu einer Minute dauern."
     }
   },
@@ -6079,6 +6121,61 @@
     "service_token_rejected": {
       "title": "{service} akzeptiert den Token nicht",
       "description": "{service} nimmt deinen Token nicht mehr an und kann erst wieder liefern, wenn du einen neuen eingibst. Bis dahin werden die anderen Dienste gefragt. Öffne die Integration, wähle beim Eintrag im Menü mit den drei Punkten **Neu konfigurieren** und gib einen neuen Token ein. Der Hinweis verschwindet, sobald der Token funktioniert."
+    },
+    "takeover_done": {
+      "title": "Umzug von Tibber Prices: Das musst du noch ändern",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Das musst du noch ändern",
+            "description": "Die Zuhause von **{title}** sind umgezogen. Das änderst du selbst:\n\n{changes}\n\nBestätige, wenn du fertig bist. Der Hinweis verschwindet dann endgültig."
+          }
+        }
+      }
+    },
+    "takeover_old_entries": {
+      "title": "„Tibber Prices & Planning“ kann jetzt gelöscht werden",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "„Tibber Prices & Planning“ löschen?",
+            "description": "Diese Zuhause sind umgezogen, und alles ist an seinem Platz: {homes}. „Tibber Prices & Planning“ ist bisher nur abgeschaltet.\n\nWenn du bestätigst, werden diese Zuhause dort gelöscht. Deine Entitäten und ihr Verlauf bleiben. Danach kannst du „Tibber Prices & Planning“ im Marketplace entfernen."
+          }
+        }
+      }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Alte Zuhause in „Tibber Prices & Planning“ können jetzt gelöscht werden",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Alte Zuhause löschen?",
+            "description": "Diese Zuhause sind umgezogen, und alles ist an seinem Platz: {homes}. In „Tibber Prices & Planning“ sind sie bisher nur abgeschaltet.\n\nWenn du bestätigst, werden diese Zuhause dort gelöscht. Deine Entitäten und ihr Verlauf bleiben. „Tibber Prices & Planning“ hat noch andere Zuhause, entferne es also nicht."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Umzug von Tibber Prices: Der Umzug hat nicht geklappt, und es hat sich nichts geändert",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Der Umzug hat nicht geklappt, und es hat sich nichts geändert",
+            "description": "**Der Umzug hat nicht geklappt, und es hat sich nichts geändert.** „Tibber Prices & Planning“ läuft weiter wie bisher. Der Grund steht im Protokoll unter **Einstellungen → System → Protokolle**. Starte Home Assistant neu und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Umzug von Tibber Prices: Der Umzug ist noch nicht fertig",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Der Umzug ist noch nicht fertig",
+            "description": "**Der Umzug ist noch nicht fertig.** Es ist nichts verloren. Starte Home Assistant neu, dann geht er von selbst weiter. Lösche „Tibber Prices & Planning“ bis dahin nicht."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -6273,6 +6370,12 @@
     },
     "battery_target_below_reserve": {
       "message": "Der Stand, bis zu dem geladen wird ({target} %), muss über der Reserve ({reserve} %) liegen."
+    },
+    "takeover_failed": {
+      "message": "„{title}“ konnte nicht aus Tibber Prices & Planning übernommen werden. Warum, steht im Protokoll. Lade den Eintrag neu, um es noch einmal zu versuchen."
+    },
+    "takeover_changed": {
+      "message": "Ein Zuhause wurde in Tibber Prices & Planning geändert, während es übernommen wurde. Die Einrichtung beginnt von vorn."
     }
   },
   "services": {
@@ -7802,6 +7905,39 @@
       "options": {
         "exchange": "Grundlage ist der Börsenpreis, eine feste Vergütung tritt an seine Stelle.",
         "fixed": "Deine Preisquelle nennt den Börsenpreis nicht, trage deshalb als feste Vergütung ein, was du bekommst."
+      }
+    },
+    "takeover": {
+      "options": {
+        "problem_outdated": "Aktualisiere „Tibber Prices & Planning“ auf Version 1.1.0 oder neuer und starte Home Assistant neu. Ist das Zuhause dort deaktiviert, aktiviere es einmal.",
+        "problem_too_new": "Dieses Zuhause stammt aus einer neueren Version von „Tibber Prices & Planning“. Aktualisiere „Electricity Prices & Planning“.",
+        "problem_unreadable": "Die Angaben zu diesem Zuhause sind unvollständig. Lösche es in „Tibber Prices & Planning“, wenn du es nicht mehr brauchst.",
+        "problem_already_set_up": "Dieses Zuhause ist hier schon eingerichtet. Entferne es hier, damit das mit deinem Verlauf umziehen kann, oder lösche es in „Tibber Prices & Planning“.",
+        "problem_ids_taken": "Von diesem Zuhause gibt es hier noch Reste. Entferne Entitäten von „Electricity Prices & Planning“, die nicht mehr bereitgestellt werden, und starte Home Assistant neu.",
+        "problem_account_disabled": "Dein Tibber-Konto ist in „Electricity Prices & Planning“ deaktiviert. Aktiviere es.",
+        "views": "Zeitreise-Ansichten: {count}",
+        "was_disabled": "Bisher deaktiviert. Nach dem Umzug läuft es.",
+        "without_prices": "Hat gerade keine Preise. Es kommt mit, aber seine Entitäten sind nicht verfügbar, bis es Preise gibt.",
+        "place_automation": "Automation",
+        "place_script": "Skript",
+        "place_dashboard": "Dashboard",
+        "place_helper": "Helfer",
+        "replace": "Ersetze `{found}` durch `{use}`",
+        "no_counterpart": "Entferne `{found}`, dafür gibt es keinen Ersatz",
+        "field": "statt `{old}` trägst du `{new}: {value}` ein",
+        "field_to_choose": "statt `{old}` wählst du `{new}`",
+        "renamed_attribute": "`{entity}`: Das Attribut `{found}` heißt jetzt `{use}`",
+        "minutes": "`{entity}`: Das Attribut `{found}` enthält jetzt Minuten, vorher waren es Sekunden",
+        "no_period": "`{entity}`: Der Wert ist jetzt unbekannt, wenn keine weitere Periode feststeht, vorher war er 0",
+        "nothing_found": "Es wurde nichts gefunden, was du ändern musst.",
+        "unread": "**Nicht durchsucht**, weil sie deaktiviert sind oder in YAML stehen: {places}",
+        "not_searched": "**Sieh selbst nach**, wenn du YAML-Dateien schreibst: Dashboards, Templates, Packages und Themes in Dateien lassen sich nicht durchsuchen. Suche dort nach `tibber_prices` und `tibber-prices`.",
+        "changed_values": "**Preisbewertungen:** Die Attribute heißen hier `rating_id` und `rating_value`, nicht mehr `level_id` und `level_value`.",
+        "changed_times": "**Zeiten:** Attribute mit der Endung `_minutes` enthalten hier Minuten, vorher waren es Sekunden. Die Zeit bis zur nächsten Periode ist unbekannt statt 0, wenn es keine gibt.",
+        "account": "bei `{new}` trägst du `{value}` ein, dein Tibber-Konto hier",
+        "account_to_choose": "bei `{new}` wählst du dein Tibber-Konto hier",
+        "maybe_renamed_attribute": "`{entity}`: Falls das Attribut `{found}` von hier stammt, heißt es jetzt `{use}`",
+        "maybe_minutes": "`{entity}`: Falls das Attribut `{found}` von hier stammt, enthält es jetzt Minuten, vorher waren es Sekunden"
       }
     }
   }

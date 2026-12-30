@@ -17,6 +17,10 @@ This integration is not an official product of Tibber and is not endorsed by it.
 
 ## Setup
 
+:::tip Coming from Tibber Prices & Planning?
+Do not set up your home again. The setup can take it over with its settings, entities and history: [Moving from Tibber Prices](move-from-tibber-prices.md).
+:::
+
 1. Go to **Settings → Devices & Services** and select **+ Add Integration**
 2. Search for **Electricity Prices & Planning**
 3. Select **Tibber** as the source of the prices

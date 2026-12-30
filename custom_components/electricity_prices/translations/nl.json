@@ -5,11 +5,13 @@
         "title": "Prijsbron kiezen",
         "description": "Waar moeten de prijzen vandaan komen?",
         "menu_options": {
+          "takeover": "Overstappen van Tibber Prices",
           "tibber": "Tibber",
           "octopus_germany": "Octopus Energy Germany",
           "exchange": "Beursprijzen"
         },
         "menu_option_descriptions": {
+          "takeover": "Je gebruikt de integratie „Tibber Prices & Planning”: neem je huizen over met instellingen, entiteiten en geschiedenis.",
           "tibber": "Als Tibber je stroomleverancier is: Tibber geeft de prijs van je contract. Buiten Duitsland en Nederland kunnen netkosten en belastingen ontbreken.",
           "octopus_germany": "Als Octopus je stroomleverancier in Duitsland is: Octopus geeft de complete prijs van je tarief.",
           "exchange": "Voor elke andere stroomleverancier, ook met een vaste of tijdsafhankelijke prijs: je heffingen en belastingen vul je zelf in. In veel landen heb je geen account nodig."
@@ -220,6 +222,38 @@
           "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
         },
         "submit": "Doorgaan"
+      },
+      "takeover": {
+        "title": "Welk account wil je overzetten?",
+        "description": "„Tibber Prices & Planning” heeft huizen van meerdere Tibber-accounts. Er verhuist telkens één account, met alle huizen.",
+        "data": {
+          "account": "Account"
+        },
+        "data_description": {
+          "account": "De andere kun je daarna op dezelfde manier overzetten."
+        },
+        "submit": "Verder"
+      },
+      "takeover_token": {
+        "title": "Voer je Tibber API-token in",
+        "description": "Tibber accepteert het token niet meer dat „Tibber Prices & Planning” gebruikt. Haal een nieuw token op bij {tibber_url} en voer het hier in. Er is nog niets veranderd.",
+        "data": {
+          "access_token": "API-toegangstoken"
+        },
+        "data_description": {
+          "access_token": "Het moet bij hetzelfde Tibber-account horen als voorheen."
+        },
+        "submit": "Token controleren"
+      },
+      "takeover_preview": {
+        "title": "Wat er verhuist",
+        "description": "**Deze huizen verhuizen:**\n{homes}\n\n**Dit gaat mee:** instellingen, tijdreisweergaven, apparaten en alle entiteiten met hun namen, ruimtes, labels en geschiedenis. Je automatiseringen en dashboards blijven werken waar ze een entiteit of apparaat gebruiken.\n\n**Dit gaat niet mee:** opgeslagen prijzen, die opnieuw worden opgehaald, en een onderdeel `chart_export` in `configuration.yaml`.\n\n**Dit moet je daarna zelf aanpassen, plaatsen: {count}**\n\n{changes}\n\nJe ziet deze lijst aan het eind nog eens en onder **Instellingen → Systeem → Reparaties**.",
+        "submit": "Verder"
+      },
+      "takeover_confirm": {
+        "title": "Maak eerst een back-up",
+        "description": "Als de verhuizing gelukt is, is er geen knop om die ongedaan te maken. Alleen een back-up brengt de oude situatie terug. [Maak nu een back-up]({backup_url}) als je geen recente hebt.\n\nTijdens de verhuizing zijn je prijsentiteiten even niet beschikbaar. Als er iets misgaat, blijft „Tibber Prices & Planning” gewoon werken.",
+        "submit": "Nu verhuizen"
       }
     },
     "error": {
@@ -248,9 +282,17 @@
       "reconfigure_successful": "De integratie gebruikt de nieuwe instellingen.",
       "no_credentials": "{provider} heeft geen toegangsgegevens nodig, dus hier valt niets te wijzigen. De instellingen van een huis open je met het tandwiel ernaast.",
       "source_already_configured": "{provider} is al ingesteld. Om nog een huis of prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
-      "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**."
+      "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**.",
+      "takeover_successful": "**Je huizen zijn verhuisd.** Entiteiten, apparaten en geschiedenis staan nu hier.\n\n„Tibber Prices & Planning” is uitgeschakeld, maar niet verwijderd. **Verwijder het nog niet.** Na de volgende herstart van Home Assistant biedt een melding onder **Instellingen → Systeem → Reparaties** aan om het te verwijderen.\n\n**Dit moet je nu zelf aanpassen:**\n\n{changes}\n\nJe vindt deze lijst onder **Instellingen → Systeem → Reparaties** totdat je haar daar bevestigt.",
+      "takeover_failed": "**De verhuizing is niet gelukt en er is niets veranderd.** „Tibber Prices & Planning” blijft gewoon werken. De reden staat in het logboek onder **Instellingen → Systeem → Logboeken**. Herstart Home Assistant en probeer het opnieuw.",
+      "takeover_unfinished": "**De verhuizing is nog niet klaar.** Er is niets verloren. Herstart Home Assistant, dan gaat ze vanzelf verder. Verwijder „Tibber Prices & Planning” tot dan niet.",
+      "takeover_blocked": "**De verhuizing kan nog niet beginnen.** Er is niets veranderd.\n\n{problems}\n\nStart de verhuizing daarna opnieuw.",
+      "takeover_no_connection": "Tibber is nu niet bereikbaar of antwoordt niet goed. Er is niets veranderd. Controleer je internetverbinding en start de verhuizing over een paar minuten opnieuw.",
+      "takeover_nothing": "„Tibber Prices & Planning” heeft geen huizen meer die kunnen verhuizen.",
+      "takeover_successful_in_use": "**Je huizen zijn verhuisd.** Entiteiten, apparaten en geschiedenis staan nu hier.\n\nIn „Tibber Prices & Planning” zijn deze huizen uitgeschakeld, maar niet verwijderd. **Verwijder ze nog niet.** Na de volgende herstart van Home Assistant biedt een melding onder **Instellingen → Systeem → Reparaties** aan om ze te verwijderen. De andere huizen daar blijven werken, dus verwijder „Tibber Prices & Planning” zelf niet.\n\n**Dit moet je nu zelf aanpassen:**\n\n{changes}\n\nJe vindt deze lijst onder **Instellingen → Systeem → Reparaties** totdat je haar daar bevestigt."
     },
     "progress": {
+      "takeover": "Je huizen verhuizen. Dit duurt even. Als je dit venster sluit, gaat de verhuizing door.",
       "check_token": "{provider} controleert je token. Dit kan tot een minuut duren."
     }
   },
@@ -6079,6 +6121,61 @@
     "service_token_rejected": {
       "title": "{service} accepteert het token niet",
       "description": "{service} accepteert je token niet meer en kan pas weer leveren als je een nieuw token invoert. Tot die tijd worden de andere diensten gevraagd. Open de integratie, kies in het menu met de drie puntjes van het item **Opnieuw configureren** en voer een nieuw token in. De melding verdwijnt zodra het token werkt."
+    },
+    "takeover_done": {
+      "title": "Overstap van Tibber Prices: dit moet je nog aanpassen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dit moet je nog aanpassen",
+            "description": "De huizen van **{title}** zijn verhuisd. Dit pas je zelf aan:\n\n{changes}\n\nBevestig als je klaar bent. De melding verdwijnt dan definitief."
+          }
+        }
+      }
+    },
+    "takeover_old_entries": {
+      "title": "„Tibber Prices & Planning” kan nu worden verwijderd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "„Tibber Prices & Planning” verwijderen?",
+            "description": "Deze huizen zijn verhuisd en alles staat op zijn plaats: {homes}. „Tibber Prices & Planning” is tot nu toe alleen uitgeschakeld.\n\nAls je bevestigt, worden deze huizen daar verwijderd. Je entiteiten en hun geschiedenis blijven. Daarna kun je „Tibber Prices & Planning” in de Marketplace verwijderen."
+          }
+        }
+      }
+    },
+    "takeover_old_entries_in_use": {
+      "title": "Oude huizen in „Tibber Prices & Planning” kunnen nu worden verwijderd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Oude huizen verwijderen?",
+            "description": "Deze huizen zijn verhuisd en alles staat op zijn plaats: {homes}. In „Tibber Prices & Planning” zijn ze tot nu toe alleen uitgeschakeld.\n\nAls je bevestigt, worden deze huizen daar verwijderd. Je entiteiten en hun geschiedenis blijven. „Tibber Prices & Planning” heeft nog andere huizen, dus verwijder het niet."
+          }
+        }
+      }
+    },
+    "takeover_failed": {
+      "title": "Overstap van Tibber Prices: De verhuizing is niet gelukt en er is niets veranderd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "De verhuizing is niet gelukt en er is niets veranderd",
+            "description": "**De verhuizing is niet gelukt en er is niets veranderd.** „Tibber Prices & Planning” blijft gewoon werken. De reden staat in het logboek onder **Instellingen → Systeem → Logboeken**. Herstart Home Assistant en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "takeover_unfinished": {
+      "title": "Overstap van Tibber Prices: De verhuizing is nog niet klaar",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "De verhuizing is nog niet klaar",
+            "description": "**De verhuizing is nog niet klaar.** Er is niets verloren. Herstart Home Assistant, dan gaat ze vanzelf verder. Verwijder „Tibber Prices & Planning” tot dan niet."
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -6273,6 +6370,12 @@
     },
     "battery_target_below_reserve": {
       "message": "Het niveau tot waar wordt geladen ({target} %) moet boven de reserve ({reserve} %) liggen."
+    },
+    "takeover_failed": {
+      "message": "„{title}” kon niet worden overgenomen uit Tibber Prices & Planning. In het logboek staat waarom. Laad het item opnieuw om het nog eens te proberen."
+    },
+    "takeover_changed": {
+      "message": "Een huis is in Tibber Prices & Planning gewijzigd terwijl het werd overgenomen. De installatie begint opnieuw."
     }
   },
   "services": {
@@ -7802,6 +7905,39 @@
       "options": {
         "exchange": "Uitgangspunt is de beursprijs, een vaste vergoeding komt ervoor in de plaats.",
         "fixed": "Je prijsbron noemt de beursprijs niet, vul daarom als vaste vergoeding in wat je krijgt."
+      }
+    },
+    "takeover": {
+      "options": {
+        "problem_outdated": "Werk „Tibber Prices & Planning” bij naar versie 1.1.0 of nieuwer en herstart Home Assistant. Is het huis daar uitgeschakeld, schakel het dan één keer in.",
+        "problem_too_new": "Dit huis komt uit een nieuwere versie van „Tibber Prices & Planning”. Werk „Electricity Prices & Planning” bij.",
+        "problem_unreadable": "De gegevens van dit huis zijn onvolledig. Verwijder het in „Tibber Prices & Planning” als je het niet meer nodig hebt.",
+        "problem_already_set_up": "Dit huis is hier al ingesteld. Verwijder het hier om dat met je geschiedenis over te zetten, of verwijder het in „Tibber Prices & Planning”.",
+        "problem_ids_taken": "Van dit huis zijn hier nog resten. Verwijder entiteiten van „Electricity Prices & Planning” die niet meer worden aangeboden en herstart Home Assistant.",
+        "problem_account_disabled": "Je Tibber-account is uitgeschakeld in „Electricity Prices & Planning”. Schakel het in.",
+        "views": "Tijdreisweergaven: {count}",
+        "was_disabled": "Tot nu toe uitgeschakeld. Na de verhuizing werkt het.",
+        "without_prices": "Heeft nu geen prijzen. Het gaat mee, maar de entiteiten zijn niet beschikbaar totdat er prijzen zijn.",
+        "place_automation": "Automatisering",
+        "place_script": "Script",
+        "place_dashboard": "Dashboard",
+        "place_helper": "Helper",
+        "replace": "Vervang `{found}` door `{use}`",
+        "no_counterpart": "Verwijder `{found}`, er is geen vervanging",
+        "field": "vul in plaats van `{old}` in: `{new}: {value}`",
+        "field_to_choose": "kies in plaats van `{old}`: `{new}`",
+        "renamed_attribute": "`{entity}`: het attribuut `{found}` heet nu `{use}`",
+        "minutes": "`{entity}`: het attribuut `{found}` bevat nu minuten, eerst waren het seconden",
+        "no_period": "`{entity}`: de waarde is nu onbekend als er geen volgende periode bekend is, eerst was die 0",
+        "nothing_found": "Er is niets gevonden dat je moet aanpassen.",
+        "unread": "**Niet doorzocht**, omdat ze uitgeschakeld zijn of in YAML staan: {places}",
+        "not_searched": "**Kijk zelf** als je YAML-bestanden schrijft: dashboards, sjablonen, packages en thema's in bestanden kunnen niet worden doorzocht. Zoek daar naar `tibber_prices` en `tibber-prices`.",
+        "changed_values": "**Prijsbeoordelingen:** de attributen heten hier `rating_id` en `rating_value`, niet meer `level_id` en `level_value`.",
+        "changed_times": "**Tijden:** attributen die eindigen op `_minutes` bevatten hier minuten, eerst waren het seconden. De tijd tot de volgende periode is onbekend in plaats van 0 als er geen is.",
+        "account": "vul bij `{new}` in: `{value}`, je Tibber-account hier",
+        "account_to_choose": "kies bij `{new}` je Tibber-account hier",
+        "maybe_renamed_attribute": "`{entity}`: als het attribuut `{found}` hiervan komt, heet het nu `{use}`",
+        "maybe_minutes": "`{entity}`: als het attribuut `{found}` hiervan komt, bevat het nu minuten, eerst waren het seconden"
       }
     }
   }

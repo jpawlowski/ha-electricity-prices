@@ -54,6 +54,7 @@ from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
 from .utils.providers import create_provider, find_provider
 from .utils.registry_move import finish_interrupted_moves
+from .utils.takeover import ElectricityPricesTakeover, conclude_takeover, prepare_takeover, resume_takeovers
 from .utils.translations import async_load_translations
 
 if TYPE_CHECKING:
@@ -86,6 +87,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_services(hass)
     # Before any entry is set up, which would create the entities of a copy a second time
     finish_interrupted_moves(hass)
+    resume_takeovers(hass)
     if await async_install_selected(hass):
         async_at_started(hass, async_reload_automations)
 
@@ -148,6 +150,7 @@ async def async_setup_entry(
     # Entities read their descriptions and the attribution synchronously from this cache
     await async_load_translations(hass, hass.config.language or "en")
 
+    prepare_takeover(hass, entry)
     integration = async_get_loaded_integration(hass, entry.domain)
 
     provider = _create_entry_provider(hass, entry)
@@ -194,29 +197,45 @@ async def async_setup_entry(
         if subentry_id not in entry.subentries or view.coordinator.home_config.subentry_id not in homes:
             await views.pop(subentry_id).coordinator.async_shutdown()
 
-    # View devices link to the home device by its ID, so it must exist before any
-    # platform builds their DeviceInfo.
-    for home in homes.values():
-        dr.async_get(hass).async_get_or_create_from_info(
-            config_entry_id=entry.entry_id,
-            config_subentry_id=home.subentry_id,
-            device_info=build_device_info(home.coordinator),
-        )
+    # Not earlier: whatever keeps a home from having prices here must leave the old integration as it is
+    takeover = ElectricityPricesTakeover(hass, entry)
+    await takeover.async_run()
 
-    # Before the other platforms, or their entities would first show periods without the restored settings,
-    # which automations take for a change
-    await hass.config_entries.async_forward_entry_setups(entry, SETTING_PLATFORMS)
+    # What may have entities by the time something fails
+    begun: list[Platform] = []
     try:
+        # View devices link to the home device by its ID, so it must exist before any
+        # platform builds their DeviceInfo.
+        for home in homes.values():
+            dr.async_get(hass).async_get_or_create_from_info(
+                config_entry_id=entry.entry_id,
+                config_subentry_id=home.subentry_id,
+                device_info=build_device_info(home.coordinator),
+            )
+
+        # Before the other platforms, or their entities would first show periods without the restored settings,
+        # which automations take for a change
+        begun = SETTING_PLATFORMS
+        await hass.config_entries.async_forward_entry_setups(entry, SETTING_PLATFORMS)
         for home in entry.runtime_data.homes_and_views():
             if home.coordinator.get_active_overrides():
                 await home.coordinator.async_handle_config_override_update()
+        begun = PLATFORMS
         await hass.config_entries.async_forward_entry_setups(
             entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
         )
-    except BaseException:
-        # Home Assistant unloads no platforms of a setup that failed, and refuses to set up a loaded one again
-        await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
+        takeover.check_entities(entry.runtime_data.offered)
+    except BaseException as err:
+        if takeover.has_moved:
+            entry_log(entry, LOGGER).exception("Setting up the homes that were taken over failed, they go back")
+            # Unloads what has begun, as entities in use cannot go back
+            await takeover.async_give_up(err, begun)
+        if begun:
+            # Home Assistant unloads no platforms of a setup that failed, and refuses to set up a loaded one again
+            await hass.config_entries.async_unload_platforms(entry, SETTING_PLATFORMS)
         raise
+    if takeover.needs_conclusion:
+        conclude_takeover(hass, entry)
 
     # A new contract or a new price component can make the price vary at any time
     for running in entry.runtime_data.homes_and_views():

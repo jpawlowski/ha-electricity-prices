@@ -1,0 +1,57 @@
+{
+  "extended_descriptions": false,
+  "average_sensor_display": "median",
+  "currency_display_mode": "subunit",
+  "virtual_time_offset_days": 0,
+  "virtual_time_offset_hours": 0,
+  "virtual_time_offset_minutes": 0,
+  "price_rating_threshold_low": -10,
+  "price_rating_threshold_high": 10,
+  "price_rating_hysteresis": 2.0,
+  "price_rating_gap_tolerance": 1,
+  "price_level_gap_tolerance": 1,
+  "volatility_threshold_moderate": 15.0,
+  "volatility_threshold_high": 30.0,
+  "volatility_threshold_very_high": 50.0,
+  "price_trend_threshold_rising": 3,
+  "price_trend_threshold_falling": -3,
+  "price_trend_threshold_strongly_rising": 9,
+  "price_trend_threshold_strongly_falling": -9,
+  "price_trend_change_confirmation": 3,
+  "price_trend_min_price_change": 0.005,
+  "price_trend_min_price_change_strongly": 0.015,
+  "period_settings": {
+    "best_price_min_period_length": 60,
+    "peak_price_min_period_length": 30,
+    "best_price_max_level_gap_count": 1,
+    "peak_price_max_level_gap_count": 1,
+    "best_price_max_level": "cheap",
+    "peak_price_min_level": "expensive"
+  },
+  "flexibility_settings": {
+    "best_price_flex": 15,
+    "peak_price_flex": -20,
+    "best_price_min_distance_from_avg": -5,
+    "peak_price_min_distance_from_avg": 5
+  },
+  "relaxation_and_target_periods": {
+    "enable_min_periods_best": true,
+    "min_periods_best": 2,
+    "relaxation_attempts_best": 11,
+    "enable_min_periods_peak": true,
+    "min_periods_peak": 2,
+    "relaxation_attempts_peak": 11
+  },
+  "extension_settings": {
+    "best_price_extend_to_very_cheap": false,
+    "best_price_max_extension_intervals": 4,
+    "best_price_geometric_flex": 0,
+    "best_price_segment_forcing": false,
+    "best_price_segment_min_periods": 1,
+    "peak_price_extend_to_very_expensive": false,
+    "peak_price_max_extension_intervals": 4,
+    "peak_price_geometric_flex": 0,
+    "peak_price_segment_forcing": false,
+    "peak_price_segment_min_periods": 1
+  }
+}

@@ -40,3 +40,7 @@ paths:
 - **`home_id` is not unique: several homes can be in one price zone.** Whatever must differ between homes (unique IDs,
   device identifiers, the link of a view) comes from `home_config.key`; a home is added with `new_home_key()`.
   Source: docs/development/decisions/20261229-several-homes-per-price-zone.md
+- **A setup of `tibber_prices` is taken over in `utils/takeover/`, by the setup of the account's entry, never by the flow
+  itself.** Renaming a setting, an entity key or an attribute that 1.1.0 has needs a translation there, or a line in its
+  list of what users have to change. No aliases for actions, cards or blueprints of the old domain.
+  Source: docs/development/decisions/20261229-take-over-tibber-prices.md
