@@ -2,6 +2,7 @@
 
 from custom_components.electricity_prices.config_flow_handler.schemas.config import (
     CONF_CONFIRM,
+    CONF_CONFIRM_REPLACE,
     CONF_HOMES,
     CONF_SERVICE_SLOT,
     CONF_SOURCE_HOME,
@@ -44,6 +45,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas.price_tren
 __all__ = [
     "CONF_COMPONENTS",
     "CONF_CONFIRM",
+    "CONF_CONFIRM_REPLACE",
     "CONF_HOMES",
     "CONF_SERVICE_SLOT",
     "CONF_SOURCE_HOME",

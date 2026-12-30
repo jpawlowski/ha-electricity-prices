@@ -738,7 +738,7 @@ def _octopus_entry(hass: HomeAssistant) -> None:
     ).add_to_hass(hass)
 
 
-async def test_the_page_says_that_every_home_is_in_use(
+async def test_the_account_is_not_asked_each_time_the_page_is_opened(
     hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, zone_home: str
 ) -> None:
     """A home may be new, so the account is asked, but not more than once in a few minutes."""
@@ -748,11 +748,7 @@ async def test_the_page_says_that_every_home_is_in_use(
         for _ in range(3):
             result = await _open_move_page(hass, exchange, zone_home)
 
-    assert result["reason"] == "no_other_source"
-    details = result["description_placeholders"]["details"]
-    assert "Tibber: every home of the account is already set up" in details
-    assert "remove it there first" in details
-    assert "select no home there" in details
+    assert result["step_id"] == "change_source"
     assert ask.await_count == 1
 
 
@@ -781,7 +777,7 @@ async def test_a_home_that_is_new_at_the_account_is_offered(
     assert any("New" in option["label"] for option in selector.config["options"])
 
 
-@pytest.mark.parametrize(("free", "where"), [(False, "details"), (True, "note")], ids=["all-in-use", "one-free"])
+@pytest.mark.parametrize("free", [False, True], ids=["all-in-use", "one-free"])
 async def test_what_was_known_stands_in_for_a_source_that_refuses(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
@@ -789,7 +785,6 @@ async def test_what_was_known_stands_in_for_a_source_that_refuses(
     zone_home: str,
     tibber_viewer: dict[str, Any],
     free: bool,
-    where: str,
 ) -> None:
     """With a note that says so."""
     if free:
@@ -798,7 +793,7 @@ async def test_what_was_known_stands_in_for_a_source_that_refuses(
     with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "rate_limited"))):
         result = await _open_move_page(hass, exchange, zone_home)
 
-    said = result["description_placeholders"][where]
+    said = result["description_placeholders"]["note"]
     assert "Tibber: could not be asked (it is limiting requests right now), so this is what was last known" in said
 
 

@@ -655,19 +655,22 @@
         },
         "change_source": {
           "title": "🔁 Change price source",
-          "description": "Choose which home of another price source this home moves to. Its settings, price components, entity IDs, names and history stay.{note}",
+          "description": "Choose the home of another price source that this home moves to. Its settings, price components, entity IDs, names and history stay.{note}",
           "data": {
             "source_home": "New price source"
           },
           "data_description": {
-            "source_home": "Price zones of the price sources you have added, and their homes that you do not use yet. A zone can have several homes."
+            "source_home": "Price zones of the sources you have set up, and the homes of their accounts. A home that is set up there already can be chosen too: it is removed, after you confirm. Several homes can be in one price zone."
           },
           "submit": "Next"
         },
         "change_source_confirm": {
           "title": "🔁 Change price source",
           "description": "**{home}** moves from {provider} to {new_provider}.\n\nIts settings, price components, entity IDs, names, areas and history stay, and so do its time-travel views.\n\nAn action that names the account with `entry_id` needs the one of {new_provider} afterwards. While both accounts are set up, `electricity_prices.refresh_user_data` also needs `entry_id` where it could be left out before.\n\n{changes}",
-          "submit": "Change price source"
+          "submit": "Change price source",
+          "data": {
+            "confirm_replace": "Yes, remove the home that is set up there already"
+          }
         },
         "price_forecast": {
           "title": "🔮 Price Forecast",
@@ -755,7 +758,9 @@
         "invalid_server_url": "Enter an address that starts with http or https, without user name, password or query.",
         "auth": "{new_provider} no longer accepts the sign-in. Renew it there first.",
         "rate_limited": "{new_provider} is limiting requests right now. Try again later.",
-        "service_error": "{new_provider} answered with an error. Try again later."
+        "service_error": "{new_provider} answered with an error. Try again later.",
+        "confirm_replace_required": "Tick this to go on: the home that is set up there already would be removed.",
+        "source_replaced_changed": "The home at the new source has changed in the meantime. Read again what would be removed."
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -767,13 +772,14 @@
         "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
         "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
         "finished": "Configuration completed.",
-        "no_other_source": "There is no free home or price zone to move to.\n\n{details}",
+        "no_other_source": "There is no home or price zone of another source to move to.\n\n{details}",
         "source_changed": "✅ The home now takes its prices from {new_provider}.",
         "source_change_failed": "The price source could not be changed. The home still uses {provider}; the log says why.",
         "source_change_not_now": "The change cannot start right now: one of the two price sources is not loaded. Check both under Devices & services, then try again. Nothing was changed.",
-        "source_home_taken": "This home has been added to {new_provider} in the meantime. Nothing was changed.",
+        "source_home_taken": "This home has been added to {new_provider} in the meantime. Nothing was changed. Open this page again to replace it.",
         "source_change_interrupted": "{new_provider} already holds a copy of this home from a change that was interrupted. Restart Home Assistant, which finishes it, then try again.",
-        "source_gone": "This entry uses a price source that this version no longer has. Remove it and add the integration again with **Exchange prices**."
+        "source_gone": "This entry uses a price source that this version no longer has. Remove it and add the integration again with **Exchange prices**.",
+        "source_replaced_changed": "The home at {new_provider} that was to be replaced has changed in the meantime. Nothing was changed. Open this page again."
       }
     },
     "time_travel": {
@@ -7843,12 +7849,14 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} at {new_provider} will be removed.** Its entities, their history and its settings are deleted for good. Entities: {replaced_entities}. Time-travel views: {replaced_views}. Automations and dashboards that use its entities stop working. The home that moves takes over its prices and keeps its own entities and settings.",
+        "replace_used_by": "**Used by:** {used_by}. Dashboards are not searched.",
         "missing_entities": "**Entities without data:** {new_provider} has no data for these entities. They stay with their history, but are unavailable: {entities}.",
         "price_parts": "**Check your price components.** The price of {new_provider} contains: {new_parts}. That of {provider} contains: {old_parts}.",
         "no_exchange_price": "**No exchange price any more.** {new_provider} does not tell the price at the exchange. Percentages of it, markups, state support and a fixed energy price no longer count, and a feed-in price without a fixed payment has no value.",
         "currency": "**The currency changes from {old_currency} to {new_currency}.** Amounts you entered keep their numbers and now count in {new_currency}, the display unit is reset to the usual one, and Home Assistant may ask what to do with the statistics recorded so far.",
         "empty_entry": "{entry} stays set up without a home. Delete it under Devices & services if you no longer need it.",
-        "move_hint": "To move a home you already have here, select nothing, then choose **Change price source** in the settings of that home."
+        "move_hint": "To move a home you have already here, select none and then use **Change price source** in the settings of that home. If you set it up here first, that step offers to replace it."
       }
     },
     "exchange_service": {
@@ -7882,7 +7890,6 @@
     "move_source": {
       "options": {
         "none_set_up": "No other price source is set up.",
-        "taken": "{source}: every home of the account is already set up.",
         "no_homes": "{source}: the account has no home.",
         "failed": "{source}: could not be asked ({reason}).",
         "reason_auth": "it no longer accepts the sign-in",
@@ -7891,9 +7898,9 @@
         "reason_service_error": "it answered with an error",
         "reason_unknown": "unexpected error",
         "reason_source_unavailable": "not available right now, see Devices & services",
-        "help_taken": "To move to a home that is already set up at the other source, remove it there first.",
         "help_add": "To use a further source, add it with **Add integration** and select no home there. Then open this page again.",
-        "stale": "{source}: could not be asked ({reason}), so this is what was last known."
+        "stale": "{source}: could not be asked ({reason}), so this is what was last known.",
+        "set_up": "– already set up as “{title}”, would be replaced"
       }
     },
     "fees": {

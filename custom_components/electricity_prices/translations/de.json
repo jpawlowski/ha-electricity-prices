@@ -660,14 +660,17 @@
             "source_home": "Neue Preisquelle"
           },
           "data_description": {
-            "source_home": "Preiszonen deiner eingerichteten Preisquellen und deren noch nicht genutzte Zuhause. In einer Preiszone können mehrere Zuhause liegen."
+            "source_home": "Preiszonen deiner eingerichteten Preisquellen und die Zuhause ihrer Konten. Auch ein dort schon eingerichtetes Zuhause kannst du wählen: Es wird nach deiner Bestätigung entfernt. In einer Preiszone können mehrere Zuhause liegen."
           },
           "submit": "Weiter"
         },
         "change_source_confirm": {
           "title": "🔁 Preisquelle wechseln",
           "description": "**{home}** wechselt von {provider} zu {new_provider}.\n\nEinstellungen, Preisbestandteile, Entitäts-IDs, Namen, Bereiche und Verlauf bleiben erhalten, ebenso die Zeitreise-Ansichten.\n\nEine Aktion, die den Account mit `entry_id` benennt, braucht danach die ID von {new_provider}. Solange beide Accounts eingerichtet sind, braucht auch `electricity_prices.refresh_user_data` die `entry_id`, wo sie bisher entfallen konnte.\n\n{changes}",
-          "submit": "Preisquelle wechseln"
+          "submit": "Preisquelle wechseln",
+          "data": {
+            "confirm_replace": "Ja, das dort bereits eingerichtete Zuhause entfernen"
+          }
         },
         "price_forecast": {
           "title": "🔮 Preisprognose",
@@ -755,7 +758,9 @@
         "invalid_server_url": "Gib eine Adresse ein, die mit http oder https beginnt, ohne Benutzername, Passwort oder Abfrage.",
         "auth": "{new_provider} nimmt die Anmeldung nicht mehr an. Erneuere sie dort zuerst.",
         "rate_limited": "{new_provider} begrenzt gerade die Anfragen. Versuche es später noch einmal.",
-        "service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal."
+        "service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal.",
+        "confirm_replace_required": "Setze den Haken, um fortzufahren: Das dort bereits eingerichtete Zuhause würde entfernt.",
+        "source_replaced_changed": "Das Zuhause bei der neuen Quelle hat sich inzwischen geändert. Lies noch einmal, was entfernt würde."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -767,13 +772,14 @@
         "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
         "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
         "finished": "Konfiguration abgeschlossen.",
-        "no_other_source": "Es gibt kein freies Zuhause und keine Preiszone, zu der du wechseln kannst.\n\n{details}",
+        "no_other_source": "Es gibt kein Zuhause und keine Preiszone einer anderen Quelle, zu der du wechseln kannst.\n\n{details}",
         "source_changed": "✅ Das Zuhause bezieht seine Preise jetzt von {new_provider}.",
         "source_change_failed": "Die Preisquelle konnte nicht gewechselt werden. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll.",
         "source_change_not_now": "Der Wechsel kann gerade nicht beginnen: Eine der beiden Preisquellen ist nicht geladen. Prüfe beide unter Geräte & Dienste und versuche es dann erneut. Es wurde nichts geändert.",
-        "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert.",
+        "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert. Öffne diese Seite erneut, um es zu ersetzen.",
         "source_change_interrupted": "{new_provider} enthält von einem unterbrochenen Wechsel schon eine Kopie dieses Zuhauses. Starte Home Assistant neu, was ihn abschließt, und versuche es dann erneut.",
-        "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu."
+        "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu.",
+        "source_replaced_changed": "Das Zuhause bei {new_provider}, das ersetzt werden sollte, hat sich inzwischen geändert. Es wurde nichts geändert. Öffne diese Seite erneut."
       }
     },
     "time_travel": {
@@ -7843,12 +7849,14 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} bei {new_provider} wird entfernt.** Seine Entitäten, deren Verlauf und seine Einstellungen werden endgültig gelöscht. Entitäten: {replaced_entities}. Zeitreise-Ansichten: {replaced_views}. Automationen und Dashboards, die seine Entitäten verwenden, funktionieren dann nicht mehr. Das wechselnde Zuhause übernimmt seine Preise und behält die eigenen Entitäten und Einstellungen.",
+        "replace_used_by": "**Verwendet von:** {used_by}. Dashboards werden nicht durchsucht.",
         "missing_entities": "**Entitäten ohne Daten:** {new_provider} liefert keine Daten für diese Entitäten. Sie bleiben mit ihrem Verlauf erhalten, sind aber nicht verfügbar: {entities}.",
         "price_parts": "**Prüfe deine Preisbestandteile.** Der Preis von {new_provider} enthält: {new_parts}. Der von {provider} enthält: {old_parts}.",
         "no_exchange_price": "**Kein Börsenpreis mehr.** {new_provider} nennt den Börsenpreis nicht. Prozentsätze davon, Aufschläge, die staatliche Förderung und ein fester Energiepreis zählen nicht mehr, und eine Einspeisevergütung ohne festen Betrag hat keinen Wert.",
         "currency": "**Die Währung wechselt von {old_currency} zu {new_currency}.** Eingegebene Beträge behalten ihre Zahl und gelten nun in {new_currency}, die Anzeigeeinheit wird auf die übliche zurückgesetzt, und Home Assistant fragt eventuell, was mit den bisherigen Statistiken geschehen soll.",
         "empty_entry": "{entry} bleibt ohne Zuhause eingerichtet. Lösche den Eintrag unter Geräte & Dienste, wenn du ihn nicht mehr brauchst.",
-        "move_hint": "Um ein vorhandenes Zuhause hierher zu übernehmen, wähle nichts aus und dann in den Einstellungen dieses Zuhauses **Preisquelle wechseln**."
+        "move_hint": "Um ein vorhandenes Zuhause hierher zu übernehmen, wähle nichts aus und dann in den Einstellungen dieses Zuhauses **Preisquelle wechseln**. Richtest du es hier zuerst ein, bietet dieser Schritt an, es zu ersetzen."
       }
     },
     "exchange_service": {
@@ -7882,7 +7890,6 @@
     "move_source": {
       "options": {
         "none_set_up": "Es ist keine andere Preisquelle eingerichtet.",
-        "taken": "{source}: Alle Zuhause des Kontos sind dort schon eingerichtet.",
         "no_homes": "{source}: Das Konto hat kein Zuhause.",
         "failed": "{source}: konnte nicht gefragt werden ({reason}).",
         "reason_auth": "die Anmeldung wird nicht mehr akzeptiert",
@@ -7891,9 +7898,9 @@
         "reason_service_error": "hat mit einem Fehler geantwortet",
         "reason_unknown": "unerwarteter Fehler",
         "reason_source_unavailable": "gerade nicht verfügbar, siehe Geräte & Dienste",
-        "help_taken": "Ein Zuhause, das bei der anderen Quelle schon eingerichtet ist, musst du dort zuerst entfernen.",
         "help_add": "Eine weitere Quelle fügst du über **Integration hinzufügen** hinzu und wählst dort kein Zuhause aus. Öffne danach diese Seite erneut.",
-        "stale": "{source}: konnte nicht gefragt werden ({reason}), daher ist dies der letzte bekannte Stand."
+        "stale": "{source}: konnte nicht gefragt werden ({reason}), daher ist dies der letzte bekannte Stand.",
+        "set_up": "– schon als „{title}“ eingerichtet, würde ersetzt"
       }
     },
     "fees": {

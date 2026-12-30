@@ -2,7 +2,10 @@
   "domain": "electricity_prices",
   "name": "Electricity Prices & Planning",
   "after_dependencies": [
-    "lovelace"
+    "automation",
+    "lovelace",
+    "scene",
+    "script"
   ],
   "categories": [
     "energy.energy_prices"

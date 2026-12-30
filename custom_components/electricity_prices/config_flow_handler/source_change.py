@@ -4,6 +4,9 @@ Moving a home to another price source.
 A home is a subentry of the entry of its source, so it moves to another entry. Its devices and the registry entries of
 its entities move along and get the unique IDs of the new source. That keeps their entity IDs, and with them the history,
 and everything the user set on them.
+
+Where the target is a home that is set up already, the one that moves replaces it. It gets a key of its own there, so
+both exist side by side until the new source has set up the moved one; only then is the other removed.
 """
 
 from copy import deepcopy
@@ -27,6 +30,8 @@ from custom_components.electricity_prices.const import (
     CONF_HOME,
     CONF_HOME_KEY,
     CONF_OPTIONS,
+    CONF_REPLACED,
+    CONF_REPLACING,
     DOMAIN,
     LOGGER,
     get_default_currency_display,
@@ -45,9 +50,12 @@ from custom_components.electricity_prices.utils.home_config import (
 )
 from custom_components.electricity_prices.utils.providers import find_provider, get_provider, source_name
 from custom_components.electricity_prices.utils.registry_move import ElectricityPricesUndoSteps, move_registry_entries
+from homeassistant.components.automation import automations_with_device, automations_with_entity
+from homeassistant.components.homeassistant.scene import scenes_with_entity
+from homeassistant.components.script import scripts_with_device, scripts_with_entity
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .schemas import kind_label
@@ -69,13 +77,18 @@ if TYPE_CHECKING:
 # The least time between two questions to a source about the homes of its account. The page is opened rarely
 ASK_AGAIN_AFTER = timedelta(minutes=5)
 
+# The most automations, scripts and scenes the warning names
+MAX_USERS_NAMED = 10
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ElectricityPricesSourceTarget:
-    """A price zone of another source, or a home of one that Home Assistant does not use yet."""
+    """A price zone or a home of another source."""
 
     entry: ConfigEntry
     home: ElectricityPricesHome
+    replaces: str | None = None
+    """The subentry of this home where it is set up already, which the home that moves there replaces."""
 
     @property
     def key(self) -> str:
@@ -92,6 +105,23 @@ class ElectricityPricesSourceTarget:
         """Return what its prices contain."""
         home = ElectricityPricesHomeConfig(self.entry, _home_subentry(self, title="", options={}))
         return home.price_basis
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ElectricityPricesReplacedHome:
+    """What is lost with the home that gives way."""
+
+    title: str
+    views: tuple[str, ...]
+    """The subentry IDs of its time-travel views."""
+    entities: int
+    used_by: tuple[str, ...]
+    """The names of the automations, scripts and scenes that use its entities or devices."""
+
+    @property
+    def lost(self) -> tuple[str, tuple[str, ...], int]:
+        """Return what must still be as it was shown when the user confirmed."""
+        return self.title, self.views, self.entities
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -123,14 +153,14 @@ class ElectricityPricesSourceNote:
 
     name: str
     why: str
-    """`taken` or `no_homes`, else why it could not be asked."""
+    """`no_homes`, else why it could not be asked."""
     last_known: bool = False
     """It could not be asked, and what was last known of its account stands in."""
 
     @property
     def failed(self) -> bool:
         """Return whether it could not be asked."""
-        return self.why not in ("taken", "no_homes")
+        return self.why != "no_homes"
 
 
 async def async_list_targets(
@@ -138,6 +168,8 @@ async def async_list_targets(
 ) -> tuple[list[ElectricityPricesSourceTarget], list[ElectricityPricesSourceNote]]:
     """
     Return the homes of the other sources a home of this entry could move to, and what to say about the sources.
+
+    A home of an account that is set up already is one of them; the home that moves there replaces it.
 
     The notes on those that were asked come first, so that the page says what is known before what is not.
     """
@@ -160,11 +192,12 @@ async def async_list_targets(
         if error:
             notes.append(ElectricityPricesSourceNote(name=name, why=error, last_known=True))
         # Another home in a zone that is in use is a further home; a home of an account is there once
-        used = set() if provider.offers_zones else {home.home_id for home in iter_home_configs(other)}
-        free = [ElectricityPricesSourceTarget(entry=other, home=home) for home in account.homes if home.id not in used]
-        if not free:
-            notes.append(ElectricityPricesSourceNote(name=name, why="taken" if account.homes else "no_homes"))
-        targets += free
+        used = {} if provider.offers_zones else {home.home_id: home.subentry_id for home in iter_home_configs(other)}
+        if not account.homes:
+            notes.append(ElectricityPricesSourceNote(name=name, why="no_homes"))
+        targets += [
+            ElectricityPricesSourceTarget(entry=other, home=home, replaces=used.get(home.id)) for home in account.homes
+        ]
     return targets, sorted(notes, key=lambda note: (note.failed, note.last_known))
 
 
@@ -218,8 +251,7 @@ def format_no_target(notes: list[ElectricityPricesSourceNote], texts: Mapping[st
     """Return why there is nothing to move to, and what helps."""
     key = f"component.{DOMAIN}.selector.move_source.options"
     lines = "\n".join(format_sources(notes, texts)) or texts[f"{key}.none_set_up"]
-    helps = ["help_taken"] if any(note.why == "taken" for note in notes) else []
-    return "\n\n".join([lines, " ".join(texts[f"{key}.{each}"] for each in (*helps, "help_add"))])
+    return f"{lines}\n\n{texts[f'{key}.help_add']}"
 
 
 def check_can_change(
@@ -238,18 +270,58 @@ def check_can_change(
         or not entry.state.recoverable
     ):
         return "source_change_not_now"
-    # A home of an account may have been added while the page was open; only a price zone can be there twice
-    if _is_taken(current, target):
-        return "source_home_taken"
+    if reason := _check_holder(current, target):
+        return reason
     # Adding a subentry would silently replace one with the same ID
     ids = {subentry_id, *(view.subentry_id for view in _views_of(entry, subentry_id))}
     return "source_change_interrupted" if ids & current.subentries.keys() else None
 
 
-def _is_taken(entry: ConfigEntry, target: ElectricityPricesSourceTarget) -> bool:
-    """Return whether the target is a home of an account that the entry holds by now."""
-    return not get_provider(entry).offers_zones and any(
-        home.home_id == target.home.id for home in iter_home_configs(entry)
+def _check_holder(entry: ConfigEntry, target: ElectricityPricesSourceTarget) -> str | None:
+    """
+    Return why the target's place in the entry is no longer what the page showed, or None if it is.
+
+    Only a home of an account is there once; a price zone can have any number of homes.
+    """
+    if get_provider(entry).offers_zones:
+        return None
+    holders = [home.subentry_id for home in iter_home_configs(entry) if home.home_id == target.home.id]
+    if target.replaces is None:
+        return "source_home_taken" if holders else None
+    return None if target.replaces in holders else "source_replaced_changed"
+
+
+def describe_replaced(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> ElectricityPricesReplacedHome:
+    """Return what removing a home of the entry would lose."""
+    views = tuple(sorted(view.subentry_id for view in _views_of(entry, subentry_id)))
+    ids = {subentry_id, *views}
+    entities = [
+        entity.entity_id
+        for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if entity.config_subentry_id in ids
+    ]
+    devices = [
+        device.id
+        for device in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        if device.config_subentry_id in ids
+    ]
+    users = {
+        user
+        for entity_id in entities
+        for find in (automations_with_entity, scripts_with_entity, scenes_with_entity)
+        for user in find(hass, entity_id)
+    } | {
+        user
+        for device_id in devices
+        for find in (automations_with_device, scripts_with_device)
+        for user in find(hass, device_id)
+    }
+    names = (state.name if (state := hass.states.get(user)) else user for user in users)
+    return ElectricityPricesReplacedHome(
+        title=entry.subentries[subentry_id].title,
+        views=views,
+        entities=len(entities),
+        used_by=tuple(sorted(names)),
     )
 
 
@@ -323,6 +395,7 @@ def format_change(
     entry: ConfigEntry,
     target: ElectricityPricesSourceTarget,
     language: str,
+    replaced: ElectricityPricesReplacedHome | None = None,
 ) -> str:
     """
     Return what changes, one paragraph for each thing the user should know.
@@ -333,6 +406,7 @@ def format_change(
         entry: The entry the home leaves.
         target: Where it moves.
         language: The language of the texts, whose translations are loaded.
+        replaced: The home that gives way, if the target is set up already.
 
     """
     key = f"component.{DOMAIN}.selector"
@@ -346,7 +420,18 @@ def format_change(
         "new_currency": change.new_currency,
         "entry": entry.title,
     }
+    if replaced:
+        named = replaced.used_by[:MAX_USERS_NAMED]
+        more = ["…"] if len(replaced.used_by) > len(named) else []
+        values |= {
+            "replaced": replaced.title,
+            "replaced_entities": replaced.entities,
+            "replaced_views": len(replaced.views),
+            "used_by": ", ".join([*named, *more]),
+        }
     notes = {
+        "replace": replaced is not None,
+        "replace_used_by": bool(replaced and replaced.used_by),
         "missing_entities": bool(change.missing_entities),
         "price_parts": change.price_parts_differ,
         "no_exchange_price": change.loses_exchange_price,
@@ -379,12 +464,21 @@ async def async_change_source(
     subentry_id: str,
     target: ElectricityPricesSourceTarget,
     answers: Mapping[str, Any] | None = None,
+    replaced: ElectricityPricesReplacedHome | None = None,
 ) -> str | None:
     """
     Move a home and its time-travel views to the target.
 
-    The old subentries are removed only once the new source has set up the home. Until then every step can be taken back,
-    and is when one fails.
+    The old subentries, and the home that gives way, are removed only once the new source has set up the home. Until
+    then every step can be taken back, and is when one fails.
+
+    Args:
+        hass: Home Assistant.
+        entry: The entry the home is in.
+        subentry_id: The home.
+        target: Where it moves.
+        answers: Options that replace those of the home.
+        replaced: What the user was told the home at the target loses, where the target has one.
 
     Returns:
         Why the home did not move, in which case everything is as it was before, or None if it did.
@@ -392,6 +486,10 @@ async def async_change_source(
     """
     if reason := check_can_change(hass, entry, subentry_id, target):
         return reason
+    if target.replaces and (
+        replaced is None or describe_replaced(hass, target.entry, target.replaces).lost != replaced.lost
+    ):
+        return "source_replaced_changed"
 
     old_home = entry.subentries[subentry_id]
     old_config = ElectricityPricesHomeConfig(entry, old_home)
@@ -403,6 +501,9 @@ async def async_change_source(
         _home_subentry(target, title=old_home.title, options=options, subentry_id=subentry_id, key=key),
         *(_view_subentry(view, old_config.key, target.home.id, key) for view in _views_of(entry, subentry_id)),
     ]
+    if target.replaces:
+        moved_home = new_subentries[0]
+        new_subentries[0] = _with_data(moved_home, {**moved_home.data, CONF_REPLACING: target.replaces})
     prefixes = (old_config.unique_id, f"{target.entry.unique_id}_{key}")
     log = entry_log(entry, LOGGER)
     undo = ElectricityPricesUndoSteps()
@@ -412,9 +513,9 @@ async def async_change_source(
             await _async_unload(hass, unloading)
 
         # Once more: unloading takes a while, and nothing must come between this and adding the subentries
-        if _is_taken(target.entry, target):
+        if reason := _check_holder(target.entry, target):
             await _async_take_back(hass, entry, target.entry, undo)
-            return "source_home_taken"
+            return reason
 
         for new in new_subentries:
             hass.config_entries.async_add_subentry(target.entry, new)
@@ -430,11 +531,38 @@ async def async_change_source(
         await _async_take_back(hass, entry, target.entry, undo)
         return "source_change_failed"
 
+    # Without a pause, so that the config entries are never saved with a part of this
     for subentry in new_subentries:
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
+    if target.replaces:
+        _remove_replaced(hass, target.entry, target.replaces, subentry_id)
     # Its setup also removes what the home and its views stored, which is of no use for the new source
     await hass.config_entries.async_setup(entry.entry_id)
     return None
+
+
+def _remove_replaced(hass: HomeAssistant, entry: ConfigEntry, replaced: str, subentry_id: str) -> None:
+    """
+    Remove the home that gave way, with its views, and note on the one that moved that it did.
+
+    The entry reloads for it, and Home Assistant removes the devices and entities.
+    """
+    for gone in (*(view.subentry_id for view in _views_of(entry, replaced)), replaced):
+        hass.config_entries.async_remove_subentry(entry, gone)
+    moved = entry.subentries[subentry_id]
+    data = {name: value for name, value in moved.data.items() if name != CONF_REPLACING}
+    hass.config_entries.async_update_subentry(entry, moved, data={**data, CONF_REPLACED: replaced})
+
+
+def _with_data(subentry: ConfigSubentry, data: Mapping[str, Any]) -> ConfigSubentry:
+    """Return the subentry with other data."""
+    return ConfigSubentry(
+        data=MappingProxyType(dict(data)),
+        subentry_id=subentry.subentry_id,
+        subentry_type=subentry.subentry_type,
+        title=subentry.title,
+        unique_id=subentry.unique_id,
+    )
 
 
 async def _async_unload(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -655,19 +655,22 @@
         },
         "change_source": {
           "title": "🔁 Prijsbron wijzigen",
-          "description": "Kies naar welke woning van een andere prijsbron deze woning verhuist. Instellingen, prijsonderdelen, entiteits-ID's, namen en geschiedenis blijven behouden.{note}",
+          "description": "Kies naar welke woning van een andere prijsbron deze woning verhuist. Instellingen, prijscomponenten, entiteits-ID's, namen en geschiedenis blijven behouden.{note}",
           "data": {
             "source_home": "Nieuwe prijsbron"
           },
           "data_description": {
-            "source_home": "Prijszones van de toegevoegde prijsbronnen, en hun woningen die je nog niet gebruikt. In een zone kunnen meerdere woningen liggen."
+            "source_home": "Prijszones van je ingestelde prijsbronnen en de woningen van hun accounts. Ook een woning die daar al is ingesteld, kun je kiezen: ze wordt na je bevestiging verwijderd. In één prijszone kunnen meerdere woningen liggen."
           },
           "submit": "Volgende"
         },
         "change_source_confirm": {
           "title": "🔁 Prijsbron wijzigen",
           "description": "**{home}** gaat van {provider} naar {new_provider}.\n\nInstellingen, prijsonderdelen, entiteits-ID's, namen, ruimtes en geschiedenis blijven behouden, net als de tijdreisweergaven.\n\nEen actie die het account met `entry_id` noemt, heeft daarna die van {new_provider} nodig. Zolang beide accounts zijn ingesteld, heeft ook `electricity_prices.refresh_user_data` `entry_id` nodig waar dat eerder kon worden weggelaten.\n\n{changes}",
-          "submit": "Prijsbron wijzigen"
+          "submit": "Prijsbron wijzigen",
+          "data": {
+            "confirm_replace": "Ja, verwijder de woning die daar al is ingesteld"
+          }
         },
         "price_forecast": {
           "title": "🔮 Prijsvoorspelling",
@@ -755,7 +758,9 @@
         "invalid_server_url": "Voer een adres in dat met http of https begint, zonder gebruikersnaam, wachtwoord of querystring.",
         "auth": "{new_provider} accepteert de aanmelding niet meer. Vernieuw die daar eerst.",
         "rate_limited": "{new_provider} beperkt nu het aantal aanvragen. Probeer het later opnieuw.",
-        "service_error": "{new_provider} antwoordde met een fout. Probeer het later opnieuw."
+        "service_error": "{new_provider} antwoordde met een fout. Probeer het later opnieuw.",
+        "confirm_replace_required": "Vink dit aan om door te gaan: de woning die daar al is ingesteld, wordt verwijderd.",
+        "source_replaced_changed": "De woning bij de nieuwe bron is intussen veranderd. Lees opnieuw wat er verwijderd wordt."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -767,13 +772,14 @@
         "reset_cancelled": "Reset geannuleerd. Er zijn geen wijzigingen aangebracht in je configuratie.",
         "reset_successful": "✅ Alle instellingen zijn teruggezet naar fabrieksinstellingen. Je configuratie is nu als een nieuwe installatie.",
         "finished": "Configuratie voltooid.",
-        "no_other_source": "Er is geen vrij huis en geen prijszone om naar over te stappen.\n\n{details}",
+        "no_other_source": "Er is geen woning of prijszone van een andere bron om naar over te stappen.\n\n{details}",
         "source_changed": "✅ De woning haalt zijn prijzen nu bij {new_provider}.",
         "source_change_failed": "De prijsbron kon niet worden gewijzigd. De woning gebruikt nog steeds {provider}; het logboek zegt waarom.",
         "source_change_not_now": "De wijziging kan nu niet beginnen: een van de twee prijsbronnen is niet geladen. Controleer beide onder Apparaten en diensten en probeer het daarna opnieuw. Er is niets gewijzigd.",
-        "source_home_taken": "Deze woning is ondertussen aan {new_provider} toegevoegd. Er is niets gewijzigd.",
+        "source_home_taken": "Deze woning is intussen aan {new_provider} toegevoegd. Er is niets gewijzigd. Open deze pagina opnieuw om haar te vervangen.",
         "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw.",
-        "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**."
+        "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**.",
+        "source_replaced_changed": "De woning bij {new_provider} die vervangen zou worden, is intussen veranderd. Er is niets gewijzigd. Open deze pagina opnieuw."
       }
     },
     "time_travel": {
@@ -7843,12 +7849,14 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} bij {new_provider} wordt verwijderd.** De entiteiten, hun geschiedenis en de instellingen worden definitief gewist. Entiteiten: {replaced_entities}. Tijdreisweergaven: {replaced_views}. Automatiseringen en dashboards die deze entiteiten gebruiken, werken dan niet meer. De woning die verhuist, neemt de prijzen over en houdt haar eigen entiteiten en instellingen.",
+        "replace_used_by": "**Gebruikt door:** {used_by}. Dashboards worden niet doorzocht.",
         "missing_entities": "**Entiteiten zonder gegevens:** {new_provider} heeft geen gegevens voor deze entiteiten. Ze blijven met hun geschiedenis bestaan, maar zijn niet beschikbaar: {entities}.",
         "price_parts": "**Controleer je prijsonderdelen.** De prijs van {new_provider} bevat: {new_parts}. Die van {provider} bevat: {old_parts}.",
         "no_exchange_price": "**Geen beursprijs meer.** {new_provider} geeft de beursprijs niet door. Percentages ervan, opslagen, staatssteun en een vaste energieprijs tellen niet meer, en een terugleverprijs zonder vaste vergoeding heeft geen waarde.",
         "currency": "**De valuta wijzigt van {old_currency} naar {new_currency}.** Ingevoerde bedragen houden hun getal en gelden nu in {new_currency}, de weergave-eenheid wordt teruggezet naar de gebruikelijke, en Home Assistant kan vragen wat er met de eerdere statistieken moet gebeuren.",
         "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt.",
-        "move_hint": "Om een bestaande woning hierheen te verhuizen, selecteer je niets en kies je daarna in de instellingen van die woning **Prijsbron wijzigen**."
+        "move_hint": "Wil je een bestaande woning hierheen verhuizen, kies dan niets en gebruik daarna **Prijsbron wijzigen** in de instellingen van die woning. Stel je haar hier eerst in, dan biedt die stap aan haar te vervangen."
       }
     },
     "exchange_service": {
@@ -7882,7 +7890,6 @@
     "move_source": {
       "options": {
         "none_set_up": "Er is geen andere prijsbron ingesteld.",
-        "taken": "{source}: alle huizen van het account zijn al ingesteld.",
         "no_homes": "{source}: het account heeft geen huis.",
         "failed": "{source}: kon niet worden gevraagd ({reason}).",
         "reason_auth": "de aanmelding wordt niet meer geaccepteerd",
@@ -7891,9 +7898,9 @@
         "reason_service_error": "antwoordde met een fout",
         "reason_unknown": "onverwachte fout",
         "reason_source_unavailable": "nu niet beschikbaar, zie Apparaten en diensten",
-        "help_taken": "Wil je naar een huis dat bij de andere bron al is ingesteld, verwijder het daar dan eerst.",
         "help_add": "Een andere bron voeg je toe met **Integratie toevoegen**, zonder daar een huis te kiezen. Open daarna deze pagina opnieuw.",
-        "stale": "{source}: kon niet worden gevraagd ({reason}), dus dit is wat het laatst bekend was."
+        "stale": "{source}: kon niet worden gevraagd ({reason}), dus dit is wat het laatst bekend was.",
+        "set_up": "– al ingesteld als “{title}”, wordt vervangen"
       }
     },
     "fees": {

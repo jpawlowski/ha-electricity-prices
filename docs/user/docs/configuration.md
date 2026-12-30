@@ -43,9 +43,9 @@ A home can move to another price source, for example when you change your suppli
 
 1. Add the new source: **Settings → Devices & Services → + Add Integration → Electricity Prices & Planning**. When you are asked for homes or price zones, select **none**. Skip this step if the source is already added.
 2. Open the settings of the home that shall move and choose **🔁 Change Price Source**
-3. Select the home or price zone of the new source. A price zone that a home is in already can be chosen too
+3. Select the home or price zone of the new source. A price zone that a home is in already can be chosen too, and so can a home that is [set up there already](#replace-a-home-that-is-set-up-already)
 
-A home of an account can be chosen only while it is not set up: remove it there first. Opening the page asks each account for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where a source does not answer, the page shows what was last known and says so. Where nothing is free, it names each other source with the reason.
+Opening the page asks each account for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where a source does not answer, the page shows what was last known and says so. Where there is nothing to choose, it names each other source with the reason.
 4. Read what changes, then select **Change price source**
 5. When you move to [exchange prices](exchange-prices.md) and no fees and taxes are entered, say whether to enter them now or later, or to use the bare price. The home moves after this step; if you close the window before, nothing changes
 
@@ -59,6 +59,14 @@ The last page tells you what to check:
 - **Currency.** Amounts you entered keep their numbers, so enter them again in the new currency.
 
 The old account stays set up without a home; delete it if you no longer need it.
+
+### Replace a Home That Is Set Up Already
+
+You may have set up your home when you added the new source. Choose it anyway: the home that moves takes over its prices and keeps its own entities, IDs, names, areas, settings, views and history. The other one is removed with its time-travel views, device and entities, and **their history and settings are deleted for good**. Automations and dashboards that use its entities stop working.
+
+The last page says how many entities and views that are, and names the automations, scripts and scenes that use them; dashboards are not searched. Tick the box to go on.
+
+Nothing of the other home is removed before the new source has delivered prices for the home that moves. If that fails, or Home Assistant restarts before, both homes are as they were.
 
 ## Settings of a Home
 

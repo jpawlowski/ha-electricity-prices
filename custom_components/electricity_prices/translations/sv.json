@@ -655,19 +655,22 @@
         },
         "change_source": {
           "title": "🔁 Byt priskälla",
-          "description": "Välj vilket hem hos en annan priskälla det här hemmet ska flytta till. Inställningar, priskomponenter, entitets-ID:n, namn och historik behålls.{note}",
+          "description": "Välj vilket hem hos en annan priskälla det här hemmet ska flytta till. Inställningar, prisbeståndsdelar, entitets-ID:n, namn och historik behålls.{note}",
           "data": {
             "source_home": "Ny priskälla"
           },
           "data_description": {
-            "source_home": "Elområden hos de priskällor du har lagt till, och deras hem som du inte använder ännu. Ett område kan ha flera hem."
+            "source_home": "Prisområden hos de priskällor du har ställt in, och hemmen i deras konton. Du kan även välja ett hem som redan är inställt där: det tas bort efter att du bekräftat. Flera hem kan ligga i samma prisområde."
           },
           "submit": "Nästa"
         },
         "change_source_confirm": {
           "title": "🔁 Byt priskälla",
           "description": "**{home}** flyttar från {provider} till {new_provider}.\n\nInställningar, priskomponenter, entitets-ID:n, namn, områden och historik behålls, liksom tidsresevyerna.\n\nEn åtgärd som anger kontot med `entry_id` behöver därefter ID:t för {new_provider}. Så länge båda kontona är konfigurerade behöver även `electricity_prices.refresh_user_data` `entry_id` där det tidigare kunde utelämnas.\n\n{changes}",
-          "submit": "Byt priskälla"
+          "submit": "Byt priskälla",
+          "data": {
+            "confirm_replace": "Ja, ta bort hemmet som redan är inställt där"
+          }
         },
         "price_forecast": {
           "title": "🔮 Prisprognos",
@@ -755,7 +758,9 @@
         "invalid_server_url": "Ange en adress som börjar med http eller https, utan användarnamn, lösenord eller frågesträng.",
         "auth": "{new_provider} godtar inte längre inloggningen. Förnya den där först.",
         "rate_limited": "{new_provider} begränsar förfrågningarna just nu. Försök igen senare.",
-        "service_error": "{new_provider} svarade med ett fel. Försök igen senare."
+        "service_error": "{new_provider} svarade med ett fel. Försök igen senare.",
+        "confirm_replace_required": "Markera rutan för att fortsätta: hemmet som redan är inställt där tas bort.",
+        "source_replaced_changed": "Hemmet hos den nya källan har ändrats under tiden. Läs igen vad som tas bort."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -767,13 +772,14 @@
         "reset_cancelled": "Återställning avbruten. Inga ändringar gjordes i din konfiguration.",
         "reset_successful": "✅ Alla inställningar har återställts till fabriksstandard. Din konfiguration är nu som en ny installation.",
         "finished": "Konfiguration slutförd.",
-        "no_other_source": "Det finns inget ledigt hem och inget elområde att flytta till.\n\n{details}",
+        "no_other_source": "Det finns inget hem eller prisområde hos en annan källa att byta till.\n\n{details}",
         "source_changed": "✅ Hemmet hämtar nu sina priser från {new_provider}.",
         "source_change_failed": "Priskällan kunde inte bytas. Hemmet använder fortfarande {provider}; loggen säger varför.",
         "source_change_not_now": "Bytet kan inte börja just nu: en av de två priskällorna är inte inläst. Kontrollera båda under Enheter och tjänster och försök sedan igen. Inget har ändrats.",
-        "source_home_taken": "Det här hemmet har under tiden lagts till hos {new_provider}. Ingenting ändrades.",
+        "source_home_taken": "Det här hemmet har lagts till hos {new_provider} under tiden. Inget ändrades. Öppna sidan igen för att ersätta det.",
         "source_change_interrupted": "{new_provider} har redan en kopia av det här hemmet från ett byte som avbröts. Starta om Home Assistant, vilket slutför bytet, och försök sedan igen.",
-        "source_gone": "Den här posten använder en priskälla som inte längre finns i den här versionen. Ta bort den och lägg till integrationen igen med **Börspriser**."
+        "source_gone": "Den här posten använder en priskälla som inte längre finns i den här versionen. Ta bort den och lägg till integrationen igen med **Börspriser**.",
+        "source_replaced_changed": "Hemmet hos {new_provider} som skulle ersättas har ändrats under tiden. Inget ändrades. Öppna sidan igen."
       }
     },
     "time_travel": {
@@ -7843,12 +7849,14 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} hos {new_provider} tas bort.** Entiteterna, deras historik och inställningarna raderas permanent. Entiteter: {replaced_entities}. Tidsresevyer: {replaced_views}. Automationer och instrumentpaneler som använder entiteterna slutar att fungera. Hemmet som flyttar tar över priserna och behåller sina egna entiteter och inställningar.",
+        "replace_used_by": "**Används av:** {used_by}. Instrumentpaneler genomsöks inte.",
         "missing_entities": "**Entiteter utan data:** {new_provider} har inga data för de här entiteterna. De finns kvar med sin historik, men är otillgängliga: {entities}.",
         "price_parts": "**Kontrollera dina priskomponenter.** Priset från {new_provider} innehåller: {new_parts}. Priset från {provider} innehåller: {old_parts}.",
         "no_exchange_price": "**Inget börspris längre.** {new_provider} anger inte börspriset. Procentsatser av det, påslag, statligt stöd och ett fast energipris räknas inte längre, och ett inmatningspris utan fast ersättning har inget värde.",
         "currency": "**Valutan ändras från {old_currency} till {new_currency}.** Angivna belopp behåller sina siffror och gäller nu i {new_currency}, visningsenheten återställs till den vanliga, och Home Assistant kan fråga vad som ska hända med statistiken hittills.",
         "empty_entry": "{entry} är fortfarande konfigurerad utan hem. Ta bort den under Enheter och tjänster om du inte längre behöver den.",
-        "move_hint": "För att flytta hit ett hem du redan har, välj inget och sedan **Byt priskälla** i inställningarna för det hemmet."
+        "move_hint": "För att flytta ett hem du redan har hit, välj inget och använd sedan **Byt priskälla** i det hemmets inställningar. Ställer du in det här först erbjuder det steget att ersätta det."
       }
     },
     "exchange_service": {
@@ -7882,7 +7890,6 @@
     "move_source": {
       "options": {
         "none_set_up": "Ingen annan priskälla är inställd.",
-        "taken": "{source}: alla hem i kontot är redan inställda.",
         "no_homes": "{source}: kontot har inget hem.",
         "failed": "{source}: kunde inte tillfrågas ({reason}).",
         "reason_auth": "inloggningen godtas inte längre",
@@ -7891,9 +7898,9 @@
         "reason_service_error": "svarade med ett fel",
         "reason_unknown": "oväntat fel",
         "reason_source_unavailable": "inte tillgänglig just nu, se Enheter och tjänster",
-        "help_taken": "Vill du flytta till ett hem som redan är inställt hos den andra källan måste du först ta bort det där.",
         "help_add": "En annan källa lägger du till med **Lägg till integration** utan att välja något hem där. Öppna sedan den här sidan igen.",
-        "stale": "{source}: kunde inte tillfrågas ({reason}), så detta är det senast kända."
+        "stale": "{source}: kunde inte tillfrågas ({reason}), så detta är det senast kända.",
+        "set_up": "– redan inställt som ”{title}”, ersätts"
       }
     },
     "fees": {

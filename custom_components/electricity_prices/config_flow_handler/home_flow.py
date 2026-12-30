@@ -15,6 +15,7 @@ from custom_components.electricity_prices.config_flow_handler.entity_check impor
 )
 from custom_components.electricity_prices.config_flow_handler.schemas import (
     CONF_COMPONENTS,
+    CONF_CONFIRM_REPLACE,
     CONF_SOURCE_HOME,
     FEED_IN_KINDS_LABELS,
     ConfigOverrides,
@@ -130,12 +131,14 @@ from homeassistant.util import dt as dt_util
 from .fees import ElectricityPricesFeesSteps, fees_missing, lacks_fees, price_components_page
 from .homes import async_home_options, get_home_error, home_option, home_subentry_data, home_title
 from .source_change import (
+    ElectricityPricesReplacedHome,
     ElectricityPricesSourceTarget,
     async_change_source,
     async_check_prices,
     async_list_targets,
     check_can_change,
     describe_change,
+    describe_replaced,
     format_change,
     format_no_target,
     format_sources,
@@ -162,6 +165,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
         self._zone: ElectricityPricesHome | None = None
         self._targets: dict[str, ElectricityPricesSourceTarget] = {}
         self._target: ElectricityPricesSourceTarget | None = None
+        self._replaced: ElectricityPricesReplacedHome | None = None
         # The new home and the name the user gave it, while fees and taxes are asked for
         self._new_home: tuple[ElectricityPricesHome, str | None] | None = None
         # What the page of the targets says about the sources that could not be asked
@@ -559,10 +563,10 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
         """Let the user choose the home of another source to move to."""
         placeholders = {"provider": self._home_config.source_name(self.hass.config.language), "homes": "", "note": ""}
         errors: dict[str, str] = {}
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
 
         if user_input is None or not self._targets:
             targets, notes = await async_list_targets(self.hass, self._get_entry())
-            texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
             if not targets:
                 return self.async_abort(
                     reason="no_other_source",
@@ -584,11 +588,13 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
                 }
             else:
                 self._target = target
+                self._replaced = None
                 return await self.async_step_change_source_confirm()
 
         options = [
-            SelectOptionDict(value=key, label=f"{target.entry.title}: {home_option(target.home)['label']}")
+            SelectOptionDict(value=key, label=f"{target.entry.title}: {home_option(target.home, note)['label']}")
             for key, target in self._targets.items()
+            for note in [self._replace_note(texts, target)]
         ]
         return self.async_show_form(
             step_id="change_source",
@@ -596,6 +602,13 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
             errors=errors,
             description_placeholders=placeholders,
         )
+
+    def _replace_note(self, texts: Mapping[str, str], target: ElectricityPricesSourceTarget) -> str:
+        """Return the note on a home that choosing it would replace."""
+        if target.replaces is None or target.replaces not in target.entry.subentries:
+            return ""
+        note = texts[f"component.{DOMAIN}.selector.move_source.options.set_up"]
+        return f" {note.format(title=target.entry.subentries[target.replaces].title)}"
 
     async def async_step_change_source_confirm(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Say what changes with the new source, then move the home."""
@@ -612,21 +625,34 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
         if user_input is not None:
             if reason := check_can_change(self.hass, entry, subentry_id, target):
                 return self.async_abort(reason=reason, description_placeholders=placeholders)
-            if error := await async_check_prices(target):
+            if target.replaces and describe_replaced(self.hass, target.entry, target.replaces).lost != (
+                self._replaced and self._replaced.lost
+            ):
+                errors = {"base": "source_replaced_changed"}
+            elif target.replaces and not user_input.get(CONF_CONFIRM_REPLACE):
+                errors = {CONF_CONFIRM_REPLACE: "confirm_replace_required"}
+            elif error := await async_check_prices(target):
                 errors = {"base": error}
             else:
                 return await self._async_move_home_or_ask_fees(target)
 
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
         change = describe_change(self.hass, entry, subentry_id, target)
+        schema = {}
+        self._replaced = None
+        if target.replaces:
+            if reason := check_can_change(self.hass, entry, subentry_id, target):
+                return self.async_abort(reason=reason, description_placeholders=placeholders)
+            self._replaced = describe_replaced(self.hass, target.entry, target.replaces)
+            schema = {probatio.Required(CONF_CONFIRM_REPLACE, default=False): BooleanSelector()}
         return self.async_show_form(
             step_id="change_source_confirm",
-            data_schema=probatio.Schema({}),
+            data_schema=probatio.Schema(schema),
             errors=errors,
             description_placeholders=placeholders
             | {
                 "home": self._home_config.title,
-                "changes": format_change(change, texts, entry, target, self.hass.config.language),
+                "changes": format_change(change, texts, entry, target, self.hass.config.language, self._replaced),
             },
         )
 
@@ -669,7 +695,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
             for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEES_ANSWER)
             if key in options
         }
-        reason = await async_change_source(self.hass, entry, subentry_id, target, answers)
+        reason = await async_change_source(self.hass, entry, subentry_id, target, answers, self._replaced)
         return self.async_abort(reason=reason or "source_changed", description_placeholders=placeholders)
 
     async def async_step_reset_to_defaults(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
