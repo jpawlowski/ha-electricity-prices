@@ -2,7 +2,7 @@
 
 Add a battery to a home, and a sensor tells what it should do now and why: **charge**, **hold**, run **normally** or **feed in**. The plan rests on the prices of the home, on what your house usually draws and on the solar forecast.
 
-It **switches nothing**. Your automation acts on the recommendation.
+It **switches nothing**. Your automation acts on the recommendation, for example with the [battery blueprint](automation-examples.md#home-and-balcony-battery-follow-the-recommendation).
 
 :::warning Experimental
 Battery planning is **experimental** and has not been tried on a real device. Its sensors and attributes may change. Please [report any issues](https://github.com/jpawlowski/ha-electricity-prices/issues).

@@ -6612,9 +6612,6 @@
     "source_gone": {
       "message": "{title} bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern oppføringen og legg til integrasjonen på nytt med Børspriser."
     },
-    "battery_charging_needs": {
-      "message": "Lading fra nettet trenger {field}."
-    },
     "battery_target_below_reserve": {
       "message": "Nivået det lades opp til ({target} %) må være over reserven ({reserve} %)."
     },
@@ -7625,10 +7622,6 @@
         "min_advantage_per_kwh": {
           "name": "Minste fordel per kWh",
           "description": "Hva en kWh må gi, i prisenheten til hjemmet. Prisene deles inn i bånd med denne bredden, regnet fra den billigste, og ett bånd regnes som like dyrt."
-        },
-        "charge_not_before": {
-          "name": "Ikke før",
-          "description": "Tidligste start for en ladeblokk."
         },
         "use_base_unit": {
           "name": "Bruk basisvalutaenhet",

@@ -6612,9 +6612,6 @@
     "source_gone": {
       "message": "{title} nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne den Eintrag und füge die Integration mit Börsenpreise neu hinzu."
     },
-    "battery_charging_needs": {
-      "message": "Zum Laden aus dem Netz fehlt {field}."
-    },
     "battery_target_below_reserve": {
       "message": "Der Stand, bis zu dem geladen wird ({target} %), muss über der Reserve ({reserve} %) liegen."
     },
@@ -7625,10 +7622,6 @@
         "min_advantage_per_kwh": {
           "name": "Mindestvorteil je kWh",
           "description": "Was eine kWh einbringen muss, in der Preiseinheit des Zuhauses. Die Preise werden ab dem günstigsten in Bänder dieser Breite eingeteilt; ein Band gilt als gleich teuer."
-        },
-        "charge_not_before": {
-          "name": "Nicht vor",
-          "description": "Frühester Beginn eines Ladeblocks."
         },
         "use_base_unit": {
           "name": "Basiswährungseinheit verwenden",

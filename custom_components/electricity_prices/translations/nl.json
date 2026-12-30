@@ -6612,9 +6612,6 @@
     "source_gone": {
       "message": "{title} gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het item en voeg de integratie opnieuw toe met Beursprijzen."
     },
-    "battery_charging_needs": {
-      "message": "Laden van het net heeft {field} nodig."
-    },
     "battery_target_below_reserve": {
       "message": "Het niveau tot waar wordt geladen ({target} %) moet boven de reserve ({reserve} %) liggen."
     },
@@ -7625,10 +7622,6 @@
         "min_advantage_per_kwh": {
           "name": "Minimaal voordeel per kWh",
           "description": "Wat een kWh moet opleveren, in de prijseenheid van de woning. De prijzen worden vanaf de goedkoopste in banden van deze breedte verdeeld; één band telt als even duur."
-        },
-        "charge_not_before": {
-          "name": "Niet vóór",
-          "description": "Vroegste begin van een laadblok."
         },
         "use_base_unit": {
           "name": "Basisvaluta-eenheid gebruiken",

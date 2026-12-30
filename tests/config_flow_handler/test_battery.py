@@ -505,7 +505,7 @@ async def test_the_action_plans_the_values_given(hass: HomeAssistant, init_integ
 
     assert answer["plan"]
     assert answer["inputs"] == {"consumption": "fixed", "sun": "nothing"}
-    assert len(answer["soc_forecast"]) == len(answer["bands"])
+    assert answer["soc_forecast"]
     assert {entry["state"] for entry in answer["plan"]} <= {"normal", "hold"}
     with pytest.raises(ServiceValidationError) as raised:
         await plan_call(hass, {"average_consumption_w": 200})

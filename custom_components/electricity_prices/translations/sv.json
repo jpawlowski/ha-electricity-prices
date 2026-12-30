@@ -6612,9 +6612,6 @@
     "source_gone": {
       "message": "{title} använder en priskälla som inte längre finns i den här versionen. Ta bort posten och lägg till integrationen igen med Börspriser."
     },
-    "battery_charging_needs": {
-      "message": "Laddning från nätet kräver {field}."
-    },
     "battery_target_below_reserve": {
       "message": "Nivån att ladda till ({target} %) måste vara över reserven ({reserve} %)."
     },
@@ -7625,10 +7622,6 @@
         "min_advantage_per_kwh": {
           "name": "Minsta fördel per kWh",
           "description": "Vad en kWh måste ge, i hemmets prisenhet. Priserna delas in i band med den här bredden, räknat från det billigaste, och ett band räknas som lika dyrt."
-        },
-        "charge_not_before": {
-          "name": "Inte före",
-          "description": "Tidigaste start för ett laddblock."
         },
         "use_base_unit": {
           "name": "Använd basvalutaenhet",

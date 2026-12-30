@@ -24,7 +24,7 @@ The integration reads electricity prices and some details of your home. It does 
 
 ## Prices and simple automations, no energy management
 
-The integration is for prices and for simple automations around them, such as running an appliance in the cheapest window or keeping a balcony battery for the dear hours. It does not forecast consumption or solar production, and it does not optimize a system with a large battery, several consumers or feeding in.
+The integration is for prices and for simple automations around them, such as running an appliance in the cheapest window or planning one battery per home. Its battery plan expects consumption and sun from the Energy dashboard, roughly; it does not optimize several batteries, cars and other consumers together.
 
 Tools made for that can use its prices:
 

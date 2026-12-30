@@ -57,7 +57,7 @@ AI tools help build this. Deciding what goes in and keeping it working still tak
 - **Tomorrow, as soon as it is published.** Lowest, highest and average price, price levels and periods for tomorrow. An optional forecast reaches further, clearly marked as a forecast.
 - **Is now a good time?** A price level from very cheap to very expensive, a rating against the last 24 hours, the average of the next 1 to 12 hours and the direction prices are going.
 - **The price you really pay.** Add grid fee, taxes and your supplier's margin where your source leaves them out, also with cheaper grid fees at certain times of day, or for a contract that bills by the hour.
-- **Solar and batteries.** Enter what you get for feeding in and see the best times to feed in. Plan the dear hours of a small balcony battery.
+- **Solar and batteries.** Enter what you get for feeding in and see the best times to feed in. Plan when a home or balcony battery charges, holds or covers the house.
 
 ## Price sources
 
@@ -173,7 +173,7 @@ automation:
           entity_id: switch.dishwasher
 ```
 
-Blueprints do more of the work. Four for dishwasher, washing machine and dryer (Home Connect or a smart plug) you select in the settings of the integration. Others are imported by link: EV charging, water heater, heat pump, home battery, balcony battery and a laundry day. [Automation examples](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples)
+Blueprints do more of the work. Four for dishwasher, washing machine and dryer (Home Connect or a smart plug) you select in the settings of the integration. Others are imported by link: EV charging, water heater, heat pump, battery and a laundry day. [Automation examples](https://jpawlowski.github.io/ha-electricity-prices/user/automation-examples)
 
 ## Also useful
 

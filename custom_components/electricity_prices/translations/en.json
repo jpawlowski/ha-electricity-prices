@@ -6612,9 +6612,6 @@
     "source_gone": {
       "message": "{title} uses a price source that this version no longer has. Remove the entry and add the integration again with Exchange prices."
     },
-    "battery_charging_needs": {
-      "message": "Charging from the grid needs {field}."
-    },
     "battery_target_below_reserve": {
       "message": "The level to charge to ({target} %) has to be above the reserve ({reserve} %)."
     },
@@ -7625,10 +7622,6 @@
         "min_advantage_per_kwh": {
           "name": "Minimum advantage per kWh",
           "description": "What a kWh has to gain, in the price unit of the home. Prices are grouped in bands this wide, counted from the cheapest, and one band counts as equally dear."
-        },
-        "charge_not_before": {
-          "name": "Not before",
-          "description": "The earliest start of a charging block."
         },
         "use_base_unit": {
           "name": "Use base currency unit",

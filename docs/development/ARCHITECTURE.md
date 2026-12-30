@@ -55,7 +55,7 @@ custom_components/electricity_prices/
 ├── entity_utils/            # device.py (the one DeviceInfo of a home or view), attribute, icon, colour and window helpers
 ├── logic/                   # Computation without Home Assistant, called by coordinator/ and service_actions/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
-│   ├── charging/            # The plan_charging and plan_battery planners
+│   ├── charging/            # The plan_charging planners
 │   ├── battery/             # Plans a battery from prices, consumption and sun; its docstring gives the shape of a plan
 │   ├── household/           # What the house will consume and its sun bring, per quarter hour
 │   ├── own_sun.py           # What a run costs with the sun left over, for the search actions
@@ -64,7 +64,7 @@ custom_components/electricity_prices/
 │   ├── const.py             # The constants it needs; const.py re-exports them
 │   └── time.py              # TimeSource, the clock methods it may call
 ├── utils/                   # Helpers that read coordinator data or the home timezone: average.py, price_lookup.py, day_outlook.py, translations.py, …
-├── service_actions/         # One module per action; the planners of plan_charging and plan_battery live in logic/charging/
+├── service_actions/         # One module per action; plan_charging plans with logic/charging/, plan_battery with logic/battery/
 ├── frontend/                # The bundled dashboard cards (frontend/cards/)
 ├── blueprints/              # Automation and script blueprints shipped with the integration
 ├── translations/            # Home Assistant translations (de, en, nb, nl, sv)
@@ -216,7 +216,7 @@ charts group by clock hour (`aggregate_to_hourly()` in `utils/chart_formatters.p
 
 `service_actions/` has one module per action — price lookup, cheapest and most expensive blocks and hours,
 scheduling, chart data, ApexCharts and dashboard YAML, user data refresh — registered by `async_setup_services()`
-from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging` and the older part of `plan_battery`.
+from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging`.
 
 ## Batteries
 

@@ -1472,11 +1472,6 @@ plan_battery:
           max: 100000
           step: 0.1
           mode: box
-    charge_not_before:
-      required: false
-      example: "2026-06-02T00:00:00+02:00"
-      selector:
-        datetime:
     use_base_unit:
       required: false
       default: false
