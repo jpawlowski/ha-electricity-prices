@@ -792,7 +792,7 @@ It is not installed with the integration; import it here: [![Import](https://my.
 | **Normal** | work as it would by itself, for example cover what the house uses |
 | **Hold** | not discharge; the sun may still charge |
 | **Charge from the grid** | charge; only needed if you allow it |
-| **Feed into the grid** | deliver to the grid; only needed if you allow it |
+| **Feed into the grid** | stop charging, also from the sun, and feed into the grid; only needed if you allow it |
 
 **Permissions.** Charging from the grid and feeding in are off until you turn them on in the automation, whatever the battery's settings say. Without permission or without actions, **charge** becomes **hold** and **feed in** becomes **normal**. Your contract and your grid operator have to allow feeding in.
 
@@ -855,6 +855,18 @@ Many batteries have a number entity for the power to charge or feed with. In you
     entity_id: number.battery_input_limit
   data:
     value: "{{ power }}"
+
+# Feed into the grid: nothing goes in, the sun passes through
+- action: number.set_value
+  target:
+    entity_id: number.battery_input_limit
+  data:
+    value: 0
+- action: number.set_value
+  target:
+    entity_id: number.battery_output_limit
+  data:
+    value: "{{ power }}"
 ```
 
 A check for **Charge** could be that the input limit is above 0:
@@ -890,6 +902,13 @@ Where the device has modes, select one for each state. The option names are plac
     entity_id: select.battery_mode
   data:
     option: "Force charge"
+
+# Feed into the grid
+- action: select.select_option
+  target:
+    entity_id: select.battery_mode
+  data:
+    option: "Sell"
 ```
 
 The check for **Charge** is then:

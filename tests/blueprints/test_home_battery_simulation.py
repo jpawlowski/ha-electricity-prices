@@ -73,7 +73,11 @@ class Model:
 
     def quarter(self, mode: str, price: float, sun: float) -> None:
         """Run one quarter hour in a state."""
-        self.soc = min(100.0, self.soc + sun / CAPACITY * 100)
+        # Feeding in takes nothing in: the sun goes to the grid
+        if mode == "feed":
+            self.cost -= sun * PAID_FOR_FEEDING
+        else:
+            self.soc = min(100.0, self.soc + sun / CAPACITY * 100)
         for _ in range(15):
             demand, delivered = CONSUMPTION / 60000, 0.0
             stored = max(0.0, self.soc - RESERVE) / 100 * CAPACITY

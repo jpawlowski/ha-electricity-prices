@@ -14,7 +14,8 @@ blueprint:
 
     - **Charge** from the grid: only if you allow it here.
 
-    - **Feed in**: only if you allow it here.
+    - **Feed in**: do not charge, feed into the grid, also the sun. Only if you
+    allow it here.
 
     A command is sent when the state changes. Without a recommendation for some
     minutes, the battery goes to the state you choose. Turning this automation
@@ -62,6 +63,9 @@ blueprint:
             action:
         feed_actions:
           name: Feed into the grid
+          description: >
+            Stop charging, also from the sun, and feed into the grid. This can come
+            when the battery has nothing to give and only the sun goes out.
           default: []
           selector:
             action:

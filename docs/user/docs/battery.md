@@ -62,7 +62,7 @@ The setup page says what it found and what is missing. Without it, the fixed con
 | `charge` | Charge from the grid at full power. |
 | `hold` | Take nothing out of the battery; the sun may still charge it. |
 | `normal` | The battery covers the house, the sun goes into it. |
-| `feed` | Deliver at full power, to the house and the grid. |
+| `feed` | Do not charge: deliver at full power, to the house and the grid, and let the sun go to the grid too. It can also mean only the sun, where the battery has nothing to give. |
 
 The plan is made again at new prices, each quarter hour, and when the state of charge is more than 5 points off what was expected. A state lasts at least two quarter hours. If the state of charge cannot be read, the last plan stays for 30 minutes; after that the sensors are unavailable. If the entity is gone, a repair notice says so.
 
