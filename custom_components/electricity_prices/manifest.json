@@ -3,7 +3,9 @@
   "name": "Electricity Prices & Planning",
   "after_dependencies": [
     "automation",
+    "energy",
     "lovelace",
+    "recorder",
     "scene",
     "script"
   ],

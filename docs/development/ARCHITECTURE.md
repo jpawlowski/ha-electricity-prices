@@ -35,6 +35,7 @@ custom_components/electricity_prices/
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
 │   ├── price_forecast.py    # Price forecast, apart from the published prices
+│   ├── household.py         # Consumption and sun of the house, from the Energy dashboard of Home Assistant
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
 │   ├── interval_pool/       # Persistent store of every fetched price interval
 │   ├── data_transformation.py # Enrichment, day patterns, periods -> coordinator.data
@@ -55,6 +56,7 @@ custom_components/electricity_prices/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
 │   ├── charging/            # The plan_charging and plan_battery planners
 │   ├── battery/             # Plans a battery from prices, consumption and sun; its docstring gives the shape of a plan
+│   ├── household/           # What the house will consume and its sun bring, per quarter hour
 │   ├── price/               # Price components, levels, volatility, ratings, gap tolerance, aggregation, price trend
 │   ├── stats.py, trend.py, price_window.py, subscription.py
 │   ├── const.py             # The constants it needs; const.py re-exports them
