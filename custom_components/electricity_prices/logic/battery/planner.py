@@ -7,13 +7,15 @@ takes in each quarter hour the state that costs least together with the rest, ca
 
 The costs are the money for the grid, less that for feeding in, plus the minimum advantage for each kWh taken out of
 the battery and a little for each change of state, so that a state only changes where that gains something. A state,
-once taken, lasts at least two quarter hours.
+once taken, lasts at least two quarter hours. Charging from the grid and feeding in last no longer than energy moves
+that way, also where that is shorter.
 
-The energy left at the end counts with what it is likely to spare later, cautiously: a quarter hour that is not among
-the dear ones of those known.
+The energy left at the end counts with what it is likely to spare later, cautiously: at the cheapest of the known
+prices, and no more of it than the house takes out of the battery in a day like the known ones.
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, timedelta
 from typing import NamedTuple
 
@@ -25,10 +27,9 @@ LEVELS = 160
 MINIMUM_QUARTERS = 2
 # A change of state has to gain this share of the mean price of a kWh
 CHANGE_SHARE = 0.02
-# The value of energy left at the end: that of the price which this share of the known quarter hours is below
-KEPT_QUANTILE = 0.25
-# And a little less, so that among equal prices the battery is used rather than kept
+# Energy left at the end is worth a little less than the cheapest price, so that among equal prices it is used
 KEPT_CAUTION = 0.95
+_QUARTERS_A_DAY = 96
 _STATES = (State.NORMAL, State.HOLD, State.CHARGE, State.FEED)
 _NOTHING = 1e-9
 _NEVER = float("inf")
@@ -49,8 +50,9 @@ class _Costs(NamedTuple):
 
     wear: float
     change: float
-    # What a kWh stored above the reserve is worth at the end
+    # What a kWh stored above the reserve is worth at the end, and for how many of them that holds
     kept: float
+    usable: float
 
 
 def plan_battery(
@@ -60,7 +62,6 @@ def plan_battery(
     running_share: float = 1.0,
     current_state: State | None = None,
     quarters_in_state: int = MINIMUM_QUARTERS,
-    kept_quantile: float = KEPT_QUANTILE,
     change_share: float = CHANGE_SHARE,
 ) -> Plan:
     """
@@ -72,26 +73,23 @@ def plan_battery(
         running_share: How much of the first quarter hour is ahead.
         current_state: The state the battery is in, if it is in one.
         quarters_in_state: For how many quarter hours it has been in it.
-        kept_quantile: Where among the known prices the value of the energy left at the end is taken from.
         change_share: What a change of state has to gain, as a share of the mean price of a kWh.
 
+    Without any consumption among the quarter hours nothing is known of the house, and nothing is bought for it.
+
     Raises:
-        ValueError: If there is no quarter hour or the battery holds nothing.
+        ValueError: If there is no quarter hour.
 
     """
-    if not quarters or battery.capacity_kwh <= 0:
-        msg = "A plan needs a quarter hour and a battery that holds something"
+    if not quarters:
+        msg = "A plan needs a quarter hour"
         raise ValueError(msg)
+    unknown = not any(quarter.consumption_kwh > 0 for quarter in quarters)
     cell = Cell.of(battery)
+    if unknown:
+        cell = replace(cell, may_charge=False)
     ahead = [_ahead(quarter, running_share if index == 0 else 1.0) for index, quarter in enumerate(quarters)]
-    prices = sorted(quarter.buy_price for quarter in quarters)
-    mean = sum(abs(price) for price in prices) / len(prices)
-    reference = prices[int(kept_quantile * (len(prices) - 1))]
-    costs = _Costs(
-        wear=battery.min_advantage,
-        change=change_share * mean,
-        kept=max(0.0, reference - battery.min_advantage) * cell.one_way * KEPT_CAUTION,
-    )
+    costs = _costs(quarters, battery, cell, change_share)
     stored = min(100.0, max(0.0, battery.soc_percent)) / 100 * cell.capacity
     begun = (current_state, min(max(1, quarters_in_state), MINIMUM_QUARTERS)) if current_state else None
 
@@ -99,8 +97,15 @@ def plan_battery(
     states = _go_forwards(ahead, cell, costs, rest, stored, begun)
     normal = [State.NORMAL] * len(ahead)
     simplest = list(normal)
-    if begun and begun[1] < MINIMUM_QUARTERS and begun[0] in _offered(cell, ahead[0]):
-        simplest[: MINIMUM_QUARTERS - begun[1]] = [begun[0]] * (MINIMUM_QUARTERS - begun[1])
+    if begun:
+        energy = stored
+        for index, quarter in enumerate(ahead[: MINIMUM_QUARTERS - begun[1]]):
+            if begun[0] not in _offered(cell, quarter):
+                break
+            energy, _, does = _try(cell, costs, quarter, begun[0], energy)
+            if not does:
+                break
+            simplest[index] = begun[0]
     # The lines between the levels are not exact, so make sure of the simplest plan
     if _total(simplest, ahead, cell, costs, stored, begun) <= _total(states, ahead, cell, costs, stored, begun):
         states = simplest
@@ -123,7 +128,29 @@ def plan_battery(
         )
     )
     saving = _money(normal, ahead, cell, costs, stored) - _money(states, ahead, cell, costs, stored)
-    return Plan(steps=steps, changes=changes_of(quarters, steps, cell, battery), saving=saving)
+    blind = unknown and battery.may_charge_from_grid
+    return Plan(steps=steps, changes=changes_of(quarters, steps, cell, battery, blind=blind), saving=saving)
+
+
+def _costs(quarters: Sequence[Quarter], battery: Battery, cell: Cell, change_share: float) -> _Costs:
+    """Return what a plan for these quarter hours is chosen by beyond the money."""
+    prices = [quarter.buy_price for quarter in quarters]
+    # What the house takes out of the battery in a day; without knowing the house, there is no such limit
+    usable = cell.capacity
+    if any(quarter.consumption_kwh > 0 for quarter in quarters):
+        taken = sum(min(max(0.0, q.consumption_kwh - q.sun_kwh), cell.discharge) for q in quarters)
+        usable = min(usable, taken / len(quarters) * _QUARTERS_A_DAY / cell.one_way)
+    return _Costs(
+        wear=battery.min_advantage,
+        change=change_share * sum(map(abs, prices)) / len(prices),
+        kept=max(0.0, min(prices) - battery.min_advantage) * cell.one_way * KEPT_CAUTION,
+        usable=usable,
+    )
+
+
+def _left(stored: float, cell: Cell, costs: _Costs) -> float:
+    """Return what the energy stored at the end is worth."""
+    return min(max(0.0, stored - cell.reserve), costs.usable) * costs.kept
 
 
 def _ahead(quarter: Quarter, share: float) -> _Ahead:
@@ -163,7 +190,7 @@ def _rest_costs(ahead: list[_Ahead], cell: Cell, costs: _Costs) -> list[dict[Sta
     """
     step = cell.capacity / LEVELS
     levels = [level * step for level in range(LEVELS + 1)]
-    worth = [-max(0.0, stored - cell.reserve) * costs.kept for stored in levels]
+    worth = [-_left(stored, cell, costs) for stored in levels]
     end = {state: [worth] * MINIMUM_QUARTERS for state in _STATES}
     rest = [end]
     for quarter in reversed(ahead):
@@ -174,15 +201,17 @@ def _rest_costs(ahead: list[_Ahead], cell: Cell, costs: _Costs) -> list[dict[Sta
             tried = []
             for state in offered:
                 after, cost, does = _try(cell, costs, quarter, state, stored)
+                if not does:
+                    continue
                 place = min(after / step, LEVELS - _NOTHING) if after > 0 else 0.0
                 low = int(place)
                 part = place - low
                 values = [cost + ages[low] + (ages[low + 1] - ages[low]) * part for ages in following[state]]
-                tried.append((state, values, does))
-            # The best state to change to, which needs to do what it says
-            changed = min((values[0] for _, values, does in tried if does), default=_NEVER) + costs.change
+                tried.append((state, values))
+            # The best state to change to
+            changed = min(values[0] for _, values in tried) + costs.change
             for previous in _STATES:
-                going_on = next((values for state, values, _ in tried if state is previous), None)
+                going_on = next((values for state, values in tried if state is previous), None)
                 for age in range(1, MINIMUM_QUARTERS + 1):
                     best = going_on[min(age + 1, MINIMUM_QUARTERS) - 1] if going_on else _NEVER
                     if (age == MINIMUM_QUARTERS or not going_on) and changed < best:
@@ -207,12 +236,17 @@ def _go_forwards(
     previous, age = begun or (None, MINIMUM_QUARTERS)
     for index, quarter in enumerate(ahead):
         offered = _offered(cell, quarter)
-        forced = previous in offered and age < MINIMUM_QUARTERS
+        forced = (
+            previous is not None
+            and previous in offered
+            and age < MINIMUM_QUARTERS
+            and _try(cell, costs, quarter, previous, stored)[2]
+        )
         best: tuple[float, State, float, int] | None = None
         for state in [previous] if forced and previous else offered:
             after, cost, does = _try(cell, costs, quarter, state, stored)
             changes = previous is not None and state is not previous
-            if state is not previous and not does:
+            if not does:
                 continue
             aged = min(age + 1, MINIMUM_QUARTERS) if state is previous else 1
             place = min(max(after / step, 0.0), LEVELS - _NOTHING)
@@ -244,7 +278,7 @@ def _money(states: list[State], ahead: list[_Ahead], cell: Cell, costs: _Costs, 
         imported * quarter.buy - exported * (quarter.sell or 0.0)
         for quarter, (_, imported, exported, *_) in zip(ahead, flows, strict=True)
     )
-    return total - max(0.0, flows[-1][0] - cell.reserve) * costs.kept
+    return total - _left(flows[-1][0], cell, costs)
 
 
 def _total(

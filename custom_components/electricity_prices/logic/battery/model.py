@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from math import sqrt
+from math import isfinite, sqrt
 
 
 class State(StrEnum):
@@ -41,6 +41,32 @@ class Battery:
     min_advantage: float = 0.0
     may_charge_from_grid: bool = False
     may_feed_in: bool = False
+
+    def __post_init__(self) -> None:
+        """
+        Refuse what no battery can be; a state of charge outside 0 to 100 percent is taken as the nearest end.
+
+        Raises:
+            ValueError: With the fields that are out of range.
+
+        """
+        wrong = [
+            name
+            for name, fits in (
+                ("capacity_kwh", self.capacity_kwh > 0),
+                ("soc_percent", True),
+                ("charge_power_w", self.charge_power_w >= 0),
+                ("discharge_power_w", self.discharge_power_w >= 0),
+                ("reserve_percent", 0 <= self.reserve_percent <= 100),
+                ("target_percent", 0 <= self.target_percent <= 100),
+                ("round_trip_efficiency", 0 < self.round_trip_efficiency <= 1),
+                ("min_advantage", self.min_advantage >= 0),
+            )
+            if not (fits and isfinite(getattr(self, name)))
+        ]
+        if wrong:
+            msg = f"Out of range for a battery: {', '.join(wrong)}"
+            raise ValueError(msg)
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,15 +7,24 @@ from .model import Battery, Cell, Change, Quarter, Reason, State, Step
 _NOTHING = 1e-6
 
 
-def changes_of(quarters: Sequence[Quarter], steps: Sequence[Step], cell: Cell, battery: Battery) -> tuple[Change, ...]:
-    """Return the first step and every step with another state than the one before."""
+def changes_of(
+    quarters: Sequence[Quarter], steps: Sequence[Step], cell: Cell, battery: Battery, *, blind: bool = False
+) -> tuple[Change, ...]:
+    """
+    Return the first step and every step with another state than the one before.
+
+    `blind` says that the grid may charge the battery and does not, as nothing is known of the house.
+    """
     stored = min(100.0, max(0.0, battery.soc_percent))
     changes: list[Change] = []
     for index, step in enumerate(steps):
         if index and step.state is steps[index - 1].state:
             continue
         before = steps[index - 1].soc_percent if index else stored
-        changes.append(Change(index, step.state, _reason(index, quarters, steps, cell, before)))
+        reason = _reason(index, quarters, steps, cell, before)
+        if blind and step.state in (State.NORMAL, State.HOLD) and reason.code != "stores_sun":
+            reason = Reason("no_consumption", {"price": quarters[index].buy_price})
+        changes.append(Change(index, step.state, reason))
     return tuple(changes)
 
 

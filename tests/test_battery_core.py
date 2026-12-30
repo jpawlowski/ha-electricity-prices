@@ -1,5 +1,6 @@
 """The planner of `logic/battery`, against a full search and by what has to hold for every plan."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise, product
 import math
@@ -64,14 +65,9 @@ def _cheapest_by_full_search(quarters: list[Quarter], battery: Battery) -> tuple
     """Return the least any sequence of states costs that keeps the rules, and what the planner's one costs."""
     cell = Cell.of(battery)
     ahead = [planner._ahead(quarter, 1.0) for quarter in quarters]  # noqa: SLF001 - The same costs as the planner's.
-    prices = sorted(quarter.buy_price for quarter in quarters)
-    costs = planner._Costs(  # noqa: SLF001
-        battery.min_advantage,
-        planner.CHANGE_SHARE * sum(map(abs, prices)) / len(prices),
-        max(0.0, prices[int(planner.KEPT_QUANTILE * (len(prices) - 1))] - battery.min_advantage)
-        * cell.one_way
-        * planner.KEPT_CAUTION,
-    )
+    if not any(quarter.consumption_kwh for quarter in quarters):
+        cell = replace(cell, may_charge=False)
+    costs = planner._costs(quarters, battery, cell, planner.CHANGE_SHARE)  # noqa: SLF001
     stored = battery.soc_percent / 100 * cell.capacity
 
     def keeps_the_rules(sequence: tuple[State, ...]) -> bool:
@@ -79,7 +75,10 @@ def _cheapest_by_full_search(quarters: list[Quarter], battery: Battery) -> tuple
         for state, quarter in zip(sequence, ahead, strict=True):
             after, _, does = planner._try(cell, costs, quarter, state, energy)  # noqa: SLF001
             offered = planner._offered(cell, quarter)  # noqa: SLF001
-            if state is not previous and (not does or (previous in offered and age < planner.MINIMUM_QUARTERS)):
+            if not does:
+                return False
+            forced = previous in offered and age < planner.MINIMUM_QUARTERS
+            if state is not previous and forced and planner._try(cell, costs, quarter, previous, energy)[2]:  # noqa: SLF001
                 return False
             age = min(age + 1, planner.MINIMUM_QUARTERS) if state is previous else 1
             previous, energy = state, after
@@ -142,7 +141,7 @@ def test_what_holds_for_every_plan(seed: int) -> None:
     share = 0.4
     one_way = math.sqrt(battery.round_trip_efficiency)
 
-    plan = plan_battery(quarters, battery, running_share=share)
+    plan = plan_battery(quarters, battery, running_share=share, current_state=list(State)[seed % 4])
 
     stored = battery.soc_percent / 100 * battery.capacity_kwh
     reserve = battery.reserve_percent / 100 * battery.capacity_kwh
@@ -162,6 +161,11 @@ def test_what_holds_for_every_plan(seed: int) -> None:
         assert step.from_battery_kwh <= battery.discharge_power_w / 4000 * part + _SMALL
         assert step.from_grid_to_battery_kwh <= _SMALL or (battery.may_charge_from_grid and step.state is State.CHARGE)
         assert step.state is not State.FEED or (battery.may_feed_in and quarter.sell_price is not None)
+        # Charging and feeding in do what they say for as long as they are said
+        assert step.state is not State.CHARGE or step.from_grid_to_battery_kwh > 0
+        assert step.state is not State.FEED or step.from_battery_kwh > max(
+            0.0, (quarter.consumption_kwh - quarter.sun_kwh) * part
+        )
         assert (
             step.from_grid_to_battery_kwh <= _SMALL
             or after
@@ -276,7 +280,11 @@ def test_a_state_lasts_two_quarter_hours(seed: int) -> None:
     states = states_of(plan_battery(quarters, battery))
 
     changes = [index for index in range(1, len(states)) if states[index] is not states[index - 1]]
-    assert all(later - earlier >= planner.MINIMUM_QUARTERS for earlier, later in pairwise(changes))
+    # Charging and feeding in end where no more energy moves, however short that was
+    assert all(
+        later - earlier >= planner.MINIMUM_QUARTERS or states[earlier] in (State.CHARGE, State.FEED)
+        for earlier, later in pairwise(changes)
+    )
 
 
 @pytest.mark.unit
@@ -300,10 +308,74 @@ def test_the_steps_are_quarter_hours_across_the_change_of_the_clocks() -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(("quarters", "capacity"), [pytest.param(0, 2, id="no-prices"), pytest.param(4, 0, id="empty")])
-def test_what_cannot_be_planned_is_refused(quarters: int, capacity: float) -> None:
+def test_without_a_quarter_hour_there_is_no_plan() -> None:
     with pytest.raises(ValueError, match="quarter hour"):
-        plan_battery(quarters_of([0.3] * quarters), Battery(capacity, 50, 800, 800))
+        plan_battery([], Battery(2, 50, 800, 800))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("capacity_kwh", 0),
+        ("soc_percent", math.nan),
+        ("charge_power_w", -1),
+        ("discharge_power_w", math.inf),
+        ("reserve_percent", 120),
+        ("target_percent", -1),
+        ("round_trip_efficiency", 0),
+        ("round_trip_efficiency", 1.1),
+        ("min_advantage", -0.01),
+    ],
+)
+def test_a_battery_that_cannot_be_is_refused(field: str, value: float) -> None:
+    with pytest.raises(ValueError, match=field):
+        replace(Battery(2, 50, 800, 800), **{field: value})
+
+
+@pytest.mark.unit
+def test_charging_ends_at_the_target() -> None:
+    plan = plan_battery(
+        quarters_of([0.10] * 24 + [0.40] * 16),
+        Battery(2, 10, 800, 800, target_percent=80, may_charge_from_grid=True),
+    )
+
+    charging = [step for step in plan.steps if step.state is State.CHARGE]
+    assert charging
+    assert all(step.from_grid_to_battery_kwh > 0 for step in charging)
+    assert max(step.soc_percent for step in plan.steps) == pytest.approx(80)
+
+
+@pytest.mark.unit
+def test_no_more_is_bought_than_the_house_is_expected_to_use() -> None:
+    """4.4 kWh of use are ahead, and the battery could hold twice as much."""
+    plan = plan_battery(
+        quarters_of([0.05] * 8 + [0.30] * 88, consumption=0.05),
+        Battery(10, 10, 5000, 5000, may_charge_from_grid=True),
+    )
+
+    # Bought in whole quarter hours of 1.25 kWh, so the last one may reach past the use
+    assert sum(step.from_grid_to_battery_kwh for step in plan.steps) <= 4.8 / 0.75 + _SMALL
+    assert plan.steps[-1].soc_percent < 15
+
+
+@pytest.mark.unit
+def test_with_no_way_out_of_the_battery_nothing_is_bought() -> None:
+    plan = plan_battery(quarters_of([0.05] * 8 + [0.30] * 32), Battery(2, 10, 800, 0, may_charge_from_grid=True))
+
+    assert all(step.from_grid_to_battery_kwh == 0 for step in plan.steps)
+
+
+@pytest.mark.unit
+def test_without_knowing_the_house_nothing_is_bought() -> None:
+    plan = plan_battery(
+        quarters_of([0.05] * 8 + [0.60] * 32, consumption=0.0, sell=0.01),
+        Battery(2, 50, 800, 800, may_charge_from_grid=True, may_feed_in=True),
+    )
+
+    assert all(step.from_grid_to_battery_kwh == 0 for step in plan.steps)
+    assert all(step.to_grid_kwh == 0 for step in plan.steps)
+    assert {change.reason.code for change in plan.changes} == {"no_consumption"}
 
 
 @pytest.mark.unit

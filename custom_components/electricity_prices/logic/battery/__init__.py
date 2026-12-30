@@ -12,7 +12,11 @@ Inputs
     `Battery`: `capacity_kwh`, `soc_percent` now, `reserve_percent` never used, `target_percent` up to which the grid
     charges it (the sun may fill it fully), `charge_power_w`, `discharge_power_w`, `round_trip_efficiency` (each
     direction keeps its square root), `min_advantage` per kWh taken out of the battery, and the permissions
-    `may_charge_from_grid` and `may_feed_in`, both off by default.
+    `may_charge_from_grid` and `may_feed_in`, both off by default. A `Battery` out of range (no capacity, a negative
+    power, an efficiency of 0 or above 1, ...) raises `ValueError`.
+
+    A `consumption_kwh` of 0 in every quarter hour means that nothing is known of the house: nothing is bought from the
+    grid then.
 
     `plan_battery(quarters, battery, running_share=..., current_state=..., quarters_in_state=...)`: the first quarter
     hour is the running one, of which `running_share` is still ahead; give the state the battery is in, so that a new
@@ -26,15 +30,16 @@ Plan
     `changes`: the first step and every step whose state differs from the one before, each a `Change` with `index` into
     `steps`, `state` and `reason`. A `Reason` is a `code` and `numbers`, not text:
 
-    | code             | state  | numbers                                                                        |
-    | ---------------- | ------ | ------------------------------------------------------------------------------ |
-    | `cheap_charge`   | charge | `price`, `price_with_losses`, `later_price` of the use it buys for             |
-    | `kept_for_later` | hold   | `price`, `later_price` of the use it is kept for                               |
-    | `at_reserve`     | hold   | `price`, `soc_percent`                                                         |
-    | `not_worth_it`   | hold   | `price`                                                                        |
-    | `covers_house`   | normal | `price`                                                                        |
-    | `stores_sun`     | normal | `price`, `surplus_kwh` of the sun in this quarter hour                         |
-    | `sells_high`     | feed   | `price` paid for feeding in, `later_price` if any                              |
+    | code             | state        | numbers                                                               |
+    | ---------------- | ------------ | --------------------------------------------------------------------- |
+    | `cheap_charge`   | charge       | `price`, `price_with_losses`, `later_price` of the use it buys for    |
+    | `kept_for_later` | hold         | `price`, `later_price` of the use it is kept for                      |
+    | `at_reserve`     | hold         | `price`, `soc_percent`                                                |
+    | `not_worth_it`   | hold         | `price`                                                               |
+    | `covers_house`   | normal       | `price`                                                               |
+    | `stores_sun`     | normal       | `price`, `surplus_kwh` of the sun in this quarter hour                |
+    | `sells_high`     | feed         | `price` paid for feeding in, `later_price` if any                     |
+    | `no_consumption` | hold, normal | `price`; the grid would be allowed, but nothing is known of the house |
 
     A `later_price` is missing where the plan has no such use: the energy is then kept beyond the known prices.
 
@@ -44,7 +49,8 @@ Plan
 
 The states are `State.NORMAL` (the battery covers the house, sun goes in), `State.HOLD` (nothing comes out, sun still
 goes in), `State.CHARGE` (from the grid at full power, sun included) and `State.FEED` (out at full power, to the house
-and the grid).
+and the grid). Every step in `charge` takes energy from the grid into the battery and every step in `feed` takes more out
+of it than the house needs, so either ends where that does.
 """
 
 from .model import Battery, Change, Plan, Quarter, Reason, State, Step
