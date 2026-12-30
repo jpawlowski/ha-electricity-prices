@@ -17,9 +17,12 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 
 from .config_flow_handler.test_several_homes_per_zone import _add_source
+from .test_constant_price import FIXED, _add_home, _enabled
+from .test_octopus_germany import OctopusServer, agreement, malo, place, server
 from .test_smard import serve_smard
 from .test_smard_setup import _connect
 
@@ -29,6 +32,8 @@ NOW = TODAY.replace(hour=11, minute=5)
 # Four hours from 1 p.m. tomorrow with more wind and sun than is used
 BEST = TODAY + timedelta(days=1, hours=13)
 FORECASTS = re.compile(r"https://www\.smard\.de/app/chart_data/(5097|411)/")
+
+__all__ = ["server"]
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T10:05:00+00:00")]
 
@@ -370,3 +375,38 @@ async def test_the_action_offers_no_views(hass: HomeAssistant, language: str) ->
     texts = await async_get_translations(hass, language, "services", {DOMAIN})
     field = f"component.{DOMAIN}.services.{{}}.fields.device_id.name"
     assert texts[field.format("find_wind_and_sun_block")] != texts[field.format("find_cheapest_block")]
+
+
+async def test_a_home_with_a_constant_price_keeps_the_sensor(
+    hass: HomeAssistant, server: OctopusServer, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """With one price all day, wind and sun are what is left to plan by."""
+    hass.config.country = "DE"
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    serve_forecasts(aioclient_mock)
+    server.accounts["A-1"] = [place(malo(agreement(FIXED)))]
+    entry = await _add_home(hass)
+    # The home is one with a constant price
+    assert "average_price_today" not in _enabled(hass, entry)
+
+    await _set(hass, entry, True)
+    assert "wind_sun_share" in _enabled(hass, entry)
+    sensor = _sensor(hass)
+    assert sensor is not None
+    registered = er.async_get(hass).async_get(sensor)
+    assert registered is not None
+    assert registered.disabled_by is None
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_reset_to_defaults_keeps_the_switch(hass: HomeAssistant, home: MockConfigEntry) -> None:
+    """Whether the sensor exists is no preference that could have a default."""
+    [subentry] = home.subentries
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init(
+        (home.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry}
+    )
+    result = await subentries.async_configure(result["flow_id"], {"next_step_id": "reset_to_defaults"})
+    await subentries.async_configure(result["flow_id"], {"confirm_reset": True})
+    await _settle(hass)
+    assert _sensor(hass) is not None
