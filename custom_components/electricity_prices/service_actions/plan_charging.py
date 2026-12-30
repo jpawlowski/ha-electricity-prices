@@ -10,6 +10,7 @@ import probatio
 
 from custom_components.electricity_prices.const import DOMAIN, get_display_unit_factor, get_display_unit_string
 from custom_components.electricity_prices.logic.charging import (
+    DEFAULT_ROUND_TRIP_EFFICIENCY,
     apply_segment_constraints,
     build_deadline_schedule,
     build_power_schedule,
@@ -22,6 +23,7 @@ from custom_components.electricity_prices.logic.charging import (
     get_deadline_events,
     resolve_deadline,
     soc_percent_to_kwh,
+    split_round_trip_efficiency,
 )
 from custom_components.electricity_prices.logic.price_window import (
     calculate_window_statistics,
@@ -84,6 +86,7 @@ _CHARGING_ENTITY_PARAMS: dict[str, type] = {
     "grid_import_limit_w": int,
     "charging_efficiency": float,
     "discharging_efficiency": float,
+    "round_trip_efficiency": float,
     "expected_discharge_price": float,
     "min_advantage_per_kwh": float,
     "max_cost_per_kwh": float,
@@ -140,7 +143,10 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         probatio.Optional("grid_import_limit_w"): or_entity_ref(
             probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=100000)),
         ),
-        probatio.Optional("charging_efficiency", default=1.0): or_entity_ref(
+        probatio.Optional("round_trip_efficiency"): or_entity_ref(
+            probatio.All(probatio.Coerce(float), probatio.Range(min=0.4, max=1)),
+        ),
+        probatio.Optional("charging_efficiency"): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.5, max=1.0)),
         ),
         probatio.Optional("search_start"): or_entity_ref(cv.datetime),
@@ -176,7 +182,7 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         probatio.Optional("duration_flexibility_minutes"): or_entity_ref(
             probatio.All(probatio.Coerce(int), probatio.Range(min=0, max=120)),
         ),
-        probatio.Optional("discharging_efficiency", default=1.0): or_entity_ref(
+        probatio.Optional("discharging_efficiency"): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.5, max=1.0)),
         ),
         probatio.Optional("min_advantage_per_kwh", default=0.0): or_entity_ref(
@@ -202,6 +208,22 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
 def _interval_start(interval: dict[str, Any]) -> datetime:
     starts_at = interval["startsAt"]
     return datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
+
+
+def _efficiencies(data: dict[str, Any]) -> tuple[float, float]:
+    """
+    Return the share of the energy that is kept when charging and when discharging.
+
+    The round trip and the two directions exclude each other. A direction that is not given loses its half of the
+    default round trip.
+    """
+    if "round_trip_efficiency" in data and ("charging_efficiency" in data or "discharging_efficiency" in data):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="efficiency_conflict",
+        )
+    each = split_round_trip_efficiency(float(data.get("round_trip_efficiency", DEFAULT_ROUND_TRIP_EFFICIENCY)))
+    return float(data.get("charging_efficiency", each)), float(data.get("discharging_efficiency", each))
 
 
 def _translate_error_key(error_key: str) -> ServiceValidationError:
@@ -409,7 +431,7 @@ def _build_battery_info(
         "current_soc_kwh": round(current_soc_kwh, 4),
         "target_soc_kwh": round(target_soc_kwh, 4),
         "energy_needed_kwh": round(requested_energy_needed_kwh, 4),
-        "charging_efficiency": charging_efficiency,
+        "charging_efficiency": round(charging_efficiency, 4),
         "achieved_soc_kwh": round(achieved_soc_kwh, 4),
         "target_met": achieved_soc_kwh >= target_soc_kwh - 1e-6,
     }
@@ -700,8 +722,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     min_charge_power_w = int(data["min_charge_power_w"]) if "min_charge_power_w" in data else None
     charge_power_steps_w = [int(step) for step in data.get("charge_power_steps_w", [])] or None
     grid_import_limit_w = int(data["grid_import_limit_w"]) if "grid_import_limit_w" in data else None
-    charging_efficiency = float(data.get("charging_efficiency", 1.0))
-    discharging_efficiency = float(data.get("discharging_efficiency", 1.0))
+    charging_efficiency, discharging_efficiency = _efficiencies(data)
     use_base_unit = bool(data.get("use_base_unit", False))
     max_price_level = data.get("max_price_level")
     min_price_level = data.get("min_price_level")

@@ -14,8 +14,8 @@ If you already know the duration in minutes and just need the cheapest time wind
 
 | Situation | Example |
 |-----------|---------|
-| Home battery: "Charge from 20% to 80%, efficiency 0.92" | `current_soc_percent: 20`, `target_soc_percent: 80`, `battery_capacity_kwh: 10` |
-| EV with 3-phase charger: "Use 1/2/3 phases as needed" | `charge_power_steps_w: [1380, 4140, 11000]` |
+| Home battery: "Charge from 20% to 80%, 80 % round trip" | `current_soc_percent: 20`, `target_soc_percent: 80`, `battery_capacity_kwh: 10`, `round_trip_efficiency: 0.8` |
+| EV with 3-phase charger: "Use 1/2/3 phases as needed" | `charge_power_steps_w: [1380, 4140, 11000]`, `charging_efficiency: 0.93` |
 | Battery with modulation: "30 W – 1200 W continuous" | `min_charge_power_w: 30`, `max_charge_power_w: 1200` |
 | Deadline-aware: "At least 50% before next peak" | `must_reach_soc_percent: 50`, `must_reach_by_event: next_peak_period` |
 | Arbitrage: "Only charge if later discharge is profitable" | `expected_discharge_price: 28` (ct/kWh), `reserve_for_discharge: true` |
@@ -43,6 +43,28 @@ All other inputs (deadline, power steps, grid limit, economics, search range) ar
 
 The plan takes the cheapest quarter hours at their real prices. With `smooth_outliers: true`, a single price spike or dip is judged by the prices around it instead, so the plan can then leave out a very cheap or even negative quarter hour and cost more. It is off by default, as in every search action: see [Outlier smoothing](scheduling-actions.md#outlier-smoothing).
 
+## Losses
+
+Not all energy drawn from the grid ends up in the battery, and not all of it comes out again. Give the losses in one of two ways:
+
+- `round_trip_efficiency` — energy taken out divided by energy put in, charging and discharging together (0.4 to 1), as in [`plan_battery`](plan-battery-action.md). Each direction loses the same share: its efficiency is the square root.
+- `charging_efficiency` and `discharging_efficiency` — each direction on its own (0.5 to 1). They cannot be combined with `round_trip_efficiency`.
+
+**Without any of them, 0.75 is assumed for both together**, so about 0.87 for each direction; a direction you leave out has that value too. To store 1 kWh the plan then draws about 1.15 kWh from the grid, so about 13 % of what is drawn is lost while charging. Another 13 % of the stored energy is lost when it is used: 0.87 kWh come out, three quarters of what was drawn. Only the charging loss changes how much the plan buys; the discharging loss counts in the [economics](#economics-arbitrage).
+
+`current_soc_*` and `target_soc_*` are energy in the battery, `max_charge_power_w` and `total_energy_kwh` are what is drawn from the grid.
+
+### Electric cars
+
+For a car, set `charging_efficiency`. Nothing is discharged for your house, so only the loss while charging counts, and the value for a home battery would buy too much. [Measurements of the ADAC](https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/laden/ladeverluste-elektroauto-studie/) (German motoring club, August 2026, five cars) found:
+
+| Charged at | Lost | `charging_efficiency` |
+|------------|------|-----------------------|
+| Wallbox with 11 or 22 kW | 5 to 7 % | `0.93` |
+| Household socket with 2.3 kW | 13 to 15 % (one car 24 %) | `0.85` |
+
+Your car can differ: compare what your meter counts for a charge with what the car says it took in.
+
 ## Deadlines
 
 Combine a **minimum SoC** with a **deadline**:
@@ -58,7 +80,7 @@ The planner runs a two-pass schedule: first guarantee the minimum SoC before the
 
 For "charge cheap now, discharge expensive later" use cases:
 
-- `discharging_efficiency` — fraction still usable when discharged (default `1.0`).
+- The [efficiencies](#losses) decide what is left of a kWh.
 - `expected_discharge_price` — expected price per kWh at discharge time (in your configured display unit).
 - `reserve_for_discharge` — when `true`, discards intervals that are unprofitable given the round-trip efficiency.
 - `min_advantage_per_kwh` — what a kWh has to gain between being charged and being used, after the losses, in the price unit of your home (default `0`), so that the battery is not worn for a tiny gain. It is the same value as in [`plan_battery`](plan-battery-action.md). It needs `expected_discharge_price`: a kWh is charged only where `expected_discharge_price - price / round-trip efficiency` is at least this much, also without `reserve_for_discharge`.
@@ -79,7 +101,7 @@ data:
   battery_capacity_kwh: 10
   current_soc_percent: 20
   target_soc_percent: 80
-  charging_efficiency: 0.92
+  round_trip_efficiency: 0.8
   max_charge_power_w: 2500
   search_scope: remaining_today
 response_variable: plan
@@ -100,6 +122,7 @@ data:
   target_soc_percent: 80
   must_reach_soc_percent: 50
   must_reach_by_event: next_peak_period
+  charging_efficiency: 0.93
   max_charge_power_w: 11000
   charge_power_steps_w: [1380, 4140, 11000]
   grid_import_limit_w: 16000

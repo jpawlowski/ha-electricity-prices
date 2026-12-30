@@ -6624,6 +6624,9 @@
     "min_advantage_needs_discharge_price": {
       "message": "En minsta fördel per kWh kräver förväntat urladdningspris, som vinsten mäts mot."
     },
+    "efficiency_conflict": {
+      "message": "Ange antingen den sammanlagda verkningsgraden eller verkningsgraden för laddning och urladdning, inte båda."
+    },
     "own_sun_without_energy": {
       "message": "För att räkna med din egen sol behöver åtgärden energy_kwh eller power_profile: utan förbrukningen går det inte att säga hur mycket av den solen täcker."
     },
@@ -7725,9 +7728,13 @@
           "name": "Mål-SoC (kWh)",
           "description": "Önskad laddningsnivå för batteriet i kWh. Kan inte kombineras med Mål-SoC (%)."
         },
+        "round_trip_efficiency": {
+          "name": "Verkningsgrad tur och retur",
+          "description": "Energi som tas ut ur batteriet delat med energi som läggs in, laddning och urladdning tillsammans. Utan någon verkningsgrad antas 0,75. Inte tillsammans med laddnings- eller urladdningsverkningsgrad."
+        },
         "charging_efficiency": {
           "name": "Laddeffektivitet",
-          "description": "Andel av nätenergin som lagras i batteriet. Exempel: 0,92 betyder 8 % laddförluster."
+          "description": "Andel av nätenergin som lagras i batteriet. Exempel: 0,92 betyder 8 % laddförluster. Utan värde ungefär 0,87. Ange den för en elbil, där bara laddförlusten räknas: ungefär 0,93 vid en laddbox och 0,85 i ett vanligt vägguttag."
         },
         "search_scope": {
           "name": "Sökomfång",
@@ -7835,7 +7842,7 @@
         },
         "discharging_efficiency": {
           "name": "Urladdningseffektivitet",
-          "description": "Andel av den lagrade batterienergin som fortfarande är användbar vid senare urladdning. Används för lönsamhetsberäkningar."
+          "description": "Andel av den lagrade batterienergin som fortfarande är användbar vid senare urladdning. Används för lönsamhetsberäkningar. Utan värde ungefär 0,87."
         },
         "expected_discharge_price": {
           "name": "Förväntat urladdningspris",

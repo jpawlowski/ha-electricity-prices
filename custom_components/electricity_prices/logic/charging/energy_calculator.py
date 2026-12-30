@@ -39,7 +39,7 @@ def calculate_energy_needed(
     Args:
         current_soc_kwh: Current battery energy in kWh.
         target_soc_kwh: Desired battery energy in kWh.
-        charging_efficiency: Round-trip charging efficiency (0.5–1.0).
+        charging_efficiency: Share of the grid energy that is stored (0.5–1.0).
             A value of 0.92 means 8% loss during charging.
 
     Returns:

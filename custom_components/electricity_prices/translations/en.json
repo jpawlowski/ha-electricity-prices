@@ -6624,6 +6624,9 @@
     "min_advantage_needs_discharge_price": {
       "message": "A minimum advantage per kWh needs the expected discharge price, which the gain is measured against."
     },
+    "efficiency_conflict": {
+      "message": "Give either the round-trip efficiency, or the charging and discharging efficiency, not both."
+    },
     "own_sun_without_energy": {
       "message": "To count your own sun, the action needs energy_kwh or power_profile: without the consumption it cannot tell how much of it the sun covers."
     },
@@ -7725,9 +7728,13 @@
           "name": "Target SoC (kWh)",
           "description": "Desired battery state of charge in kWh. Cannot be combined with Target SoC (%)."
         },
+        "round_trip_efficiency": {
+          "name": "Round-trip efficiency",
+          "description": "Energy taken out of the battery divided by energy put in, charging and discharging together. Without any efficiency, 0.75 is assumed. Not together with Charging or Discharging Efficiency."
+        },
         "charging_efficiency": {
           "name": "Charging Efficiency",
-          "description": "Fraction of grid energy that is stored in the battery. Example: 0.92 means 8% charging losses."
+          "description": "Fraction of grid energy that is stored in the battery. Example: 0.92 means 8% charging losses. Without a value, about 0.87. For an electric car set it, as only the charging loss counts: about 0.93 at a wallbox, 0.85 at a household socket."
         },
         "search_scope": {
           "name": "Search Scope",
@@ -7835,7 +7842,7 @@
         },
         "discharging_efficiency": {
           "name": "Discharging Efficiency",
-          "description": "Fraction of stored battery energy that is still usable when later discharged. Used for profitability calculations."
+          "description": "Fraction of stored battery energy that is still usable when later discharged. Used for profitability calculations. Without a value, about 0.87."
         },
         "expected_discharge_price": {
           "name": "Expected Discharge Price",

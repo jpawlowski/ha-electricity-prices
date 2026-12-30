@@ -442,3 +442,38 @@ async def test_plan_charging_minimum_advantage_needs_the_discharge_price(monkeyp
         await _plan_with_advantage(monkeypatch, {"min_advantage_per_kwh": 5})
 
     assert raised.value.translation_key == "min_advantage_needs_discharge_price"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("given", "drawn", "charging", "round_trip"),
+    [
+        pytest.param({}, 2.3094, 0.866, 0.75, id="the-default-split-evenly"),
+        pytest.param({"round_trip_efficiency": 0.64}, 2.5, 0.8, 0.64, id="round-trip"),
+        pytest.param({"charging_efficiency": 0.8}, 2.5, 0.8, 0.6928, id="charging-alone"),
+        pytest.param({"discharging_efficiency": 0.9}, 2.3094, 0.866, 0.7794, id="discharging-alone"),
+    ],
+)
+async def test_plan_charging_losses(
+    monkeypatch: pytest.MonkeyPatch, given: dict[str, float], drawn: float, charging: float, round_trip: float
+) -> None:
+    """2 kWh to store: what is drawn for it from the grid depends on the losses of charging."""
+    response = await _plan_with_advantage(
+        monkeypatch, {"expected_discharge_price": 100, "min_charge_power_w": 100, **given}
+    )
+
+    assert response["charging"]["total_energy_kwh"] == pytest.approx(drawn, abs=0.005)
+    assert response["charging"]["stored_energy_kwh"] == pytest.approx(2.0, abs=0.005)
+    assert response["battery"]["charging_efficiency"] == charging
+    assert response["economics"]["round_trip_efficiency"] == pytest.approx(round_trip, abs=0.0001)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("direction", ["charging_efficiency", "discharging_efficiency"])
+async def test_plan_charging_takes_the_round_trip_or_the_directions(
+    monkeypatch: pytest.MonkeyPatch, direction: str
+) -> None:
+    with pytest.raises(ServiceValidationError) as raised:
+        await _plan_with_advantage(monkeypatch, {"round_trip_efficiency": 0.8, direction: 0.9})
+
+    assert raised.value.translation_key == "efficiency_conflict"

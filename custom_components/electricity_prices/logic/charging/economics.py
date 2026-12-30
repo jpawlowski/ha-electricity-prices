@@ -1,6 +1,15 @@
 """Economic helpers for the plan_charging service."""
 
+from math import sqrt
 from typing import Any
+
+# Charging and discharging together, where the user says nothing
+DEFAULT_ROUND_TRIP_EFFICIENCY = 0.75
+
+
+def split_round_trip_efficiency(round_trip_efficiency: float) -> float:
+    """Return the share of each direction, as both lose the same."""
+    return sqrt(round_trip_efficiency)
 
 
 def calculate_round_trip_efficiency(charging_efficiency: float, discharging_efficiency: float) -> float:

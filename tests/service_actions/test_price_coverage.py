@@ -61,7 +61,9 @@ RANGE_ACTIONS: dict[str, tuple[dict[str, Any], int]] = {
         180,
     ),
     "plan_charging": (
-        {"battery_capacity_kwh": 10, "current_soc_percent": 50, "target_soc_percent": 70, "max_charge_power_w": 2000},
+        {"battery_capacity_kwh": 10, "current_soc_percent": 50, "target_soc_percent": 70, "max_charge_power_w": 2000}
+        # Without losses, 2 kWh to store are 2 kWh to draw
+        | {"charging_efficiency": 1.0},
         60,
     ),
 }
@@ -117,7 +119,13 @@ async def test_covered_once_tomorrow_is_there(hass: HomeAssistant, init_integrat
     assert response["prices_known_until"] == (MIDNIGHT + timedelta(days=1)).isoformat()
 
 
-CHARGE = {"battery_capacity_kwh": 10, "current_soc_percent": 50, "target_soc_percent": 70, "max_charge_power_w": 2000}
+CHARGE = {
+    "battery_capacity_kwh": 10,
+    "current_soc_percent": 50,
+    "target_soc_percent": 70,
+    "max_charge_power_w": 2000,
+    "charging_efficiency": 1.0,
+}
 
 
 @pytest.mark.usefixtures("init_integration")

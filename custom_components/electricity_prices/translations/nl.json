@@ -6624,6 +6624,9 @@
     "min_advantage_needs_discharge_price": {
       "message": "Een minimaal voordeel per kWh vereist de verwachte ontlaadprijs, waartegen de winst wordt gemeten."
     },
+    "efficiency_conflict": {
+      "message": "Geef het totale rendement op, of het laad- en ontlaadrendement, niet beide."
+    },
     "own_sun_without_energy": {
       "message": "Om je eigen zon mee te rekenen heeft de actie energy_kwh of power_profile nodig: zonder het verbruik is niet te zeggen hoeveel daarvan de zon dekt."
     },
@@ -7725,9 +7728,13 @@
           "name": "Doel-SoC (kWh)",
           "description": "Gewenste laadtoestand van de batterij in kWh. Kan niet worden gecombineerd met Doel-SoC (%)."
         },
+        "round_trip_efficiency": {
+          "name": "Rendement heen en terug",
+          "description": "Uit de accu gehaalde energie gedeeld door de erin gestopte, laden en ontladen samen. Zonder enig rendement wordt 0,75 aangenomen. Niet samen met laad- of ontlaadrendement."
+        },
         "charging_efficiency": {
           "name": "Laadrendement",
-          "description": "Deel van de netenergie dat in de batterij wordt opgeslagen. Voorbeeld: 0,92 betekent 8% laadverlies."
+          "description": "Deel van de netenergie dat in de batterij wordt opgeslagen. Voorbeeld: 0,92 betekent 8% laadverlies. Zonder waarde ongeveer 0,87. Vul het in voor een elektrische auto, want daar telt alleen het laadverlies: ongeveer 0,93 aan een laadpaal thuis, 0,85 aan een gewoon stopcontact."
         },
         "search_scope": {
           "name": "Zoekbereik",
@@ -7835,7 +7842,7 @@
         },
         "discharging_efficiency": {
           "name": "Ontladingsrendement",
-          "description": "Deel van de opgeslagen batterijenergie dat bij later ontladen nog bruikbaar is. Gebruikt voor winstgevendheidsberekeningen."
+          "description": "Deel van de opgeslagen batterijenergie dat bij later ontladen nog bruikbaar is. Gebruikt voor winstgevendheidsberekeningen. Zonder waarde ongeveer 0,87."
         },
         "expected_discharge_price": {
           "name": "Verwachte ontladingsprijs",
