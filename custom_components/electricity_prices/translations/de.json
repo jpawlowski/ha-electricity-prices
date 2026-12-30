@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "Ein Zuhause wurde in Tibber Prices & Planning geändert, während es übernommen wurde. Die Einrichtung beginnt von vorn."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "Ein Mindestvorteil je kWh braucht den erwarteten Entladepreis, an dem der Gewinn gemessen wird."
     }
   },
   "services": {
@@ -7544,6 +7547,10 @@
         "expected_discharge_price": {
           "name": "Erwarteter Entladepreis",
           "description": "Erwarteter Wert jeder entladenen kWh. Intervalle über dem Break-even-Preis können gefiltert werden, wenn Für Entladung reservieren aktiviert ist. Verwendet die gewählte Preiseinheit."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Mindestvorteil je kWh",
+          "description": "Was eine kWh zwischen Laden und Nutzen nach den Verlusten einbringen muss, in der Preiseinheit des Zuhauses. Braucht den erwarteten Entladepreis; in Viertelstunden, die weniger einbringen, wird nicht geladen. 0 setzt kein Minimum."
         },
         "reserve_for_discharge": {
           "name": "Für Entladung reservieren",

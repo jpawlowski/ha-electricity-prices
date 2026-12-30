@@ -394,3 +394,51 @@ async def test_plan_charging_respects_max_cycles_per_day(monkeypatch: pytest.Mon
     scheduled = cast("list[dict[str, Any]]", response["charging"]["schedule"]["intervals"])
     assert [interval["price"] for interval in scheduled] == [0.1, 0.8, 0.11]
     assert response["warnings"] is None
+
+
+async def _plan_with_advantage(monkeypatch: pytest.MonkeyPatch, data: dict[str, Any]) -> dict[str, Any]:
+    """Charge 1 kWh out of quarter hours at 10, 20 and 30 ct, with prices and fields in cents."""
+    fake_target = _build_fake_entry_and_coordinator(_make_intervals([0.10, 0.20, 0.30]))
+    monkeypatch.setattr(charging_module, "resolve_service_target", lambda _hass, _device_id="": fake_target)
+    monkeypatch.setattr(charging_module, "resolve_home_timezone", lambda _coord: "UTC")
+    monkeypatch.setattr(
+        charging_module,
+        "resolve_search_range",
+        lambda _call_data, _now, _home_tz: (
+            datetime(2026, 1, 1, 0, 0, tzinfo=UTC),
+            datetime(2026, 1, 1, 0, 45, tzinfo=UTC),
+        ),
+    )
+    call = SimpleNamespace(
+        hass=object(),
+        data={
+            "battery_capacity_kwh": 10.0,
+            "current_soc_percent": 20.0,
+            "target_soc_percent": 40.0,
+            "max_charge_power_w": 4000,
+            "allow_relaxation": False,
+            **data,
+        },
+    )
+    return cast("dict[str, Any]", await handle_plan_charging(cast("ServiceCall", call)))
+
+
+@pytest.mark.asyncio
+async def test_plan_charging_leaves_out_what_gains_less_than_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Worth 28 ct and 10 ct to gain leaves the quarter hour at 10 ct, too little for 2 kWh."""
+    without = await _plan_with_advantage(monkeypatch, {"expected_discharge_price": 28})
+    with_advantage = await _plan_with_advantage(
+        monkeypatch, {"expected_discharge_price": 28, "min_advantage_per_kwh": 10}
+    )
+
+    assert without["intervals_found"] is True
+    assert with_advantage["intervals_found"] is False
+    assert with_advantage["reason"] == "energy_unreachable"
+
+
+@pytest.mark.asyncio
+async def test_plan_charging_minimum_advantage_needs_the_discharge_price(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ServiceValidationError) as raised:
+        await _plan_with_advantage(monkeypatch, {"min_advantage_per_kwh": 5})
+
+    assert raised.value.translation_key == "min_advantage_needs_discharge_price"

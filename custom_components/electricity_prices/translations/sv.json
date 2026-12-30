@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "Ett hem ändrades i Tibber Prices & Planning medan det togs över. Konfigurationen börjar om."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "En minsta fördel per kWh kräver förväntat urladdningspris, som vinsten mäts mot."
     }
   },
   "services": {
@@ -7544,6 +7547,10 @@
         "expected_discharge_price": {
           "name": "Förväntat urladdningspris",
           "description": "Förväntat värde av varje urladdad kWh. Intervall över balanspriset kan filtreras när Reservera för urladdning är aktiverat. Använder den valda prisenheten."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minsta fördel per kWh",
+          "description": "Vad en kWh måste ge mellan laddning och användning, efter förlusterna, i hemmets prisenhet. Kräver förväntat urladdningspris; i kvartar som ger mindre laddas det inte. 0 sätter inget minimum."
         },
         "reserve_for_discharge": {
           "name": "Reservera för urladdning",

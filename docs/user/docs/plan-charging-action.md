@@ -61,6 +61,7 @@ For "charge cheap now, discharge expensive later" use cases:
 - `discharging_efficiency` — fraction still usable when discharged (default `1.0`).
 - `expected_discharge_price` — expected price per kWh at discharge time (in your configured display unit).
 - `reserve_for_discharge` — when `true`, discards intervals that are unprofitable given the round-trip efficiency.
+- `min_advantage_per_kwh` — what a kWh has to gain between being charged and being used, after the losses, in the price unit of your home (default `0`), so that the battery is not worn for a tiny gain. It is the same value as in [`plan_battery`](plan-battery-action.md). It needs `expected_discharge_price`: a kWh is charged only where `expected_discharge_price - price / round-trip efficiency` is at least this much, also without `reserve_for_discharge`.
 - `max_cost_per_kwh` — a hard ceiling; any interval above this price is discarded before scheduling.
 
 The response's `economics.break_even_price` tells you the maximum charging price at which the round-trip still breaks even.
@@ -122,6 +123,7 @@ data:
   discharging_efficiency: 0.92
   expected_discharge_price: 28   # ct/kWh expected when discharging, in the price unit of your home
   reserve_for_discharge: true
+  min_advantage_per_kwh: 5
   max_charge_power_w: 3000
   search_scope: next_48h
 response_variable: plan

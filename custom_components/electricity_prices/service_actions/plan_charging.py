@@ -80,6 +80,7 @@ _CHARGING_ENTITY_PARAMS: dict[str, type] = {
     "charging_efficiency": float,
     "discharging_efficiency": float,
     "expected_discharge_price": float,
+    "min_advantage_per_kwh": float,
     "max_cost_per_kwh": float,
     "min_charge_duration_minutes": int,
     "max_cycles_per_day": int,
@@ -172,6 +173,9 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         ),
         probatio.Optional("discharging_efficiency", default=1.0): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.5, max=1.0)),
+        ),
+        probatio.Optional("min_advantage_per_kwh", default=0.0): or_entity_ref(
+            probatio.All(probatio.Coerce(float), probatio.Range(min=0, max=100000)),
         ),
         probatio.Optional("expected_discharge_price"): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.0, max=100000.0)),
@@ -315,6 +319,7 @@ def _build_candidate_intervals(
     expected_discharge_price_base: float | None,
     reserve_for_discharge: bool,
     max_cost_per_kwh_base: float | None,
+    min_advantage_base: float,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     filtered_by_level = filter_intervals_by_price_level(price_info, min_price_level, max_price_level)
     candidates = [dict(interval) for interval in filtered_by_level]
@@ -332,6 +337,7 @@ def _build_candidate_intervals(
         expected_discharge_price=expected_discharge_price_base,
         reserve_for_discharge=reserve_for_discharge,
         max_cost_per_kwh=max_cost_per_kwh_base,
+        min_advantage_per_kwh=min_advantage_base,
     )
     return candidates, filtered_by_level, economics_filter
 
@@ -437,6 +443,7 @@ class _PlanContext:
     expected_discharge_price_base: float | None
     reserve_for_discharge: bool
     max_cost_per_kwh_base: float | None
+    min_advantage_base: float
     unit_factor: int
 
     @property
@@ -548,6 +555,7 @@ def _attempt_plan(
         expected_discharge_price_base=ctx.expected_discharge_price_base,
         reserve_for_discharge=ctx.reserve_for_discharge,
         max_cost_per_kwh_base=ctx.max_cost_per_kwh_base,
+        min_advantage_base=ctx.min_advantage_base,
     )
 
     if not candidates:
@@ -664,6 +672,13 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     allow_relaxation = bool(data.get("allow_relaxation", True))
     duration_flexibility_minutes = data.get("duration_flexibility_minutes")
     reserve_for_discharge = bool(data.get("reserve_for_discharge", False))
+    min_advantage = float(data.get("min_advantage_per_kwh", 0.0))
+    if min_advantage > 0 and "expected_discharge_price" not in data:
+        # Without the value of a discharged kWh there is no gain to hold against it
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="min_advantage_needs_discharge_price",
+        )
     min_charge_duration_minutes = (
         int(data["min_charge_duration_minutes"]) if "min_charge_duration_minutes" in data else None
     )
@@ -812,6 +827,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         expected_discharge_price_base=expected_discharge_price_base,
         reserve_for_discharge=reserve_for_discharge,
         max_cost_per_kwh_base=max_cost_per_kwh_base,
+        min_advantage_base=min_advantage / unit_factor,
         unit_factor=unit_factor,
     )
 

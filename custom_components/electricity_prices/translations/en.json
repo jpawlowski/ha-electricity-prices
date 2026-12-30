@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "A home changed in Tibber Prices & Planning while it was being taken over. The setup starts over."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "A minimum advantage per kWh needs the expected discharge price, which the gain is measured against."
     }
   },
   "services": {
@@ -7544,6 +7547,10 @@
         "expected_discharge_price": {
           "name": "Expected Discharge Price",
           "description": "Expected value of each discharged kWh. Intervals above the break-even price can be filtered when Reserve For Discharge is enabled. Uses the selected price unit."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minimum advantage per kWh",
+          "description": "What a kWh has to gain between being charged and being used, after the losses, in the price unit of the home. Needs Expected Discharge Price; quarter hours that gain less are not charged in. 0 sets no minimum."
         },
         "reserve_for_discharge": {
           "name": "Reserve For Discharge",
