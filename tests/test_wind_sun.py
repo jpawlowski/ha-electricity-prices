@@ -17,6 +17,7 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.translation import async_get_translations
 
 from .config_flow_handler.test_several_homes_per_zone import _add_source
 from .test_smard import serve_smard
@@ -36,12 +37,16 @@ def _share(moment: datetime) -> float:
     return 120.0 if BEST <= moment < BEST + timedelta(hours=4) else 50.0
 
 
-def serve_forecasts(aioclient_mock: AiohttpClientMocker, *, days: int = 2) -> None:
+def serve_forecasts(
+    aioclient_mock: AiohttpClientMocker, *, days: int = 2, release: asyncio.Event | None = None
+) -> None:
     """Serve the two forecasts for so many days from today on, the same for every country."""
     monday = TODAY - timedelta(days=TODAY.weekday())
     end = TODAY + timedelta(days=days)
 
     async def respond(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        if release:
+            await release.wait()
         series, name = url.path.split("/")[3], url.path.rpartition("/")[2].removesuffix(".json")
         if name.startswith("index_"):
             return AiohttpClientMockResponse(method, url, json={"timestamps": [int(monday.timestamp() * 1000)]})
@@ -202,13 +207,12 @@ async def test_asked_a_few_times_a_day_and_kept_through_failures(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """The files are read again after four hours; a failure keeps what there is for a day."""
-    [each] = home.runtime_data.homes.values()
-    coordinator = each.coordinator
+    coordinator = _coordinator(home)
     asked = len(_requests(aioclient_mock))
 
     async def refresh(**after: float) -> None:
         freezer.move_to(NOW + timedelta(**after))
-        await coordinator.async_refresh()
+        async_fire_time_changed(hass)
         await _settle(hass)
 
     await refresh(hours=3)
@@ -223,8 +227,6 @@ async def test_asked_a_few_times_a_day_and_kept_through_failures(
     assert coordinator.wind_sun.shares
     await refresh(hours=29)
     assert not coordinator.wind_sun.shares
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
     assert hass.states.get(_sensor(hass)).state == "unavailable"
 
 
@@ -260,3 +262,111 @@ async def test_find_the_best_block(hass: HomeAssistant, home: MockConfigEntry) -
     with pytest.raises(ServiceValidationError) as error:
         await _find(hass, duration={"hours": 1}, search_end=NOW - timedelta(hours=2))
     assert error.value.translation_key == "end_before_start"
+
+
+def _coordinator(entry: MockConfigEntry) -> Any:
+    [each] = entry.runtime_data.homes.values()
+    return each.coordinator
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_tomorrow_is_asked_for_shortly_after_six(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A fetch before 6 p.m. without tomorrow does not wait four hours."""
+    aioclient_mock.clear_requests()
+    serve_forecasts(aioclient_mock, days=1)
+    freezer.move_to(TODAY.replace(hour=17, minute=45))
+    await _set(hass, init_integration, True)
+    forecast = _coordinator(init_integration).wind_sun
+    assert forecast.fetched_at is not None
+    assert not forecast.due
+    # Past the longest random wait
+    freezer.move_to(TODAY.replace(hour=18, minute=11))
+    assert forecast.due
+
+
+@pytest.mark.parametrize("minutes", ["0", "-30", "721"])
+@pytest.mark.usefixtures("home")
+async def test_a_duration_from_an_entity_is_checked(hass: HomeAssistant, minutes: str) -> None:
+    """What an entity says passes the schema unchecked."""
+    hass.states.async_set("input_number.duration", minutes)
+    with pytest.raises(ServiceValidationError) as error:
+        await _find(hass, duration="input_number.duration")
+    assert error.value.translation_key == "duration_out_of_range"
+
+
+async def test_a_home_that_goes_does_not_cancel_the_fetch_of_others(
+    hass: HomeAssistant,
+    home: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """One who waits is cancelled, as by a reload; the answer still arrives for the others."""
+    forecast = _coordinator(home).wind_sun
+    release = asyncio.Event()
+    aioclient_mock.clear_requests()
+    serve_forecasts(aioclient_mock, release=release)
+    later = NOW + timedelta(hours=5)
+    freezer.move_to(later)
+    first = hass.async_create_task(forecast.async_refresh(), eager_start=True)
+    second = hass.async_create_task(forecast.async_refresh(), eager_start=True)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    first.cancel()
+    release.set()
+    await second
+    assert forecast.fetched_at == later
+    assert len(_requests(aioclient_mock)) == 2
+
+
+async def test_the_forecast_comes_without_the_prices(
+    hass: HomeAssistant,
+    home: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A rejected token stops the updates of the prices, not those of the forecast."""
+    coordinator = _coordinator(home)
+    coordinator._unschedule_refresh()  # noqa: SLF001 - As Home Assistant leaves it after a rejected token.
+    coordinator.update_interval = None
+    asked = len(_requests(aioclient_mock))
+    freezer.move_to(NOW + timedelta(hours=4, minutes=1))
+    async_fire_time_changed(hass)
+    await _settle(hass)
+    assert len(_requests(aioclient_mock)) == asked + 2
+
+
+async def test_shown_without_any_prices(hass: HomeAssistant, home: MockConfigEntry) -> None:
+    """A home whose first price update failed has the forecast all the same."""
+    coordinator = _coordinator(home)
+    sensor = _sensor(hass)
+    coordinator.data = None
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    state = hass.states.get(sensor)
+    assert state.state == "50.0"
+    assert state.attributes["best_share"] == 120
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_the_reserve_of_the_prices_is_not_credited(
+    hass: HomeAssistant, init_integration: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sensor shows nothing a service of prices delivered."""
+    provider = _coordinator(init_integration).home_config.provider
+    monkeypatch.setattr(provider, "extra_credits", lambda *_: ["Reserve"], raising=False)
+    await _set(hass, init_integration, True)
+    assert "Reserve" not in hass.states.get(_sensor(hass)).attributes["attribution"]
+
+
+@pytest.mark.parametrize("language", ["de", "en", "nb", "nl", "sv"])
+@pytest.mark.usefixtures("init_integration")
+async def test_the_action_offers_no_views(hass: HomeAssistant, language: str) -> None:
+    """The text of the device field names homes only."""
+    texts = await async_get_translations(hass, language, "services", {DOMAIN})
+    field = f"component.{DOMAIN}.services.{{}}.fields.device_id.name"
+    assert texts[field.format("find_wind_and_sun_block")] != texts[field.format("find_cheapest_block")]

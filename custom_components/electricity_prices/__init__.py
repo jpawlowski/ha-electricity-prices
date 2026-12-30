@@ -177,6 +177,9 @@ async def async_setup_entry(
     await _async_handle_subentry_change(hass, entry)
 
     await _async_first_refresh(list(homes.values()))
+    # Independent of the prices, so also for a home whose first update failed
+    for home in homes.values():
+        home.coordinator.async_start_wind_sun()
 
     # A view must never block setup of the homes: a view of a date the source has no
     # data for is a broken view, not a broken integration.

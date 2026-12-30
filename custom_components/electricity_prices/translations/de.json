@@ -6262,6 +6262,9 @@
     "no_wind_sun": {
       "message": "Dieses Gerät hat keine Prognose für Wind und Sonne. Es gibt sie für Zuhause in Deutschland und Österreich, wenn sie in den Einstellungen des Zuhauses eingeschaltet ist; Zeitreise-Ansichten haben keine."
     },
+    "duration_out_of_range": {
+      "message": "Die Dauer {value} ist außerhalb des Bereichs. Sie muss zwischen einer Minute und {max} Stunden liegen."
+    },
     "source_gone": {
       "message": "{title} nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne den Eintrag und füge die Integration mit Börsenpreise neu hinzu."
     },
@@ -7178,8 +7181,8 @@
       "description": "Findet bis Ende morgen den Zeitraum gegebener Länge, in dem Wind und Sonne voraussichtlich den größten Teil des Stromverbrauchs decken. Für Läufe, deren Strompreis zu jeder Zeit gleich ist. Über CO2, Importe oder dein Ortsnetz sagt das nichts.",
       "fields": {
         "device_id": {
-          "name": "Zuhause oder Zeitreise-Ansicht",
-          "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
+          "name": "Zuhause",
+          "description": "Das Zuhause, für das geantwortet wird. Nur nötig, wenn du mehr als eines hast."
         },
         "duration": {
           "name": "Dauer",

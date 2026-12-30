@@ -17,12 +17,15 @@ from custom_components.electricity_prices.api import (
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.logic.wind_sun import QUARTER_HOUR
 from custom_components.electricity_prices.utils.user_agent import build_user_agent
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 if TYPE_CHECKING:
     from custom_components.electricity_prices.logic.wind_sun import Shares
+    from homeassistant.core import HomeAssistant
 
     from .core import ElectricityPricesDataUpdateCoordinator
 
@@ -33,19 +36,23 @@ REFRESH_INTERVAL = timedelta(hours=4)
 RETRY_INTERVAL = timedelta(hours=1)
 # An older forecast says more about the weather it was made with than about what is to come
 MAX_AGE = timedelta(hours=24)
-# From then on a tomorrow without forecast is asked for more often
+# When the forecast of tomorrow is expected; from then on a missing one is asked for more often
 TOMORROW_EXPECTED_AT = time(18)
+# How often a home looks whether something is due, which costs no request. Not tied to the updates of the prices,
+# which stop for good when their source rejects the credentials
+CHECK_INTERVAL = timedelta(minutes=5)
 
 
 class ElectricityPricesWindSunForecast:
     """The forecast of one country, until the end of tomorrow."""
 
-    def __init__(self, region: str, source: ElectricityPricesWindSunSource) -> None:
+    def __init__(self, hass: HomeAssistant, region: str, source: ElectricityPricesWindSunSource) -> None:
         """Start without a forecast."""
+        self._hass = hass
         self._region = region
         self._source = source
         self._shares: Shares = []
-        self._lock = asyncio.Lock()
+        self._fetch: asyncio.Task[None] | None = None
         self._next_attempt: datetime | None = None
         self.fetched_at: datetime | None = None
 
@@ -64,26 +71,48 @@ class ElectricityPricesWindSunForecast:
         return self._next_attempt is None or dt_util.utcnow() >= self._next_attempt
 
     async def async_refresh(self) -> None:
-        """Ask for the forecast if that is due. Who asks while another does, waits for the same answer."""
-        async with self._lock:
+        """
+        Ask for the forecast if that is due. Who asks while another does, waits for the same answer.
+
+        The fetch belongs to no config entry: unloading one must not cancel what the homes of others wait for.
+        """
+        if self._fetch is None or self._fetch.done():
             if not self.due:
                 return
-            now = dt_util.utcnow()
-            # Set before asking, so that no failure, also one nobody foresaw, is followed by another request at once
-            self._next_attempt = now + RETRY_INTERVAL
-            end = _start_of_day(now, 2)
-            try:
-                shares = await self._source.async_get_shares(
-                    self._region, _start_of_day(now, 0), end, refresh_after=REFRESH_INTERVAL
-                )
-            except ElectricityPricesApiClientError as error:
-                _LOGGER.info("No forecast of wind and sun this time: %s", error)
-                return
-            self._shares = shares
-            self.fetched_at = dt_util.utcnow()
-            missing = not shares or shares[-1][0] < end - QUARTER_HOUR
-            if not (missing and now.astimezone(WIND_SUN_FORECAST_ZONE).time() >= TOMORROW_EXPECTED_AT):
-                self._next_attempt = self.fetched_at + REFRESH_INTERVAL
+            self._fetch = self._hass.async_create_background_task(
+                self._async_fetch(), "electricity_prices_wind_sun", eager_start=False
+            )
+        await asyncio.shield(self._fetch)
+
+    async def _async_fetch(self) -> None:
+        now = dt_util.utcnow()
+        before = self._next_attempt
+        # Set before asking, so that no failure, also one nobody foresaw, is followed by another request at once
+        self._next_attempt = now + RETRY_INTERVAL
+        end = _start_of_day(now, 2)
+        try:
+            shares = await self._source.async_get_shares(
+                self._region, _start_of_day(now, 0), end, refresh_after=REFRESH_INTERVAL
+            )
+        except asyncio.CancelledError:
+            # Home Assistant stops. Nothing was answered, so this was no attempt
+            self._next_attempt = before
+            raise
+        except ElectricityPricesApiClientError as error:
+            _LOGGER.info("No forecast of wind and sun this time: %s", error)
+            return
+        self._shares = shares
+        self.fetched_at = dt_util.utcnow()
+        self._next_attempt = self.fetched_at + REFRESH_INTERVAL
+        if shares and shares[-1][0] >= end - QUARTER_HOUR:
+            return
+        day = now.astimezone(WIND_SUN_FORECAST_ZONE).date()
+        expected = datetime.combine(day, TOMORROW_EXPECTED_AT, WIND_SUN_FORECAST_ZONE).astimezone(UTC)
+        expected += self._source.jitter
+        if now < expected:
+            self._next_attempt = min(self._next_attempt, expected)
+        else:
+            self._next_attempt = self.fetched_at + RETRY_INTERVAL
 
 
 def _start_of_day(now: datetime, days: int) -> datetime:
@@ -115,7 +144,7 @@ class ElectricityPricesWindSunManager:
             return None
         forecasts = coordinator.hass.data.setdefault(DATA_WIND_SUN, {})
         if region not in forecasts:
-            forecasts[region] = ElectricityPricesWindSunForecast(region, self._source())
+            forecasts[region] = ElectricityPricesWindSunForecast(coordinator.hass, region, self._source())
         return forecasts[region]
 
     def _source(self) -> ElectricityPricesWindSunSource:
@@ -128,6 +157,20 @@ class ElectricityPricesWindSunManager:
                 dt_util.utcnow,
             )
         return coordinator.hass.data[DATA_WIND_SUN_SOURCE]
+
+    @callback
+    def async_start(self) -> None:
+        """Fetch what is due now and from now on, until the entry unloads."""
+        if self.forecast is None:
+            return
+        coordinator = self._coordinator
+
+        @callback
+        def check(_now: datetime) -> None:
+            self.request_refresh()
+
+        coordinator.config_entry.async_on_unload(async_track_time_interval(coordinator.hass, check, CHECK_INTERVAL))
+        self.request_refresh()
 
     def request_refresh(self) -> None:
         """Fetch in the background if due, and tell the entities of the home about news. Never waits, never fails."""

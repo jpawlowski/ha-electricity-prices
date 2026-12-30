@@ -6262,6 +6262,9 @@
     "no_wind_sun": {
       "message": "This device has no forecast of wind and sun. It exists for homes in Germany and Austria and is turned on in the settings of the home; time-travel views have none."
     },
+    "duration_out_of_range": {
+      "message": "The duration {value} is out of range. It has to be between one minute and {max} hours."
+    },
     "source_gone": {
       "message": "{title} uses a price source that this version no longer has. Remove the entry and add the integration again with Exchange prices."
     },
@@ -7178,8 +7181,8 @@
       "description": "Finds the stretch of a given length in which wind and sun are expected to cover the most of the electricity consumption, until the end of tomorrow. For runs whose price is the same at any time. It says nothing about CO2, imports or your local grid.",
       "fields": {
         "device_id": {
-          "name": "Home or time-travel view",
-          "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
+          "name": "Home",
+          "description": "The home to answer for. Only needed if you have more than one."
         },
         "duration": {
           "name": "Duration",

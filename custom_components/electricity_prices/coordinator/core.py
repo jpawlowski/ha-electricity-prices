@@ -569,6 +569,12 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         return None if self._wind_sun is None else self._wind_sun.forecast
 
     @callback
+    def async_start_wind_sun(self) -> None:
+        """Fetch the forecast of wind and sun from now on, if the home has it on; needs the entry's runtime data."""
+        if self._wind_sun is not None:
+            self._wind_sun.async_start()
+
+    @callback
     def async_publish_forecast(self) -> None:
         """Put the newest price forecast into the data and tell the entities."""
         if self._forecast is None or not self.data or "priceInfo" not in self.data:
@@ -1094,8 +1100,6 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
                 )
         except ElectricityPricesApiClientError as err:
             self._lifecycle.end_fetch(current_time, fetched=False)
-            if self._wind_sun is not None:
-                self._wind_sun.request_refresh()
             # The forecast has a source of its own, which may well answer while this one does not
             if self._forecast is not None and self.data:
                 self._forecast.request_refresh(self.data.get("priceInfo") or [])
@@ -1133,8 +1137,6 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
 
             if self._forecast is not None:
                 self._forecast.request_refresh(result.get("priceInfo") or [])
-            if self._wind_sun is not None:
-                self._wind_sun.request_refresh()
             return result
 
     async def _track_rate_limit_error(self, error: Exception) -> None:

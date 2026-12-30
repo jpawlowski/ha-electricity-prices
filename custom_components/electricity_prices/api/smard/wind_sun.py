@@ -39,6 +39,11 @@ class ElectricityPricesWindSunSource:
         """Start with nothing kept."""
         self._client = ElectricityPricesSmardClient(session, user_agent, now)
 
+    @property
+    def jitter(self) -> timedelta:
+        """Return how much longer than others this instance waits for what is new."""
+        return self._client.jitter
+
     async def async_get_shares(
         self, region: str, start: datetime, end: datetime, *, refresh_after: timedelta
     ) -> list[tuple[datetime, float]]:

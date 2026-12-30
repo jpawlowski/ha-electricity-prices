@@ -686,10 +686,19 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         return True
 
     @property
+    def attribution(self) -> str | None:
+        """Return who to credit."""
+        # Nothing a service of prices delivered is in the forecast of wind and sun
+        if self.entity_description.key == "wind_sun_share":
+            return self._attr_attribution
+        return super().attribution
+
+    @property
     def native_value(self) -> float | str | datetime | None:
         """Return the native value of the sensor."""
         try:
-            if not self.coordinator.data or not self._value_getter:
+            # Wind and sun do not wait for the prices
+            if not (self.coordinator.data or self.entity_description.key == "wind_sun_share") or not self._value_getter:
                 return None
             # For price_level, ensure we return the translated value as state
             if self.entity_description.key == "current_interval_price_level":
@@ -902,7 +911,10 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         """Return additional state attributes."""
         try:
             if not self.coordinator.data:
-                return None
+                # What needs the prices has to wait for them
+                if self.entity_description.key != "wind_sun_share":
+                    return None
+                return self._get_wind_sun_attributes()
 
             # Get sensor-specific attributes
             sensor_attrs = self._get_sensor_attributes()

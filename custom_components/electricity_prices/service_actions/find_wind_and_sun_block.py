@@ -31,6 +31,9 @@ if TYPE_CHECKING:
 
 FIND_WIND_AND_SUN_BLOCK_SERVICE_NAME = "find_wind_and_sun_block"
 
+MIN_DURATION = timedelta(minutes=1)
+MAX_DURATION = timedelta(hours=12)
+
 _ENTITY_PARAMS = {
     "duration": timedelta,
     "search_start": str,
@@ -42,7 +45,7 @@ FIND_WIND_AND_SUN_BLOCK_SERVICE_SCHEMA = probatio.Schema(
     {
         probatio.Optional("device_id", default=""): cv.string,
         probatio.Required("duration"): or_entity_ref(
-            probatio.All(cv.positive_time_period, probatio.Range(min=timedelta(minutes=1), max=timedelta(hours=12)))
+            probatio.All(cv.positive_time_period, probatio.Range(min=MIN_DURATION, max=MAX_DURATION))
         ),
         probatio.Optional("search_start"): or_entity_ref(cv.datetime),
         probatio.Exclusive("search_end", "end"): or_entity_ref(cv.datetime),
@@ -57,6 +60,13 @@ async def handle_find_wind_and_sun_block(call: ServiceCall) -> ServiceResponse:
     coordinator = resolve_service_target(call.hass, data.get("device_id", "")).coordinator
     if (forecast := coordinator.wind_sun) is None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_wind_sun")
+    # An entity reference passes the schema unchecked, so the resolved value is checked here
+    if not MIN_DURATION <= data["duration"] <= MAX_DURATION:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="duration_out_of_range",
+            translation_placeholders={"value": str(data["duration"]), "max": "12"},
+        )
     # The first call may come before the forecast was fetched in the background
     await forecast.async_refresh()
 

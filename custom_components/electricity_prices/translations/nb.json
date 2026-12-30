@@ -6262,6 +6262,9 @@
     "no_wind_sun": {
       "message": "Denne enheten har ingen prognose for vind og sol. Den finnes for hjem i Tyskland og Østerrike og slås på i innstillingene for hjemmet; tidsreisevisninger har ingen."
     },
+    "duration_out_of_range": {
+      "message": "Varigheten {value} er utenfor området. Den må være mellom ett minutt og {max} timer."
+    },
     "source_gone": {
       "message": "{title} bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern oppføringen og legg til integrasjonen på nytt med Børspriser."
     },
@@ -7178,8 +7181,8 @@
       "description": "Finner perioden med gitt lengde der vind og sol ventes å dekke mest av strømforbruket, fram til slutten av morgendagen. For kjøringer der strømprisen er lik hele tiden. Det sier ingenting om CO2, import eller det lokale nettet.",
       "fields": {
         "device_id": {
-          "name": "Hjem eller tidsreisevisning",
-          "description": "Enheten det svares for: et hjem, eller en av tidsreisevisningene med visningens klokke og priser. Bare nødvendig hvis du har mer enn ett hjem, eller for en visning."
+          "name": "Hjem",
+          "description": "Hjemmet det skal svares for. Bare nødvendig hvis du har mer enn ett."
         },
         "duration": {
           "name": "Varighet",
