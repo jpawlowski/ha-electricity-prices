@@ -221,7 +221,6 @@
     }
   },
   "common": {
-    "step_progress": "{step_num} / {total_steps}",
     "override_warning_template": "⚠️ {fields} controlled by config entity",
     "override_warning_and": "and",
     "override_field_label_best_price_min_period_length": "Minimum Period Length",

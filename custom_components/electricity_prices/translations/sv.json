@@ -221,7 +221,6 @@
     }
   },
   "common": {
-    "step_progress": "{step_num} / {total_steps}",
     "override_warning_template": "⚠️ {fields} styrs av konfigurationsentitet",
     "override_warning_and": "och",
     "override_field_label_best_price_min_period_length": "Minsta periodlängd",
