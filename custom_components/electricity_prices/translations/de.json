@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "Ein Zuhause wurde in Tibber Prices & Planning geändert, während es übernommen wurde. Die Einrichtung beginnt von vorn."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "Ein Mindestvorteil je kWh braucht den erwarteten Entladepreis, an dem der Gewinn gemessen wird."
     }
   },
   "services": {
@@ -6467,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Diagrammdaten abrufen",
-      "description": "Gibt Preisdaten in einem einfachen, diagrammfreundlichen Format kompatibel mit der Tibber Core Integration zurück. Perfekt für beliebte Diagramm-Karten wie ha-price-timeline-card, Plotly Graph Card, Mini Graph Card oder die eingebaute History Graph Card. Feldnamen und Datenstruktur können an die Anforderungen deines Diagramms angepasst werden.",
+      "description": "Gibt Preisdaten in einem einfachen, diagrammfreundlichen Format kompatibel mit der Tibber Core Integration zurück. Nutze sie in Automationen, Skripten und Template-Sensoren oder mit einer Diagramm-Karte, die eine Aktion aufrufen kann, etwa ApexCharts Card. Eine Karte, die nur Attribute einer Entität liest, kann sie nicht aufrufen. Feldnamen und Datenstruktur können an die Anforderungen deines Diagramms angepasst werden.",
       "sections": {
         "general": {
           "name": "Allgemein",
@@ -7543,7 +7546,11 @@
         },
         "expected_discharge_price": {
           "name": "Erwarteter Entladepreis",
-          "description": "Erwarteter Wert jeder entladenen kWh. Intervalle über dem Break-even-Preis können gefiltert werden, wenn Für Entladung reservieren aktiviert ist."
+          "description": "Erwarteter Wert jeder entladenen kWh. Intervalle über dem Break-even-Preis können gefiltert werden, wenn Für Entladung reservieren aktiviert ist. Verwendet die gewählte Preiseinheit."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Mindestvorteil je kWh",
+          "description": "Was eine kWh zwischen Laden und Nutzen nach den Verlusten einbringen muss, in der Preiseinheit des Zuhauses. Braucht den erwarteten Entladepreis; in Viertelstunden, die weniger einbringen, wird nicht geladen. 0 setzt kein Minimum."
         },
         "reserve_for_discharge": {
           "name": "Für Entladung reservieren",
@@ -7559,7 +7566,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximale Ladezyklen pro Tag",
-          "description": "Begrenzt, wie viele separate Ladesegmente pro Tag genutzt werden dürfen. Der Planer behält die günstigsten Segmente innerhalb dieser Grenze."
+          "description": "Begrenzt, wie viele separate Ladesegmente pro Tag genutzt werden dürfen. Der Planer behält die günstigsten Segmente innerhalb dieser Grenze. Ein Segment zählt an dem Tag, an dem es beginnt, auch wenn es über Mitternacht läuft."
         }
       }
     },

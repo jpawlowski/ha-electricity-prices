@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "A home changed in Tibber Prices & Planning while it was being taken over. The setup starts over."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "A minimum advantage per kWh needs the expected discharge price, which the gain is measured against."
     }
   },
   "services": {
@@ -6467,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Get Chart Data",
-      "description": "Returns price data in a simple chart-friendly format compatible with the Tibber Core integration output structure. Perfect for use with popular chart cards like ha-price-timeline-card, Plotly Graph Card, Mini Graph Card, or the built-in History Graph Card. Field names and data structure can be customized to match your specific chart requirements.",
+      "description": "Returns price data in a simple chart-friendly format compatible with the Tibber Core integration output structure. Use it in automations, scripts and template sensors, or with a chart card that can call an action, such as ApexCharts Card. A card that only reads attributes of an entity cannot call it. Field names and data structure can be customized to match your specific chart requirements.",
       "sections": {
         "general": {
           "name": "General",
@@ -7543,7 +7546,11 @@
         },
         "expected_discharge_price": {
           "name": "Expected Discharge Price",
-          "description": "Expected value of each discharged kWh. Intervals above the break-even price can be filtered when Reserve For Discharge is enabled."
+          "description": "Expected value of each discharged kWh. Intervals above the break-even price can be filtered when Reserve For Discharge is enabled. Uses the selected price unit."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minimum advantage per kWh",
+          "description": "What a kWh has to gain between being charged and being used, after the losses, in the price unit of the home. Needs Expected Discharge Price; quarter hours that gain less are not charged in. 0 sets no minimum."
         },
         "reserve_for_discharge": {
           "name": "Reserve For Discharge",
@@ -7559,7 +7566,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximum Charge Cycles Per Day",
-          "description": "Limit how many separate charging segments may be used per day. The planner keeps the cheapest segments within this limit."
+          "description": "Limit how many separate charging segments may be used per day. The planner keeps the cheapest segments within this limit. A segment counts on the day it begins, also when it runs past midnight."
         }
       }
     },

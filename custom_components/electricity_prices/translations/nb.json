@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "Et hjem ble endret i Tibber Prices & Planning mens det ble overtatt. Oppsettet starter på nytt."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "En minste fordel per kWh krever forventet utladingspris, som gevinsten måles mot."
     }
   },
   "services": {
@@ -6467,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Hent diagramdata",
-      "description": "Returnerer prisdata i et enkelt diagramvennlig format kompatibelt med Tibber Core-integrasjonens utdatastruktur. Perfekt for bruk med populære diagramkort som ha-price-timeline-card, Plotly Graph Card, Mini Graph Card eller den innebygde History Graph Card. Feltnavn og datastruktur kan tilpasses for å matche diagrammets krav.",
+      "description": "Returnerer prisdata i et enkelt diagramvennlig format kompatibelt med Tibber Core-integrasjonens utdatastruktur. Bruk den i automasjoner, skript og malsensorer, eller med et diagramkort som kan kalle en handling, for eksempel ApexCharts Card. Et kort som bare leser attributtene til en entitet, kan ikke kalle den. Feltnavn og datastruktur kan tilpasses for å matche diagrammets krav.",
       "sections": {
         "general": {
           "name": "Generelt",
@@ -7543,7 +7546,11 @@
         },
         "expected_discharge_price": {
           "name": "Forventet utladingspris",
-          "description": "Forventet verdi av hver utladede kWh. Intervaller over balansprisen kan filtreres når Reserver for utlading er aktivert."
+          "description": "Forventet verdi av hver utladede kWh. Intervaller over balansprisen kan filtreres når Reserver for utlading er aktivert. Bruker den valgte prisenheten."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minste fordel per kWh",
+          "description": "Hva en kWh må gi mellom lading og bruk, etter tapene, i prisenheten til hjemmet. Krever forventet utladingspris; i kvarter som gir mindre lades det ikke. 0 setter ingen nedre grense."
         },
         "reserve_for_discharge": {
           "name": "Reserver for utlading",
@@ -7559,7 +7566,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maksimalt antall ladesykluser per dag",
-          "description": "Begrens hvor mange separate ladesegmenter som kan brukes per dag. Planleggeren beholder de billigste segmentene innenfor denne grensen."
+          "description": "Begrens hvor mange separate ladesegmenter som kan brukes per dag. Planleggeren beholder de billigste segmentene innenfor denne grensen. Et segment teller på dagen det begynner, også når det varer over midnatt."
         }
       }
     },

@@ -10,12 +10,14 @@ from unittest.mock import AsyncMock, patch
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, async_mock_service
+import yaml
 
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
 from custom_components.electricity_prices.const import DOMAIN
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -841,3 +843,71 @@ async def test_the_day_of_the_documentation(setup: Setup) -> None:
         ("02 17:00", "cover", 54),
         ("02 21:00", "hold", 10),
     ]
+
+
+LEVEL = "input_number.charge_target"
+
+
+@pytest.mark.parametrize(
+    ("level", "charged_to"),
+    [
+        pytest.param("40", 40, id="lowered"),
+        pytest.param("100", 85, id="below-the-room-to-make"),
+        pytest.param("unavailable", 80, id="the-fixed-level-without-a-value"),
+    ],
+)
+async def test_the_level_to_charge_to_can_come_from_an_entity(
+    hass: HomeAssistant, setup: Setup, level: str, charged_to: int
+) -> None:
+    hass.states.async_set(LEVEL, level)
+    home = await setup(cheap_night, at="14:00", soc=10, charge_from_grid=True, charge_up_to_entity=LEVEL)
+    await home.run()
+    block = home.block
+    assert block
+
+    assert await home.run(f"2026-06-02 {block[0][3:]}", soc=charged_to - 1) == "charge"
+    assert await home.run(soc=charged_to) == "hold"
+
+
+async def test_a_level_below_the_reserve_plans_no_charge(hass: HomeAssistant, setup: Setup) -> None:
+    """A sunny day leaves nothing to buy, which is no fault of the settings."""
+    hass.states.async_set(LEVEL, "0")
+    home = await setup(cheap_night, at="14:00", soc=10, charge_from_grid=True, charge_up_to_entity=LEVEL)
+
+    await home.run()
+
+    assert home.block is None
+    assert home.memory[2] != "settings"
+
+
+@pytest.mark.parametrize(
+    ("at", "today", "tomorrow", "unit", "expected"),
+    [
+        pytest.param("14:00", "9", "0", "kWh", "80", id="no-sun-tomorrow"),
+        pytest.param("14:00", "0", "2.0", "kWh", "60", id="some-sun-tomorrow"),
+        pytest.param("02:00", "2.0", "0", "kWh", "60", id="after-midnight-it-is-today"),
+        pytest.param("14:00", "0", "2000", "Wh", "60", id="watt-hours"),
+        pytest.param("14:00", "0", "8", "kWh", "11", id="never-down-to-the-reserve"),
+    ],
+)
+async def test_the_charge_target_of_the_documentation(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    at: str,
+    today: str,
+    tomorrow: str,
+    unit: str,
+    expected: str,
+) -> None:
+    """The template as the page gives it: 2 kWh, 1.2 kWh used by day, 80 % without sun."""
+    page = Path(__file__).parents[2] / "docs/user/docs/plan-battery-action.md"
+    text = await hass.async_add_executor_job(page.read_text)
+    block = text.split("## Leave room for the sun")[1].split("```yaml\n")[1].split("```")[0]
+    [sensor] = yaml.safe_load(block)["template"][0]["sensor"]
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to(f"{TODAY} {at}:00+02:00")
+    hass.states.async_set("sensor.energy_production_today", today, {"unit_of_measurement": unit})
+    hass.states.async_set("sensor.energy_production_tomorrow", tomorrow, {"unit_of_measurement": unit})
+
+    assert str(Template(sensor["state"], hass).async_render(parse_result=False)) == expected
+    assert Template(sensor["availability"], hass).async_render() is True

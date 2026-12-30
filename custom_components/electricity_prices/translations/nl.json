@@ -6376,6 +6376,9 @@
     },
     "takeover_changed": {
       "message": "Een huis is in Tibber Prices & Planning gewijzigd terwijl het werd overgenomen. De installatie begint opnieuw."
+    },
+    "min_advantage_needs_discharge_price": {
+      "message": "Een minimaal voordeel per kWh vereist de verwachte ontlaadprijs, waartegen de winst wordt gemeten."
     }
   },
   "services": {
@@ -6467,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Grafiekdata Ophalen",
-      "description": "Geeft prijsgegevens terug in een eenvoudig grafiekvriendelijk formaat compatibel met de Tibber Core-integratie outputstructuur. Perfect voor gebruik met populaire grafiekkaarten zoals ha-price-timeline-card, Plotly Graph Card, Mini Graph Card of de ingebouwde History Graph Card. Veldnamen en gegevensstructuur kunnen worden aangepast aan de vereisten van je grafiek.",
+      "description": "Geeft prijsgegevens terug in een eenvoudig grafiekvriendelijk formaat compatibel met de Tibber Core-integratie outputstructuur. Gebruik deze in automatiseringen, scripts en template-sensoren, of met een grafiekkaart die een actie kan aanroepen, zoals ApexCharts Card. Een kaart die alleen attributen van een entiteit leest, kan de actie niet aanroepen. Veldnamen en gegevensstructuur kunnen worden aangepast aan de vereisten van je grafiek.",
       "sections": {
         "general": {
           "name": "Algemeen",
@@ -7543,7 +7546,11 @@
         },
         "expected_discharge_price": {
           "name": "Verwachte ontladingsprijs",
-          "description": "Verwachte waarde van elke ontladen kWh. Intervallen boven de break-evenprijs kunnen worden gefilterd wanneer Reserveren voor ontladen is ingeschakeld."
+          "description": "Verwachte waarde van elke ontladen kWh. Intervallen boven de break-evenprijs kunnen worden gefilterd wanneer Reserveren voor ontladen is ingeschakeld. Gebruikt de geselecteerde prijseenheid."
+        },
+        "min_advantage_per_kwh": {
+          "name": "Minimaal voordeel per kWh",
+          "description": "Wat een kWh tussen laden en gebruiken moet opleveren, na de verliezen, in de prijseenheid van het huis. Vereist de verwachte ontlaadprijs; in kwartieren die minder opleveren wordt niet geladen. 0 stelt geen minimum."
         },
         "reserve_for_discharge": {
           "name": "Reserveren voor ontladen",
@@ -7559,7 +7566,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximaal aantal laadcycli per dag",
-          "description": "Beperk hoeveel afzonderlijke laadsegmenten per dag mogen worden gebruikt. De planner behoudt de goedkoopste segmenten binnen deze limiet."
+          "description": "Beperk hoeveel afzonderlijke laadsegmenten per dag mogen worden gebruikt. De planner behoudt de goedkoopste segmenten binnen deze limiet. Een segment telt op de dag waarop het begint, ook als het na middernacht doorloopt."
         }
       }
     },

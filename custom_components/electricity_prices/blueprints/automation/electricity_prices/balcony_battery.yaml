@@ -208,6 +208,21 @@ blueprint:
               max: 100
               step: 1
               unit_of_measurement: "%"
+        charge_up_to_entity:
+          name: Charge up to, from an entity (optional)
+          description: >
+            A sensor or number with the level in percent, for example one you
+            lower by the solar yield you expect. While it has a value, it takes
+            the place of **Charge up to**, with the same upper limit and never
+            down to the reserve.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain:
+                  - sensor
+                  - input_number
+                  - number
 
     pause:
       name: Pause
@@ -310,6 +325,7 @@ variables:
   charge_from_grid: !input charge_from_grid
   charge_power: !input charge_power
   charge_up_to: !input charge_up_to
+  charge_up_to_entity: !input charge_up_to_entity
   power_sensor: !input power_sensor
   power_threshold: !input power_threshold
   pause_after: !input pause_after
@@ -346,8 +362,13 @@ actions:
       # Charging and discharging lose the same share of the round trip.
       one_way: "{{ (efficiency / 100) ** 0.5 }}"
       margin: "{{ min_advantage / 100 }}"
-      charge_target: "{{ [charge_up_to, release_above - 5] | min }}"
-      settings_ok: "{{ not charge_from_grid or reserve < [charge_up_to, release_above - 5] | min }}"
+      charge_limit: "{{ [charge_up_to, release_above - 5] | min }}"
+      # A level from an entity stays above the reserve, as the plan needs it there.
+      charge_target: >-
+        {{ [reserve + 1, [states(charge_up_to_entity) | float, release_above - 5] | min] | max
+           if charge_up_to_entity not in [[], ''] and is_number(states(charge_up_to_entity))
+           else charge_limit }}
+      settings_ok: "{{ not charge_from_grid or reserve < charge_limit }}"
       # What the house takes in a quarter hour, in kWh.
       per_quarter: "{{ consumption / 4000 }}"
 
@@ -552,7 +573,7 @@ actions:
                   {% if new_reason == 'helper' %}The text helper {{ short_helpers | join(', ') }} is missing or too short: the
                   plan needs a maximum length of 255, the memory 100.
                   {%- else %}With charging from the grid, the reserve ({{ reserve }} %) has to be below the level to charge to
-                  ({{ charge_target }} %).{% endif %} Until then the battery only covers the consumption.
+                  ({{ charge_limit }} %).{% endif %} Until then the battery only covers the consumption.
 
         # A command counts once all its actions succeeded. Until then the mode is unknown, and the next run sends one.
         - variables:

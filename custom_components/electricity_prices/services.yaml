@@ -1745,12 +1745,21 @@ plan_charging:
               mode: box
         expected_discharge_price:
           required: false
-          example: 0.28
+          example: 28
           selector:
             number:
               min: 0
               max: 100000
               step: any
+              mode: box
+        min_advantage_per_kwh:
+          required: false
+          example: 5
+          selector:
+            number:
+              min: 0
+              max: 100000
+              step: 0.1
               mode: box
         reserve_for_discharge:
           required: false
@@ -1759,7 +1768,7 @@ plan_charging:
             boolean:
         max_cost_per_kwh:
           required: false
-          example: 0.18
+          example: 18
           selector:
             number:
               min: 0

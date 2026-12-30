@@ -41,6 +41,54 @@ data:
 response_variable: plan
 ```
 
+## Leave room for the sun
+
+The plan knows nothing of the sun. A battery charged from the grid at night can be full when the panels start, and what they deliver then has no room. So lower `target_soc_percent` by what you expect from the sun, here with the forecast of [Forecast.Solar](https://www.home-assistant.io/integrations/forecast_solar/).
+
+A [template sensor](https://www.home-assistant.io/integrations/template/) works out the level. Put your own values into the first lines and your own entity IDs for the two forecasts:
+
+```yaml
+template:
+  - sensor:
+      - name: "Battery charge target"
+        unique_id: battery_charge_target
+        unit_of_measurement: "%"
+        state: >
+          {% set capacity = 2.0 %}{# kWh of your battery #}
+          {% set reserve = 10 %}{# the reserve in percent #}
+          {% set usual = 80 %}{# the level without sun #}
+          {% set used_by_day = 1.2 %}{# kWh your house takes while the sun shines #}
+          {% set day = 'tomorrow' if now().hour >= 12 else 'today' %}
+          {% set forecast = 'sensor.energy_production_' ~ day %}
+          {% set in_kwh = 0.001 if state_attr(forecast, 'unit_of_measurement') == 'Wh' else 1 %}
+          {% set surplus = max(0, states(forecast) | float * in_kwh - used_by_day) %}
+          {% set room_left = 100 - surplus / capacity * 100 %}
+          {{ [reserve + 1, [usual, room_left] | min] | max | round }}
+        availability: >
+          {{ is_number(states('sensor.energy_production_today'))
+             and is_number(states('sensor.energy_production_tomorrow')) }}
+```
+
+- What the house takes directly from the panels never reaches the battery, so it is taken off the forecast. Set `used_by_day` to `0` to leave room for the whole yield.
+- From noon on it looks at tomorrow, before that at today: the night ahead or the night you are in.
+- It never goes down to the reserve; the action needs a level above it.
+
+In the [balcony battery blueprint](automation-examples.md#balcony-battery-zero-export), select this sensor as **Charge up to, from an entity**. Should the sensor be unavailable, **Charge up to** counts. A lower value ends a charge at once; a higher one lengthens the block only when the plan is made again, at the latest at midnight. In your own automation, pass it to the action:
+
+```yaml
+action: electricity_prices.plan_battery
+data:
+  battery_capacity_kwh: 2
+  current_soc_percent: sensor.battery_soc
+  average_consumption_w: 200
+  allow_grid_charging: true
+  max_charge_power_w: 800
+  target_soc_percent: sensor.battery_charge_target
+response_variable: plan
+```
+
+This recipe was tested with sample values only, not on a real battery and not with a real forecast. A forecast is often wrong: watch for a few days whether the battery still has enough for the dear hours.
+
 ## Response
 
 | Key | Description |

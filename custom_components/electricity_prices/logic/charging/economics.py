@@ -21,8 +21,14 @@ def filter_intervals_by_profitability(
     expected_discharge_price: float | None = None,
     reserve_for_discharge: bool = False,
     max_cost_per_kwh: float | None = None,
+    min_advantage_per_kwh: float = 0.0,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Filter candidate intervals by hard ceiling and optional profitability."""
+    """
+    Filter candidate intervals by hard ceiling and optional profitability.
+
+    A minimum advantage above zero is what a kWh has to gain on the expected discharge price after the losses, as in
+    the plan for a balcony battery. It filters also without ``reserve_for_discharge``.
+    """
     filtered = list(intervals)
     metadata: dict[str, Any] = {
         "reserve_for_discharge": reserve_for_discharge,
@@ -42,9 +48,12 @@ def filter_intervals_by_profitability(
         round_trip_efficiency = calculate_round_trip_efficiency(charging_efficiency, discharging_efficiency)
         break_even_price = calculate_break_even_price(expected_discharge_price, round_trip_efficiency)
         metadata["break_even_price"] = break_even_price
-        if reserve_for_discharge:
+        if reserve_for_discharge or min_advantage_per_kwh > 0:
+            highest = calculate_break_even_price(
+                expected_discharge_price - min_advantage_per_kwh, round_trip_efficiency
+            )
             before = len(filtered)
-            filtered = [interval for interval in filtered if float(interval["total"]) <= break_even_price]
+            filtered = [interval for interval in filtered if float(interval["total"]) <= highest]
             metadata["filtered_out_by_profitability"] = before - len(filtered)
 
     return filtered, metadata

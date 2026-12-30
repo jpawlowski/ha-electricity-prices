@@ -1,5 +1,7 @@
 """Unit tests for charging round-trip economics helpers."""
 
+import pytest
+
 from custom_components.electricity_prices.logic.charging.economics import (
     calculate_break_even_price,
     calculate_plan_economics,
@@ -184,3 +186,26 @@ def test_reserve_for_discharge_flag_is_echoed_back() -> None:
 
     assert result is not None
     assert result["reserve_for_discharge"] is True
+
+
+@pytest.mark.parametrize(
+    ("advantage", "reserve", "kept"),
+    [
+        pytest.param(0.0, False, [0.10, 0.20, 0.30], id="nothing-asked"),
+        pytest.param(0.0, True, [0.10, 0.20], id="break-even"),
+        pytest.param(0.05, True, [0.10], id="with-advantage"),
+        pytest.param(0.05, False, [0.10], id="advantage-alone-filters"),
+    ],
+)
+def test_minimum_advantage_is_left_after_the_losses(advantage: float, reserve: bool, kept: list[float]) -> None:
+    """At 80 % a kWh used later for 28 ct may cost 22.4 ct to break even, and 18.4 ct to gain 5 ct."""
+    filtered, _ = filter_intervals_by_profitability(
+        [{"total": 0.10}, {"total": 0.20}, {"total": 0.30}],
+        charging_efficiency=0.8,
+        discharging_efficiency=1.0,
+        expected_discharge_price=0.28,
+        reserve_for_discharge=reserve,
+        min_advantage_per_kwh=advantage,
+    )
+
+    assert [interval["total"] for interval in filtered] == kept
