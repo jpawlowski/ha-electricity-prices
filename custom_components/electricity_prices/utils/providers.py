@@ -6,7 +6,7 @@ from custom_components.electricity_prices.api import HOME_DETAILS, PROVIDERS
 from custom_components.electricity_prices.const import CONF_PROVIDER
 from homeassistant.util import dt as dt_util
 
-from .translations import get_translation
+from .translations import get_custom_translation
 from .user_agent import build_user_agent
 
 if TYPE_CHECKING:
@@ -35,7 +35,7 @@ def source_name(provider: type[ElectricityPricesProvider], language: str) -> str
 
     The translations of the language must be loaded.
     """
-    return get_translation(["sources", provider.key], language) or provider.name
+    return get_custom_translation(["sources", provider.key], language) or provider.name
 
 
 def unavailable_home_details(entry: ConfigEntry) -> frozenset[str]:
