@@ -158,6 +158,10 @@ Each entry in `charging.schedule.intervals[]` includes:
 - `stored_energy_kwh` — energy actually stored after losses
 - `soc_after_kwh`, `soc_after_percent` — cumulative SoC after this interval
 
+## Before tomorrow's prices are published
+
+The response carries `prices_known_until`, `search_range_covered` and `latest_start`, as described under [How far the prices are known](scheduling-actions.md#how-far-the-prices-are-known). `latest_start` counts back from `must_finish_by`, or else from `must_reach_by`, by the charging time planned.
+
 ## Reason Codes
 
 When no schedule is found, `reason` contains one of:

@@ -82,6 +82,11 @@ async def handle_find_wind_and_sun_block(call: ServiceCall) -> ServiceResponse:
         "duration_minutes": length * INTERVAL_MINUTES,
         "search_start": start.isoformat(),
         "search_end": end.isoformat() if end else None,
+        # Without an end the forecast is searched as far as it goes
+        "search_range_covered": end is None or bool(forecast.shares and forecast.shares[-1][0] + QUARTER_HOUR >= end),
+        "latest_start": (
+            (deadline_end - length * QUARTER_HOUR).isoformat() if (deadline_end := end if deadline else None) else None
+        ),
         "window_found": best is not None,
         "window": None,
         "attribution": WIND_SUN_CREDIT,

@@ -45,6 +45,7 @@ from .helpers import (
     filter_intervals_by_price_level,
     interval_end,
     localize_to_home_tz,
+    price_coverage,
     resolve_home_timezone,
     resolve_search_range,
     resolve_service_target,
@@ -785,6 +786,9 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "home_id": home_id,
             "search_start": search_start.isoformat(),
             "search_end": search_end.isoformat(),
+            **price_coverage(
+                coordinator, price_info, search_end=search_end, deadline=must_finish_by_dt or deadline, minutes=None
+            ),
             "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
             "intervals_found": False,
             "battery": _build_battery_info(
@@ -881,6 +885,9 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "home_id": home_id,
             "search_start": search_start.isoformat(),
             "search_end": search_end.isoformat(),
+            **price_coverage(
+                coordinator, price_info, search_end=search_end, deadline=must_finish_by_dt or deadline, minutes=None
+            ),
             "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
             "intervals_found": False,
             "reason": reason,
@@ -988,6 +995,13 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         "home_id": home_id,
         "search_start": search_start.isoformat(),
         "search_end": search_end.isoformat(),
+        **price_coverage(
+            coordinator,
+            price_info,
+            search_end=search_end,
+            deadline=must_finish_by_dt or deadline,
+            minutes=len(scheduled_intervals) * INTERVAL_MINUTES,
+        ),
         "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
         "intervals_found": True,
         "currency": currency,

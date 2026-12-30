@@ -42,7 +42,7 @@ data:
 response_variable: best
 ```
 
-`best.window.start` then says when to start, and `best.window.share_mean` how much wind and sun to expect. `search_start` and `search_end` narrow the search. If the device is not clear, because you have several homes, add `device_id`.
+`best.window.start` then says when to start, and `best.window.share_mean` how much wind and sun to expect. `search_range_covered` says whether the forecast reaches the end of what you asked for, and `latest_start` the latest start that meets `must_finish_by`. `search_start` and `search_end` narrow the search. If the device is not clear, because you have several homes, add `device_id`.
 
 ## Where it comes from
 

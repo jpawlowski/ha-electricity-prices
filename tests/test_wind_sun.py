@@ -409,3 +409,15 @@ async def test_a_time_from_an_entity(hass: HomeAssistant, field: str) -> None:
     hass.states.async_set("input_datetime.when", moment.isoformat())
     answer = await _find(hass, duration={"hours": 1}, **{field: "input_datetime.when"})
     assert answer["window_found"]
+
+
+async def test_the_block_says_how_far_it_could_look(hass: HomeAssistant, home: MockConfigEntry) -> None:
+    """As the price actions do: whether the range is covered, and the latest start for a deadline."""
+    deadline = BEST + timedelta(hours=6)
+    answer = await _find(hass, duration={"hours": 2}, must_finish_by=deadline)
+    assert answer["search_range_covered"]
+    assert answer["latest_start"] == (deadline - timedelta(hours=2)).isoformat()
+
+    answer = await _find(hass, duration={"hours": 2}, search_end=TODAY + timedelta(days=3))
+    assert not answer["search_range_covered"]
+    assert answer["latest_start"] is None

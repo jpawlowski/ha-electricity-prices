@@ -39,6 +39,7 @@ from .helpers import (
     filter_intervals_by_price_level,
     forecast_response_fields,
     interval_end,
+    price_coverage,
     resolve_home_timezone,
     resolve_search_range,
     resolve_service_target,
@@ -342,6 +343,9 @@ async def _handle_find_block(
             "price_type": price_type,
             "search_start": search_start.isoformat(),
             "search_end": search_end.isoformat(),
+            **price_coverage(
+                coordinator, price_info, search_end=search_end, deadline=must_finish_by_dt, minutes=duration_minutes
+            ),
             "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
             "duration_minutes_requested": duration_minutes_requested,
             "duration_minutes": duration_minutes_requested,
@@ -441,6 +445,9 @@ async def _handle_find_block(
             "price_type": price_type,
             "search_start": search_start.isoformat(),
             "search_end": search_end.isoformat(),
+            **price_coverage(
+                coordinator, price_info, search_end=search_end, deadline=must_finish_by_dt, minutes=duration_minutes
+            ),
             "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
             "duration_minutes_requested": duration_minutes_requested,
             "duration_minutes": effective_duration * INTERVAL_MINUTES,
@@ -522,6 +529,9 @@ async def _handle_find_block(
         "price_type": price_type,
         "search_start": search_start.isoformat(),
         "search_end": search_end.isoformat(),
+        **price_coverage(
+            coordinator, price_info, search_end=search_end, deadline=must_finish_by_dt, minutes=duration_minutes
+        ),
         "must_finish_by": must_finish_by_dt.isoformat() if must_finish_by_dt else None,
         "duration_minutes_requested": duration_minutes_requested,
         "duration_minutes": effective_duration_minutes,

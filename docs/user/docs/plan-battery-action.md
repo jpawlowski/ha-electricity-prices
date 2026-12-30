@@ -102,6 +102,8 @@ This recipe was tested with sample values only, not on a real battery and not wi
 
 **Bands:** each character is `0` to `9` or `a` to `z` and sorts as the price of its quarter hour does. A band is as wide as the minimum advantage (wider where 36 bands would not hold all prices), counted from the cheapest price, and one band counts as equally dear. Two prices closer than that can still fall into neighbouring bands: with a cheapest price of 20 ct and 5 ct of advantage, 24 ct and 26 ct do. A `-` marks a quarter hour before the charging block that is too cheap: energy used there would cost more to buy back than it saves. A battery that lasts for _n_ quarter hours is best used in the _n_ highest bands.
 
+The response also carries `prices_known_until` and `search_range_covered`, as [the other actions](scheduling-actions.md#how-far-the-prices-are-known) do: `true` once the prices reach the end of tomorrow. `latest_start` is always `null`, since the plan has no deadline.
+
 ## The charging block
 
 Of all blocks of at least 30 minutes that start with a quarter hour not yet begun, it takes the one that saves most, or none:
