@@ -157,7 +157,8 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             if (missing := [zone for zone in zones if zone not in EXCHANGE_SERVICES[key].zones])
         ]
         only_one = "only_one_zones" if len(zones) > 1 else "only_one"
-        note = text(f"exchange_note.options.{'several' if len(offered) > 1 else only_one}")
+        several = "several_with_smard" if "smard" in offered else "several"
+        note = text(f"exchange_note.options.{several if len(offered) > 1 else only_one}")
         return {"note": note, "services": "\n".join(lines), "lacking": "".join(f"\n\n{line}" for line in lacking)}
 
     def _needs_step(self, key: str) -> bool:

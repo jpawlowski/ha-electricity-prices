@@ -1,9 +1,4 @@
-"""
-The bidding zones whose prices may be used and passed on.
-
-SMARD publishes them under CC BY 4.0. Energy-Charts, the reserve, knows more zones but allows the others for private
-and internal use only.
-"""
+"""The bidding zones of SMARD, which publishes their prices under CC BY 4.0."""
 
 SMARD_IDS = {
     "DE-LU": 4169,

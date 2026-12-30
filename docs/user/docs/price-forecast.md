@@ -56,7 +56,7 @@ A predicted price is a price at the exchange. Your [price components](price-comp
 
 Tibber sends the finished price without listing all of it. The integration learns from the prices of the last days what comes on top of the exchange price: the VAT and the amount for each time of day. If your known prices do not follow such a rule, for example because a fee differs between weekdays and the weekend, there is no forecast for your home, and the sensor shows *Unknown*.
 
-A fee can also differ between working days and weekends, and the last days alone do not always tell. So the forecast of such a source only covers the kinds of days it has seen: from Wednesday to Friday it usually knows working days only and ends before Saturday; once a Saturday or Sunday is among the known days, it goes on across weekends. Public holidays count like the day of the week they fall on. Exchange prices from Energy-Charts, ENTSO-E or Nord Pool are not affected.
+A fee can also differ between working days and weekends, and the last days alone do not always tell. So the forecast of such a source only covers the kinds of days it has seen: from Wednesday to Friday it usually knows working days only and ends before Saturday; once a Saturday or Sunday is among the known days, it goes on across weekends. Public holidays count like the day of the week they fall on. Exchange prices from SMARD, ENTSO-E or Nord Pool are not affected.
 
 ## Limits
 

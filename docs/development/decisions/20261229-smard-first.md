@@ -1,6 +1,7 @@
 ---
 id: 20261229-smard-first
-status: accepted
+status: superseded
+superseded-by: 20261230-smard-alone
 ---
 
 # Ask SMARD first, and keep Energy-Charts as a reserve

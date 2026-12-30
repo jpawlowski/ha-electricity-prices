@@ -38,7 +38,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05
 
 
 async def _connect(hass: HomeAssistant) -> dict[str, Any]:
-    """Choose exchange prices, take the preselected zone and Energy-Charts."""
+    """Choose exchange prices, take the preselected zone and SMARD."""
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert list(result["menu_options"]) == ["tibber", "octopus_germany", "exchange"]

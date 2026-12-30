@@ -115,26 +115,11 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         """Return who the attribution names: the services in use."""
         return "; ".join(cls.services[key].data_credit or cls.services[key].name for key in cls.chosen(data))
 
-    @override
-    @classmethod
-    def extra_credits(cls, delivered_by: frozenset[str]) -> list[str]:
-        """Return who else to name for prices a service took from its reserve."""
-        return [
-            credit
-            for service in cls.services.values()
-            for key, (_, credit) in service.reserves.items()
-            if key in delivered_by
-        ]
-
     @classmethod
     def delivery_name(cls, delivered_by: str) -> str | None:
-        """Return the name of the service or reserve that delivered prices."""
-        if service := cls.services.get(delivered_by):
-            return service.name
-        return next(
-            (name for each in cls.services.values() for key, (name, _) in each.reserves.items() if key == delivered_by),
-            None,
-        )
+        """Return the name of the service that delivered prices, or None for one there no longer is."""
+        service = cls.services.get(delivered_by)
+        return service.name if service else None
 
     @classmethod
     def chosen(cls, data: Mapping[str, Any]) -> list[str]:
@@ -320,8 +305,7 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
 
         self._report_incomplete(request)
         result: _Prices = [
-            # A service with a reserve says which of the two it was
-            replace(interval, delivered_by=interval.delivered_by or key)
+            replace(interval, delivered_by=key)
             for day in request.days
             if day in request.best
             for key, prices in (request.best[day],)

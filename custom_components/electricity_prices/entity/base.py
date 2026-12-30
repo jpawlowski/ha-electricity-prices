@@ -73,13 +73,6 @@ class ElectricityPricesEntity(CoordinatorEntity[ElectricityPricesDataUpdateCoord
             return {**(options or {}), DOMAIN: {MARKER: True}}
         return options
 
-    @property
-    def attribution(self) -> str | None:
-        """Return who to credit, with the reserve of a service once it delivered prices that are shown."""
-        extra = self.coordinator.home_config.provider.extra_credits(self.coordinator.delivered_by)
-        # The translated sentence ends with the names, so further ones follow them
-        return "; ".join(filter(None, (self._attr_attribution, *extra)))
-
     @cached_property
     def _declared_attribute_keys(self) -> frozenset[str]:
         """Return the attribute keys this entity's description declares (worked out once)."""

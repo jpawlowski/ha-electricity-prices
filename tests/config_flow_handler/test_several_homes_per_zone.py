@@ -29,7 +29,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
 from tests.fees_question import answer_fees
-from tests.test_smard import ENERGY_CHARTS, serve_smard
+from tests.test_smard import serve_smard
 
 # Several homes with all their entities are set up more than once, which takes a slow runner over ten seconds
 pytestmark = [
@@ -50,13 +50,13 @@ GERMAN_HOME = {"timezone": "Europe/Berlin", "country": "DE"}
 
 
 def _serve(aioclient_mock: AiohttpClientMocker, days: int = 16) -> None:
-    """Answer Energy-Charts with 10 ct for so many days, counted from the first."""
+    """Answer SMARD with 10 ct for so many days, counted from the first."""
     aioclient_mock.clear_requests()
     serve_smard(aioclient_mock, FIRST_DAY, [100.0] * (days * 96))
 
 
 async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
-    """Set up Energy-Charts with the zones given."""
+    """Set up SMARD with the zones given."""
     hass.config.country = "DE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
@@ -72,13 +72,13 @@ async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
 
 @pytest.fixture
 def exchange_prices(aioclient_mock: AiohttpClientMocker) -> None:
-    """Answer Energy-Charts. Before the first setup, which creates the HTTP session the mock replaces."""
+    """Answer SMARD. Before the first setup, which creates the HTTP session the mock replaces."""
     _serve(aioclient_mock)
 
 
 @pytest.fixture
 async def zone_entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> AsyncIterator[ConfigEntry]:
-    """An Energy-Charts entry with one home in DE-LU."""
+    """A SMARD entry with one home in DE-LU."""
     _serve(aioclient_mock)
     entry = await _add_source(hass, ["DE-LU"])
     yield entry
@@ -280,14 +280,13 @@ async def test_two_homes_update_at_the_same_moment(
         return AiohttpClientMockResponse(method, url, status=500)
 
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, side_effect=fail_after_a_while)
     aioclient_mock.get(re.compile(r"https://www\.smard\.de/.*"), side_effect=fail_after_a_while)
     await update()
-    # Tomorrow is not overdue yet, so Energy-Charts is not asked for it
+    # Tomorrow is not overdue yet, so SMARD is not asked for it
     assert [url.host for _, url, _, _ in aioclient_mock.mock_calls] == ["www.smard.de"]
     assert all(coordinator.last_update_success for coordinator in coordinators)
 
-    # Published by the next update, an hour later, while Energy-Charts is still left alone
+    # Published by the next update, an hour later, while SMARD is still left alone
     freezer.move_to("2026-12-29T13:15:00+00:00")
     _serve(aioclient_mock, days=17)
     await update()

@@ -7874,6 +7874,7 @@
     "exchange_note": {
       "options": {
         "several": "De prijs is bij elke dienst dezelfde: ze publiceren allemaal de uitkomst van dezelfde veiling voor de volgende dag. Daarom kan de een voor de ander inspringen: de eerste wordt gevraagd, de volgende pas als die uitvalt of prijzen mist.",
+        "several_with_smard": "De prijs is bij elke dienst dezelfde: ze publiceren allemaal de uitkomst van dezelfde veiling voor de volgende dag. Een tweede dienst, zoals ENTSO-E, springt in als SMARD uitvalt of prijzen mist.",
         "only_one": "Maar één dienst heeft jouw prijszone.",
         "only_one_zones": "Maar één dienst heeft jouw prijszones."
       }
