@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api.exceptions import ElectricityPricesApiClientTransientError
+from custom_components.electricity_prices.api.exchange_service import others_wait
 from custom_components.electricity_prices.api.http import async_get
 
 if TYPE_CHECKING:
@@ -16,7 +17,10 @@ if TYPE_CHECKING:
     from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone, SpotPrice
 
 URL = "https://web-api.tp.entsoe.eu/api"
-REQUEST_TIMEOUT = 30
+# It can take well over 10 seconds to answer, also to refuse
+REQUEST_TIMEOUT = 60
+# Where another service could deliver meanwhile
+TIMEOUT_WITH_STAND_IN = 30
 PRICE_DOCUMENT = "A44"
 DAY_AHEAD = "A01"
 MAIN_AUCTION = 1
@@ -100,7 +104,7 @@ async def async_get_entsoe_prices(
             session,
             URL,
             user_agent=user_agent,
-            timeout=REQUEST_TIMEOUT,
+            timeout=TIMEOUT_WITH_STAND_IN if others_wait.get() else REQUEST_TIMEOUT,
             token=("securityToken", token),
             # The reason of a refusal is in its body
             readable=HTTP_BAD_REQUEST,

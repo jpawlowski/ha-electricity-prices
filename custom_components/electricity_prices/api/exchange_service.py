@@ -6,6 +6,7 @@ for another. Each service has a folder of its own. How to add one: docs/developm
 """
 
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
@@ -17,6 +18,10 @@ if TYPE_CHECKING:
     from .exchange_price import ElectricityPricesZone
     from .interval import ElectricityPricesInterval
     from .provider import ElectricityPricesCredentialField
+
+
+others_wait: ContextVar[bool] = ContextVar("others_wait", default=False)
+"""Whether another service stands behind the one being asked, so that a slow one is not waited for as long."""
 
 
 class ElectricityPricesExchangeService(ABC):

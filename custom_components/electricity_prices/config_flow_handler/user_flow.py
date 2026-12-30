@@ -190,13 +190,11 @@ class ElectricityPricesConfigFlowHandler(
             error = "no_zone_selected"
 
         country = self.hass.config.country or ""
-        # Those of the country first
-        codes = sorted(ZONES, key=lambda code: country not in ZONES[code].all_countries)
         nearby = zones_in(country, frozenset(ZONES))
         return self.async_show_form(
             step_id="zones",
             data_schema=self.add_suggested_values_to_schema(
-                get_homes_schema([home_option(ZONES[code].as_home()) for code in codes]),
+                get_homes_schema([home_option(zone.as_home()) for zone in ZONES.values()]),
                 {CONF_HOMES: list(nearby) if len(nearby) == 1 and not may_be_empty else []},
             ),
             errors={CONF_HOMES: error} if error else None,
