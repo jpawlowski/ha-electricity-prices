@@ -2,9 +2,10 @@
 
 import asyncio
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -17,7 +18,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientCommunicationError,
 )
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import CONF_HOME_ID, DOMAIN, SUBENTRY_TYPE_BATTERY
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
 from custom_components.electricity_prices.entity_utils.constant_price import MARKER
 from custom_components.electricity_prices.sensor.core import ElectricityPricesSensor
@@ -35,6 +36,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryDisabler,
     ConfigEntryState,
+    ConfigSubentry,
 )
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, Platform
 from homeassistant.core import CoreState, HomeAssistant, callback
@@ -704,6 +706,41 @@ async def test_an_account_that_is_here_gets_the_homes(hass: HomeAssistant, runni
     after = _registry(hass, account.entry_id)
     assert {key: after[key] for key in before} == before
     assert {key: after[key] for key in cabin} == cabin
+
+
+@pytest.mark.usefixtures("two_homes")
+@pytest.mark.parametrize("failure", [None, _failing_disable], ids=["moves", "goes-back"])
+async def test_a_battery_in_the_account_is_left_alone(
+    hass: HomeAssistant, running: MockConfigEntry, failure: Callable[[], AbstractContextManager[Any]] | None
+) -> None:
+    account = _account_with_a_home(hass)
+    hass.states.async_set("sensor.battery_charge", "50", {"unit_of_measurement": "%"})
+    data = {
+        CONF_HOME_ID: "home-2",
+        "soc_entity": "sensor.battery_charge",
+        "capacity_kwh": 2,
+        "charge_power_w": 800,
+        "discharge_power_w": 800,
+        "grid_charging": False,
+        "feed_in": False,
+    }
+    battery = ConfigSubentry(
+        data=MappingProxyType(data), subentry_type=SUBENTRY_TYPE_BATTERY, title="Battery", unique_id=None
+    )
+    hass.config_entries.async_add_subentry(account, battery)
+    assert await hass.config_entries.async_setup(account.entry_id)
+    await hass.async_block_till_done()
+
+    with failure() if failure else nullcontext():
+        await async_take_over_into(hass, account, find_old_accounts(hass)[0])
+        await hass.async_block_till_done()
+    await hass.config_entries.async_reload(account.entry_id)
+    await hass.async_block_till_done()
+
+    assert account.state is ConfigEntryState.LOADED
+    assert battery.subentry_id in account.subentries
+    assert battery.subentry_id in account.runtime_data.batteries
+    assert hass.states.get("sensor.battery_recommendation")
 
 
 @pytest.mark.usefixtures("two_homes")

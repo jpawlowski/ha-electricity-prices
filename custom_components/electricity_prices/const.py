@@ -139,6 +139,30 @@ CONF_TAKEOVER_CONCLUSION = "takeover_conclusion"
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations
 SUBENTRY_TYPE_HOME = "home"
 
+# A battery is a subentry of the account too, belonging to one home
+SUBENTRY_TYPE_BATTERY = "battery"
+
+CONF_SOC_ENTITY = "soc_entity"
+CONF_BATTERY_CAPACITY = "capacity_kwh"
+CONF_CHARGE_POWER = "charge_power_w"
+CONF_DISCHARGE_POWER = "discharge_power_w"
+CONF_GRID_CHARGING = "grid_charging"
+CONF_BATTERY_FEED_IN = "feed_in"
+CONF_USES_DASHBOARD = "uses_dashboard"
+CONF_RESERVE_SOC = "reserve_percent"
+CONF_TARGET_SOC = "target_percent"
+CONF_EFFICIENCY = "efficiency_percent"
+# In the currency of the home per kWh; only stored where the user changed it
+CONF_MIN_ADVANTAGE = "min_advantage"
+CONF_CONSUMPTION = "consumption_w"
+
+DEFAULT_RESERVE_SOC = 10
+DEFAULT_TARGET_SOC = 100
+DEFAULT_EFFICIENCY = 75
+DEFAULT_CONSUMPTION = 300
+# About 2 euro cents per kWh
+DEFAULT_MIN_ADVANTAGE = {"EUR": 0.02, "CHF": 0.02, "GBP": 0.02, "NOK": 0.2, "SEK": 0.2, "DKK": 0.15, "PLN": 0.08}
+
 # Integration name should match manifest.json
 DEFAULT_NAME = "Electricity Prices & Planning"
 DEFAULT_EXTENDED_DESCRIPTIONS = False

@@ -33,24 +33,26 @@ from custom_components.electricity_prices.const import (
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_HOME,
     CONF_HOME_KEY,
+    CONF_MIN_ADVANTAGE,
     CONF_OPTIONS,
     CONF_REPLACED,
     CONF_REPLACING,
     CONF_TOOK_OVER,
     DOMAIN,
     LOGGER,
+    SUBENTRY_TYPE_BATTERY,
     SUBENTRY_TYPE_HOME,
     get_default_currency_display,
     get_default_currency_for_country,
 )
 from custom_components.electricity_prices.entity_utils.device import entity_unique_id
 from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
-from custom_components.electricity_prices.time_travel import entry_log, iter_time_travel_subentries
+from custom_components.electricity_prices.time_travel import entry_log
+from custom_components.electricity_prices.utils.battery_config import attached_to_home
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
     country_of,
-    home_config_of_view,
     home_reference,
     iter_home_configs,
     new_home_key,
@@ -165,7 +167,9 @@ class ElectricityPricesReplacedHome:
 
     title: str
     views: tuple[str, ...]
-    """The subentry IDs of its time-travel views."""
+    """The subentry IDs of its time-travel views and its battery."""
+    batteries: tuple[str, ...]
+    """The names of its batteries."""
     entities: int
     used_by: tuple[str, ...]
     """The names of the automations, scripts and scenes that use its entities or devices."""
@@ -289,7 +293,7 @@ def check_can_change(
     if reason := _check_holder(current, target):
         return reason
     # Adding a subentry would silently replace one with the same ID
-    ids = {subentry_id, *(view.subentry_id for view in _views_of(entry, subentry_id))}
+    ids = {subentry_id, *(view.subentry_id for view in attached_to_home(entry, subentry_id))}
     return "source_change_interrupted" if ids & current.subentries.keys() else None
 
 
@@ -309,7 +313,9 @@ def _check_holder(entry: ConfigEntry, target: ElectricityPricesSourceTarget) -> 
 
 def describe_replaced(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> ElectricityPricesReplacedHome:
     """Return what removing a home of the entry would lose."""
-    views = tuple(sorted(view.subentry_id for view in _views_of(entry, subentry_id)))
+    attached = attached_to_home(entry, subentry_id)
+    views = tuple(sorted(each.subentry_id for each in attached))
+    batteries = tuple(each.title for each in attached if each.subentry_type == SUBENTRY_TYPE_BATTERY)
     ids = {subentry_id, *views}
     entities = [
         entity.entity_id
@@ -336,18 +342,10 @@ def describe_replaced(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str)
     return ElectricityPricesReplacedHome(
         title=entry.subentries[subentry_id].title,
         views=views,
+        batteries=batteries,
         entities=len(entities),
         used_by=tuple(sorted(names)),
     )
-
-
-def _views_of(entry: ConfigEntry, subentry_id: str) -> list[ConfigSubentry]:
-    """Return the time-travel views of a home."""
-    return [
-        view
-        for view in iter_time_travel_subentries(entry)
-        if (config := home_config_of_view(entry, view)) and config.subentry_id == subentry_id
-    ]
 
 
 async def async_check_prices(hass: HomeAssistant, target: ElectricityPricesSourceTarget) -> str | None:
@@ -454,11 +452,13 @@ def format_change(
         values |= {
             "replaced": replaced.title,
             "replaced_entities": replaced.entities,
-            "replaced_views": len(replaced.views),
+            "replaced_views": len(replaced.views) - len(replaced.batteries),
+            "batteries": ", ".join(replaced.batteries),
             "used_by": ", ".join([*named, *more]),
         }
     notes = {
         "replace": replaced is not None,
+        "replace_battery": bool(replaced and replaced.batteries),
         "replace_used_by": bool(replaced and replaced.used_by),
         "missing_entities": bool(change.missing_entities),
         "price_parts": change.price_parts_differ,
@@ -614,7 +614,16 @@ async def async_change_source(
     key = new_home_key(new_entry, target.home.id)
     new_subentries = [
         _home_subentry(target, title=old_home.title, options=options, subentry_id=subentry_id, key=key),
-        *(_view_subentry(view, old_config.key, target.home.id, key) for view in _views_of(entry, subentry_id)),
+        *(
+            _attached_subentry(
+                each,
+                old_config.key,
+                target.home.id,
+                key,
+                drop=() if target.currency == get_home_currency(entry, old_config) else (CONF_MIN_ADVANTAGE,),
+            )
+            for each in attached_to_home(entry, subentry_id)
+        ),
     ]
     taken_over = list(old_home.data.get(CONF_TOOK_OVER, ()))
     lost_old_entries = _old_entries_of(hass, new_entry, target.replaces) if target.replaces else []
@@ -666,7 +675,7 @@ async def async_change_source(
     if _appeared(entry, subentry_id, ids) or (
         target.replaces and replaced and _appeared(new_entry, target.replaces, set(replaced.views))
     ):
-        log.warning("A time-travel view was added while the home moved, the change is taken back")
+        log.warning("A time-travel view or a battery was added while the home moved, the change is taken back")
         await _async_take_back(hass, entry, new_entry, undo, subentry_id)
         return "source_change_stopped"
 
@@ -707,7 +716,7 @@ def _remove_replaced(hass: HomeAssistant, entry: ConfigEntry, replaced: str, sub
 
     The entry reloads for it, and Home Assistant removes the devices and entities.
     """
-    for gone in (*(view.subentry_id for view in _views_of(entry, replaced)), replaced):
+    for gone in (*(view.subentry_id for view in attached_to_home(entry, replaced)), replaced):
         if gone in entry.subentries:
             hass.config_entries.async_remove_subentry(entry, gone)
     moved = entry.subentries[subentry_id]
@@ -718,7 +727,7 @@ def _remove_replaced(hass: HomeAssistant, entry: ConfigEntry, replaced: str, sub
 def _appeared(entry: ConfigEntry, subentry_id: str, known: set[str]) -> bool:
     """Return whether a home of the entry has a time-travel view beyond the known ones."""
     return subentry_id in entry.subentries and bool(
-        {view.subentry_id for view in _views_of(entry, subentry_id)} - known
+        {view.subentry_id for view in attached_to_home(entry, subentry_id)} - known
     )
 
 
@@ -866,12 +875,14 @@ def _home_subentry(
     )
 
 
-def _view_subentry(view: ConfigSubentry, old_key: str, home_id: str, key: str) -> ConfigSubentry:
-    """Return a time-travel view for the new home, under the same ID."""
+def _attached_subentry(
+    view: ConfigSubentry, old_key: str, home_id: str, key: str, *, drop: tuple[str, ...]
+) -> ConfigSubentry:
+    """Return a time-travel view or a battery for the new home, under the same ID."""
     unique_id = view.unique_id
     if unique_id is not None:
         unique_id = key + unique_id.removeprefix(old_key)
-    data = {name: value for name, value in view.data.items() if name != CONF_HOME_KEY}
+    data = {name: value for name, value in view.data.items() if name not in (CONF_HOME_KEY, *drop)}
     return ConfigSubentry(
         data=MappingProxyType(data | home_reference(home_id, key)),
         subentry_id=view.subentry_id,

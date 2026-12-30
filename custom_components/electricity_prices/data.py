@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
     from .api import ElectricityPricesAccount, ElectricityPricesPriceSource, ElectricityPricesProvider
     from .coordinator import ElectricityPricesDataUpdateCoordinator
+    from .coordinator.battery import ElectricityPricesBatteryCoordinator
     from .coordinator.interval_pool import ElectricityPricesIntervalPool
 
 
@@ -43,6 +44,10 @@ class ElectricityPricesData:
     """The homes by their subentry ID."""
     views: dict[str, ElectricityPricesHomeData] = field(default_factory=dict)
     """The time-travel views of all homes by their subentry ID (see time_travel.py)."""
+    batteries: dict[str, ElectricityPricesBatteryCoordinator] = field(default_factory=dict)
+    """The batteries by their subentry ID."""
+    battery_configs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    """What a reload has to follow of each battery, as it was at setup."""
     asked_account: tuple[datetime, ElectricityPricesAccount] | None = None
     """What the source last said about the account when another entry wanted to move a home here, and when."""
     asked_account_at: datetime | None = None

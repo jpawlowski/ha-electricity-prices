@@ -10,6 +10,7 @@ from custom_components.electricity_prices.const import (
     CONF_PROVIDER,
     DOMAIN,
     LOGGER,
+    SUBENTRY_TYPE_BATTERY,
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
@@ -18,6 +19,7 @@ from custom_components.electricity_prices.utils.translations import async_load_t
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 
+from .battery_flow import ElectricityPricesBatteryFlowHandler
 from .credential_steps import ElectricityPricesCredentialSteps, new_entry
 from .exchange_flow import ElectricityPricesExchangeEntrySteps
 from .fees import ElectricityPricesFeesSteps
@@ -86,6 +88,7 @@ class ElectricityPricesConfigFlowHandler(
         return {
             SUBENTRY_TYPE_HOME: ElectricityPricesHomeFlowHandler,
             SUBENTRY_TYPE_TIME_TRAVEL: ElectricityPricesViewFlowHandler,
+            SUBENTRY_TYPE_BATTERY: ElectricityPricesBatteryFlowHandler,
         }
 
     @staticmethod

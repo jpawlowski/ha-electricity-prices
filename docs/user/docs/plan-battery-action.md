@@ -1,8 +1,8 @@
 # Plan Battery Action
 
-The `plan_battery` action is for a **small battery that covers the consumption of the house**, such as the one of a balcony power plant. It tells how dear each coming quarter hour is and, if you allow it, the one block of charging from the grid that saves most.
+The `plan_battery` action plans a battery over the known prices. With the device of a [battery](battery.md) it returns the plan that its sensors show. Without one, you give the values of a **small battery that covers the consumption of the house**, such as the one of a balcony power plant.
 
-It **controls nothing** and **knows no forecast** of your consumption or of the sun: it works from the published prices, one average consumption and the state of charge now. What your battery does at a given moment is up to your automation, for which the [balcony battery blueprint](automation-examples.md#balcony-battery-zero-export) is made.
+It **controls nothing**. With values given, it **knows no forecast** of your consumption or of the sun: it works from the published prices, one average consumption and the state of charge now. What your battery does at a given moment is up to your automation, for which the [balcony battery blueprint](automation-examples.md#balcony-battery-zero-export) is made.
 
 :::warning Experimental
 The `plan_battery` action is **experimental** and has not been tried on a real device. Its parameters and response may change in future releases. Please [report any issues](https://github.com/jpawlowski/ha-electricity-prices/issues).
@@ -10,7 +10,18 @@ The `plan_battery` action is **experimental** and has not been tried on a real d
 
 For larger systems, leave the planning to tools made for it, see [Known limitations](known-limitations.md).
 
-## Inputs
+## The plan of a battery
+
+```yaml
+action: electricity_prices.plan_battery
+data:
+  device_id: 1a2b3c4d5e6f
+response_variable: plan
+```
+
+Pick the device of the battery. Give no other value but `use_base_unit`: the settings of the battery count. The response has `success`, `home_id`, `currency`, `price_unit`, `plan`, `soc_forecast`, `updated_at` and `inputs`, as the [attributes of the recommendation](battery.md#attributes-of-the-recommendation).
+
+## Inputs without a battery
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -24,6 +35,8 @@ For larger systems, leave the planning to tools made for it, see [Known limitati
 | `round_trip_efficiency` | `0.75` | Energy taken out divided by energy put in. |
 | `min_advantage_per_kwh` | `0` | What a kWh has to gain, in the price unit of your home. |
 | `charge_not_before` | | Earliest start of the block. |
+| `max_discharge_power_w` | as charging | The most the battery delivers. |
+| `allow_feed_in` | `false` | Plan feeding in; only with a feed-in price for the home. Your contract and grid operator have to allow it. |
 | `use_base_unit` | `false` | Amounts in EUR/NOK instead of ct/øre. |
 
 The home is chosen with `device_id` as in the [other actions](actions.md). Numbers can also be entities.
@@ -90,6 +103,8 @@ response_variable: plan
 This recipe was tested with sample values only, not on a real battery and not with a real forecast. A forecast is often wrong: watch for a few days whether the battery still has enough for the dear hours.
 
 ## Response
+
+`plan` and `soc_forecast` are the plan of the [battery planner](battery.md#attributes-of-the-recommendation) for your values, with `updated_at` and `inputs`. They need `current_soc_percent` and a power, and are empty without. `charge_not_before` does not apply to them. The keys below are what the balcony battery blueprint reads.
 
 | Key | Description |
 |-----|-------------|

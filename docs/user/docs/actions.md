@@ -55,7 +55,7 @@ Find the cheapest (or most expensive) time windows for your appliances. Ideal fo
 | [`find_most_expensive_block`](scheduling-actions.md#find-most-expensive-block) | Most expensive contiguous window | Peak avoidance, battery discharge |
 | [`find_most_expensive_hours`](scheduling-actions.md#find-most-expensive-hours) | Most expensive N hours | Demand response, consumption shifting |
 | [`plan_charging`](plan-charging-action.md) | Battery/EV schedule from SoC + power | Home battery, EV, deadline-aware charging |
-| [`plan_battery`](plan-battery-action.md) | How dear the coming quarter hours are, and one charging block | Balcony battery |
+| [`plan_battery`](plan-battery-action.md) | What a battery should do over the known prices | Home or balcony battery |
 | [`find_wind_and_sun_block`](wind-and-sun.md#find-the-best-time) | The stretch with the most wind and sun, not by price | A fixed price, in Germany and Austria |
 
 **→ [Scheduling Actions — Full Guide](scheduling-actions.md)** with parameters, response formats, decision flowchart, and automation examples.

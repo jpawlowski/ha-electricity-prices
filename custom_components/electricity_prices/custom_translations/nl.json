@@ -870,5 +870,37 @@
   "attribution": "Gegevens geleverd door {provider}",
   "sources": {
     "exchange": "Beursprijzen"
+  },
+  "battery": {
+    "device_name": "Batterij",
+    "reasons": {
+      "cheap_charge": "Stroom kost nu {price}, met verliezen {price_with_losses}. Hij wordt later gebruikt bij {later_price}.",
+      "cheap_charge_beyond": "Stroom kost nu {price}, met verliezen {price_with_losses}. Hij blijft bewaard voor na de bekende prijzen.",
+      "kept_for_later": "Bewaard voor later: nu {price}, dan {later_price}.",
+      "kept_for_later_beyond": "Bewaard voor na de bekende prijzen; nu {price}.",
+      "at_reserve": "Alleen de reserve is nog over ({soc_percent} %).",
+      "not_worth_it": "Bij {price} loont het niet om de batterij te gebruiken.",
+      "covers_house": "De batterij voedt het huis; stroom kost {price}.",
+      "stores_sun": "Overtollige zon gaat de batterij in ({surplus_kwh} kWh in dit kwartier).",
+      "sells_high": "Terugleveren levert nu {price} op, meer dan de energie later waard is ({later_price}).",
+      "sells_high_beyond": "Terugleveren levert nu {price} op."
+    },
+    "dashboard": {
+      "found": "Uit het energiedashboard: {parts}.",
+      "nothing": "Het energiedashboard levert nog niets; er wordt een vast verbruik zonder zon gebruikt.",
+      "consumption": "verbruik van het huis",
+      "sun": "zonneverwachting",
+      "no_dashboard": "Het energiedashboard is niet ingesteld.",
+      "no_grid_meter": "Er is geen netmeter ingesteld, dus het verbruik kan niet worden berekend.",
+      "meter_without_data": "Een meter heeft nog geen statistieken.",
+      "too_few_days": "Er zijn nog te weinig dagen gemeten.",
+      "few_days": "Tot nu toe zijn er maar weinig dagen gemeten.",
+      "negative_consumption": "De meters geven een negatief verbruik; er ontbreekt er een of hij staat verkeerd om.",
+      "no_consumption_at_times": "Het huis lijkt urenlang niets te verbruiken; mogelijk ontbreekt een batterij in het dashboard.",
+      "battery_not_measured": "Het dashboard kent de batterij niet, dus het laden telt als verbruik.",
+      "sun_without_forecast": "Een zonnesysteem heeft geen verwachting.",
+      "forecast_unavailable": "Een zonneverwachting geeft geen antwoord.",
+      "forecast_ends_early": "De zonneverwachting eindigt eerder dan de prijzen."
+    }
   }
 }

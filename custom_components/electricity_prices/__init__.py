@@ -28,6 +28,7 @@ from .const import (
     LOGGER,
 )
 from .coordinator import STORAGE_VERSION, ElectricityPricesDataUpdateCoordinator
+from .coordinator.battery import ElectricityPricesBatteryCoordinator
 from .coordinator.interval_pool import (
     ElectricityPricesIntervalPool,
     async_load_pool_state,
@@ -49,6 +50,7 @@ from .time_travel import (
     iter_time_travel_subentries,
     subentry_storage_id,
 )
+from .utils.battery_config import iter_batteries
 from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
 from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
@@ -170,7 +172,17 @@ async def async_setup_entry(
         if (home_config := home_config_of_view(entry, view))
     }
     entry.runtime_data = ElectricityPricesData(
-        provider=provider, price_source=price_source, integration=integration, homes=homes, views=views
+        provider=provider,
+        price_source=price_source,
+        integration=integration,
+        homes=homes,
+        views=views,
+        # As they were at setup: the batteries start later, and a change meanwhile has to be noticed
+        battery_configs={
+            battery.subentry_id: _view_setup_config(battery)
+            for battery in iter_batteries(entry)
+            if home_config_of_view(entry, battery)
+        },
     )
 
     # Reload when a home or view is added, removed or reconfigured - each one owns a
@@ -220,6 +232,7 @@ async def async_setup_entry(
         for home in entry.runtime_data.homes_and_views():
             if home.coordinator.get_active_overrides():
                 await home.coordinator.async_handle_config_override_update()
+        await _async_start_batteries(hass, entry)
         begun = PLATFORMS
         await hass.config_entries.async_forward_entry_setups(
             entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
@@ -245,6 +258,20 @@ async def async_setup_entry(
     async_enable_for_varying_price(hass, entry)
 
     return True
+
+
+async def _async_start_batteries(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """Make the first plan of every battery whose home runs; a plan that fails leaves its sensors unavailable."""
+    for subentry in iter_batteries(entry):
+        if (home_config := home_config_of_view(entry, subentry)) is None:
+            continue
+        if (home := entry.runtime_data.homes.get(home_config.subentry_id)) is None:
+            continue
+        battery = ElectricityPricesBatteryCoordinator(hass, entry, subentry, home.coordinator)
+        entry.async_on_unload(battery.async_stop)
+        battery.async_start()
+        await battery.async_refresh()
+        entry.runtime_data.batteries[subentry.subentry_id] = battery
 
 
 async def _async_first_refresh(homes: list[ElectricityPricesHomeData]) -> None:
@@ -282,9 +309,9 @@ async def _async_clean_up_removed_homes(hass: HomeAssistant, entry: ElectricityP
     Home Assistant knows no dependency between subentries, so the time-travel views of a home stay when it is
     removed. Doing this during setup also covers a home that was removed while the entry was not loaded.
     """
-    for view in list(iter_time_travel_subentries(entry)):
+    for view in (*iter_time_travel_subentries(entry), *iter_batteries(entry)):
         if home_config_of_view(entry, view) is None:
-            entry_log(entry, LOGGER).info("Removing time-travel view %s, its home is gone", view.subentry_id)
+            entry_log(entry, LOGGER).info("Removing %s %s, its home is gone", view.subentry_type, view.subentry_id)
             hass.config_entries.async_remove_subentry(entry, view.subentry_id)
 
     for subentry_id in await hass.async_add_executor_job(_stored_subentry_ids, hass, entry.entry_id):
@@ -460,7 +487,13 @@ async def _async_handle_subentry_change(
         for subentry_id, subentry in entry.subentries.items()
         if is_time_travel_subentry(subentry) and home_config_of_view(entry, subentry)
     }
+    current |= {
+        battery.subentry_id: _view_setup_config(battery)
+        for battery in iter_batteries(entry)
+        if home_config_of_view(entry, battery)
+    }
     active = {home.subentry_id: home.config for home in entry.runtime_data.homes_and_views()}
+    active |= entry.runtime_data.battery_configs
 
     if current == active:
         return

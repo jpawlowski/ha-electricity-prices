@@ -116,6 +116,7 @@ const sidebars: SidebarsConfig = {
       link: { type: 'doc', id: 'automation-examples' },
       items: [
         'automation-examples',
+        'battery',
         'fixed-tariff',
         'time-travel',
       ],

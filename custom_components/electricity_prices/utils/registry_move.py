@@ -18,11 +18,12 @@ from custom_components.electricity_prices.const import (
     LOGGER,
     SUBENTRY_TYPE_HOME,
 )
-from custom_components.electricity_prices.time_travel import entry_log, iter_time_travel_subentries
+from custom_components.electricity_prices.time_travel import entry_log
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .home_config import ElectricityPricesHomeConfig, home_config_of_view
+from .battery_config import attached_to_home
+from .home_config import ElectricityPricesHomeConfig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -264,11 +265,7 @@ def _gather(hass: HomeAssistant, keeper: ConfigEntry, subentry_id: str) -> None:
 
     Where the keeper has the same entity or device already, the older of the two stays.
     """
-    views = {
-        view.subentry_id
-        for view in iter_time_travel_subentries(keeper)
-        if (home := home_config_of_view(keeper, view)) and home.subentry_id == subentry_id
-    }
+    views = {view.subentry_id for view in attached_to_home(keeper, subentry_id)}
     ids = {subentry_id} | views
     prefix = ElectricityPricesHomeConfig(keeper, keeper.subentries[subentry_id]).unique_id
     others = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry is not keeper]
@@ -336,10 +333,6 @@ def _gather(hass: HomeAssistant, keeper: ConfigEntry, subentry_id: str) -> None:
 def _remove_copy(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> None:
     """Remove the copy of a home and of its views from an entry that is not the one to keep it."""
     entry_log(entry, LOGGER).info("Removing the copy of a home that an interrupted change left behind")
-    views = [
-        view.subentry_id
-        for view in iter_time_travel_subentries(entry)
-        if (home := home_config_of_view(entry, view)) and home.subentry_id == subentry_id
-    ]
+    views = [view.subentry_id for view in attached_to_home(entry, subentry_id)]
     for copy in (*views, subentry_id):
         hass.config_entries.async_remove_subentry(entry, copy)

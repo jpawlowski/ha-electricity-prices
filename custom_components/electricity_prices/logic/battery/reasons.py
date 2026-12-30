@@ -69,6 +69,10 @@ def _reason(index: int, quarters: Sequence[Quarter], steps: Sequence[Step], cell
             if step.from_sun_kwh > _NOTHING:
                 code = "stores_sun"
                 numbers["surplus_kwh"] = quarter.sun_kwh - quarter.consumption_kwh
+            elif step.from_battery_kwh <= _NOTHING and soc_percent / 100 * cell.capacity <= cell.reserve + _NOTHING:
+                # Holding and covering the house come to the same here, and the plan names the simpler one
+                code = "at_reserve"
+                numbers["soc_percent"] = soc_percent
             else:
                 code = "covers_house"
     return Reason(code, numbers)

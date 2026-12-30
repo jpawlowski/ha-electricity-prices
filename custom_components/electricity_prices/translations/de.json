@@ -961,6 +961,90 @@
         "reconfigure_successful": "Zeitreise-Ansicht aktualisiert.",
         "no_home": "Eine Zeitreise-Ansicht braucht ein Zuhause. Füge zuerst das Zuhause hinzu."
       }
+    },
+    "battery": {
+      "entry_type": "Batterie",
+      "initiate_flow": {
+        "user": "Batterie hinzufügen",
+        "reconfigure": "Batterie-Einstellungen"
+      },
+      "step": {
+        "user": {
+          "title": "Batterie",
+          "description": "Plant, wann deine Batterie laden, halten oder das Haus versorgen soll. Geschaltet wird dabei nichts (experimentell).\n\n{dashboard}",
+          "data": {
+            "home": "Zuhause",
+            "soc_entity": "Ladestand",
+            "capacity_kwh": "Nutzbare Kapazität",
+            "charge_power_w": "Ladeleistung",
+            "discharge_power_w": "Entladeleistung",
+            "grid_charging": "Darf aus dem Netz laden",
+            "feed_in": "Darf ins Netz einspeisen",
+            "uses_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
+          },
+          "data_description": {
+            "home": "Das Zuhause, in dem die Batterie steht.",
+            "soc_entity": "Die Entität, die den Ladestand in Prozent angibt.",
+            "capacity_kwh": "Was zwischen leer und voll in die Batterie passt.",
+            "charge_power_w": "Höchste Leistung, die die Batterie beim Laden aufnimmt.",
+            "discharge_power_w": "Höchste Leistung, die die Batterie abgibt.",
+            "grid_charging": "Lädt aus dem Netz, wenn ein späterer Preis die Verluste wettmacht.",
+            "feed_in": "Dein Vertrag und dein Netzbetreiber müssen das erlauben. Wirkt nur, wenn das Zuhause einen Einspeisepreis hat.",
+            "uses_dashboard": "Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören. Dann gilt ein fester Verbrauch."
+          }
+        },
+        "reconfigure": {
+          "title": "Batterie-Einstellungen",
+          "description": "{dashboard}",
+          "data": {
+            "soc_entity": "Ladestand",
+            "capacity_kwh": "Nutzbare Kapazität",
+            "charge_power_w": "Ladeleistung",
+            "discharge_power_w": "Entladeleistung",
+            "grid_charging": "Darf aus dem Netz laden",
+            "feed_in": "Darf ins Netz einspeisen",
+            "uses_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
+          },
+          "data_description": {
+            "soc_entity": "Die Entität, die den Ladestand in Prozent angibt.",
+            "capacity_kwh": "Was zwischen leer und voll in die Batterie passt.",
+            "charge_power_w": "Höchste Leistung, die die Batterie beim Laden aufnimmt.",
+            "discharge_power_w": "Höchste Leistung, die die Batterie abgibt.",
+            "grid_charging": "Lädt aus dem Netz, wenn ein späterer Preis die Verluste wettmacht.",
+            "feed_in": "Dein Vertrag und dein Netzbetreiber müssen das erlauben. Wirkt nur, wenn das Zuhause einen Einspeisepreis hat.",
+            "uses_dashboard": "Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören. Dann gilt ein fester Verbrauch."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Erweitert",
+              "data": {
+                "reserve_percent": "Reserve",
+                "target_percent": "Aus dem Netz laden bis",
+                "efficiency_percent": "Gesamtwirkungsgrad",
+                "min_advantage": "Mindestvorteil",
+                "consumption_w": "Fester Verbrauch"
+              },
+              "data_description": {
+                "reserve_percent": "Dieser Anteil wird nie genutzt.",
+                "target_percent": "Die Sonne darf die Batterie trotzdem ganz füllen.",
+                "efficiency_percent": "Wie viel der geladenen Energie wieder herauskommt.",
+                "min_advantage": "Was jede Kilowattstunde aus der Batterie bringen muss, um die Batterie zu schonen.",
+                "consumption_w": "Was das Haus im Mittel zieht, falls das Energie-Dashboard es nicht liefert."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "battery_soc_missing": "Diese Entität gibt es zurzeit nicht.",
+        "battery_soc_not_percent": "Wähle eine Entität, die in Prozent misst.",
+        "battery_target_below_reserve": "Die Ladegrenze muss über der Reserve liegen."
+      },
+      "abort": {
+        "battery_no_home": "Eine Batterie gehört zu einem Zuhause. Füge zuerst ein Zuhause hinzu.",
+        "battery_exists": "Jedes Zuhause hat schon eine Batterie. Je Zuhause lässt sich eine Batterie planen.",
+        "reconfigure_successful": "Die Einstellungen wurden gespeichert."
+      }
     }
   },
   "options": {
@@ -5507,6 +5591,41 @@
             "name": "Anwendungstipps"
           }
         }
+      },
+      "battery_recommendation": {
+        "name": "Empfehlung",
+        "state": {
+          "charge": "Laden",
+          "hold": "Halten",
+          "normal": "Normal",
+          "feed": "Einspeisen"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Grund"
+          },
+          "plan": {
+            "name": "Plan"
+          },
+          "soc_forecast": {
+            "name": "Erwarteter Ladestand"
+          },
+          "price_unit": {
+            "name": "Preiseinheit"
+          },
+          "updated_at": {
+            "name": "Geplant um"
+          },
+          "inputs": {
+            "name": "Grundlage"
+          }
+        }
+      },
+      "battery_next_change": {
+        "name": "Nächster Wechsel"
+      },
+      "battery_expected_saving": {
+        "name": "Erwartete Ersparnis"
       }
     },
     "binary_sensor": {
@@ -6289,6 +6408,10 @@
     "source_change_failed": {
       "title": "Die Preisquelle von „{home}“ wurde nicht gewechselt",
       "description": "Der Wechsel von „{home}“ von {provider} zu {new_provider} hat nicht geklappt. Sieh dir beide Konten unter Geräte & Dienste an; der Grund steht im Protokoll. Starte den Wechsel in den Einstellungen des Zuhauses erneut."
+    },
+    "battery_soc_gone": {
+      "title": "Ladestand von {battery} fehlt",
+      "description": "Die Entität `{entity}` gibt es nicht mehr, deshalb kann {battery} nicht geplant werden. Öffne die Einstellungen der Batterie und wähle eine andere."
     }
   },
   "exceptions": {
@@ -6492,6 +6615,12 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "Ein Mindestvorteil je kWh braucht den erwarteten Entladepreis, an dem der Gewinn gemessen wird."
+    },
+    "battery_values_with_device": {
+      "message": "Mit dem Gerät einer Batterie gelten deren Einstellungen. Entferne: {fields}"
+    },
+    "battery_value_missing": {
+      "message": "Gib {field} an oder wähle das Gerät einer Batterie."
     }
   },
   "services": {
@@ -7423,7 +7552,7 @@
     },
     "plan_battery": {
       "name": "Batterie planen (experimentell)",
-      "description": "Für eine kleine Batterie, die den Verbrauch des Hauses deckt: sagt, wie teuer jede kommende Viertelstunde ist, und, falls erlaubt, welcher eine Ladeblock aus dem Netz am meisten spart, mit der Ersparnis oder dem Grund, warum es keinen gibt. Steuert nichts und kennt keine Prognose von Verbrauch oder Solarerzeugung.",
+      "description": "Plant eine Batterie über die bekannten Preise: wann laden, halten oder das Haus versorgen, und den erwarteten Ladestand. Wähle das Gerät einer Batterie für deren Plan oder gib die Werte hier an, dann mit festem Verbrauch und ohne Sonne. Steuert nichts.",
       "fields": {
         "device_id": {
           "name": "Zuhause oder Zeitreise-Ansicht",
@@ -7472,6 +7601,14 @@
         "use_base_unit": {
           "name": "Basiswährungseinheit verwenden",
           "description": "Liest und liefert Beträge in der Basiswährung (EUR, NOK) statt in der konfigurierten Anzeigeeinheit (ct, øre)."
+        },
+        "max_discharge_power_w": {
+          "name": "Entladeleistung",
+          "description": "Höchste Leistung, die die Batterie abgibt. Ohne Angabe so viel wie beim Laden."
+        },
+        "allow_feed_in": {
+          "name": "Einspeisen erlauben",
+          "description": "Nur mit Einspeisepreis des Zuhauses. Vertrag und Netzbetreiber müssen es erlauben."
         }
       }
     },
@@ -7969,7 +8106,8 @@
         "price_parts": "**Prüfe deine Preisbestandteile.** Der Preis von {new_provider} enthält: {new_parts}. Der von {provider} enthält: {old_parts}.",
         "no_exchange_price": "**Kein Börsenpreis mehr.** {new_provider} nennt den Börsenpreis nicht. Prozentsätze davon, Aufschläge, die staatliche Förderung und ein fester Energiepreis zählen nicht mehr, und eine Einspeisevergütung ohne festen Betrag hat keinen Wert.",
         "currency": "**Die Währung wechselt von {old_currency} zu {new_currency}.** Eingegebene Beträge behalten ihre Zahl und gelten nun in {new_currency}, die Anzeigeeinheit wird auf die übliche zurückgesetzt, und Home Assistant fragt eventuell, was mit den bisherigen Statistiken geschehen soll.",
-        "empty_entry": "{entry} bleibt ohne Zuhause eingerichtet. Lösche den Eintrag unter Geräte & Dienste, wenn du ihn nicht mehr brauchst."
+        "empty_entry": "{entry} bleibt ohne Zuhause eingerichtet. Lösche den Eintrag unter Geräte & Dienste, wenn du ihn nicht mehr brauchst.",
+        "replace_battery": "Seine Batterie wird mit entfernt: {batteries}."
       }
     },
     "exchange_service": {

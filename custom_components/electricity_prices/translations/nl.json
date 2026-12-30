@@ -961,6 +961,90 @@
         "reconfigure_successful": "Tijdreis-weergave bijgewerkt.",
         "no_home": "Een tijdreisweergave heeft een huis nodig. Voeg eerst het huis toe."
       }
+    },
+    "battery": {
+      "entry_type": "Batterij",
+      "initiate_flow": {
+        "user": "Batterij toevoegen",
+        "reconfigure": "Batterij-instellingen"
+      },
+      "step": {
+        "user": {
+          "title": "Batterij",
+          "description": "Plant wanneer je batterij moet laden, vasthouden of het huis voeden. Zelf schakelt het niets (experimenteel).\n\n{dashboard}",
+          "data": {
+            "home": "Woning",
+            "soc_entity": "Laadniveau",
+            "capacity_kwh": "Bruikbare capaciteit",
+            "charge_power_w": "Laadvermogen",
+            "discharge_power_w": "Ontlaadvermogen",
+            "grid_charging": "Mag van het net laden",
+            "feed_in": "Mag aan het net terugleveren",
+            "uses_dashboard": "Het energiedashboard beschrijft deze woning"
+          },
+          "data_description": {
+            "home": "De woning waarin de batterij staat.",
+            "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
+            "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
+            "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
+            "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
+            "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
+            "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
+            "uses_dashboard": "Uitschakelen als de meters daarvan bij een andere woning horen. Dan geldt een vast verbruik."
+          }
+        },
+        "reconfigure": {
+          "title": "Batterij-instellingen",
+          "description": "{dashboard}",
+          "data": {
+            "soc_entity": "Laadniveau",
+            "capacity_kwh": "Bruikbare capaciteit",
+            "charge_power_w": "Laadvermogen",
+            "discharge_power_w": "Ontlaadvermogen",
+            "grid_charging": "Mag van het net laden",
+            "feed_in": "Mag aan het net terugleveren",
+            "uses_dashboard": "Het energiedashboard beschrijft deze woning"
+          },
+          "data_description": {
+            "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
+            "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
+            "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
+            "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
+            "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
+            "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
+            "uses_dashboard": "Uitschakelen als de meters daarvan bij een andere woning horen. Dan geldt een vast verbruik."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Geavanceerd",
+              "data": {
+                "reserve_percent": "Reserve",
+                "target_percent": "Van het net laden tot",
+                "efficiency_percent": "Rendement heen en terug",
+                "min_advantage": "Minimaal voordeel",
+                "consumption_w": "Vast verbruik"
+              },
+              "data_description": {
+                "reserve_percent": "Dit deel wordt nooit gebruikt.",
+                "target_percent": "De zon mag de batterij toch helemaal vullen.",
+                "efficiency_percent": "Hoeveel van de geladen energie er weer uitkomt.",
+                "min_advantage": "Wat elke kilowattuur uit de batterij moet opleveren, om de batterij te sparen.",
+                "consumption_w": "Wat het huis gemiddeld verbruikt, als het energiedashboard dat niet levert."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "battery_soc_missing": "Deze entiteit bestaat op dit moment niet.",
+        "battery_soc_not_percent": "Kies een entiteit die in procenten meet.",
+        "battery_target_below_reserve": "De laadgrens moet boven de reserve liggen."
+      },
+      "abort": {
+        "battery_no_home": "Een batterij hoort bij een woning. Voeg eerst een woning toe.",
+        "battery_exists": "Elke woning heeft al een batterij. Per woning kan één batterij worden gepland.",
+        "reconfigure_successful": "De instellingen zijn opgeslagen."
+      }
     }
   },
   "options": {
@@ -5507,6 +5591,41 @@
             "name": "Gebruikstips"
           }
         }
+      },
+      "battery_recommendation": {
+        "name": "Advies",
+        "state": {
+          "charge": "Laden",
+          "hold": "Vasthouden",
+          "normal": "Normaal",
+          "feed": "Terugleveren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reden"
+          },
+          "plan": {
+            "name": "Plan"
+          },
+          "soc_forecast": {
+            "name": "Verwacht laadniveau"
+          },
+          "price_unit": {
+            "name": "Prijseenheid"
+          },
+          "updated_at": {
+            "name": "Gepland om"
+          },
+          "inputs": {
+            "name": "Gebaseerd op"
+          }
+        }
+      },
+      "battery_next_change": {
+        "name": "Volgende wijziging"
+      },
+      "battery_expected_saving": {
+        "name": "Verwachte besparing"
       }
     },
     "binary_sensor": {
@@ -6289,6 +6408,10 @@
     "source_change_failed": {
       "title": "De prijsbron van “{home}” is niet gewijzigd",
       "description": "De wissel van “{home}” van {provider} naar {new_provider} is niet gelukt. Bekijk beide accounts onder Apparaten en diensten; het logboek zegt waarom. Begin de wissel opnieuw in de instellingen van de woning."
+    },
+    "battery_soc_gone": {
+      "title": "Laadniveau van {battery} ontbreekt",
+      "description": "De entiteit `{entity}` bestaat niet meer, dus {battery} kan niet worden gepland. Open de instellingen van de batterij en kies een andere."
     }
   },
   "exceptions": {
@@ -6492,6 +6615,12 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "Een minimaal voordeel per kWh vereist de verwachte ontlaadprijs, waartegen de winst wordt gemeten."
+    },
+    "battery_values_with_device": {
+      "message": "Bij het apparaat van een batterij gelden de instellingen daarvan. Verwijder: {fields}"
+    },
+    "battery_value_missing": {
+      "message": "Geef {field} op of kies het apparaat van een batterij."
     }
   },
   "services": {
@@ -7423,7 +7552,7 @@
     },
     "plan_battery": {
       "name": "Batterij plannen (experimenteel)",
-      "description": "Voor een kleine batterij die het verbruik van het huis dekt: zegt hoe duur elk komend kwartier is en, indien toegestaan, welk ene laadblok van het net het meest bespaart, met de besparing of de reden dat er geen is. Stuurt niets aan en kent geen verwachting van verbruik of zonneopwek.",
+      "description": "Plant een batterij over de bekende prijzen: wanneer laden, vasthouden of het huis voeden, en het verwachte laadniveau. Kies het apparaat van een batterij voor diens plan, of geef de waarden hier op, dan met vast verbruik en zonder zon. Stuurt niets aan.",
       "fields": {
         "device_id": {
           "name": "Woning of tijdreisweergave",
@@ -7472,6 +7601,14 @@
         "use_base_unit": {
           "name": "Basisvaluta-eenheid gebruiken",
           "description": "Lees en geef bedragen in de basisvaluta (EUR, NOK) in plaats van de ingestelde weergave-eenheid (ct, øre)."
+        },
+        "max_discharge_power_w": {
+          "name": "Ontlaadvermogen",
+          "description": "Het maximale vermogen dat de batterij levert. Zonder waarde evenveel als bij het laden."
+        },
+        "allow_feed_in": {
+          "name": "Terugleveren toestaan",
+          "description": "Alleen met een terugleverprijs voor de woning. Contract en netbeheerder moeten het toestaan."
         }
       }
     },
@@ -7969,7 +8106,8 @@
         "price_parts": "**Controleer je prijsonderdelen.** De prijs van {new_provider} bevat: {new_parts}. Die van {provider} bevat: {old_parts}.",
         "no_exchange_price": "**Geen beursprijs meer.** {new_provider} geeft de beursprijs niet door. Percentages ervan, opslagen, staatssteun en een vaste energieprijs tellen niet meer, en een terugleverprijs zonder vaste vergoeding heeft geen waarde.",
         "currency": "**De valuta wijzigt van {old_currency} naar {new_currency}.** Ingevoerde bedragen houden hun getal en gelden nu in {new_currency}, de weergave-eenheid wordt teruggezet naar de gebruikelijke, en Home Assistant kan vragen wat er met de eerdere statistieken moet gebeuren.",
-        "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt."
+        "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt.",
+        "replace_battery": "De batterij ervan wordt mee verwijderd: {batteries}."
       }
     },
     "exchange_service": {

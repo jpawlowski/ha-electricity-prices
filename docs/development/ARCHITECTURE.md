@@ -35,6 +35,7 @@ custom_components/electricity_prices/
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
 │   ├── price_forecast.py    # Price forecast, apart from the published prices
+│   ├── battery.py           # The plan of each battery, made again when prices, time or charge move
 │   ├── household.py         # Consumption and sun of the house, from the Energy dashboard of Home Assistant
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
 │   ├── interval_pool/       # Persistent store of every fetched price interval
@@ -214,7 +215,13 @@ charts group by clock hour (`aggregate_to_hourly()` in `utils/chart_formatters.p
 
 `service_actions/` has one module per action — price lookup, cheapest and most expensive blocks and hours,
 scheduling, chart data, ApexCharts and dashboard YAML, user data refresh — registered by `async_setup_services()`
-from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging` and `plan_battery`.
+from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging` and the older part of `plan_battery`.
+
+## Batteries
+
+A battery is a subentry of type `battery` with a device under that of its home. `coordinator/battery.py` hands the
+prices of the home, the outlook of `coordinator/household.py` and the state of charge to `logic/battery/`, in a thread,
+and `sensor/battery.py` shows the result. `plan_battery` uses the same planner.
 
 ## Dashboard cards
 

@@ -34,7 +34,7 @@ Plan
     | ---------------- | ------------ | --------------------------------------------------------------------- |
     | `cheap_charge`   | charge       | `price`, `price_with_losses`, `later_price` of the use it buys for    |
     | `kept_for_later` | hold         | `price`, `later_price` of the use it is kept for                      |
-    | `at_reserve`     | hold         | `price`, `soc_percent`                                                |
+    | `at_reserve`     | hold, normal | `price`, `soc_percent`                                                |
     | `not_worth_it`   | hold         | `price`                                                               |
     | `covers_house`   | normal       | `price`                                                               |
     | `stores_sun`     | normal       | `price`, `surplus_kwh` of the sun in this quarter hour                |

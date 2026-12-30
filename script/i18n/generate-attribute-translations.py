@@ -61,6 +61,9 @@ def build(source: dict) -> dict[str, str]:
     plan: dict[tuple[str, str], tuple[ElectricityPricesAttribute, ...]] = {}
     for platform, entities in english.items():
         for entity in entities:
+            # The battery sensors declare none; their few names are written by hand
+            if entity.startswith("battery_"):
+                continue
             attributes = attributes_of(platform, entity)
             for spec in attributes:
                 if not KEY.match(spec.key):

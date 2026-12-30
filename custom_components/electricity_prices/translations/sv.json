@@ -961,6 +961,90 @@
         "reconfigure_successful": "Tidsresevy uppdaterad.",
         "no_home": "En tidsresevy behöver ett hem. Lägg till hemmet först."
       }
+    },
+    "battery": {
+      "entry_type": "Batteri",
+      "initiate_flow": {
+        "user": "Lägg till batteri",
+        "reconfigure": "Batteriinställningar"
+      },
+      "step": {
+        "user": {
+          "title": "Batteri",
+          "description": "Planerar när ditt batteri ska ladda, hålla eller försörja huset. Själv styr det ingenting (experimentellt).\n\n{dashboard}",
+          "data": {
+            "home": "Hem",
+            "soc_entity": "Laddningsnivå",
+            "capacity_kwh": "Användbar kapacitet",
+            "charge_power_w": "Laddeffekt",
+            "discharge_power_w": "Urladdningseffekt",
+            "grid_charging": "Får ladda från elnätet",
+            "feed_in": "Får mata in på elnätet",
+            "uses_dashboard": "Energipanelen beskriver det här hemmet"
+          },
+          "data_description": {
+            "home": "Hemmet där batteriet finns.",
+            "soc_entity": "Entiteten som anger laddningsnivån i procent.",
+            "capacity_kwh": "Vad batteriet rymmer mellan tomt och fullt.",
+            "charge_power_w": "Det mesta batteriet tar emot vid laddning.",
+            "discharge_power_w": "Det mesta batteriet levererar.",
+            "grid_charging": "Laddar från nätet när ett senare pris väger upp förlusterna.",
+            "feed_in": "Ditt avtal och ditt nätbolag måste tillåta det. Används bara om hemmet har ett inmatningspris.",
+            "uses_dashboard": "Stäng av om mätarna där hör till ett annat hem. Då används en fast förbrukning."
+          }
+        },
+        "reconfigure": {
+          "title": "Batteriinställningar",
+          "description": "{dashboard}",
+          "data": {
+            "soc_entity": "Laddningsnivå",
+            "capacity_kwh": "Användbar kapacitet",
+            "charge_power_w": "Laddeffekt",
+            "discharge_power_w": "Urladdningseffekt",
+            "grid_charging": "Får ladda från elnätet",
+            "feed_in": "Får mata in på elnätet",
+            "uses_dashboard": "Energipanelen beskriver det här hemmet"
+          },
+          "data_description": {
+            "soc_entity": "Entiteten som anger laddningsnivån i procent.",
+            "capacity_kwh": "Vad batteriet rymmer mellan tomt och fullt.",
+            "charge_power_w": "Det mesta batteriet tar emot vid laddning.",
+            "discharge_power_w": "Det mesta batteriet levererar.",
+            "grid_charging": "Laddar från nätet när ett senare pris väger upp förlusterna.",
+            "feed_in": "Ditt avtal och ditt nätbolag måste tillåta det. Används bara om hemmet har ett inmatningspris.",
+            "uses_dashboard": "Stäng av om mätarna där hör till ett annat hem. Då används en fast förbrukning."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Avancerat",
+              "data": {
+                "reserve_percent": "Reserv",
+                "target_percent": "Ladda från nätet upp till",
+                "efficiency_percent": "Verkningsgrad tur och retur",
+                "min_advantage": "Minsta fördel",
+                "consumption_w": "Fast förbrukning"
+              },
+              "data_description": {
+                "reserve_percent": "Den här delen används aldrig.",
+                "target_percent": "Solen får ändå fylla batteriet helt.",
+                "efficiency_percent": "Hur mycket av den laddade energin som kommer ut igen.",
+                "min_advantage": "Vad varje kilowattimme ur batteriet måste ge, för att skona batteriet.",
+                "consumption_w": "Vad huset drar i snitt, när Energipanelen inte anger det."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "battery_soc_missing": "Den här entiteten finns inte just nu.",
+        "battery_soc_not_percent": "Välj en entitet som mäter i procent.",
+        "battery_target_below_reserve": "Laddgränsen måste ligga över reserven."
+      },
+      "abort": {
+        "battery_no_home": "Ett batteri hör till ett hem. Lägg till ett hem först.",
+        "battery_exists": "Varje hem har redan ett batteri. Ett batteri per hem kan planeras.",
+        "reconfigure_successful": "Inställningarna har sparats."
+      }
     }
   },
   "options": {
@@ -5507,6 +5591,41 @@
             "name": "Användningstips"
           }
         }
+      },
+      "battery_recommendation": {
+        "name": "Rekommendation",
+        "state": {
+          "charge": "Ladda",
+          "hold": "Hålla",
+          "normal": "Normal",
+          "feed": "Mata in"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Orsak"
+          },
+          "plan": {
+            "name": "Plan"
+          },
+          "soc_forecast": {
+            "name": "Förväntad laddningsnivå"
+          },
+          "price_unit": {
+            "name": "Prisenhet"
+          },
+          "updated_at": {
+            "name": "Planerad"
+          },
+          "inputs": {
+            "name": "Baserat på"
+          }
+        }
+      },
+      "battery_next_change": {
+        "name": "Nästa ändring"
+      },
+      "battery_expected_saving": {
+        "name": "Förväntad besparing"
       }
     },
     "binary_sensor": {
@@ -6289,6 +6408,10 @@
     "source_change_failed": {
       "title": "Priskällan för ”{home}” byttes inte",
       "description": "Bytet av ”{home}” från {provider} till {new_provider} lyckades inte. Titta på båda kontona under Enheter och tjänster; loggen säger varför. Starta bytet igen i hemmets inställningar."
+    },
+    "battery_soc_gone": {
+      "title": "Laddningsnivån för {battery} saknas",
+      "description": "Entiteten `{entity}` finns inte längre, så {battery} kan inte planeras. Öppna batteriets inställningar och välj en annan."
     }
   },
   "exceptions": {
@@ -6492,6 +6615,12 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "En minsta fördel per kWh kräver förväntat urladdningspris, som vinsten mäts mot."
+    },
+    "battery_values_with_device": {
+      "message": "Med ett batteris enhet gäller batteriets inställningar. Ta bort: {fields}"
+    },
+    "battery_value_missing": {
+      "message": "Ange {field} eller välj enheten för ett batteri."
     }
   },
   "services": {
@@ -7423,7 +7552,7 @@
     },
     "plan_battery": {
       "name": "Planera batteri (experimentell)",
-      "description": "För ett litet batteri som täcker husets förbrukning: talar om hur dyr varje kommande kvart är och, om det är tillåtet, vilket enda laddblock från elnätet som sparar mest, med besparingen eller orsaken till att det inte finns något. Styr ingenting och känner ingen prognos för förbrukning eller solproduktion.",
+      "description": "Planerar ett batteri över de kända priserna: när det ska ladda, hålla eller försörja huset, och förväntad laddningsnivå. Välj enheten för ett batteri för dess plan, eller ange värdena här, då med fast förbrukning och utan sol. Styr ingenting.",
       "fields": {
         "device_id": {
           "name": "Hem eller tidsresevy",
@@ -7472,6 +7601,14 @@
         "use_base_unit": {
           "name": "Använd basvalutaenhet",
           "description": "Läs och returnera belopp i basvalutan (EUR, NOK) i stället för den konfigurerade visningsenheten (ct, öre)."
+        },
+        "max_discharge_power_w": {
+          "name": "Urladdningseffekt",
+          "description": "Det mesta batteriet levererar. Utan värde lika mycket som vid laddning."
+        },
+        "allow_feed_in": {
+          "name": "Tillåt inmatning",
+          "description": "Endast med inmatningspris för hemmet. Avtal och nätbolag måste tillåta det."
         }
       }
     },
@@ -7969,7 +8106,8 @@
         "price_parts": "**Kontrollera dina priskomponenter.** Priset från {new_provider} innehåller: {new_parts}. Priset från {provider} innehåller: {old_parts}.",
         "no_exchange_price": "**Inget börspris längre.** {new_provider} anger inte börspriset. Procentsatser av det, påslag, statligt stöd och ett fast energipris räknas inte längre, och ett inmatningspris utan fast ersättning har inget värde.",
         "currency": "**Valutan ändras från {old_currency} till {new_currency}.** Angivna belopp behåller sina siffror och gäller nu i {new_currency}, visningsenheten återställs till den vanliga, och Home Assistant kan fråga vad som ska hända med statistiken hittills.",
-        "empty_entry": "{entry} är fortfarande konfigurerad utan hem. Ta bort den under Enheter och tjänster om du inte längre behöver den."
+        "empty_entry": "{entry} är fortfarande konfigurerad utan hem. Ta bort den under Enheter och tjänster om du inte längre behöver den.",
+        "replace_battery": "Batteriet tas bort tillsammans med det: {batteries}."
       }
     },
     "exchange_service": {

@@ -961,6 +961,90 @@
         "reconfigure_successful": "Time-travel view updated.",
         "no_home": "A time-travel view needs a home. Add the home first."
       }
+    },
+    "battery": {
+      "entry_type": "Battery",
+      "initiate_flow": {
+        "user": "Add battery",
+        "reconfigure": "Battery settings"
+      },
+      "step": {
+        "user": {
+          "title": "Battery",
+          "description": "Plans when your battery should charge, hold or cover the house. It switches nothing itself (experimental).\n\n{dashboard}",
+          "data": {
+            "home": "Home",
+            "soc_entity": "State of charge",
+            "capacity_kwh": "Usable capacity",
+            "charge_power_w": "Charging power",
+            "discharge_power_w": "Discharging power",
+            "grid_charging": "May charge from the grid",
+            "feed_in": "May feed into the grid",
+            "uses_dashboard": "The Energy dashboard describes this home"
+          },
+          "data_description": {
+            "home": "The home the battery is in.",
+            "soc_entity": "The entity that tells the charge in percent.",
+            "capacity_kwh": "What the battery holds between empty and full.",
+            "charge_power_w": "The most the battery takes while charging.",
+            "discharge_power_w": "The most the battery delivers.",
+            "grid_charging": "Charges from the grid when a later price makes up for the losses.",
+            "feed_in": "Your contract and your grid operator have to allow this. Only used if the home has a feed-in price.",
+            "uses_dashboard": "Turn off if its meters belong to another home. A fixed consumption is then used."
+          }
+        },
+        "reconfigure": {
+          "title": "Battery settings",
+          "description": "{dashboard}",
+          "data": {
+            "soc_entity": "State of charge",
+            "capacity_kwh": "Usable capacity",
+            "charge_power_w": "Charging power",
+            "discharge_power_w": "Discharging power",
+            "grid_charging": "May charge from the grid",
+            "feed_in": "May feed into the grid",
+            "uses_dashboard": "The Energy dashboard describes this home"
+          },
+          "data_description": {
+            "soc_entity": "The entity that tells the charge in percent.",
+            "capacity_kwh": "What the battery holds between empty and full.",
+            "charge_power_w": "The most the battery takes while charging.",
+            "discharge_power_w": "The most the battery delivers.",
+            "grid_charging": "Charges from the grid when a later price makes up for the losses.",
+            "feed_in": "Your contract and your grid operator have to allow this. Only used if the home has a feed-in price.",
+            "uses_dashboard": "Turn off if its meters belong to another home. A fixed consumption is then used."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Advanced",
+              "data": {
+                "reserve_percent": "Reserve",
+                "target_percent": "Charge from the grid up to",
+                "efficiency_percent": "Round-trip efficiency",
+                "min_advantage": "Minimum advantage",
+                "consumption_w": "Fixed consumption"
+              },
+              "data_description": {
+                "reserve_percent": "This part is never used.",
+                "target_percent": "The sun may still fill the battery completely.",
+                "efficiency_percent": "How much of the charged energy comes out again.",
+                "min_advantage": "What each kilowatt-hour from the battery has to gain, to spare the battery.",
+                "consumption_w": "The average the house draws, used where the Energy dashboard does not tell it."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "battery_soc_missing": "This entity does not exist at the moment.",
+        "battery_soc_not_percent": "Choose an entity that measures in percent.",
+        "battery_target_below_reserve": "The level to charge to has to be above the reserve."
+      },
+      "abort": {
+        "battery_no_home": "A battery belongs to a home. Add a home first.",
+        "battery_exists": "Every home has a battery already. One battery per home can be planned.",
+        "reconfigure_successful": "The settings were saved."
+      }
     }
   },
   "options": {
@@ -5507,6 +5591,41 @@
             "name": "Usage tips"
           }
         }
+      },
+      "battery_recommendation": {
+        "name": "Recommendation",
+        "state": {
+          "charge": "Charge",
+          "hold": "Hold",
+          "normal": "Normal",
+          "feed": "Feed in"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason"
+          },
+          "plan": {
+            "name": "Plan"
+          },
+          "soc_forecast": {
+            "name": "Expected charge"
+          },
+          "price_unit": {
+            "name": "Price unit"
+          },
+          "updated_at": {
+            "name": "Planned at"
+          },
+          "inputs": {
+            "name": "Based on"
+          }
+        }
+      },
+      "battery_next_change": {
+        "name": "Next change"
+      },
+      "battery_expected_saving": {
+        "name": "Expected saving"
       }
     },
     "binary_sensor": {
@@ -6289,6 +6408,10 @@
     "source_change_failed": {
       "title": "The price source of “{home}” was not changed",
       "description": "Moving “{home}” from {provider} to {new_provider} did not work. Look at both accounts under Devices & services; the log says why. Start the change again in the settings of the home."
+    },
+    "battery_soc_gone": {
+      "title": "State of charge of {battery} is missing",
+      "description": "The entity `{entity}` no longer exists, so {battery} cannot be planned. Open the battery's settings and choose another one."
     }
   },
   "exceptions": {
@@ -6492,6 +6615,12 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "A minimum advantage per kWh needs the expected discharge price, which the gain is measured against."
+    },
+    "battery_values_with_device": {
+      "message": "A battery's device uses the battery's own settings. Remove: {fields}"
+    },
+    "battery_value_missing": {
+      "message": "Give {field}, or choose the device of a battery."
     }
   },
   "services": {
@@ -7423,7 +7552,7 @@
     },
     "plan_battery": {
       "name": "Plan Battery (Experimental)",
-      "description": "For a small battery that covers the consumption of the house: tells how dear each coming quarter hour is and, if allowed, the one block of charging from the grid that saves most, with what it saves or why there is none. Controls nothing and knows no forecast of consumption or solar production.",
+      "description": "Plans a battery over the known prices: when to charge, hold or cover the house, and the charge expected. Choose the device of a battery for its plan, or give the values here, with a fixed consumption and no sun. Controls nothing.",
       "fields": {
         "device_id": {
           "name": "Home or time-travel view",
@@ -7472,6 +7601,14 @@
         "use_base_unit": {
           "name": "Use base currency unit",
           "description": "Read and return amounts in the base currency (EUR, NOK) instead of the configured display unit (ct, øre)."
+        },
+        "max_discharge_power_w": {
+          "name": "Discharging power",
+          "description": "The most the battery delivers. Without it, as much as it charges with."
+        },
+        "allow_feed_in": {
+          "name": "Allow feeding into the grid",
+          "description": "Only with a feed-in price for the home. Your contract and grid operator have to allow it."
         }
       }
     },
@@ -7969,7 +8106,8 @@
         "price_parts": "**Check your price components.** The price of {new_provider} contains: {new_parts}. That of {provider} contains: {old_parts}.",
         "no_exchange_price": "**No exchange price any more.** {new_provider} does not tell the price at the exchange. Percentages of it, markups, state support and a fixed energy price no longer count, and a feed-in price without a fixed payment has no value.",
         "currency": "**The currency changes from {old_currency} to {new_currency}.** Amounts you entered keep their numbers and now count in {new_currency}, the display unit is reset to the usual one, and Home Assistant may ask what to do with the statistics recorded so far.",
-        "empty_entry": "{entry} stays set up without a home. Delete it under Devices & services if you no longer need it."
+        "empty_entry": "{entry} stays set up without a home. Delete it under Devices & services if you no longer need it.",
+        "replace_battery": "Its battery is removed with it: {batteries}."
       }
     },
     "exchange_service": {
