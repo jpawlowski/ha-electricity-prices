@@ -119,7 +119,7 @@ async def _async_conclude(hass: HomeAssistant, entry: ConfigEntry) -> None:
     except Exception:
         log.exception("Could not take over which blueprints are installed")
     try:
-        changes = format_references(await async_find_references(hass), await async_get_texts(hass))
+        changes = format_references(await async_find_references(hass, entry.subentries), await async_get_texts(hass))
     except Exception:
         log.exception("Could not list what has to be changed by hand")
         return
