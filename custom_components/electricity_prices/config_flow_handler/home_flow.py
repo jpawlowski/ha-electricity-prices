@@ -112,6 +112,7 @@ from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
     iter_home_configs,
     new_home_key,
+    release_energy_dashboard,
     several_homes,
     uses_energy_dashboard,
 )
@@ -553,6 +554,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
                         CONF_FEED_IN,
                         CONF_PRICE_FORECAST,
                         CONF_WIND_SUN,
+                        CONF_ENERGY_DASHBOARD,
                     )
                     if key in self._options
                 }
@@ -761,6 +763,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             self._options.update(user_input)
             # Save options only if changed (triggers listeners automatically)
             self._save_options_if_changed()
+            if user_input.get(CONF_ENERGY_DASHBOARD):
+                release_energy_dashboard(self.hass, self._get_reconfigure_subentry().subentry_id)
             # Return to menu for more changes
             return await self.async_step_reconfigure()
 

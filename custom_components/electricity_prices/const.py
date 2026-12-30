@@ -132,6 +132,8 @@ FEES_BARE = "bare"
 CONF_PRICE_FORECAST = "price_forecast"
 CONF_FORECAST_SERVER = "forecast_server"
 CONF_WIND_SUN = "wind_sun"
+# A setting of a home, in its options: whether it is the house the Energy dashboard of Home Assistant measures
+CONF_ENERGY_DASHBOARD = "energy_dashboard"
 CONF_HOURLY_BILLING = "hourly_billing"
 CONF_TAKEOVER = "takeover"
 CONF_TAKEOVER_CONCLUSION = "takeover_conclusion"
@@ -141,9 +143,6 @@ SUBENTRY_TYPE_HOME = "home"
 
 # A battery is a subentry of the account too, belonging to one home
 SUBENTRY_TYPE_BATTERY = "battery"
-
-# A setting of a home, in its options: whether it is the house the Energy dashboard of Home Assistant measures
-CONF_ENERGY_DASHBOARD = "energy_dashboard"
 
 CONF_SOC_ENTITY = "soc_entity"
 CONF_BATTERY_CAPACITY = "capacity_kwh"

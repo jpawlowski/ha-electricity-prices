@@ -400,3 +400,33 @@ async def test_which_home_the_energy_dashboard_describes_is_said_at_the_home(
 
     result = await start(hass, entry)
     assert "energy_dashboard" in {str(key) for key in result["data_schema"].schema}
+
+
+@pytest.mark.integration
+async def test_only_one_home_is_the_house_of_the_energy_dashboard(
+    hass: HomeAssistant, init_integration: MockConfigEntry, tibber_viewer: dict[str, Any], battery: str
+) -> None:
+    """Choosing another takes it from the first, and a factory reset keeps the choice."""
+    entry = init_integration
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-2", "appNickname": "Cabin"})
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init((entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
+    await subentries.async_configure(result["flow_id"], {"home_id": "home-2"})
+    await hass.async_block_till_done()
+    [cabin] = [key for key, value in entry.subentries.items() if value.unique_id == "home-2"]
+
+    async def open_menu(step: str) -> str:
+        result = await subentries.async_init(
+            (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_RECONFIGURE, "subentry_id": cabin}
+        )
+        result = await subentries.async_configure(result["flow_id"], {"next_step_id": step})
+        return result["flow_id"]
+
+    await subentries.async_configure(await open_menu("general_settings"), {"energy_dashboard": True})
+    await hass.async_block_till_done()
+    assert entry.subentries[cabin].data["options"]["energy_dashboard"] is True
+    assert entry.subentries[TEST_HOME_SUBENTRY_ID].data["options"]["energy_dashboard"] is False
+
+    await subentries.async_configure(await open_menu("reset_to_defaults"), {"confirm_reset": True})
+    await hass.async_block_till_done()
+    assert entry.subentries[cabin].data["options"]["energy_dashboard"] is True

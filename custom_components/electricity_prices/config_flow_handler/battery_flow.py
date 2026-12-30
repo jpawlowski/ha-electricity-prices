@@ -34,6 +34,7 @@ from custom_components.electricity_prices.utils.home_config import (
     home_config_of_view,
     home_reference,
     iter_home_configs,
+    release_energy_dashboard,
     several_homes,
     uses_energy_dashboard,
 )
@@ -192,6 +193,8 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
         subentry = entry.subentries[home.subentry_id]
         options = {**subentry.data[CONF_OPTIONS], CONF_ENERGY_DASHBOARD: answer}
         self.hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, CONF_OPTIONS: options})
+        if answer:
+            release_energy_dashboard(self.hass, home.subentry_id)
 
     def _check_soc(self, entity_id: str) -> dict[str, str]:
         """Return what is wrong with the entity of the state of charge."""

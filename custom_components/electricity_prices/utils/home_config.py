@@ -27,6 +27,7 @@ from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesFeedInModel,
     ElectricityPricesPriceModel,
 )
+from homeassistant.core import callback
 from homeassistant.util import dt as dt_util, ulid as ulid_util
 
 from .providers import get_provider, source_name
@@ -243,6 +244,18 @@ def uses_energy_dashboard(hass: HomeAssistant, home: ElectricityPricesHomeConfig
     if (answer := home.options.get(CONF_ENERGY_DASHBOARD)) is not None:
         return bool(answer)
     return not several_homes(hass)
+
+
+@callback
+def release_energy_dashboard(hass: HomeAssistant, subentry_id: str) -> None:
+    """Take the Energy dashboard from every other home, once a home is said to be the one house it describes."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for home in list(iter_home_configs(entry)):
+            if home.subentry_id == subentry_id or not home.options.get(CONF_ENERGY_DASHBOARD):
+                continue
+            subentry = entry.subentries[home.subentry_id]
+            options = {**subentry.data[CONF_OPTIONS], CONF_ENERGY_DASHBOARD: False}
+            hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, CONF_OPTIONS: options})
 
 
 def home_config_of_view(entry: ConfigEntry, view: ConfigSubentry) -> ElectricityPricesHomeConfig | None:
