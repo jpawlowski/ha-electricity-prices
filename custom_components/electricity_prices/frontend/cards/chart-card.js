@@ -1937,6 +1937,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         }
       });
     }
+    // The names moved into the plot: where in `parts`, and the room they take
+    const insideNames = [];
     dayParts.forEach((day, i) => {
       if (i > 0)
         parts.push(
@@ -1966,6 +1968,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       // The switches take the top row above it (a phone): just below, at the start of its day
       const inside = !placed && names.find((name) => x(day.start) + 6 + name.length * 6.5 <= x(day.end) - 4);
       if (inside) {
+        insideNames.push({ at: parts.length, x: x(day.start) + 6, w: inside.length * 6.5, y: top + 1 });
         parts.push(
           `<text class="day inside" x="${x(day.start) + 6}" y="${top + 9}" dominant-baseline="central">${inside}</text>`
         );
@@ -2262,6 +2265,13 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
           `<g class="reference-label" data-label="${labels.length - 1}"><rect x="${end - w}" y="${py}" width="${w}" height="16" rx="8"></rect><text x="${end - w / 2}" y="${py + 11.5}" text-anchor="middle">${label}</text></g>`
         );
       }
+    }
+    // A name inside the plot gives way to the prices where they'd cover each other (a narrow card)
+    for (const name of insideNames) {
+      const covered = [...pills, ...labels].some(
+        (box) => box.x < name.x + name.w && name.x < box.x + box.w && box.y < name.y + 16 && name.y < box.y + 16
+      );
+      if (covered) parts[name.at] = "";
     }
     // Hours along the bottom, as many as fit
     const hours = (to - from) / HOUR_MS;

@@ -1326,29 +1326,41 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       ? Math.min(FADE.max, Math.max(FADE.min, FADE.share * strip.clientWidth)) - 6
       : 0;
     const labels = [...strip.querySelectorAll(":scope > .day.start")];
-    // The column under each name (the columns come first among the strip's children)
-    // (Its widths whole and as the first word, measured once while it's whole and laid out: a
-    // label is new with each render, and has no width yet while the card isn't shown)
-    for (const label of labels) {
-      if (label._width) continue;
-      const first = label.firstElementChild;
-      label._width = label.scrollWidth;
-      label._shortWidth = first ? first.offsetLeft + first.offsetWidth : label._width;
-    }
-    const places = labels.map((label) => ({
-      start: strip.children[Number(label.dataset.col)].getBoundingClientRect().left - left,
-    }));
+    // The column under each name (the columns come first among the strip's children), and how far
+    // the name starts from its left edge: nothing, or less than nothing where a narrow card
+    // centers a name wider than its column
+    const places = labels.map((label) => {
+      const column = strip.children[Number(label.dataset.col)].getBoundingClientRect();
+      const box = label.getBoundingClientRect();
+      const lead = box.left - column.left - (label._shift || 0);
+      return { start: column.left - left, width: column.width, lead, centered: Math.abs(lead) > 0.5 };
+    });
+    // Its widths whole and as the first word, measured once while it's whole and laid out: a
+    // label is new with each render, and has no width yet while the card isn't shown. Stacked
+    // words stand centered over each other, side by side the first one starts the name
     labels.forEach((label, i) => {
-      const { start } = places[i];
+      if (label._width && label._centered === places[i].centered) return;
+      const first = label.firstElementChild;
+      label.classList.remove("is-short");
+      label._centered = places[i].centered;
+      label._width = label.scrollWidth;
+      if (!first) label._shortWidth = label._width;
+      else label._shortWidth = places[i].centered ? first.offsetWidth : first.offsetLeft + first.offsetWidth;
+    });
+    labels.forEach((label, i) => {
+      const { start, width: room, lead, centered } = places[i];
       const next = i + 1 < places.length ? places[i + 1].start : Infinity;
-      const at = Math.max(start, edge);
-      const short = next - at - 8 < label._width && label._shortWidth < label._width;
+      // Where the name of that width begins, unmoved
+      const from = (w) => start + (centered ? (room - w) / 2 : lead);
+      const short = next - Math.max(from(label._width), edge) - 8 < label._width && label._shortWidth < label._width;
       label.classList.toggle("is-short", short);
       // Up to the left edge (where its day has scrolled out), but always a little before the
       // next day's divider: pushed out over the edge by it, it fades instead of being cut off
       const width = short ? label._shortWidth : label._width;
-      const shift = Math.min(Math.max(edge - start, 0), next - start - width - 8);
-      const over = edge - start - shift;
+      const unmoved = from(width);
+      const shift = Math.min(Math.max(edge - unmoved, 0), next - unmoved - width - 8);
+      const over = edge - unmoved - shift;
+      label._shift = shift;
       label.style.transform = shift ? `translateX(${shift}px)` : "";
       // (Gone within a few pixels: a name half out of view reads as cut off, faded or not)
       if (over > 0) label.style.setProperty("--pushed-out", String(Math.max(0, 1 - over / 16)));

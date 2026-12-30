@@ -738,12 +738,14 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
   }
 
   // Sunrise and sunset of the days in view, in the row under the hours: a sunrise's time to the left
-  // of its icon, a sunset's to the right (away from midday, so the two don't meet)
+  // of its icon, a sunset's to the right (away from midday, so the two don't meet), else on the
+  // other side. A narrow chart of two days has no room for every time: then the icon stands alone
+  // and names it when pointed at
   _sunParts({ x, from, to, left, right, footY }) {
     if (!this._footRoom()) return [];
     const d = this._data;
     const color = SOLAR_SUN_COLORS[this._darkIndex()];
-    const parts = [];
+    const marks = [];
     for (let start = from; start < to;) {
       start = dayBounds(d.dateOf(start), d.zone)[1];
       const sun = this._sunWindow(start - 1);
@@ -752,19 +754,26 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         ["rise", sun[0]],
         ["set", sun[1]],
       ]) {
-        if (time < from || time >= to) continue;
-        const cx = x(time);
-        const label = d.clock.format(new Date(time));
-        const room = label.length * 6.4 + 4;
-        let side = kind === "rise" ? -1 : 1;
-        if (side < 0 && cx - 10 - room < left) side = 1;
-        if (side > 0 && cx + 10 + room > right) side = -1;
-        parts.push(
-          `<g class="sun ${kind}"><title>${label}</title><path d="${SOLAR_SUN_ICONS[kind]}" transform="translate(${cx - 8} ${footY - 8})" style="fill:none;stroke:${color};stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"></path><text x="${cx + side * 10}" y="${footY}" text-anchor="${side < 0 ? "end" : "start"}" dominant-baseline="central">${label}</text></g>`
-        );
+        if (time >= from && time < to) marks.push({ kind, cx: x(time), label: d.clock.format(new Date(time)) });
       }
     }
-    return parts;
+    // The stretches of the row already taken: the icons, then each time as it is placed
+    const taken = marks.map(({ cx }) => [cx - 9, cx + 9]);
+    return marks.map(({ kind, cx, label }) => {
+      const room = label.length * 6.4 + 4;
+      const span = (side) => (side < 0 ? [cx - 10 - room, cx - 9] : [cx + 9, cx + 10 + room]);
+      const preferred = kind === "rise" ? -1 : 1;
+      const side = [preferred, -preferred].find((s) => {
+        const [a, b] = span(s);
+        return a >= left && b <= right && taken.every(([from, to]) => b <= from || a >= to);
+      });
+      let text = "";
+      if (side) {
+        taken.push(span(side));
+        text = `<text x="${cx + side * 10}" y="${footY}" text-anchor="${side < 0 ? "end" : "start"}" dominant-baseline="central">${label}</text>`;
+      }
+      return `<g class="sun ${kind}"><title>${label}</title><path d="${SOLAR_SUN_ICONS[kind]}" transform="translate(${cx - 8} ${footY - 8})" style="fill:none;stroke:${color};stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"></path>${text}</g>`;
+    });
   }
 
   _extraParts({ x, from, to, left, right, top, bottom, now, defs, footY }) {
