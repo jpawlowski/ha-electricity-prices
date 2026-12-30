@@ -154,6 +154,12 @@ async def test_plug_waits_instead_of_settling(
     assert "not published yet" in home.message
     messages = len(home.messages)
 
+    # Without a helper for the deadline, other states that change are no reason to search again
+    searches = len(prices.calls)
+    for value in ("1", "2", "3"):
+        await home.set("sensor.something_else", value)
+    assert len(prices.calls) == searches
+
     # The hour after the morning's search is not when it starts
     await _to(hass, freezer, MORNING.replace(hour=12))
     assert not switched

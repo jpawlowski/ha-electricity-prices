@@ -151,6 +151,21 @@ Your appliance must start its program by itself when the power comes back. Load 
 - With the **Power** sensor, the run ends when the appliance stops drawing power. Without it, the run ends after **Program duration**.
 - With a **Door** contact, opening it ends the reminders. Without one, the notifications have an **Emptied** button.
 
+### Plan before tomorrow's prices are known
+
+Tomorrow's prices are published in the early afternoon. Load the dishwasher at 10:00 with "done by 7 tomorrow", and the night, often the cheapest time, is not priced yet. The appliance blueprints and the EV charging blueprint do not settle for the best of what is known then:
+
+- They set the start to the latest one that still meets the deadline, and say so.
+- When the prices arrive, they plan again and send the new start. They also look again after a restart of Home Assistant, when you change the deadline helper, and every quarter hour from 13:00 in case the news was missed.
+- If the prices never arrive, the program starts at that latest moment, so it is still done in time.
+- A program you start yourself in the meantime drops the plan. It is not started a second time.
+
+So a cheap hour just before the prices are published is passed over in favor of what the night may offer. **No delay** in the notification starts at once.
+
+With a smart plug this needs nothing from you. With Home Connect the appliance cannot move a delayed start once it has it, so the blueprint keeps the program back and sends it later. That needs the **Memory** helper, and Remote Start has to stay on; without the helper the program is sent at once, planned with the prices known then. For EV charging, select an `input_boolean` as **Waiting marker** so a restart takes the waiting plan up again; without it a restart drops the plan.
+
+To build this yourself, see [How far the prices are known](scheduling-actions.md#how-far-the-prices-are-known).
+
 ### Dishwasher: Find Cheapest 2-Hour Window Tonight
 
 The classic use case. Every evening at 20:00, the automation plans when to start the dishwasher overnight.

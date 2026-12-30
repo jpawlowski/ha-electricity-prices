@@ -24,7 +24,9 @@ blueprint:
     sent after a short delay.
 
     The appliance counts down by itself, so restarts of Home Assistant do not
-    matter once the program is sent.
+    matter once the program is sent. While the prices up to your deadline are not
+    published, the program is held back and sent with them (needs the text helper;
+    leave Remote Start on).
 
     **Optional, with one text helper per appliance:** the buttons "Finish
     earlier", "Finish later" and "No delay" in the preview, consumption and

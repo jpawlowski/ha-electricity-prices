@@ -18,7 +18,8 @@ blueprint:
     "Finish later" and "No delay" change it.
 
     3. At the start time the plug is switched on. The start time is kept in a
-    text helper, so restarts of Home Assistant do not matter.
+    text helper, so restarts of Home Assistant do not matter. While the prices up to
+    your deadline are not published, it waits for them and plans again.
 
     4. You are told when it is finished, with consumption and costs, and reminded
     until you unload the washer or dryer.
