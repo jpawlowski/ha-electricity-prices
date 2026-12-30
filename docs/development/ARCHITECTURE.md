@@ -58,6 +58,7 @@ custom_components/electricity_prices/
 │   ├── charging/            # The plan_charging and plan_battery planners
 │   ├── battery/             # Plans a battery from prices, consumption and sun; its docstring gives the shape of a plan
 │   ├── household/           # What the house will consume and its sun bring, per quarter hour
+│   ├── own_sun.py           # What a run costs with the sun left over, for the search actions
 │   ├── price/               # Price components, levels, volatility, ratings, gap tolerance, aggregation, price trend
 │   ├── stats.py, trend.py, price_window.py, subscription.py
 │   ├── const.py             # The constants it needs; const.py re-exports them

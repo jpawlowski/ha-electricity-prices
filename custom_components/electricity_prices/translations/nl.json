@@ -6618,6 +6618,12 @@
     "min_advantage_needs_discharge_price": {
       "message": "Een minimaal voordeel per kWh vereist de verwachte ontlaadprijs, waartegen de winst wordt gemeten."
     },
+    "own_sun_without_energy": {
+      "message": "Om je eigen zon mee te rekenen heeft de actie energy_kwh of power_profile nodig: zonder het verbruik is niet te zeggen hoeveel daarvan de zon dekt."
+    },
+    "own_sun_with_feed_in": {
+      "message": "Je eigen zon telt alleen mee bij de prijs die je betaalt. Laat include_own_sun weg als je op de terugleverprijs zoekt."
+    },
     "battery_values_with_device": {
       "message": "Bij het apparaat van een batterij gelden de instellingen daarvan. Verwijder: {fields}"
     },
@@ -7007,6 +7013,10 @@
         "include_forecast": {
           "name": "Voorspelling meenemen",
           "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        },
+        "include_own_sun": {
+          "name": "Eigen zon meerekenen",
+          "description": "Ook de zon meerekenen die je zonnepanelen naar verwachting overhouden: dat deel van het programma kost alleen wat je voor het terugleveren had gekregen. Vereist de energie per programma of een vermogensprofiel, en een zonnevoorspelling in je energiedashboard. Zonder voorspelling telt alleen de prijs, en het antwoord zegt waarom."
         }
       }
     },
@@ -7271,6 +7281,14 @@
         "include_forecast": {
           "name": "Voorspelling meenemen",
           "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        },
+        "include_own_sun": {
+          "name": "Eigen zon meerekenen",
+          "description": "Ook de zon meerekenen die je zonnepanelen naar verwachting overhouden: dat deel van het programma kost alleen wat je voor het terugleveren had gekregen. Vereist de energie per programma of een vermogensprofiel, en een zonnevoorspelling in je energiedashboard. Zonder voorspelling telt alleen de prijs, en het antwoord zegt waarom."
+        },
+        "energy_kwh": {
+          "name": "Energie per programma",
+          "description": "Verbruik in kWh, gelijkmatig verdeeld over de duur. Voegt de kosten in jouw valuta toe. Niet combineren met het vermogensprofiel."
         }
       }
     },

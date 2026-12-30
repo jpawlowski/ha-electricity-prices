@@ -9,6 +9,7 @@ These are stateless pure functions with no Home Assistant dependencies.
 """
 
 from collections import deque
+from collections.abc import Callable
 from datetime import datetime, timedelta
 import math
 import statistics
@@ -28,6 +29,7 @@ def find_cheapest_contiguous_window(
     *,
     reverse: bool = False,
     power_profile: list[int] | None = None,
+    cost_at: Callable[[dict[str, Any], int], float] | None = None,
 ) -> dict[str, Any] | None:
     """
     Find the cheapest (or most expensive) contiguous window of exactly N intervals.
@@ -45,6 +47,8 @@ def find_cheapest_contiguous_window(
         power_profile: Optional watt value per interval. Only the first
             duration_intervals values are used (profile may be longer). When
             provided, scoring uses \u03a3 price[i] \u00d7 watt[i] instead of \u03a3 price[i].
+        cost_at: Return what an interval costs at a place in the window, counted from 0, where that is not its price
+            times the power profile.
 
     Returns:
         Dict with window details (start, end, intervals, statistics),
@@ -58,6 +62,9 @@ def find_cheapest_contiguous_window(
     best_intervals: list[dict[str, Any]] | None = None
     best_sum: float | None = None
 
+    weights = power_profile or []
+    cost = cost_at or (lambda interval, place: interval["total"] * weights[place])
+
     # Price-level filtering can create gaps in time. Search each truly contiguous
     # run independently so the returned window always matches real timestamps.
     for segment in group_intervals_into_segments(intervals):
@@ -65,16 +72,14 @@ def find_cheapest_contiguous_window(
         if len(segment_intervals) < duration_intervals:
             continue
 
-        if power_profile:
+        if power_profile or cost_at:
             # With a power profile the weights rotate with each window position,
             # so a simple O(1) sliding update is not possible. Recompute each score
             # directly. Only the first duration_intervals weights are used.
-            segment_best_sum: float = sum(
-                segment_intervals[k]["total"] * power_profile[k] for k in range(duration_intervals)
-            )
+            segment_best_sum: float = sum(cost(segment_intervals[k], k) for k in range(duration_intervals))
             segment_best_start = 0
             for i in range(1, len(segment_intervals) - duration_intervals + 1):
-                score = sum(segment_intervals[i + k]["total"] * power_profile[k] for k in range(duration_intervals))
+                score = sum(cost(segment_intervals[i + k], k) for k in range(duration_intervals))
                 if (score > segment_best_sum) if reverse else (score < segment_best_sum):
                     segment_best_sum = score
                     segment_best_start = i

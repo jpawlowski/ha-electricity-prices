@@ -18,6 +18,7 @@ def build_household(
     fixed_consumption_w: float | None = None,
     forecasts: Sequence[SolarForecast] = (),
     problems: Sequence[Problem] = (),
+    has_battery: bool = False,
 ) -> Household:
     """
     Return the outlook for these quarter hours.
@@ -29,6 +30,7 @@ def build_household(
         fixed_consumption_w: What the user says the house consumes on average, for when it is not.
         forecasts: The forecasts of its sun.
         problems: What was noticed while reading all this.
+        has_battery: Whether the house has a battery.
 
     """
     found = [*problems, *(profile.problems if profile is not None else ())]
@@ -48,4 +50,5 @@ def build_household(
         sun=Part(Origin.FORECAST if forecasts else Origin.NOTHING, sun.kwh),
         problems=tuple(dict.fromkeys(found)),
         sun_known_until=sun.known_until,
+        has_battery=has_battery,
     )

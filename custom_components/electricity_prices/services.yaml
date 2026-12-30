@@ -415,6 +415,11 @@ find_cheapest_block:
       default: false
       selector:
         boolean:
+    include_own_sun:
+      required: false
+      default: false
+      selector:
+        boolean:
     search_range:
       collapsed: true
       fields:
@@ -803,6 +808,11 @@ find_cheapest_hours:
       default: false
       selector:
         boolean:
+    include_own_sun:
+      required: false
+      default: false
+      selector:
+        boolean:
     search_range:
       collapsed: true
       fields:
@@ -927,6 +937,16 @@ find_cheapest_hours:
     cost_estimation:
       collapsed: true
       fields:
+        energy_kwh:
+          required: false
+          example: 1.2
+          selector:
+            number:
+              min: 0.001
+              max: 1000
+              step: any
+              unit_of_measurement: kWh
+              mode: box
         power_profile:
           required: false
           selector:

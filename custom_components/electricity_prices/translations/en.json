@@ -6618,6 +6618,12 @@
     "min_advantage_needs_discharge_price": {
       "message": "A minimum advantage per kWh needs the expected discharge price, which the gain is measured against."
     },
+    "own_sun_without_energy": {
+      "message": "To count your own sun, the action needs energy_kwh or power_profile: without the consumption it cannot tell how much of it the sun covers."
+    },
+    "own_sun_with_feed_in": {
+      "message": "Your own sun can only be counted for the price you pay. Leave out include_own_sun when you search by the feed-in price."
+    },
     "battery_values_with_device": {
       "message": "A battery's device uses the battery's own settings. Remove: {fields}"
     },
@@ -7007,6 +7013,10 @@
         "include_forecast": {
           "name": "Include forecast",
           "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
+        },
+        "include_own_sun": {
+          "name": "Count own sun",
+          "description": "Also count the sun your solar panels are expected to leave over: that part of the run costs only what feeding it in would have paid. Needs the energy per run or a power profile, and a solar forecast in your Energy dashboard. Without a forecast the search goes by price alone, and the answer says why."
         }
       }
     },
@@ -7271,6 +7281,14 @@
         "include_forecast": {
           "name": "Include forecast",
           "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
+        },
+        "include_own_sun": {
+          "name": "Count own sun",
+          "description": "Also count the sun your solar panels are expected to leave over: that part of the run costs only what feeding it in would have paid. Needs the energy per run or a power profile, and a solar forecast in your Energy dashboard. Without a forecast the search goes by price alone, and the answer says why."
+        },
+        "energy_kwh": {
+          "name": "Energy per Run",
+          "description": "Consumption in kWh, spread evenly over the duration. Adds the cost in your currency. Do not combine with the power profile."
         }
       }
     },

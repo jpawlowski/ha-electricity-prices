@@ -6618,6 +6618,12 @@
     "min_advantage_needs_discharge_price": {
       "message": "En minste fordel per kWh krever forventet utladingspris, som gevinsten måles mot."
     },
+    "own_sun_without_energy": {
+      "message": "For å regne med din egen sol trenger handlingen energy_kwh eller power_profile: Uten forbruket kan den ikke si hvor mye av det solen dekker."
+    },
+    "own_sun_with_feed_in": {
+      "message": "Din egen sol kan bare regnes med for prisen du betaler. Utelat include_own_sun når du søker etter innmatingsprisen."
+    },
     "battery_values_with_device": {
       "message": "Med enheten til et batteri gjelder batteriets innstillinger. Fjern: {fields}"
     },
@@ -7007,6 +7013,10 @@
         "include_forecast": {
           "name": "Ta med prognose",
           "description": "Bruk også forutsagte priser etter de publiserte. Svaret merker hvert intervall og sier om resultatet bygger på en prognose. Krever hjemmets prisprognose."
+        },
+        "include_own_sun": {
+          "name": "Regn med egen sol",
+          "description": "Regn også med solen som solcellene dine ventes å få til overs: Den delen av kjøringen koster bare det du ville fått for å mate den inn. Krever energi per kjøring eller en effektprofil, og en solprognose i energi-dashbordet ditt. Uten prognose teller bare prisen, og svaret sier hvorfor."
         }
       }
     },
@@ -7271,6 +7281,14 @@
         "include_forecast": {
           "name": "Ta med prognose",
           "description": "Bruk også forutsagte priser etter de publiserte. Svaret merker hvert intervall og sier om resultatet bygger på en prognose. Krever hjemmets prisprognose."
+        },
+        "include_own_sun": {
+          "name": "Regn med egen sol",
+          "description": "Regn også med solen som solcellene dine ventes å få til overs: Den delen av kjøringen koster bare det du ville fått for å mate den inn. Krever energi per kjøring eller en effektprofil, og en solprognose i energi-dashbordet ditt. Uten prognose teller bare prisen, og svaret sier hvorfor."
+        },
+        "energy_kwh": {
+          "name": "Energi per kjøring",
+          "description": "Forbruket i kWh, fordelt jevnt over varigheten. Legger til kostnaden i din valuta. Kan ikke kombineres med effektprofilen."
         }
       }
     },

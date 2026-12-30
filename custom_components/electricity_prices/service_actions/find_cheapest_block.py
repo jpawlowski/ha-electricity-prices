@@ -52,6 +52,7 @@ from .helpers import (
     validate_price_type,
     validate_search_params,
 )
+from .own_sun import async_own_sun, validate_own_sun
 from .relaxation import (
     MIN_RELAXED_DURATION_INTERVALS,
     calculate_max_duration_reduction_intervals,
@@ -60,6 +61,7 @@ from .relaxation import (
 from .start_now import async_start_now_intervals, compare_with_start_now, interval_loads_kwh, intervals_cost
 
 if TYPE_CHECKING:
+    from custom_components.electricity_prices.logic.own_sun import RunWithSun
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
 
 _LOGGER = logging.getLogger(__name__)
@@ -130,7 +132,9 @@ _COMMON_BLOCK_SCHEMA = {
     probatio.Optional("must_finish_by"): or_entity_ref(cv.datetime),
 }
 
-FIND_CHEAPEST_BLOCK_SERVICE_SCHEMA = probatio.Schema(_COMMON_BLOCK_SCHEMA)
+FIND_CHEAPEST_BLOCK_SERVICE_SCHEMA = probatio.Schema(
+    {**_COMMON_BLOCK_SCHEMA, probatio.Optional("include_own_sun", default=False): cv.boolean}
+)
 
 
 def _compute_price_comparison(
@@ -204,6 +208,7 @@ def _attempt_find_block(
     min_distance_from_avg: float | None,
     power_profile: list[int] | None,
     reverse: bool,
+    run: RunWithSun | None = None,
 ) -> tuple[dict | None, str]:
     """Attempt to find a block with specific filter parameters.
 
@@ -213,12 +218,14 @@ def _attempt_find_block(
     """
     level_filter_active = min_price_level is not None or max_price_level is not None
     filtered = filter_intervals_by_price_level(price_info, min_price_level, max_price_level)
+    loads = run.loads(duration_intervals) if run else []
+    cost_at = (lambda interval, place: run.cost_of(interval, loads[place]).cost) if run else None
 
     for search_data in search_attempts(
         filtered, smooth_outliers=smooth_outliers, min_distance_from_avg=min_distance_from_avg
     ):
         result = find_cheapest_contiguous_window(
-            search_data, duration_intervals, reverse=reverse, power_profile=power_profile
+            search_data, duration_intervals, reverse=reverse, power_profile=power_profile, cost_at=cost_at
         )
         if result is None:
             return None, _determine_no_window_reason(
@@ -229,7 +236,12 @@ def _attempt_find_block(
         result["intervals"] = restore_original_prices(result["intervals"])
         # By the mean the block was chosen by: weighted by consumption where there is a power profile
         if selection_keeps_distance(
-            result["intervals"], price_info, min_distance_from_avg, reverse=reverse, power_profile=power_profile
+            result["intervals"],
+            price_info,
+            min_distance_from_avg,
+            reverse=reverse,
+            power_profile=power_profile,
+            mean=run.cost(result["intervals"]).cost / sum(loads) if run else None,
         ):
             return result, ""
 
@@ -311,6 +323,19 @@ async def _handle_find_block(
             translation_key="energy_kwh_conflicts_with_power_profile",
         )
 
+    own_sun = None
+    if data.get("include_own_sun"):
+        validate_own_sun(price_type, energy_kwh, power_profile)
+        own_sun = await async_own_sun(
+            coordinator,
+            until=search_end,
+            now=now,
+            duration=timedelta(minutes=duration_minutes),
+            energy_kwh=energy_kwh,
+            power_profile=power_profile,
+        )
+    run = own_sun.run if own_sun else None
+
     _LOGGER.info(
         "%s called: duration=%dmin, range=%s to %s",
         service_label,
@@ -355,6 +380,7 @@ async def _handle_find_block(
             "relaxation_applied": False,
             "window": None,
             **forecast_response_fields(include_forecast, []),
+            **(own_sun.fields(None, time_zone=home_tz) if own_sun else {}),
         }
         if resolved_refs:
             unavailable["_resolved"] = resolved_refs
@@ -373,6 +399,7 @@ async def _handle_find_block(
             min_distance_from_avg=min_distance_from_avg,
             power_profile=power_profile,
             reverse=reverse,
+            run=run,
         )
     )
 
@@ -414,6 +441,7 @@ async def _handle_find_block(
                     min_distance_from_avg=step.min_distance_from_avg,
                     power_profile=power_profile,
                     reverse=reverse,
+                    run=run,
                 )
             )
             if result is not None:
@@ -458,6 +486,7 @@ async def _handle_find_block(
             "relaxation_applied": relaxation_applied,
             "window": None,
             **forecast_response_fields(include_forecast, []),
+            **(own_sun.fields(None, time_zone=home_tz) if own_sun else {}),
         }
         if relaxation_applied:
             response["relaxation_steps"] = relaxation_steps
@@ -552,6 +581,13 @@ async def _handle_find_block(
         },
         "price_comparison": {**(price_comparison or {}), "start_now": start_now},
         **forecast_response_fields(include_forecast, result["intervals"]),
+        **(
+            own_sun.fields(
+                result["intervals"], time_zone=home_tz, unit_factor=unit_factor, start_now=start_now_intervals
+            )
+            if own_sun
+            else {}
+        ),
     }
     if relaxation_applied:
         response["relaxation_steps"] = relaxation_steps

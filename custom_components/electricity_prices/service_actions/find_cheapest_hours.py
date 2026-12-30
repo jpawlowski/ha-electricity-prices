@@ -52,13 +52,16 @@ from .helpers import (
     validate_price_type,
     validate_search_params,
 )
+from .own_sun import async_own_sun, validate_own_sun
 from .relaxation import (
     MIN_RELAXED_DURATION_INTERVALS,
     calculate_max_duration_reduction_intervals,
     generate_relaxation_steps,
 )
+from .start_now import interval_loads_kwh, intervals_cost
 
 if TYPE_CHECKING:
+    from custom_components.electricity_prices.logic.own_sun import RunWithSun
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,6 +83,7 @@ _HOURS_ENTITY_PARAMS: dict[str, type] = {
     "min_distance_from_avg": float,
     "duration_flexibility_minutes": int,
     "must_finish_by": datetime,
+    "energy_kwh": float,
 }
 
 _COMMON_HOURS_SCHEMA = {
@@ -129,7 +133,15 @@ _COMMON_HOURS_SCHEMA = {
     probatio.Optional("must_finish_by"): or_entity_ref(cv.datetime),
 }
 
-FIND_CHEAPEST_HOURS_SERVICE_SCHEMA = probatio.Schema(_COMMON_HOURS_SCHEMA)
+FIND_CHEAPEST_HOURS_SERVICE_SCHEMA = probatio.Schema(
+    {
+        **_COMMON_HOURS_SCHEMA,
+        probatio.Optional("energy_kwh"): or_entity_ref(
+            probatio.All(probatio.Coerce(float), probatio.Range(min=0.001, max=1000)),
+        ),
+        probatio.Optional("include_own_sun", default=False): cv.boolean,
+    }
+)
 
 
 def _determine_no_intervals_reason(
@@ -159,6 +171,7 @@ def _attempt_find_hours(
     smooth_outliers: bool,
     min_distance_from_avg: float | None,
     reverse: bool,
+    run: RunWithSun | None = None,
 ) -> tuple[dict | None, str]:
     """Attempt to find hours with specific filter parameters.
 
@@ -172,17 +185,25 @@ def _attempt_find_hours(
     for search_data in search_attempts(
         filtered, smooth_outliers=smooth_outliers, min_distance_from_avg=min_distance_from_avg
     ):
-        result = find_cheapest_n_intervals(search_data, total_intervals, min_segment_intervals, reverse=reverse)
+        priced = run.priced(search_data, total_intervals) if run else search_data
+        result = find_cheapest_n_intervals(priced, total_intervals, min_segment_intervals, reverse=reverse)
         if result is None:
             return None, _determine_no_intervals_reason(
                 price_info, filtered, total_intervals, level_filter_active=level_filter_active
             )
 
+        mean = None
+        if run:
+            by_start = {interval["startsAt"]: interval for interval in search_data}
+            for part in (result, *result["segments"]):
+                part["intervals"] = [by_start[interval["startsAt"]] for interval in part["intervals"]]
+            chosen = run.evenly().cost(restore_original_prices(result["intervals"]))
+            mean = chosen.cost / (chosen.from_sun_kwh + chosen.from_grid_kwh)
         # Restore original prices (smoothing only affects scoring)
         result["intervals"] = restore_original_prices(result["intervals"])
         for seg in result["segments"]:
             seg["intervals"] = restore_original_prices(seg["intervals"])
-        if selection_keeps_distance(result["intervals"], price_info, min_distance_from_avg, reverse=reverse):
+        if selection_keeps_distance(result["intervals"], price_info, min_distance_from_avg, reverse=reverse, mean=mean):
             return result, ""
 
     return None, "selection_above_distance_threshold" if not reverse else "selection_below_distance_threshold"
@@ -372,6 +393,24 @@ async def _handle_find_hours(
         )
     validate_price_level_range(min_price_level, max_price_level)
     validate_power_profile_length(power_profile, total_intervals)
+    energy_kwh: float | None = data.get("energy_kwh")
+    if power_profile and energy_kwh is not None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="energy_kwh_conflicts_with_power_profile",
+        )
+    own_sun = None
+    if data.get("include_own_sun"):
+        validate_own_sun(price_type, energy_kwh, power_profile)
+        own_sun = await async_own_sun(
+            coordinator,
+            until=search_end,
+            now=now,
+            duration=timedelta(minutes=total_minutes),
+            energy_kwh=energy_kwh,
+            power_profile=power_profile,
+        )
+    run = own_sun.run if own_sun else None
 
     _LOGGER.info(
         "%s called: total=%dmin, min_segment=%dmin, range=%s to %s",
@@ -423,6 +462,7 @@ async def _handle_find_hours(
         if resolved_refs:
             unavailable["_resolved"] = resolved_refs
         unavailable |= forecast_response_fields(include_forecast, [])
+        unavailable |= own_sun.fields(None, time_zone=home_tz) if own_sun else {}
         return unavailable
 
     # --- Attempt with original parameters ---
@@ -438,6 +478,7 @@ async def _handle_find_hours(
             smooth_outliers=smooth_outliers,
             min_distance_from_avg=min_distance_from_avg,
             reverse=reverse,
+            run=run,
         )
     )
 
@@ -481,6 +522,7 @@ async def _handle_find_hours(
                     smooth_outliers=smooth_outliers,
                     min_distance_from_avg=step.min_distance_from_avg,
                     reverse=reverse,
+                    run=run,
                 )
             )
             if result is not None:
@@ -533,6 +575,7 @@ async def _handle_find_hours(
         if resolved_refs:
             response["_resolved"] = resolved_refs
         response |= forecast_response_fields(include_forecast, [])
+        response |= own_sun.fields(None, time_zone=home_tz) if own_sun else {}
         return response
 
     # Find opposite-direction selection for price comparison (from full unfiltered list)
@@ -567,6 +610,10 @@ async def _handle_find_hours(
         power_profile=power_profile,
     )
     found_response |= forecast_response_fields(include_forecast, result["intervals"])
+    if own_sun:
+        found_response |= own_sun.fields(result["intervals"], time_zone=home_tz, unit_factor=unit_factor)
+    if (loads := interval_loads_kwh(len(result["intervals"]), energy_kwh, None)) is not None:
+        found_response["schedule"]["cost"] = round(intervals_cost(result["intervals"], loads), 4)
     found_response["relaxation_applied"] = relaxation_applied
     found_response |= price_coverage(
         coordinator, price_info, search_end=search_end, deadline=must_finish_by_dt, minutes=total_minutes

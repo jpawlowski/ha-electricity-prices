@@ -2,40 +2,29 @@
 
 import asyncio
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
+from datetime import datetime, timedelta
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration, mock_platform
-from pytest_homeassistant.components.recorder.common import async_wait_recording_done
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 
 from custom_components.electricity_prices.coordinator import household as module
 from custom_components.electricity_prices.coordinator.household import async_get_household, read_dashboard
 from custom_components.electricity_prices.logic.household import Household, Origin, Problem, ProblemKind as Kind
-from homeassistant.components.energy import async_get_manager
 from homeassistant.components.recorder import Recorder
-from homeassistant.components.recorder.models import StatisticMeanType
-from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.setup import async_setup_component
+from tests.energy_dashboard import BATTERY, GRID, choose_sources, measure, offer_forecast, solar
 
 BERLIN = ZoneInfo("Europe/Berlin")
 NOW = datetime(2026, 12, 7, 11, 5, tzinfo=BERLIN)
 HOUR = timedelta(hours=1)
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-07T10:05:00+00:00")]
-
-GRID = {"type": "grid", "stat_energy_from": "sensor.grid", "stat_energy_to": "sensor.export"}
-BATTERY = {"type": "battery", "stat_energy_from": "sensor.out", "stat_energy_to": "sensor.in"}
-
-
-def _solar(*forecasts: str, meter: str = "sensor.sun") -> dict[str, Any]:
-    return {"type": "solar", "stat_energy_from": meter, "config_entry_solar_forecast": list(forecasts) or None}
 
 
 @pytest.fixture
@@ -51,52 +40,9 @@ async def dashboard(recorder_mock: Recorder, hass: HomeAssistant) -> Callable[..
     await hass.async_block_till_done()
 
     async def choose(*sources: dict[str, Any]) -> None:
-        manager = await async_get_manager(hass)
-        await manager.async_update({"energy_sources": list(sources)})  # pyright: ignore[reportArgumentType]
+        await choose_sources(hass, *sources)
 
     return choose
-
-
-async def _measure(
-    hass: HomeAssistant,
-    meter: str,
-    reading: Callable[[datetime], float],
-    *,
-    unit: str = "kWh",
-    days: int = 40,
-    until: timedelta = timedelta(0),
-) -> None:
-    """Record what a meter counted in each hour, as the recorder would have."""
-    total = 5000.0
-    start = NOW.astimezone(UTC).replace(minute=0) - timedelta(days=days)
-    rows = []
-    while start < NOW.astimezone(UTC).replace(minute=0) - until:
-        total += reading(start.astimezone(BERLIN))
-        rows.append({"start": start, "state": total, "sum": total})
-        start += HOUR
-    async_import_statistics(
-        hass,
-        {
-            "mean_type": StatisticMeanType.NONE,
-            "has_sum": True,
-            "name": None,
-            "source": "recorder",
-            "statistic_id": meter,
-            "unit_class": "energy",
-            "unit_of_measurement": unit,
-        },
-        rows,
-    )
-    await async_wait_recording_done(hass)
-
-
-def _offer_forecast(hass: HomeAssistant, answer: Any, entry_id: str = "roof", domain: str = "sunny") -> AsyncMock:
-    """Install an integration with a solar forecast."""
-    ask = AsyncMock(**({"side_effect": answer} if isinstance(answer, Exception) else {"return_value": answer}))
-    mock_integration(hass, MockModule(domain), built_in=False)
-    mock_platform(hass, f"{domain}.energy", SimpleNamespace(async_get_solar_forecast=ask), built_in=False)  # pyright: ignore[reportArgumentType]
-    MockConfigEntry(domain=domain, entry_id=entry_id).add_to_hass(hass)
-    return ask
 
 
 def _day_of_sun(watt_hours: float = 1000) -> dict[str, dict[str, float]]:
@@ -113,13 +59,13 @@ def _kinds(house: Household) -> list[Kind]:
 
 async def test_a_house_with_sun_and_battery(hass: HomeAssistant, dashboard: Any) -> None:
     """Meters in Wh and kWh add up, and the forecast covers the rest of the day."""
-    await dashboard(GRID, _solar("roof"), BATTERY)
-    await _measure(hass, "sensor.grid", lambda local: 0.0 if 9 <= local.hour < 15 else 0.4)
-    await _measure(hass, "sensor.export", lambda local: 0.5 if 9 <= local.hour < 15 else 0.0)
-    await _measure(hass, "sensor.sun", lambda local: 1500.0 if 9 <= local.hour < 15 else 0.0, unit="Wh")
-    await _measure(hass, "sensor.in", lambda local: 0.4 if 9 <= local.hour < 15 else 0.0)
-    await _measure(hass, "sensor.out", lambda local: 0.2 if local.hour >= 18 else 0.0)
-    ask = _offer_forecast(hass, _day_of_sun())
+    await dashboard(GRID, solar("roof"), BATTERY)
+    await measure(hass, "sensor.grid", lambda local: 0.0 if 9 <= local.hour < 15 else 0.4)
+    await measure(hass, "sensor.export", lambda local: 0.5 if 9 <= local.hour < 15 else 0.0)
+    await measure(hass, "sensor.sun", lambda local: 1500.0 if 9 <= local.hour < 15 else 0.0, unit="Wh")
+    await measure(hass, "sensor.in", lambda local: 0.4 if 9 <= local.hour < 15 else 0.0)
+    await measure(hass, "sensor.out", lambda local: 0.2 if local.hour >= 18 else 0.0)
+    ask = offer_forecast(hass, _day_of_sun())
 
     house = await _ask(hass, has_battery=True)
 
@@ -139,9 +85,9 @@ async def test_a_house_with_sun_and_battery(hass: HomeAssistant, dashboard: Any)
 async def test_homes_share_one_answer_and_ask_rarely(
     hass: HomeAssistant, dashboard: Any, freezer: FrozenDateTimeFactory
 ) -> None:
-    await dashboard(GRID, _solar("roof"))
-    await _measure(hass, "sensor.grid", lambda _: 0.4)
-    ask = _offer_forecast(hass, _day_of_sun())
+    await dashboard(GRID, solar("roof"))
+    await measure(hass, "sensor.grid", lambda _: 0.4)
+    ask = offer_forecast(hass, _day_of_sun())
 
     with patch.object(module, "_read_statistics", wraps=module._read_statistics) as read:  # noqa: SLF001 - What costs
         await asyncio.gather(_ask(hass), _ask(hass), _ask(hass))
@@ -177,9 +123,9 @@ async def test_an_empty_dashboard_is_none(hass: HomeAssistant, dashboard: Any) -
 
 
 async def test_another_home_does_not_get_the_consumption_of_this_house(hass: HomeAssistant, dashboard: Any) -> None:
-    await dashboard(GRID, _solar("roof"))
-    await _measure(hass, "sensor.grid", lambda _: 0.4)
-    ask = _offer_forecast(hass, _day_of_sun())
+    await dashboard(GRID, solar("roof"))
+    await measure(hass, "sensor.grid", lambda _: 0.4)
+    ask = offer_forecast(hass, _day_of_sun())
 
     house = await _ask(hass, uses_dashboard=False, fixed_consumption_w=200)
 
@@ -196,7 +142,7 @@ async def test_too_little_history_falls_back_and_is_tried_again(
     assert house.consumption.origin is Origin.FIXED
     assert house.problems == (Problem(Kind.METER_WITHOUT_DATA, "sensor.grid"), Problem(Kind.TOO_FEW_DAYS))
 
-    await _measure(hass, "sensor.grid", lambda _: 0.8)
+    await measure(hass, "sensor.grid", lambda _: 0.8)
     freezer.tick(timedelta(hours=1))
     house = await _ask(hass, fixed_consumption_w=400)
     assert house.consumption.origin is Origin.MEASURED
@@ -206,7 +152,7 @@ async def test_too_little_history_falls_back_and_is_tried_again(
 async def test_a_meter_that_is_new_does_not_count_all_it_ever_counted(hass: HomeAssistant, dashboard: Any) -> None:
     """Its first row in the statistics starts at 5000 kWh."""
     await dashboard({**GRID, "stat_energy_to": None})
-    await _measure(hass, "sensor.grid", lambda _: 0.4, days=4)
+    await measure(hass, "sensor.grid", lambda _: 0.4, days=4)
 
     house = await _ask(hass)
 
@@ -224,9 +170,9 @@ async def test_a_meter_that_is_new_does_not_count_all_it_ever_counted(hass: Home
     ],
 )
 async def test_a_forecast_that_says_nothing_is_named(hass: HomeAssistant, dashboard: Any, answer: Any) -> None:
-    await dashboard(GRID, _solar("roof", "gone"), _solar("garage", meter="sensor.garage"))
-    _offer_forecast(hass, answer)
-    _offer_forecast(hass, _day_of_sun(), "garage", "sunnier")
+    await dashboard(GRID, solar("roof", "gone"), solar("garage", meter="sensor.garage"))
+    offer_forecast(hass, answer)
+    offer_forecast(hass, _day_of_sun(), "garage", "sunnier")
 
     house = await _ask(hass)
 
@@ -236,7 +182,7 @@ async def test_a_forecast_that_says_nothing_is_named(hass: HomeAssistant, dashbo
 
 
 async def test_an_integration_without_forecasts_is_named(hass: HomeAssistant, dashboard: Any) -> None:
-    await dashboard(GRID, _solar("roof"))
+    await dashboard(GRID, solar("roof"))
     mock_integration(hass, MockModule("cloudy"), built_in=False)
     MockConfigEntry(domain="cloudy", entry_id="roof").add_to_hass(hass)
 
@@ -247,8 +193,8 @@ async def test_an_earlier_forecast_stands_in_while_it_says_anything(
     hass: HomeAssistant, dashboard: Any, freezer: FrozenDateTimeFactory
 ) -> None:
     """It covers today, and is named once it is hours old."""
-    await dashboard(GRID, _solar("roof"))
-    ask = _offer_forecast(hass, _day_of_sun())
+    await dashboard(GRID, solar("roof"))
+    ask = offer_forecast(hass, _day_of_sun())
     await _ask(hass)
     ask.return_value = None
 
@@ -271,8 +217,8 @@ async def test_an_earlier_forecast_stands_in_while_it_says_anything(
 async def test_a_forecast_that_is_not_ready_is_soon_asked_again(
     hass: HomeAssistant, dashboard: Any, freezer: FrozenDateTimeFactory
 ) -> None:
-    await dashboard(GRID, _solar("roof"))
-    ask = _offer_forecast(hass, None)
+    await dashboard(GRID, solar("roof"))
+    ask = offer_forecast(hass, None)
     assert (await _ask(hass)).sun.origin is Origin.NOTHING
 
     # The pauses grow, up to that between two answers
@@ -300,10 +246,10 @@ async def test_a_forecast_that_is_not_ready_is_soon_asked_again(
 
 
 async def test_a_forecast_is_asked_again_once_home_assistant_has_started(hass: HomeAssistant, dashboard: Any) -> None:
-    await dashboard(GRID, _solar("roof"), _solar("garage", meter="sensor.garage"))
+    await dashboard(GRID, solar("roof"), solar("garage", meter="sensor.garage"))
     hass.set_state(CoreState.starting)
-    late = _offer_forecast(hass, None)
-    ready = _offer_forecast(hass, _day_of_sun(), "garage", "sunnier")
+    late = offer_forecast(hass, None)
+    ready = offer_forecast(hass, _day_of_sun(), "garage", "sunnier")
     await _ask(hass)
     late.return_value = _day_of_sun()
 
@@ -324,11 +270,11 @@ async def test_a_pause_is_told_from_a_new_meter(
     expected: float,
 ) -> None:
     """The sun has values for the last days only: it is new, or its meter was away for a month."""
-    await dashboard({**GRID, "stat_energy_to": None}, _solar("roof"))
-    await _measure(hass, "sensor.grid", lambda _: 0.4)
+    await dashboard({**GRID, "stat_energy_to": None}, solar("roof"))
+    await measure(hass, "sensor.grid", lambda _: 0.4)
     if was_there_before:
-        await _measure(hass, "sensor.sun", lambda _: 0.6, days=60, until=timedelta(days=35))
-    await _measure(hass, "sensor.sun", lambda _: 0.6, days=5)
+        await measure(hass, "sensor.sun", lambda _: 0.6, days=60, until=timedelta(days=35))
+    await measure(hass, "sensor.sun", lambda _: 0.6, days=5)
 
     house = await _ask(hass)
 
@@ -341,8 +287,8 @@ def test_every_form_of_a_source_is_read() -> None:
         [
             GRID,
             {"type": "grid", "stat_energy_from": None, "stat_energy_to": "sensor.export_2"},
-            _solar("roof", "roof"),
-            _solar(meter="sensor.balcony"),
+            solar("roof", "roof"),
+            solar(meter="sensor.balcony"),
             BATTERY,
             {
                 "type": "battery",

@@ -159,6 +159,7 @@ class ElectricityPricesHousehold:
             fixed_consumption_w=fixed_consumption_w,
             forecasts=forecasts,
             problems=(*dashboard.problems, *unavailable),
+            has_battery=has_battery or bool(dashboard.meters.battery_charge or dashboard.meters.battery_discharge),
         )
 
     async def _async_read_dashboard(self) -> ElectricityPricesDashboard | None:

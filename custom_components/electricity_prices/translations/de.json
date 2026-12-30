@@ -6618,6 +6618,12 @@
     "min_advantage_needs_discharge_price": {
       "message": "Ein Mindestvorteil je kWh braucht den erwarteten Entladepreis, an dem der Gewinn gemessen wird."
     },
+    "own_sun_without_energy": {
+      "message": "Um deine eigene Sonne mitzurechnen, braucht die Aktion energy_kwh oder power_profile: Ohne den Verbrauch lässt sich nicht sagen, wie viel davon die Sonne deckt."
+    },
+    "own_sun_with_feed_in": {
+      "message": "Die eigene Sonne lässt sich nur beim Preis mitrechnen, den du bezahlst. Lass include_own_sun weg, wenn du nach dem Einspeisepreis suchst."
+    },
     "battery_values_with_device": {
       "message": "Mit dem Gerät einer Batterie gelten deren Einstellungen. Entferne: {fields}"
     },
@@ -7007,6 +7013,10 @@
         "include_forecast": {
           "name": "Prognose einbeziehen",
           "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
+        },
+        "include_own_sun": {
+          "name": "Eigene Sonne mitrechnen",
+          "description": "Auch die Sonne mitrechnen, die deine Solaranlage voraussichtlich übrig lässt: Dieser Teil des Laufs kostet nur, was du fürs Einspeisen bekommen hättest. Braucht die Energie pro Lauf oder ein Leistungsprofil und eine Solarprognose in deinem Energie-Dashboard. Ohne Prognose zählt nur der Preis, und die Antwort sagt, warum."
         }
       }
     },
@@ -7271,6 +7281,14 @@
         "include_forecast": {
           "name": "Prognose einbeziehen",
           "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
+        },
+        "include_own_sun": {
+          "name": "Eigene Sonne mitrechnen",
+          "description": "Auch die Sonne mitrechnen, die deine Solaranlage voraussichtlich übrig lässt: Dieser Teil des Laufs kostet nur, was du fürs Einspeisen bekommen hättest. Braucht die Energie pro Lauf oder ein Leistungsprofil und eine Solarprognose in deinem Energie-Dashboard. Ohne Prognose zählt nur der Preis, und die Antwort sagt, warum."
+        },
+        "energy_kwh": {
+          "name": "Energie pro Lauf",
+          "description": "Verbrauch in kWh, gleichmäßig über die Dauer verteilt. Ergänzt die Kosten in deiner Währung. Nicht zusammen mit dem Leistungsprofil verwenden."
         }
       }
     },

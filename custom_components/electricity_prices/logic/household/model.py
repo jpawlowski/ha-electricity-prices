@@ -82,6 +82,8 @@ class Household:
     problems: tuple[Problem, ...] = ()
     sun_known_until: datetime | None = None
     """The end of the forecast that ends first, None without any."""
+    has_battery: bool = False
+    """Whether the house has a battery, which neither the consumption nor the sun left over accounts for."""
 
 
 def quarter_hours_between(start: datetime, end: datetime) -> tuple[datetime, ...]:

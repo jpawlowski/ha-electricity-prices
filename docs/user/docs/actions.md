@@ -58,6 +58,8 @@ Find the cheapest (or most expensive) time windows for your appliances. Ideal fo
 | [`plan_battery`](plan-battery-action.md) | What a battery should do over the known prices | Home or balcony battery |
 | [`find_wind_and_sun_block`](wind-and-sun.md#find-the-best-time) | The stretch with the most wind and sun, not by price | A fixed price, in Germany and Austria |
 
+With solar panels, `find_cheapest_block` and `find_cheapest_hours` can also [count your own sun](scheduling-actions.md#count-your-own-sun).
+
 **→ [Scheduling Actions — Full Guide](scheduling-actions.md)** with parameters, response formats, decision flowchart, and automation examples.
 **→ [Plan Charging Action — Guide](plan-charging-action.md)** for battery/EV charging scheduled from SoC and power (not duration).
 
