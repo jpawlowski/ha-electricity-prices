@@ -6262,9 +6262,6 @@
     "no_wind_sun": {
       "message": "Den här enheten har ingen prognos för vind och sol. Den finns för hem i Tyskland och Österrike och slås på i hemmets inställningar; tidsresevyer har ingen."
     },
-    "duration_out_of_range": {
-      "message": "Varaktigheten {value} är utanför intervallet. Den måste vara mellan en minut och {max} timmar."
-    },
     "source_gone": {
       "message": "{title} använder en priskälla som inte längre finns i den här versionen. Ta bort posten och lägg till integrationen igen med Börspriser."
     },

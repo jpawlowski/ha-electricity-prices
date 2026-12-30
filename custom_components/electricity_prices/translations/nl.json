@@ -6262,9 +6262,6 @@
     "no_wind_sun": {
       "message": "Dit apparaat heeft geen prognose voor wind en zon. Die bestaat voor woningen in Duitsland en Oostenrijk en zet je aan in de instellingen van de woning; tijdreisweergaven hebben er geen."
     },
-    "duration_out_of_range": {
-      "message": "De duur {value} valt buiten het bereik. Die moet tussen één minuut en {max} uur liggen."
-    },
     "source_gone": {
       "message": "{title} gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het item en voeg de integratie opnieuw toe met Beursprijzen."
     },

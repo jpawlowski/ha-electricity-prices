@@ -6262,9 +6262,6 @@
     "no_wind_sun": {
       "message": "This device has no forecast of wind and sun. It exists for homes in Germany and Austria and is turned on in the settings of the home; time-travel views have none."
     },
-    "duration_out_of_range": {
-      "message": "The duration {value} is out of range. It has to be between one minute and {max} hours."
-    },
     "source_gone": {
       "message": "{title} uses a price source that this version no longer has. Remove the entry and add the integration again with Exchange prices."
     },

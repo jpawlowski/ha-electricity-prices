@@ -301,7 +301,7 @@ async def test_a_duration_from_an_entity_is_checked(hass: HomeAssistant, minutes
     hass.states.async_set("input_number.duration", minutes)
     with pytest.raises(ServiceValidationError) as error:
         await _find(hass, duration="input_number.duration")
-    assert error.value.translation_key == "duration_out_of_range"
+    assert error.value.translation_key == "value_out_of_range"
 
 
 async def test_a_home_that_goes_does_not_cancel_the_fetch_of_others(
@@ -410,3 +410,13 @@ async def test_a_reset_to_defaults_keeps_the_switch(hass: HomeAssistant, home: M
     await subentries.async_configure(result["flow_id"], {"confirm_reset": True})
     await _settle(hass)
     assert _sensor(hass) is not None
+
+
+@pytest.mark.parametrize("field", ["search_start", "search_end", "must_finish_by"])
+@pytest.mark.usefixtures("home")
+async def test_a_time_from_an_entity(hass: HomeAssistant, field: str) -> None:
+    """A helper with a date and time can say when."""
+    moment = BEST if field == "search_start" else BEST + timedelta(hours=1)
+    hass.states.async_set("input_datetime.when", moment.isoformat())
+    answer = await _find(hass, duration={"hours": 1}, **{field: "input_datetime.when"})
+    assert answer["window_found"]
