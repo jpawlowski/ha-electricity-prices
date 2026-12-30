@@ -13,7 +13,11 @@ Response: JSON with chart-ready data
 from typing import TYPE_CHECKING, Any, Final
 
 from custom_components.electricity_prices.const import DOMAIN
-from custom_components.electricity_prices.utils.chart_data import ATTR_DEVICE_ID, build_chartdata_response
+from custom_components.electricity_prices.utils.chart_data import (
+    ATTR_DEVICE_ID,
+    CHARTDATA_SERVICE_SCHEMA,
+    build_chartdata_response,
+)
 from custom_components.electricity_prices.utils.entity_resolver import resolve_entity_references
 from homeassistant.exceptions import ServiceValidationError
 
@@ -32,7 +36,9 @@ _CHARTDATA_ENTITY_PARAMS: dict[str, type] = {
 
 async def handle_chartdata(call: ServiceCall) -> dict[str, Any]:
     """Return price data in chart-friendly format for a get_chartdata call."""
-    data, resolved_refs = resolve_entity_references(call.hass, call.data, _CHARTDATA_ENTITY_PARAMS)
+    data, resolved_refs = resolve_entity_references(
+        call.hass, call.data, _CHARTDATA_ENTITY_PARAMS, CHARTDATA_SERVICE_SCHEMA
+    )
     target = resolve_service_target(call.hass, data.get(ATTR_DEVICE_ID, ""))
     if not target.data:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_prices_yet")

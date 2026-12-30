@@ -252,7 +252,6 @@
     }
   },
   "common": {
-    "step_progress": "{step_num} / {total_steps}",
     "override_warning_template": "⚠️ {fields} wird durch Konfigurations-Entität gesteuert",
     "override_warning_and": "und",
     "override_field_label_best_price_min_period_length": "Mindestperiodenlänge",
@@ -6183,8 +6182,11 @@
     "energy_kwh_conflicts_with_power_profile": {
       "message": "Verwende entweder energy_kwh oder power_profile, nicht beide gleichzeitig."
     },
-    "energy_kwh_out_of_range": {
-      "message": "energy_kwh muss zwischen {min} und {max} kWh liegen, ist aber {value}."
+    "value_out_of_range": {
+      "message": "{field} aus {entity_id} ist {value}. Erlaubt ist {minimum} bis {maximum}."
+    },
+    "value_below_minimum": {
+      "message": "{field} aus {entity_id} ist {value}. Erlaubt ist mindestens {minimum}."
     },
     "apexcharts_two_switches": {
       "message": "Ein Diagramm kann zwischen Zeiträumen oder zwischen Auflösungen umschalten, nicht beides. Setze den Tag oder die Auflösung auf einen festen Wert."
@@ -6224,9 +6226,6 @@
     },
     "battery_target_below_reserve": {
       "message": "Der Stand, bis zu dem geladen wird ({target} %), muss über der Reserve ({reserve} %) liegen."
-    },
-    "battery_value_out_of_range": {
-      "message": "{field} ist {value}; erlaubt ist {minimum} bis {maximum}."
     }
   },
   "services": {
