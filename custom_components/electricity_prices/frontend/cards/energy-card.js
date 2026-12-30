@@ -518,7 +518,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     const views = this._views;
     if (solar) this._solar = solar;
     // The forecast may bring tomorrow's tab (before its prices): the tabs anew, else the chart
-    if (views && chartViews(this._config, { tomorrowKnown: this._tomorrowShown() }).join() !== views.join()) {
+    if (views && chartViews(this._config, this._viewsKnown()).join() !== views.join()) {
       this._render();
     } else {
       this._refreshSolar();
@@ -903,7 +903,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         kind: "price",
         color: "var(--primary-text-color, #212121)",
         ink: "var(--ha-card-background, var(--card-background-color, #fff))",
-        text: `${g.format(slot.price)}${unit ? ` ${unit}` : ""}`,
+        text: `${g.format(slot.price)}${unit ? ` ${unit}` : ""}${slot.predicted ? ` · ${this._t.predicted.word}` : ""}`,
         y: g.y(slot.price),
       });
     }
@@ -1344,7 +1344,11 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     const pressed = (kind) => (kind === "previous" ? !this._previousOff : on.has(kind));
     const curve = (kind, label = s[kind]) =>
       `<button type="button" data-curve="${kind}" aria-pressed="${pressed(kind)}" title="${s[kind]}"><i class="${kind}" style="--swatch:${this._legendColor(kind)}"></i><span class="curve-name">${label}</span></button>`;
-    const hero = [curve("price", b.mean !== undefined ? `${s.price} <b>⌀ ${priceText(b.mean)}</b>` : s.price)];
+    // Predicted prices are in the view but in no average, which the head says
+    const predicted = g.slots.some((slot) => slot.predicted);
+    const average = b.mean !== undefined ? ` <b>⌀ ${priceText(b.mean)}</b>` : "";
+    const word = predicted ? ` · ${b.mean !== undefined ? this._t.predicted.without : this._t.predicted.word}` : "";
+    const hero = [curve("price", `${s.price}${average}${word}`)];
     if (g.previous && g.previous.some((price) => price !== null)) hero.push(curve("previous"));
     if (ahead !== undefined) {
       hero.push(...this._aheadKpis(ahead, g.to));

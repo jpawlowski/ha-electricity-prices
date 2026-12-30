@@ -7,7 +7,7 @@
  */
 
 import { capitalize, escapeHtml, fill, homeEntities, isPlainObject } from "./util.js";
-import { withoutFeedIn } from "./config.js";
+import { withoutFeedIn, withoutForecast } from "./config.js";
 import { BACK_PATH, CHEVRON_DOWN, CHEVRON_RIGHT, CHEVRON_UP, CLOSE_PATH, svgIcon, trackKeyboard } from "./ui.js";
 import { EDITOR_STRINGS, STRINGS, languageStrings } from "./strings.js";
 import { BASE_STYLE } from "./styles.js";
@@ -187,7 +187,10 @@ class ElectricityPricesFormEditor extends HTMLElement {
     if (!this._form) return;
     this._form.hass = this._hass;
     // Another home: with or without the choices of the feed-in price
-    if (this._feedInShown !== this._feedInOffered()) this._form.schema = this._formSchema();
+    const forecast = Boolean(homeEntities(this._hass, this._config).forecast);
+    if (this._feedInShown !== this._feedInOffered() || this._forecastShown !== forecast) {
+      this._form.schema = this._formSchema();
+    }
     this._shownData = this._shown();
     this._form.data = this._shownData;
     this._update();
@@ -207,8 +210,10 @@ class ElectricityPricesFormEditor extends HTMLElement {
 
   _formSchema() {
     this._feedInShown = this._feedInOffered();
-    const full = this._card.getConfigForm().schema;
-    const schema = this._feedInShown ? full : withoutFeedIn(full);
+    this._forecastShown = Boolean(homeEntities(this._hass, this._config).forecast);
+    let schema = this._card.getConfigForm().schema;
+    if (!this._feedInShown) schema = withoutFeedIn(schema);
+    if (!this._forecastShown) schema = withoutForecast(schema, this._config.views);
     if (!this._nested) return schema;
     const outer = (fields) =>
       fields

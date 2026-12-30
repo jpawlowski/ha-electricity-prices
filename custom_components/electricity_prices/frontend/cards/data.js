@@ -34,6 +34,41 @@ export function decimalsSetting(setting, entityPlaces) {
   return /^\d$/.test(value) ? Number(value) : undefined;
 }
 
+// The quarter hours the price forecast sensor predicts from `after` on (where the published prices
+// end, so published ones replace predicted ones by themselves), by their start, in the unit the card
+// is set to: the price of `source`, and beside the price to pay the feed-in price. Nothing where the
+// data don't offer it: no forecast sensor, none for the energy price alone, no units to convert by
+export function predictedPrices(forecast, stateObj, setting, source, after) {
+  const entries = forecast && forecast.attributes.forecast;
+  const units = stateObj && stateObj.attributes.outlook_units;
+  if (!Array.isArray(entries) || !units || source === "energy") return undefined;
+  // (The sensor lists its prices in the base currency)
+  const factor = (setting === "base" || setting === "subunit" ? setting : units.display) === "subunit" ? 100 : 1;
+  const field = source === "feed_in" ? "feed_in_price_per_kwh" : "price_per_kwh";
+  const prices = new Map();
+  const feedIn = new Map();
+  let end = after;
+  for (const entry of entries) {
+    const at = Date.parse(entry.start_time);
+    if (!(at >= after) || typeof entry[field] !== "number") continue;
+    prices.set(at, entry[field] * factor);
+    if (typeof entry.feed_in_price_per_kwh === "number") feedIn.set(at, entry.feed_in_price_per_kwh * factor);
+    end = Math.max(end, at + 15 * 60000);
+  }
+  return prices.size ? { prices, feedIn, end } : undefined;
+}
+
+// The slots without a published price filled with the predicted ones, marked and without a level
+export function withPredicted(slots, predicted, step, kind) {
+  if (!predicted) return slots;
+  return slots.map((slot) => {
+    if (slot.price !== null) return slot;
+    const found = [];
+    for (let at = slot.start; at < slot.end; at += step) if (predicted.has(at)) found.push(predicted.get(at));
+    return found.length ? { ...slot, price: aggregate(found, kind), level: undefined, predicted: true } : slot;
+  });
+}
+
 // Every price_* field of an outlook entry, scaled
 export function scalePrices(entries, factor) {
   if (factor === 1) return entries;
