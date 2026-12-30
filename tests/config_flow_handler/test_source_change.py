@@ -96,7 +96,6 @@ async def exchange(hass: HomeAssistant, init_integration: MockConfigEntry) -> As
     assert result["step_id"] == "zones"
     [key] = result["data_schema"].schema
     assert key.description == {"suggested_value": []}
-    assert "Change price source" in result["description_placeholders"]["move_hint"]
     result = await flow.async_configure(result["flow_id"], {"homes": []})
     result = await flow.async_configure(result["flow_id"], {"service_1": "smard"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -148,10 +147,8 @@ def _registry(hass: HomeAssistant, *entries: ConfigEntry) -> dict[str, tuple[Any
     }
 
 
-async def _confirm_page(
-    hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ConfigEntry, home_id: str
-) -> dict[str, Any]:
-    """Go to the last page of the way to another source."""
+async def _choose_place(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, place: str) -> dict[str, Any]:
+    """Open the change of the price source of a home and say where to."""
     subentries = hass.config_entries.subentries
     result = await subentries.async_init(
         (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry_id}
@@ -159,8 +156,28 @@ async def _confirm_page(
     assert "change_source" in result["menu_options"]
     result = await subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
     assert result["step_id"] == "change_source"
-    result = await subentries.async_configure(result["flow_id"], {"source_home": f"{target.entry_id}/{home_id}"})
+    return dict(await subentries.async_configure(result["flow_id"], {"source_target": place}))
+
+
+async def _confirm_page(
+    hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ConfigEntry, home_id: str
+) -> dict[str, Any]:
+    """Go to the last page of the way to another account."""
+    result = await _choose_place(hass, entry, subentry_id, f"entry:{target.entry_id}")
+    if result["step_id"] == "change_source_home":
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"source_home": home_id})
     assert result["step_id"] == "change_source_confirm"
+    return dict(result)
+
+
+async def _finish(hass: HomeAssistant, result: Any) -> dict[str, Any]:
+    """Answer the question about fees, and wait for the move."""
+    subentries = hass.config_entries.subentries
+    result = await answer_fees(subentries, result)
+    while result["type"] in (FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE):
+        await hass.async_block_till_done()
+        result = await subentries.async_configure(result["flow_id"])
+    await hass.async_block_till_done()
     return dict(result)
 
 
@@ -168,10 +185,7 @@ async def _move(
     hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ConfigEntry, home_id: str
 ) -> dict[str, Any]:
     result = await _confirm_page(hass, entry, subentry_id, target, home_id)
-    subentries = hass.config_entries.subentries
-    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {}))
-    await hass.async_block_till_done()
-    return result
+    return await _finish(hass, await hass.config_entries.subentries.async_configure(result["flow_id"], {}))
 
 
 async def _add_view(hass: HomeAssistant, entry: ConfigEntry) -> str:
@@ -211,8 +225,7 @@ async def test_a_home_moves_to_a_price_zone_and_back(
     assert "stays set up without a home" in changes
     assert "currency changes" not in changes
     subentries = hass.config_entries.subentries
-    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {}))
-    await hass.async_block_till_done()
+    result = await _finish(hass, await subentries.async_configure(result["flow_id"], {}))
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "source_changed"
@@ -357,18 +370,20 @@ async def test_no_prices_at_the_new_source_change_nothing(
 
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
 
-    assert result["errors"] == {"base": "service_error"}
+    assert result["errors"] == {"base": "new_service_error"}
     assert TEST_HOME_SUBENTRY_ID in init_integration.subentries
 
 
-async def test_without_another_source_the_page_says_how_to_add_one(
+async def test_without_another_entry_every_source_can_be_signed_in_to(
     hass: HomeAssistant, init_integration: MockConfigEntry, mock_api: AsyncMock
 ) -> None:
-    result = await init_integration.start_subentry_reconfigure_flow(hass, TEST_HOME_SUBENTRY_ID)
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
+    result = await _open_move_page(hass, init_integration, TEST_HOME_SUBENTRY_ID)
 
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "no_other_source"
+    assert _places(result) == {
+        "new:tibber": "Tibber, another account",
+        "new:exchange": "Exchange prices",
+        "new:octopus_germany": "Octopus Energy Germany",
+    }
 
 
 async def test_a_home_added_while_the_page_was_open_is_not_set_up_twice(
@@ -660,18 +675,15 @@ async def test_a_new_source_without_a_price_for_now_after_setup_is_taken_back(
     assert _registry(hass, init_integration) == before
 
 
-async def test_a_source_that_is_not_loaded_is_named(
+async def test_an_account_that_is_not_loaded_is_not_offered(
     hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
 ) -> None:
-    """It is there, so the page must not say to add it."""
     await hass.config_entries.async_unload(exchange.entry_id)
-    result = await init_integration.start_subentry_reconfigure_flow(hass, TEST_HOME_SUBENTRY_ID)
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
 
-    assert result["reason"] == "no_other_source"
-    assert (
-        "Exchange prices: could not be asked (not available right now" in result["description_placeholders"]["details"]
-    )
+    result = await _open_move_page(hass, init_integration, TEST_HOME_SUBENTRY_ID)
+
+    # Nor are exchange prices offered as new, as their one entry is there
+    assert set(_places(result)) == {"new:tibber", "new:octopus_germany"}
 
 
 async def test_the_page_says_when_the_exchange_price_is_gone(
@@ -702,14 +714,19 @@ async def test_a_source_that_cannot_unload_ends_the_flow(
     init_integration._async_set_state(hass, ConfigEntryState.LOADED, None)  # noqa: SLF001
 
 
-async def test_a_source_that_does_not_answer_is_named(
+async def test_an_account_that_does_not_answer_is_named(
     hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
 ) -> None:
     with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "connection"))):
-        result = await _open_move_page(hass, init_integration, TEST_HOME_SUBENTRY_ID)
+        result = await _choose_place(hass, init_integration, TEST_HOME_SUBENTRY_ID, f"entry:{exchange.entry_id}")
 
-    assert result["reason"] == "no_other_source"
-    assert "Exchange prices: could not be asked (no connection)" in result["description_placeholders"]["details"]
+    assert result["step_id"] == "change_source"
+    assert result["errors"] == {"base": "new_connection"}
+
+
+def _places(result: dict[str, Any]) -> dict[str, str]:
+    [selector] = result["data_schema"].schema.values()
+    return {option["value"]: option["label"] for option in selector.config["options"]}
 
 
 async def _open_move_page(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> dict[str, Any]:
@@ -728,17 +745,7 @@ async def zone_home(hass: HomeAssistant, exchange: ConfigEntry) -> str:
     return subentry_id
 
 
-def _octopus_entry(hass: HomeAssistant) -> None:
-    """Add an Octopus account that is not loaded."""
-    MockConfigEntry(
-        domain=DOMAIN,
-        title="Octopus",
-        unique_id="octopus_germany_x",
-        data={CONF_PROVIDER: "octopus_germany", CONF_ACCOUNT_ID: "x", CONF_ACCOUNT_NAME: ""},
-    ).add_to_hass(hass)
-
-
-async def test_the_account_is_not_asked_each_time_the_page_is_opened(
+async def test_the_account_is_not_asked_each_time_it_is_chosen(
     hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, zone_home: str
 ) -> None:
     """A home may be new, so the account is asked, but not more than once in a few minutes."""
@@ -746,9 +753,9 @@ async def test_the_account_is_not_asked_each_time_the_page_is_opened(
 
     with patch.object(source_change, "async_check_credentials", ask):
         for _ in range(3):
-            result = await _open_move_page(hass, exchange, zone_home)
+            result = await _choose_place(hass, exchange, zone_home, f"entry:{init_integration.entry_id}")
 
-    assert result["step_id"] == "change_source"
+    assert result["step_id"] == "change_source_confirm"
     assert ask.await_count == 1
 
 
@@ -766,13 +773,14 @@ async def test_a_home_that_is_new_at_the_account_is_offered(
     first = tibber_viewer["homes"][0]
     if another_free:
         tibber_viewer["homes"].append({**first, "id": "old", "appNickname": "Old"})
-    await _open_move_page(hass, exchange, zone_home)
+    tibber = f"entry:{init_integration.entry_id}"
+    await _choose_place(hass, exchange, zone_home, tibber)
     tibber_viewer["homes"].append({**first, "id": "new", "appNickname": "New"})
 
     freezer.tick(timedelta(minutes=6))
-    result = await _open_move_page(hass, exchange, zone_home)
+    result = await _choose_place(hass, exchange, zone_home, tibber)
 
-    assert result["step_id"] == "change_source"
+    assert result["step_id"] == "change_source_home"
     [selector] = result["data_schema"].schema.values()
     assert any("New" in option["label"] for option in selector.config["options"])
 
@@ -791,35 +799,32 @@ async def test_what_was_known_stands_in_for_a_source_that_refuses(
         tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "old", "appNickname": "Old"})
         await init_integration.runtime_data.homes[TEST_HOME_SUBENTRY_ID].coordinator.refresh_user_data()
     with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "rate_limited"))):
-        result = await _open_move_page(hass, exchange, zone_home)
+        result = await _choose_place(hass, exchange, zone_home, f"entry:{init_integration.entry_id}")
 
     said = result["description_placeholders"]["note"]
     assert "Tibber: could not be asked (it is limiting requests right now), so this is what was last known" in said
 
 
-async def test_a_source_nothing_is_known_about_and_one_that_is_not_loaded(
+async def test_an_account_nothing_is_known_about_keeps_the_list_open(
     hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, zone_home: str
 ) -> None:
-    """Each is named with its reason."""
-    _octopus_entry(hass)
     for home in init_integration.runtime_data.homes.values():
         home.coordinator._price_data_manager._account = None  # noqa: SLF001 - As before the account was ever read.
 
     with patch.object(source_change, "async_check_credentials", AsyncMock(return_value=(None, "rate_limited"))):
-        result = await _open_move_page(hass, exchange, zone_home)
+        result = await _choose_place(hass, exchange, zone_home, f"entry:{init_integration.entry_id}")
 
-    details = result["description_placeholders"]["details"]
-    assert "Tibber: could not be asked (it is limiting requests right now)." in details
-    assert "Octopus Energy Germany: could not be asked (not available right now" in details
+    assert result["step_id"] == "change_source"
+    assert result["errors"] == {"base": "new_rate_limited"}
 
 
 @pytest.mark.parametrize(
     ("error", "shown"),
     [
-        pytest.param(ElectricityPricesApiClientAuthenticationError("x"), "auth", id="rejected"),
-        pytest.param(ElectricityPricesApiClientRateLimitError(60), "rate_limited", id="rate-limit"),
-        pytest.param(ElectricityPricesApiClientUnreachableError("x"), "connection", id="unreachable"),
-        pytest.param(ElectricityPricesApiClientTransientError("x"), "service_error", id="error"),
+        pytest.param(ElectricityPricesApiClientAuthenticationError("x"), "new_auth", id="rejected"),
+        pytest.param(ElectricityPricesApiClientRateLimitError(60), "new_rate_limited", id="rate-limit"),
+        pytest.param(ElectricityPricesApiClientUnreachableError("x"), "new_connection", id="unreachable"),
+        pytest.param(ElectricityPricesApiClientTransientError("x"), "new_service_error", id="error"),
     ],
 )
 async def test_the_confirmation_says_what_is_wrong_with_the_new_source(
@@ -835,17 +840,6 @@ async def test_the_confirmation_says_what_is_wrong_with_the_new_source(
         result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
 
     assert result["errors"] == {"base": shown}
-
-
-async def test_targets_are_listed_beside_a_source_that_fails(
-    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
-) -> None:
-    _octopus_entry(hass)
-
-    result = await _open_move_page(hass, init_integration, TEST_HOME_SUBENTRY_ID)
-
-    assert result["step_id"] == "change_source"
-    assert "Octopus Energy Germany: could not be asked" in result["description_placeholders"]["note"]
 
 
 def test_the_translation_key_of_every_entity_is_its_key() -> None:
@@ -901,7 +895,7 @@ async def test_a_move_to_exchange_prices_asks_for_fees_where_none_are_entered(
         result = await subentries.async_configure(
             result["flow_id"], {"components": [{"kind": "grid_fee", "value": 10}], "hourly_billing": False}
         )
-    await hass.async_block_till_done()
+    result = await _finish(hass, result)
 
     assert result["reason"] == "source_changed"
     [moved] = exchange.subentries.values()

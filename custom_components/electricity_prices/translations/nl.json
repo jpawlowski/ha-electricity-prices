@@ -41,7 +41,7 @@
       },
       "homes": {
         "title": "Huizen selecteren",
-        "description": "{provider} kent deze huizen in je account. Elk huis krijgt een eigen apparaat, eigen entiteiten en eigen instellingen.{move_hint}",
+        "description": "{provider} kent deze huizen in je account. Elk huis krijgt een eigen apparaat, eigen entiteiten en eigen instellingen.",
         "data": {
           "homes": "Huizen"
         },
@@ -102,7 +102,7 @@
       },
       "zones": {
         "title": "Selecteer je prijszone",
-        "description": "In een prijszone geldt voor iedereen dezelfde beursprijs. Voor zones buiten de euro worden de prijzen omgerekend met de koers van de Europese Centrale Bank.{move_hint}",
+        "description": "In een prijszone geldt voor iedereen dezelfde beursprijs. Voor zones buiten de euro worden de prijzen omgerekend met de koers van de Europese Centrale Bank.",
         "data": {
           "homes": "Prijszones"
         },
@@ -655,14 +655,14 @@
         },
         "change_source": {
           "title": "🔁 Prijsbron wijzigen",
-          "description": "Kies naar welke woning van een andere prijsbron deze woning verhuist. Instellingen, prijscomponenten, entiteits-ID's, namen en geschiedenis blijven behouden.{note}",
+          "description": "Waarheen verhuist deze woning van {provider}? Instellingen, prijscomponenten, entiteits-ID's, namen en geschiedenis blijven behouden.",
           "data": {
-            "source_home": "Nieuwe prijsbron"
+            "source_target": "Nieuwe prijsbron"
           },
           "data_description": {
-            "source_home": "Prijszones van je ingestelde prijsbronnen en de woningen van hun accounts. Ook een woning die daar al is ingesteld, kun je kiezen: ze wordt na je bevestiging verwijderd. In één prijszone kunnen meerdere woningen liggen."
+            "source_target": "Een ingesteld account, of een prijsbron waarbij je je aanmeldt. Voordat je de wissel bevestigt, wordt niets gewijzigd of opgeslagen."
           },
-          "submit": "Volgende"
+          "submit": "Doorgaan"
         },
         "change_source_confirm": {
           "title": "🔁 Prijsbron wijzigen",
@@ -722,6 +722,91 @@
             "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
           },
           "submit": "Doorgaan"
+        },
+        "tibber": {
+          "title": "Voer API-Token In",
+          "description": "Stel Electricity Prices & Planning in.\n\nOm een API-toegangstoken te genereren, bezoek [{tibber_url}]({tibber_url}).\n\nBuiten Duitsland en Nederland kunnen in de prijs van Tibber de netkosten en een deel van de belastingen ontbreken; vul die na het instellen in onder **Prijsonderdelen**.",
+          "data": {
+            "access_token": "API-toegangstoken"
+          },
+          "data_description": {
+            "access_token": "Je persoonlijke toegangstoken van de hierboven gelinkte Tibber-ontwikkelaarspagina."
+          },
+          "submit": "Token valideren"
+        },
+        "octopus_germany": {
+          "title": "Aanmelden bij Octopus Energy Germany",
+          "description": "Voor klanten van Octopus Energy in Duitsland met een vast, tijdsafhankelijk of dynamisch stroomcontract. Voer de inloggegevens van de Octopus-app of -website in.\n\nTijdsafhankelijke en dynamische tarieven zijn nog niet met een echt account geprobeerd. Octopus heeft aangekondigd dat deze manier van aanmelden op een gegeven moment verdwijnt.",
+          "data": {
+            "email": "E-mail",
+            "password": "Wachtwoord"
+          },
+          "data_description": {
+            "email": "Het e-mailadres van je Octopus-account.",
+            "password": "Home Assistant slaat het wachtwoord op, omdat Octopus er regelmatig opnieuw om vraagt."
+          },
+          "submit": "Aanmelden"
+        },
+        "exchange": {
+          "title": "Beursprijzen",
+          "description": "{note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. De laatste stap van het instellen vraagt ernaar. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
+          "data": {
+            "service_1": "Eerste dienst",
+            "service_2": "Tweede dienst (optioneel)",
+            "service_3": "Derde dienst (optioneel)"
+          },
+          "data_description": {
+            "service_1": "Wordt om elke prijs gevraagd.",
+            "service_2": "Wordt gevraagd als de eerste uitvalt of prijzen mist.",
+            "service_3": "Wordt gevraagd als ook de tweede niet levert."
+          },
+          "submit": "Doorgaan"
+        },
+        "service_entsoe": {
+          "title": "Beursprijzen van ENTSO-E",
+          "description": "Voor contracten die de stroombeurs volgen, in bijna heel Europa. De prijzen voor de volgende dag komen van het transparantieplatform van de Europese netbeheerders, met een eigen gratis token.\n\n1. Registreer je op [{entsoe_url}]({entsoe_url}).\n2. Stuur een e-mail naar {entsoe_mail} met als onderwerp \"Restful API access\" en je geregistreerde e-mailadres in de tekst. Het antwoord kan drie werkdagen duren.\n3. Maak het token aan op de website onder **My Account**.",
+          "data": {
+            "security_token": "Beveiligingstoken"
+          },
+          "data_description": {
+            "security_token": "Het beveiligingstoken uit je account bij ENTSO-E."
+          },
+          "submit": "Doorgaan"
+        },
+        "service_nord_pool": {
+          "title": "Beursprijzen van Nord Pool",
+          "description": "**De voorwaarden van de website van Nord Pool staan automatisch ophalen niet toe.** De toegang kan op elk moment worden geblokkeerd, en je gebruikt deze dienst op eigen risico. Voor de meeste prijszones zijn SMARD of ENTSO-E het alternatief.",
+          "data": {
+            "confirm": "Ik neem dit risico"
+          },
+          "data_description": {
+            "confirm": "Zonder deze bevestiging gaat het instellen niet verder."
+          },
+          "submit": "Doorgaan"
+        },
+        "change_source_zone": {
+          "title": "🔁 Prijsbron wijzigen",
+          "data": {
+            "home_id": "Prijszone"
+          },
+          "data_description": {
+            "home_id": "De prijszone waarin deze woning ligt."
+          },
+          "submit": "Doorgaan"
+        },
+        "change_source_home": {
+          "title": "🔁 Prijsbron wijzigen",
+          "description": "Kies de woning bij {new_provider} waarnaar deze woning verhuist.{note}",
+          "data": {
+            "source_home": "Woning"
+          },
+          "data_description": {
+            "source_home": "Ook een woning die daar al is ingesteld, kun je kiezen: ze wordt na je bevestiging verwijderd. In één prijszone kunnen meerdere woningen liggen."
+          },
+          "submit": "Doorgaan"
+        },
+        "change_source_progress": {
+          "title": "🔁 Prijsbron wijzigen"
         }
       },
       "error": {
@@ -754,13 +839,22 @@
         "missing_fixed_price": "{provider} geeft de beursprijs niet door. Voeg een vaste vergoeding met een waarde toe of zet de terugleverprijs uit.",
         "empty_fixed_price": "Voer de waarde van de vaste vergoeding in, of verwijder de regel als je de beursprijs krijgt.",
         "no_prices": "{new_provider} heeft geen prijs voor dit moment. Probeer het later opnieuw.",
-        "connection": "{new_provider} is niet bereikbaar. Probeer het later opnieuw.",
+        "connection": "Kan geen verbinding maken met {provider}. Controleer je internetverbinding.",
         "invalid_server_url": "Voer een adres in dat met http of https begint, zonder gebruikersnaam, wachtwoord of querystring.",
-        "auth": "{new_provider} accepteert de aanmelding niet meer. Vernieuw die daar eerst.",
-        "rate_limited": "{new_provider} beperkt nu het aantal aanvragen. Probeer het later opnieuw.",
-        "service_error": "{new_provider} antwoordde met een fout. Probeer het later opnieuw.",
+        "auth": "{provider} accepteert deze toegangsgegevens niet.",
+        "rate_limited": "{provider} beperkt op dit moment het aantal verzoeken. Je verbinding is in orde; wacht een paar minuten en probeer het opnieuw.",
+        "service_error": "{provider} is bereikbaar, maar antwoordde met een fout. Dit is meestal een tijdelijk probleem bij {provider}; probeer het over een paar minuten opnieuw.",
         "confirm_replace_required": "Vink dit aan om door te gaan: de woning die daar al is ingesteld, wordt verwijderd.",
-        "source_replaced_changed": "De woning bij de nieuwe bron is intussen veranderd. Lees opnieuw wat er verwijderd wordt."
+        "source_replaced_changed": "De woning bij de nieuwe bron is intussen veranderd. Lees opnieuw wat er verwijderd wordt.",
+        "unknown": "Onverwachte fout",
+        "not_confirmed": "Vink het vakje aan om door te gaan, of sluit dit venster en begin zonder Nord Pool.",
+        "duplicate_service": "Kies elke dienst maar één keer.",
+        "zone_not_covered": "Geen van de gekozen diensten heeft de prijszone van: {homes}.",
+        "same_account": "Uit dit account haalt de woning haar prijzen al.",
+        "new_auth": "{new_provider} accepteert de aanmelding niet meer. Vernieuw die daar eerst.",
+        "new_connection": "{new_provider} is niet bereikbaar. Probeer het later opnieuw.",
+        "new_rate_limited": "{new_provider} beperkt nu het aantal aanvragen. Probeer het later opnieuw.",
+        "new_service_error": "{new_provider} antwoordde met een fout. Probeer het later opnieuw."
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -772,14 +866,19 @@
         "reset_cancelled": "Reset geannuleerd. Er zijn geen wijzigingen aangebracht in je configuratie.",
         "reset_successful": "✅ Alle instellingen zijn teruggezet naar fabrieksinstellingen. Je configuratie is nu als een nieuwe installatie.",
         "finished": "Configuratie voltooid.",
-        "no_other_source": "Er is geen woning of prijszone van een andere bron om naar over te stappen.\n\n{details}",
         "source_changed": "✅ De woning haalt zijn prijzen nu bij {new_provider}.",
         "source_change_failed": "De prijsbron kon niet worden gewijzigd. De woning gebruikt nog steeds {provider}; het logboek zegt waarom.",
         "source_change_not_now": "De wijziging kan nu niet beginnen: een van de twee prijsbronnen is niet geladen. Controleer beide onder Apparaten en diensten en probeer het daarna opnieuw. Er is niets gewijzigd.",
         "source_home_taken": "Deze woning is intussen aan {new_provider} toegevoegd. Er is niets gewijzigd. Open deze pagina opnieuw om haar te vervangen.",
         "source_change_interrupted": "{new_provider} heeft al een kopie van deze woning van een onderbroken wijziging. Start Home Assistant opnieuw, dat rondt de wijziging af, en probeer het daarna opnieuw.",
         "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**.",
-        "source_replaced_changed": "De woning bij {new_provider} die vervangen zou worden, is intussen veranderd. Er is niets gewijzigd. Open deze pagina opnieuw."
+        "source_replaced_changed": "De woning bij {new_provider} die vervangen zou worden, is intussen veranderd. Er is niets gewijzigd. Open deze pagina opnieuw.",
+        "no_homes": "Dit {provider}-account heeft geen huizen.",
+        "source_account_added": "Het account bij {new_provider} is intussen ingesteld. Er is niets gewijzigd. Open deze pagina opnieuw en kies het in de lijst."
+      },
+      "progress": {
+        "check_token": "{provider} controleert je token. Dit kan tot een minuut duren.",
+        "change_source": "De woning verhuist. Dit duurt even. Sluit je dit venster, dan gaat de wissel door."
       }
     },
     "time_travel": {
@@ -6182,6 +6281,10 @@
           }
         }
       }
+    },
+    "source_change_failed": {
+      "title": "De prijsbron van “{home}” is niet gewijzigd",
+      "description": "De wissel van “{home}” van {provider} naar {new_provider} is niet gelukt. De woning gebruikt nog {provider}; het logboek zegt waarom. Begin de wissel opnieuw in de instellingen van de woning."
     }
   },
   "exceptions": {
@@ -7855,8 +7958,7 @@
         "price_parts": "**Controleer je prijsonderdelen.** De prijs van {new_provider} bevat: {new_parts}. Die van {provider} bevat: {old_parts}.",
         "no_exchange_price": "**Geen beursprijs meer.** {new_provider} geeft de beursprijs niet door. Percentages ervan, opslagen, staatssteun en een vaste energieprijs tellen niet meer, en een terugleverprijs zonder vaste vergoeding heeft geen waarde.",
         "currency": "**De valuta wijzigt van {old_currency} naar {new_currency}.** Ingevoerde bedragen houden hun getal en gelden nu in {new_currency}, de weergave-eenheid wordt teruggezet naar de gebruikelijke, en Home Assistant kan vragen wat er met de eerdere statistieken moet gebeuren.",
-        "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt.",
-        "move_hint": "Wil je een bestaande woning hierheen verhuizen, kies dan niets en gebruik daarna **Prijsbron wijzigen** in de instellingen van die woning. Stel je haar hier eerst in, dan biedt die stap aan haar te vervangen."
+        "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt."
       }
     },
     "exchange_service": {
@@ -7889,8 +7991,6 @@
     },
     "move_source": {
       "options": {
-        "none_set_up": "Er is geen andere prijsbron ingesteld.",
-        "no_homes": "{source}: het account heeft geen huis.",
         "failed": "{source}: kon niet worden gevraagd ({reason}).",
         "reason_auth": "de aanmelding wordt niet meer geaccepteerd",
         "reason_connection": "geen verbinding",
@@ -7898,7 +7998,6 @@
         "reason_service_error": "antwoordde met een fout",
         "reason_unknown": "onverwachte fout",
         "reason_source_unavailable": "nu niet beschikbaar, zie Apparaten en diensten",
-        "help_add": "Een andere bron voeg je toe met **Integratie toevoegen**, zonder daar een huis te kiezen. Open daarna deze pagina opnieuw.",
         "stale": "{source}: kon niet worden gevraagd ({reason}), dus dit is wat het laatst bekend was.",
         "set_up": "– al ingesteld als “{title}”, wordt vervangen"
       }
@@ -7946,6 +8045,11 @@
         "account_to_choose": "kies bij `{new}` je Tibber-account hier",
         "maybe_renamed_attribute": "`{entity}`: als het attribuut `{found}` hiervan komt, heet het nu `{use}`",
         "maybe_minutes": "`{entity}`: als het attribuut `{found}` hiervan komt, bevat het nu minuten, eerst waren het seconden"
+      }
+    },
+    "move_target": {
+      "options": {
+        "another": "{source}, een ander account"
       }
     }
   }

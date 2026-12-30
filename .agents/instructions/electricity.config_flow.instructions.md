@@ -40,6 +40,8 @@ paths:
 - **A home that replaces a set-up one moves beside it**, under a new key; the other is removed only after the new source
   has set up the moved one. Nothing of it may be removed earlier.
   Source: docs/development/decisions/20261230-replace-home-by-moving-beside-it.md
+- **A step both the setup and a home's dialog show is a mixin** (`credential_steps.py`, `exchange_flow.py`, `fees.py`);
+  its texts stand under `config` and `config_subentries.home` alike, which `tests/test_translation_placeholders.py` checks.
 - **`home_id` is not unique: several homes can be in one price zone.** Whatever must differ between homes (unique IDs,
   device identifiers, the link of a view) comes from `home_config.key`; a home is added with `new_home_key()`.
   Source: docs/development/decisions/20261229-several-homes-per-price-zone.md

@@ -41,7 +41,7 @@
       },
       "homes": {
         "title": "Välj hem",
-        "description": "{provider} har de här hemmen på ditt konto. Varje hem får en egen enhet, egna entiteter och egna inställningar.{move_hint}",
+        "description": "{provider} har de här hemmen på ditt konto. Varje hem får en egen enhet, egna entiteter och egna inställningar.",
         "data": {
           "homes": "Hem"
         },
@@ -102,7 +102,7 @@
       },
       "zones": {
         "title": "Välj ditt elområde",
-        "description": "Alla i ett elområde har samma börspris. För områden utanför euron räknas priserna om med Europeiska centralbankens kurs.{move_hint}",
+        "description": "Alla i ett elområde har samma börspris. För områden utanför euron räknas priserna om med Europeiska centralbankens kurs.",
         "data": {
           "homes": "Elområden"
         },
@@ -655,14 +655,14 @@
         },
         "change_source": {
           "title": "🔁 Byt priskälla",
-          "description": "Välj vilket hem hos en annan priskälla det här hemmet ska flytta till. Inställningar, prisbeståndsdelar, entitets-ID:n, namn och historik behålls.{note}",
+          "description": "Vart ska det här hemmet flytta från {provider}? Inställningar, prisbeståndsdelar, entitets-ID:n, namn och historik behålls.",
           "data": {
-            "source_home": "Ny priskälla"
+            "source_target": "Ny priskälla"
           },
           "data_description": {
-            "source_home": "Prisområden hos de priskällor du har ställt in, och hemmen i deras konton. Du kan även välja ett hem som redan är inställt där: det tas bort efter att du bekräftat. Flera hem kan ligga i samma prisområde."
+            "source_target": "Ett konto du har ställt in, eller en priskälla du loggar in hos. Inget ändras eller sparas innan du bekräftar bytet."
           },
-          "submit": "Nästa"
+          "submit": "Fortsätt"
         },
         "change_source_confirm": {
           "title": "🔁 Byt priskälla",
@@ -722,6 +722,91 @@
             "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
           },
           "submit": "Fortsätt"
+        },
+        "tibber": {
+          "title": "Ange API-token",
+          "description": "Konfigurera Electricity Prices & Planning.\n\nFör att generera en API-åtkomsttoken, besök [{tibber_url}]({tibber_url}).\n\nUtanför Tyskland och Nederländerna kan Tibbers pris sakna nätavgiften och vissa skatter; ange dem under **Priskomponenter** efter installationen.",
+          "data": {
+            "access_token": "API-åtkomsttoken"
+          },
+          "data_description": {
+            "access_token": "Din personliga åtkomsttoken från Tibbers utvecklarsida som länkas ovan."
+          },
+          "submit": "Validera token"
+        },
+        "octopus_germany": {
+          "title": "Logga in hos Octopus Energy Germany",
+          "description": "För kunder hos Octopus Energy i Tyskland med fast, tidsberoende eller dynamiskt elavtal. Ange inloggningen till Octopus-appen eller -webbplatsen.\n\nTidsberoende och dynamiska avtal har ännu inte provats med ett riktigt konto. Octopus har meddelat att den här typen av inloggning försvinner någon gång.",
+          "data": {
+            "email": "E-post",
+            "password": "Lösenord"
+          },
+          "data_description": {
+            "email": "E-postadressen till ditt Octopus-konto.",
+            "password": "Home Assistant sparar lösenordet, eftersom Octopus regelbundet frågar efter det igen."
+          },
+          "submit": "Logga in"
+        },
+        "exchange": {
+          "title": "Börspriser",
+          "description": "{note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Installationens sista steg frågar efter dem. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
+          "data": {
+            "service_1": "Första tjänsten",
+            "service_2": "Andra tjänsten (valfritt)",
+            "service_3": "Tredje tjänsten (valfritt)"
+          },
+          "data_description": {
+            "service_1": "Tillfrågas om varje pris.",
+            "service_2": "Tillfrågas när den första inte svarar eller saknar priser.",
+            "service_3": "Tillfrågas när inte heller den andra levererar."
+          },
+          "submit": "Fortsätt"
+        },
+        "service_entsoe": {
+          "title": "Börspriser från ENTSO-E",
+          "description": "För avtal som följer elbörsen, i nästan hela Europa. Priserna för nästa dag kommer från de europeiska nätoperatörernas transparensplattform, med en egen kostnadsfri token.\n\n1. Registrera dig på [{entsoe_url}]({entsoe_url}).\n2. Skicka ett e-postmeddelande till {entsoe_mail} med ämnet \"Restful API access\" och din registrerade e-postadress i texten. Svaret kan ta tre arbetsdagar.\n3. Skapa din token på webbplatsen under **My Account**.",
+          "data": {
+            "security_token": "Säkerhetstoken"
+          },
+          "data_description": {
+            "security_token": "Säkerhetstoken från ditt konto hos ENTSO-E."
+          },
+          "submit": "Fortsätt"
+        },
+        "service_nord_pool": {
+          "title": "Börspriser från Nord Pool",
+          "description": "**Villkoren för Nord Pools webbplats tillåter inte automatisk hämtning.** Åtkomsten kan spärras när som helst, och du använder den här tjänsten på egen risk. För de flesta prisområden är SMARD eller ENTSO-E alternativet.",
+          "data": {
+            "confirm": "Jag tar den risken"
+          },
+          "data_description": {
+            "confirm": "Utan den här bekräftelsen går installationen inte vidare."
+          },
+          "submit": "Fortsätt"
+        },
+        "change_source_zone": {
+          "title": "🔁 Byt priskälla",
+          "data": {
+            "home_id": "Prisområde"
+          },
+          "data_description": {
+            "home_id": "Prisområdet som hemmet ligger i."
+          },
+          "submit": "Fortsätt"
+        },
+        "change_source_home": {
+          "title": "🔁 Byt priskälla",
+          "description": "Välj hemmet hos {new_provider} som det här hemmet ska flytta till.{note}",
+          "data": {
+            "source_home": "Hem"
+          },
+          "data_description": {
+            "source_home": "Du kan även välja ett hem som redan är inställt där: det tas bort efter att du bekräftat. Flera hem kan ligga i samma prisområde."
+          },
+          "submit": "Fortsätt"
+        },
+        "change_source_progress": {
+          "title": "🔁 Byt priskälla"
         }
       },
       "error": {
@@ -754,13 +839,22 @@
         "missing_fixed_price": "{provider} anger inte börspriset. Lägg till en fast ersättning med ett värde eller stäng av inmatningspriset.",
         "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset.",
         "no_prices": "{new_provider} har inget pris för den aktuella tidpunkten. Försök igen senare.",
-        "connection": "{new_provider} går inte att nå. Försök igen senare.",
+        "connection": "Kan inte ansluta till {provider}. Kontrollera din internetanslutning.",
         "invalid_server_url": "Ange en adress som börjar med http eller https, utan användarnamn, lösenord eller frågesträng.",
-        "auth": "{new_provider} godtar inte längre inloggningen. Förnya den där först.",
-        "rate_limited": "{new_provider} begränsar förfrågningarna just nu. Försök igen senare.",
-        "service_error": "{new_provider} svarade med ett fel. Försök igen senare.",
+        "auth": "{provider} godtar inte de här åtkomstuppgifterna.",
+        "rate_limited": "{provider} begränsar antalet förfrågningar just nu. Din anslutning fungerar; vänta några minuter och försök igen.",
+        "service_error": "{provider} nåddes men svarade med ett fel. Det är oftast ett tillfälligt problem hos {provider}; försök igen om några minuter.",
         "confirm_replace_required": "Markera rutan för att fortsätta: hemmet som redan är inställt där tas bort.",
-        "source_replaced_changed": "Hemmet hos den nya källan har ändrats under tiden. Läs igen vad som tas bort."
+        "source_replaced_changed": "Hemmet hos den nya källan har ändrats under tiden. Läs igen vad som tas bort.",
+        "unknown": "Oväntat fel",
+        "not_confirmed": "Kryssa i rutan för att gå vidare, eller stäng dialogen och börja utan Nord Pool.",
+        "duplicate_service": "Välj varje tjänst bara en gång.",
+        "zone_not_covered": "Ingen av de valda tjänsterna har elområdet för: {homes}.",
+        "same_account": "Hemmet hämtar redan sina priser från det här kontot.",
+        "new_auth": "{new_provider} godtar inte längre inloggningen. Förnya den där först.",
+        "new_connection": "{new_provider} går inte att nå. Försök igen senare.",
+        "new_rate_limited": "{new_provider} begränsar förfrågningarna just nu. Försök igen senare.",
+        "new_service_error": "{new_provider} svarade med ett fel. Försök igen senare."
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -772,14 +866,19 @@
         "reset_cancelled": "Återställning avbruten. Inga ändringar gjordes i din konfiguration.",
         "reset_successful": "✅ Alla inställningar har återställts till fabriksstandard. Din konfiguration är nu som en ny installation.",
         "finished": "Konfiguration slutförd.",
-        "no_other_source": "Det finns inget hem eller prisområde hos en annan källa att byta till.\n\n{details}",
         "source_changed": "✅ Hemmet hämtar nu sina priser från {new_provider}.",
         "source_change_failed": "Priskällan kunde inte bytas. Hemmet använder fortfarande {provider}; loggen säger varför.",
         "source_change_not_now": "Bytet kan inte börja just nu: en av de två priskällorna är inte inläst. Kontrollera båda under Enheter och tjänster och försök sedan igen. Inget har ändrats.",
         "source_home_taken": "Det här hemmet har lagts till hos {new_provider} under tiden. Inget ändrades. Öppna sidan igen för att ersätta det.",
         "source_change_interrupted": "{new_provider} har redan en kopia av det här hemmet från ett byte som avbröts. Starta om Home Assistant, vilket slutför bytet, och försök sedan igen.",
         "source_gone": "Den här posten använder en priskälla som inte längre finns i den här versionen. Ta bort den och lägg till integrationen igen med **Börspriser**.",
-        "source_replaced_changed": "Hemmet hos {new_provider} som skulle ersättas har ändrats under tiden. Inget ändrades. Öppna sidan igen."
+        "source_replaced_changed": "Hemmet hos {new_provider} som skulle ersättas har ändrats under tiden. Inget ändrades. Öppna sidan igen.",
+        "no_homes": "Det här {provider}-kontot har inga hem.",
+        "source_account_added": "Kontot hos {new_provider} har ställts in under tiden. Inget ändrades. Öppna sidan igen och välj det i listan."
+      },
+      "progress": {
+        "check_token": "{provider} kontrollerar din token. Det kan ta upp till en minut.",
+        "change_source": "Hemmet flyttar. Det tar en stund. Stänger du det här fönstret fortsätter bytet."
       }
     },
     "time_travel": {
@@ -6182,6 +6281,10 @@
           }
         }
       }
+    },
+    "source_change_failed": {
+      "title": "Priskällan för ”{home}” byttes inte",
+      "description": "Bytet av ”{home}” från {provider} till {new_provider} lyckades inte. Hemmet använder fortfarande {provider}; loggen säger varför. Starta bytet igen i hemmets inställningar."
     }
   },
   "exceptions": {
@@ -7855,8 +7958,7 @@
         "price_parts": "**Kontrollera dina priskomponenter.** Priset från {new_provider} innehåller: {new_parts}. Priset från {provider} innehåller: {old_parts}.",
         "no_exchange_price": "**Inget börspris längre.** {new_provider} anger inte börspriset. Procentsatser av det, påslag, statligt stöd och ett fast energipris räknas inte längre, och ett inmatningspris utan fast ersättning har inget värde.",
         "currency": "**Valutan ändras från {old_currency} till {new_currency}.** Angivna belopp behåller sina siffror och gäller nu i {new_currency}, visningsenheten återställs till den vanliga, och Home Assistant kan fråga vad som ska hända med statistiken hittills.",
-        "empty_entry": "{entry} är fortfarande konfigurerad utan hem. Ta bort den under Enheter och tjänster om du inte längre behöver den.",
-        "move_hint": "För att flytta ett hem du redan har hit, välj inget och använd sedan **Byt priskälla** i det hemmets inställningar. Ställer du in det här först erbjuder det steget att ersätta det."
+        "empty_entry": "{entry} är fortfarande konfigurerad utan hem. Ta bort den under Enheter och tjänster om du inte längre behöver den."
       }
     },
     "exchange_service": {
@@ -7889,8 +7991,6 @@
     },
     "move_source": {
       "options": {
-        "none_set_up": "Ingen annan priskälla är inställd.",
-        "no_homes": "{source}: kontot har inget hem.",
         "failed": "{source}: kunde inte tillfrågas ({reason}).",
         "reason_auth": "inloggningen godtas inte längre",
         "reason_connection": "ingen anslutning",
@@ -7898,7 +7998,6 @@
         "reason_service_error": "svarade med ett fel",
         "reason_unknown": "oväntat fel",
         "reason_source_unavailable": "inte tillgänglig just nu, se Enheter och tjänster",
-        "help_add": "En annan källa lägger du till med **Lägg till integration** utan att välja något hem där. Öppna sedan den här sidan igen.",
         "stale": "{source}: kunde inte tillfrågas ({reason}), så detta är det senast kända.",
         "set_up": "– redan inställt som ”{title}”, ersätts"
       }
@@ -7946,6 +8045,11 @@
         "account_to_choose": "i `{new}` väljer du ditt Tibber-konto här",
         "maybe_renamed_attribute": "`{entity}`: om attributet `{found}` läses härifrån heter det nu `{use}`",
         "maybe_minutes": "`{entity}`: om attributet `{found}` läses härifrån är det nu i minuter, tidigare var det sekunder"
+      }
+    },
+    "move_target": {
+      "options": {
+        "another": "{source}, ett annat konto"
       }
     }
   }

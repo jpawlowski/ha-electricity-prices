@@ -30,6 +30,7 @@ CONF_CONFIRM = "confirm"
 # Form key of the homes selected during setup; each becomes a subentry
 CONF_HOMES = "homes"
 CONF_SOURCE_HOME = "source_home"
+CONF_SOURCE_TARGET = "source_target"
 CONF_CONFIRM_REPLACE = "confirm_replace"
 # Form keys of the services of exchange prices, in the order they are asked
 CONF_SERVICE_SLOT = "service_{}"

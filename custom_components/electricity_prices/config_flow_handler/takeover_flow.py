@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from custom_components.electricity_prices.api import ElectricityPricesTibberProvider
+from custom_components.electricity_prices.api import PROVIDERS, ElectricityPricesTibberProvider
 from custom_components.electricity_prices.api.tibber.provider import CREDENTIAL_TOKEN
-from custom_components.electricity_prices.const import DOMAIN, LOGGER
+from custom_components.electricity_prices.const import CONF_PROVIDER, DOMAIN, LOGGER
 from custom_components.electricity_prices.utils.takeover import (
     async_abandon_takeover,
     async_find_references,
@@ -250,9 +250,10 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
         return result.get("result")
 
     async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
-        """Create the entry for a takeover that another flow has prepared."""
+        """Create the entry that a takeover or the change of a home's price source has prepared."""
         await self.async_set_unique_id(import_data["unique_id"])
-        self._abort_if_unique_id_configured(description_placeholders={"provider": ElectricityPricesTibberProvider.name})
+        provider = PROVIDERS[import_data["data"][CONF_PROVIDER]]
+        self._abort_if_unique_id_configured(description_placeholders={"provider": provider.name})
         return self.async_create_entry(
             title=import_data["title"], data=import_data["data"], subentries=import_data["subentries"]
         )

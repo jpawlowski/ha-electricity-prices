@@ -7,10 +7,13 @@ and everything the user set on them.
 
 Where the target is a home that is set up already, the one that moves replaces it. It gets a key of its own there, so
 both exist side by side until the new source has set up the moved one; only then is the other removed.
+
+An account that is not set up yet gets its entry only when the user has confirmed the move, without a home of its own,
+and loses it again if the home does not arrive.
 """
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import partial
 from inspect import isawaitable
@@ -26,6 +29,7 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientUnreachableError,
 )
 from custom_components.electricity_prices.const import (
+    CONF_CREATED_FOR_MOVE,
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_HOME,
     CONF_HOME_KEY,
@@ -34,6 +38,7 @@ from custom_components.electricity_prices.const import (
     CONF_REPLACING,
     DOMAIN,
     LOGGER,
+    SUBENTRY_TYPE_HOME,
     get_default_currency_display,
     get_default_currency_for_country,
 )
@@ -43,19 +48,22 @@ from custom_components.electricity_prices.time_travel import entry_log, iter_tim
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
+    country_of,
     home_config_of_view,
     home_reference,
     iter_home_configs,
     new_home_key,
 )
-from custom_components.electricity_prices.utils.providers import find_provider, get_provider, source_name
+from custom_components.electricity_prices.utils.providers import create_provider, get_provider, source_name
 from custom_components.electricity_prices.utils.registry_move import ElectricityPricesUndoSteps, move_registry_entries
 from homeassistant.components.automation import automations_with_device, automations_with_entity
 from homeassistant.components.homeassistant.scene import scenes_with_entity
 from homeassistant.components.script import scripts_with_device, scripts_with_entity
-from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntryState, ConfigSubentry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .schemas import kind_label
@@ -82,18 +90,26 @@ MAX_USERS_NAMED = 10
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ElectricityPricesSourceTarget:
-    """A price zone or a home of another source."""
+class ElectricityPricesNewAccount:
+    """The entry an account that is not set up yet will get."""
 
-    entry: ConfigEntry
+    title: str
+    unique_id: str
+    data: dict[str, Any] = field(repr=False)
+    """With the credentials, which nothing else may hold or log."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ElectricityPricesSourceTarget:
+    """A price zone or a home of an account, set up or not."""
+
+    provider: type[ElectricityPricesProvider]
     home: ElectricityPricesHome
+    entry: ConfigEntry | None = None
+    """The entry of the account, None while it has none yet."""
+    new_account: ElectricityPricesNewAccount | None = None
     replaces: str | None = None
     """The subentry of this home where it is set up already, which the home that moves there replaces."""
-
-    @property
-    def key(self) -> str:
-        """Return what tells this target apart from every other."""
-        return f"{self.entry.entry_id}/{self.home.id}"
 
     @property
     def currency(self) -> str:
@@ -103,8 +119,29 @@ class ElectricityPricesSourceTarget:
     @property
     def price_basis(self) -> ElectricityPricesPriceBasis:
         """Return what its prices contain."""
-        home = ElectricityPricesHomeConfig(self.entry, _home_subentry(self, title="", options={}))
-        return home.price_basis
+        return self.provider.price_basis(country_of(self.home.as_dict(include_raw=False)))
+
+
+def targets_of(
+    provider: type[ElectricityPricesProvider],
+    account: ElectricityPricesAccount,
+    *,
+    entry: ConfigEntry | None = None,
+    new_account: ElectricityPricesNewAccount | None = None,
+) -> list[ElectricityPricesSourceTarget]:
+    """Return the homes of an account as targets."""
+    # Another home in a zone that is in use is a further home; a home of an account is there once
+    used = (
+        {}
+        if entry is None or provider.offers_zones
+        else {home.home_id: home.subentry_id for home in iter_home_configs(entry)}
+    )
+    return [
+        ElectricityPricesSourceTarget(
+            provider=provider, home=home, entry=entry, new_account=new_account, replaces=used.get(home.id)
+        )
+        for home in account.homes
+    ]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -149,59 +186,15 @@ class ElectricityPricesSourceChange:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ElectricityPricesSourceNote:
-    """What the page says about another source: why it offers nothing to move to, or that it did not answer."""
+    """What a page says about an account that did not answer."""
 
     name: str
     why: str
-    """`no_homes`, else why it could not be asked."""
     last_known: bool = False
-    """It could not be asked, and what was last known of its account stands in."""
-
-    @property
-    def failed(self) -> bool:
-        """Return whether it could not be asked."""
-        return self.why != "no_homes"
+    """What was last known of the account stands in."""
 
 
-async def async_list_targets(
-    hass: HomeAssistant, entry: ConfigEntry
-) -> tuple[list[ElectricityPricesSourceTarget], list[ElectricityPricesSourceNote]]:
-    """
-    Return the homes of the other sources a home of this entry could move to, and what to say about the sources.
-
-    A home of an account that is set up already is one of them; the home that moves there replaces it.
-
-    The notes on those that were asked come first, so that the page says what is known before what is not.
-    """
-    targets: list[ElectricityPricesSourceTarget] = []
-    notes: list[ElectricityPricesSourceNote] = []
-    for other in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
-        if other.entry_id == entry.entry_id:
-            continue
-        # An entry of a source this version does not have cannot take a home
-        if (provider := find_provider(other)) is None:
-            continue
-        name = source_name(provider, hass.config.language)
-        if other.state is not ConfigEntryState.LOADED:
-            notes.append(ElectricityPricesSourceNote(name=name, why="source_unavailable"))
-            continue
-        account, error = await _async_get_account(hass, other, provider)
-        if account is None:
-            notes.append(ElectricityPricesSourceNote(name=name, why=error or "unknown"))
-            continue
-        if error:
-            notes.append(ElectricityPricesSourceNote(name=name, why=error, last_known=True))
-        # Another home in a zone that is in use is a further home; a home of an account is there once
-        used = {} if provider.offers_zones else {home.home_id: home.subentry_id for home in iter_home_configs(other)}
-        if not account.homes:
-            notes.append(ElectricityPricesSourceNote(name=name, why="no_homes"))
-        targets += [
-            ElectricityPricesSourceTarget(entry=other, home=home, replaces=used.get(home.id)) for home in account.homes
-        ]
-    return targets, sorted(notes, key=lambda note: (note.failed, note.last_known))
-
-
-async def _async_get_account(
+async def async_get_account(
     hass: HomeAssistant, entry: ConfigEntry, provider: type[ElectricityPricesProvider]
 ) -> tuple[ElectricityPricesAccount | None, str | None]:
     """
@@ -238,20 +231,11 @@ async def _async_get_account(
 def format_sources(notes: list[ElectricityPricesSourceNote], texts: Mapping[str, str]) -> list[str]:
     """Return a line for each note on a source."""
     key = f"component.{DOMAIN}.selector.move_source.options"
-    return [
-        "- "
-        + texts[f"{key}.{'stale' if note.last_known else 'failed' if note.failed else note.why}"].format(
-            source=note.name, reason=texts[f"{key}.reason_{note.why}"] if note.failed else ""
-        )
-        for note in notes
-    ]
-
-
-def format_no_target(notes: list[ElectricityPricesSourceNote], texts: Mapping[str, str]) -> str:
-    """Return why there is nothing to move to, and what helps."""
-    key = f"component.{DOMAIN}.selector.move_source.options"
-    lines = "\n".join(format_sources(notes, texts)) or texts[f"{key}.none_set_up"]
-    return f"{lines}\n\n{texts[f'{key}.help_add']}"
+    lines = []
+    for note in notes:
+        text = texts[f"{key}.{'stale' if note.last_known else 'failed'}"]
+        lines.append(f"- {text.format(source=note.name, reason=texts[f'{key}.reason_{note.why}'])}")
+    return lines
 
 
 def check_can_change(
@@ -262,6 +246,11 @@ def check_can_change(
 
     Checked when the user confirms: since the page opened, an entry may have been reloaded, disabled or removed.
     """
+    if target.entry is None:
+        assert target.new_account is not None
+        if hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, target.new_account.unique_id):
+            return "source_account_added"
+        return None if entry.state.recoverable else "source_change_not_now"
     current = hass.config_entries.async_get_entry(target.entry.entry_id)
     if (
         current is None
@@ -334,7 +323,7 @@ def _views_of(entry: ConfigEntry, subentry_id: str) -> list[ConfigSubentry]:
     ]
 
 
-async def async_check_prices(target: ElectricityPricesSourceTarget) -> str | None:
+async def async_check_prices(hass: HomeAssistant, target: ElectricityPricesSourceTarget) -> str | None:
     """
     Return why the source has no price for the target right now, or None if it has one.
 
@@ -343,12 +332,20 @@ async def async_check_prices(target: ElectricityPricesSourceTarget) -> str | Non
     zone = ZoneInfo(target.home.timezone) if target.home.timezone else dt_util.get_default_time_zone()
     now = dt_util.now(zone)
     start = datetime(now.year, now.month, now.day, tzinfo=zone)
-    try:
-        prices = await target.entry.runtime_data.price_source.async_get_prices(
-            target.home, start, start + timedelta(days=1)
+    source = (
+        target.entry.runtime_data.price_source
+        if target.entry
+        else create_provider(
+            target.provider,
+            target.new_account.data if target.new_account else {},
+            session=async_get_clientsession(hass),
+            integration=await async_get_integration(hass, DOMAIN),
         )
+    )
+    try:
+        prices = await source.async_get_prices(target.home, start, start + timedelta(days=1))
     except ElectricityPricesApiClientError as err:
-        entry_log(target.entry, LOGGER).debug("No prices from the new source: %s", err)
+        LOGGER.debug("No prices from the new source: %s", err)
         # A missing day beside today does not keep the home from moving
         if not err.delivered:
             return _reason(err)
@@ -359,10 +356,10 @@ async def async_check_prices(target: ElectricityPricesSourceTarget) -> str | Non
 def _reason(error: ElectricityPricesApiClientError) -> str:
     """Return the key of the form error that says why the new source gave no prices."""
     if isinstance(error, ElectricityPricesApiClientAuthenticationError):
-        return "auth"
+        return "new_auth"
     if isinstance(error, ElectricityPricesApiClientRateLimitError):
-        return "rate_limited"
-    return "connection" if isinstance(error, ElectricityPricesApiClientUnreachableError) else "service_error"
+        return "new_rate_limited"
+    return "new_connection" if isinstance(error, ElectricityPricesApiClientUnreachableError) else "new_service_error"
 
 
 def describe_change(
@@ -370,7 +367,7 @@ def describe_change(
 ) -> ElectricityPricesSourceChange:
     """Return what moving a home to the target would change."""
     home = ElectricityPricesHomeConfig(entry, entry.subentries[subentry_id])
-    missing = HOME_DETAILS - get_provider(target.entry).home_details
+    missing = HOME_DETAILS - target.provider.home_details
     prefix = entity_unique_id(home.unique_id, "")
     names = [
         entity.name or entity.original_name or entity.entity_id
@@ -412,7 +409,7 @@ def format_change(
     key = f"component.{DOMAIN}.selector"
     values = {
         "provider": source_name(get_provider(entry), language),
-        "new_provider": source_name(get_provider(target.entry), language),
+        "new_provider": source_name(target.provider, language),
         "old_parts": _parts_names(texts, change.old_basis),
         "new_parts": _parts_names(texts, change.new_basis),
         "entities": ", ".join(change.missing_entities),
@@ -458,6 +455,58 @@ def options_for_currency(options: Mapping[str, Any], old: str, new: str) -> dict
     return result
 
 
+async def async_move_home(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    subentry_id: str,
+    target: ElectricityPricesSourceTarget,
+    answers: Mapping[str, Any] | None = None,
+    replaced: ElectricityPricesReplacedHome | None = None,
+) -> str | None:
+    """
+    Move a home to the target, creating the entry of an account that has none yet.
+
+    Returns:
+        Why the home did not move, in which case everything is as it was before, or None if it did.
+
+    """
+    if (account := target.new_account) is None:
+        return await async_change_source(hass, entry, subentry_id, target, answers, replaced)
+    if reason := check_can_change(hass, entry, subentry_id, target):
+        return reason
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_IMPORT},
+        data={
+            "title": account.title,
+            "unique_id": account.unique_id,
+            "data": {**account.data, CONF_CREATED_FOR_MOVE: True},
+            "subentries": [],
+        },
+    )
+    if (created := result.get("result")) is None:
+        return "source_change_failed"
+    reason: str | None = "source_change_failed"
+    try:
+        target = replace(target, entry=created, new_account=None)
+        reason = await async_change_source(hass, entry, subentry_id, target, answers, replaced)
+    finally:
+        await _async_settle_new_entry(hass, created, arrived=reason is None)
+    return reason
+
+
+async def _async_settle_new_entry(hass: HomeAssistant, entry: ConfigEntry, *, arrived: bool) -> None:
+    """Keep the entry that was created for the move where the home arrived, else remove it."""
+    # What stays of a move that could not be taken back keeps its entry, which the next start sorts out
+    if not any(subentry.subentry_type == SUBENTRY_TYPE_HOME for subentry in entry.subentries.values()):
+        if not arrived:
+            await hass.config_entries.async_remove(entry.entry_id)
+    elif arrived:
+        data = {name: value for name, value in entry.data.items() if name != CONF_CREATED_FOR_MOVE}
+        hass.config_entries.async_update_entry(entry, data=data)
+
+
 async def async_change_source(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -486,17 +535,19 @@ async def async_change_source(
     """
     if reason := check_can_change(hass, entry, subentry_id, target):
         return reason
-    if target.replaces and (
-        replaced is None or describe_replaced(hass, target.entry, target.replaces).lost != replaced.lost
-    ):
-        return "source_replaced_changed"
+    if target.entry and target.replaces:
+        # Once more: the home that gives way must lose no more than the user was told
+        if replaced is None or describe_replaced(hass, target.entry, target.replaces).lost != replaced.lost:
+            return "source_replaced_changed"
 
+    new_entry = target.entry
+    assert new_entry is not None
     old_home = entry.subentries[subentry_id]
     old_config = ElectricityPricesHomeConfig(entry, old_home)
     options = options_for_currency(old_config.options, get_home_currency(entry, old_config), target.currency)
     options.update(answers or {})
 
-    key = new_home_key(target.entry, target.home.id)
+    key = new_home_key(new_entry, target.home.id)
     new_subentries = [
         _home_subentry(target, title=old_home.title, options=options, subentry_id=subentry_id, key=key),
         *(_view_subentry(view, old_config.key, target.home.id, key) for view in _views_of(entry, subentry_id)),
@@ -504,38 +555,38 @@ async def async_change_source(
     if target.replaces:
         moved_home = new_subentries[0]
         new_subentries[0] = _with_data(moved_home, {**moved_home.data, CONF_REPLACING: target.replaces})
-    prefixes = (old_config.unique_id, f"{target.entry.unique_id}_{key}")
+    prefixes = (old_config.unique_id, f"{new_entry.unique_id}_{key}")
     log = entry_log(entry, LOGGER)
     undo = ElectricityPricesUndoSteps()
 
     try:
-        for unloading in (entry, target.entry):
+        for unloading in (entry, new_entry):
             await _async_unload(hass, unloading)
 
         # Once more: unloading takes a while, and nothing must come between this and adding the subentries
-        if reason := _check_holder(target.entry, target):
-            await _async_take_back(hass, entry, target.entry, undo)
+        if reason := _check_holder(new_entry, target):
+            await _async_take_back(hass, entry, new_entry, undo)
             return reason
 
         for new in new_subentries:
-            hass.config_entries.async_add_subentry(target.entry, new)
-            undo.subentries.append(partial(hass.config_entries.async_remove_subentry, target.entry, new.subentry_id))
+            hass.config_entries.async_add_subentry(new_entry, new)
+            undo.subentries.append(partial(hass.config_entries.async_remove_subentry, new_entry, new.subentry_id))
 
         ids = {new.subentry_id for new in new_subentries}
-        moved = move_registry_entries(hass, entry, target.entry, ids, prefixes)
+        moved = move_registry_entries(hass, entry, new_entry, ids, prefixes)
         undo.entities, undo.devices = moved.entities, moved.devices
 
-        await _async_set_up_target(hass, target.entry, subentry_id)
+        await _async_set_up_target(hass, new_entry, subentry_id)
     except Exception:
         log.exception("Changing the price source failed, the home stays where it was")
-        await _async_take_back(hass, entry, target.entry, undo)
+        await _async_take_back(hass, entry, new_entry, undo)
         return "source_change_failed"
 
     # Without a pause, so that the config entries are never saved with a part of this
     for subentry in new_subentries:
         hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
     if target.replaces:
-        _remove_replaced(hass, target.entry, target.replaces, subentry_id)
+        _remove_replaced(hass, new_entry, target.replaces, subentry_id)
     # Its setup also removes what the home and its views stored, which is of no use for the new source
     await hass.config_entries.async_setup(entry.entry_id)
     return None

@@ -29,8 +29,10 @@ from tests.test_octopus_germany import CREDENTIALS, GO, OctopusServer, agreement
 from .test_source_change import (
     _add_view,
     _add_zone,
+    _choose_place,
+    _confirm_page,
     _fail_moving_a_device,
-    _open_move_page,
+    _finish,
     _register,
     _registry,
     _zone_entry,
@@ -94,25 +96,12 @@ async def _set_up_settings(
     return number.entity_id, switch.entity_id
 
 
-async def _confirm_page(
-    hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ConfigEntry, home_id: str
-) -> dict[str, Any]:
-    result = await _open_move_page(hass, entry, subentry_id)
-    assert result["step_id"] == "change_source"
-    return dict(
-        await hass.config_entries.subentries.async_configure(
-            result["flow_id"], {"source_home": f"{target.entry_id}/{home_id}"}
-        )
-    )
-
-
 async def _replace(
     hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ConfigEntry, home_id: str
 ) -> dict[str, Any]:
     page = await _confirm_page(hass, entry, subentry_id, target, home_id)
     result = await hass.config_entries.subentries.async_configure(page["flow_id"], {"confirm_replace": True})
-    await hass.async_block_till_done()
-    return dict(result)
+    return await _finish(hass, result)
 
 
 def _left_of(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> list[Any]:
@@ -127,16 +116,20 @@ def _left_of(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> list[
 
 
 async def test_a_home_that_is_set_up_is_offered_and_marked(
-    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, tibber_viewer: dict[str, Any]
 ) -> None:
     zone = await _add_zone(hass, exchange, "DE-LU")
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-2", "appNickname": "Cabin"})
+    await init_integration.runtime_data.homes[TEST_HOME_SUBENTRY_ID].coordinator.refresh_user_data()
 
-    result = await _open_move_page(hass, exchange, zone)
+    result = await _choose_place(hass, exchange, zone, f"entry:{init_integration.entry_id}")
 
+    assert result["step_id"] == "change_source_home"
     [selector] = result["data_schema"].schema.values()
-    [option] = selector.config["options"]
-    assert "already set up as" in option["label"]
-    assert init_integration.subentries[TEST_HOME_SUBENTRY_ID].title in option["label"]
+    marked, free = (option["label"] for option in selector.config["options"])
+    assert "already set up as" in marked
+    assert init_integration.subentries[TEST_HOME_SUBENTRY_ID].title in marked
+    assert free == "Cabin"
 
 
 async def test_the_warning_says_what_goes_and_needs_a_tick(
@@ -272,8 +265,9 @@ async def test_a_failure_leaves_both_homes(
     }[failure]
 
     with failing():
-        result = await hass.config_entries.subentries.async_configure(page["flow_id"], {"confirm_replace": True})
-        await hass.async_block_till_done()
+        result = await _finish(
+            hass, await hass.config_entries.subentries.async_configure(page["flow_id"], {"confirm_replace": True})
+        )
 
     assert result["reason"] == "source_change_failed"
     assert [
@@ -327,8 +321,9 @@ async def test_a_home_that_goes_while_the_entries_unload_is_taken_back(
         return done
 
     with patch.object(hass.config_entries, "async_unload", AsyncMock(side_effect=unload)):
-        result = await hass.config_entries.subentries.async_configure(page["flow_id"], {"confirm_replace": True})
-        await hass.async_block_till_done()
+        result = await _finish(
+            hass, await hass.config_entries.subentries.async_configure(page["flow_id"], {"confirm_replace": True})
+        )
 
     assert result["reason"] == "source_replaced_changed"
     assert list(exchange.subentries) == [zone]

@@ -22,7 +22,7 @@ from custom_components.electricity_prices.const import (
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -32,6 +32,8 @@ from tests.fees_question import answer_fees
 from tests.test_smard import serve_smard
 
 # Several homes with all their entities are set up more than once, which takes a slow runner over ten seconds
+from .test_source_change import _move
+
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.freeze_time("2026-12-29T11:05:00+00:00"),
@@ -308,15 +310,7 @@ async def test_a_home_moves_into_a_zone_in_use_and_back(hass: HomeAssistant, ini
     old_unique_ids = _unique_ids(hass, tibber, TEST_HOME_SUBENTRY_ID)
 
     async def move(source: ConfigEntry, target: ConfigEntry, home_id: str) -> None:
-        subentries = hass.config_entries.subentries
-        result = await subentries.async_init(
-            (source.entry_id, SUBENTRY_TYPE_HOME),
-            context={"source": SOURCE_RECONFIGURE, "subentry_id": TEST_HOME_SUBENTRY_ID},
-        )
-        result = await subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
-        result = await subentries.async_configure(result["flow_id"], {"source_home": f"{target.entry_id}/{home_id}"})
-        result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {}))
-        await hass.async_block_till_done()
+        result = await _move(hass, source, TEST_HOME_SUBENTRY_ID, target, home_id)
         assert result["reason"] == "source_changed"
 
     await move(tibber, exchange, "DE-LU")

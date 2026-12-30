@@ -598,7 +598,7 @@ async def test_a_home_moves_although_another_day_is_missing(source: _Source) -> 
     target = MagicMock(home=HOME)
     target.entry.runtime_data.price_source.async_get_prices = AsyncMock(side_effect=error)
 
-    assert await async_check_prices(target) is None
+    assert await async_check_prices(MagicMock(), target) is None
 
 
 async def test_the_other_ranges_are_asked_for_after_an_answer_with_days_missing() -> None:

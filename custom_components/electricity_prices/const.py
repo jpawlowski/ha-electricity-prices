@@ -118,6 +118,8 @@ CONF_HOME_KEY = "home_key"
 # In the data of a home that moved: the home it is about to replace, then the one it has replaced (see registry_move.py)
 CONF_REPLACING = "replacing"
 CONF_REPLACED = "replaced"
+# In the data of an entry that was created to move a home there, until the home has arrived
+CONF_CREATED_FOR_MOVE = "created_for_move"
 CONF_OPTIONS = "options"
 CONF_PRICE_COMPONENTS = "price_components"
 CONF_FEED_IN = "feed_in"

@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.const import CONF_REPLACED, CONF_REPLACING, DOMAIN, LOGGER, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import (
+    CONF_CREATED_FOR_MOVE,
+    CONF_REPLACED,
+    CONF_REPLACING,
+    DOMAIN,
+    LOGGER,
+    SUBENTRY_TYPE_HOME,
+)
 from custom_components.electricity_prices.time_travel import entry_log, iter_time_travel_subentries
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -156,6 +163,7 @@ def finish_interrupted_moves(hass: HomeAssistant) -> None:
                 _remove_copy(hass, other, subentry_id)
 
     _finish_replacements(hass)
+    _finish_new_entries(hass)
 
 
 def _finish_replacements(hass: HomeAssistant) -> None:
@@ -169,6 +177,20 @@ def _finish_replacements(hass: HomeAssistant) -> None:
                 _remove_orphans(hass, entry)
             data = {name: value for name, value in subentry.data.items() if name != CONF_REPLACED}
             hass.config_entries.async_update_subentry(entry, subentry, data=data)
+
+
+def _finish_new_entries(hass: HomeAssistant) -> None:
+    """Remove an entry that was created for a home which did not arrive, and keep the one where it did."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if CONF_CREATED_FOR_MOVE not in entry.data:
+            continue
+        if any(subentry.subentry_type == SUBENTRY_TYPE_HOME for subentry in entry.subentries.values()):
+            data = {name: value for name, value in entry.data.items() if name != CONF_CREATED_FOR_MOVE}
+            hass.config_entries.async_update_entry(entry, data=data)
+        else:
+            entry_log(entry, LOGGER).info("Removing the entry of an account that no home arrived at")
+            # Not awaited: this runs during the setup of the integration, which removing an entry waits for
+            hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
 
 
 def _remove_orphans(hass: HomeAssistant, entry: ConfigEntry) -> None:
