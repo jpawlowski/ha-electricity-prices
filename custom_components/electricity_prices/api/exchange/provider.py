@@ -25,6 +25,7 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientUnreachableError,
     with_delivered,
 )
+from custom_components.electricity_prices.api.exchange_service import others_wait
 from custom_components.electricity_prices.api.nord_pool import ElectricityPricesNordPoolService
 from custom_components.electricity_prices.api.price_basis import ElectricityPricesPriceBasis
 from custom_components.electricity_prices.api.provider import ElectricityPricesProvider
@@ -250,27 +251,31 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
         service = self._services[key]
         spans = _spans(days, timedelta(days=1) if service.asks_by_day else NEAR)
 
-        for index, span in enumerate(spans):
-            number = next(self._numbers)
-            try:
-                intervals = await service.async_get_prices(
-                    request.zone, _midnight(span[0]), _midnight(span[-1] + timedelta(days=1))
-                )
-            except ElectricityPricesApiClientError as error:
-                self._pause(key, error, request)
-                request.failed(key, [day for rest in spans[index:] for day in rest], error)
-                return
-            if (paused := self._paused.get(key)) is None or paused[2] < number:
-                self._paused.pop(key, None)
-                self._report_token(key, rejected=False)
-            answered = request.answered(key, span, intervals)
-            if not stands_in:
-                continue
-            for day, (covered, added) in answered.items():
-                # Zeros are only believed once everybody has been asked about them, every time
-                if not added and day <= request.today and day in request.pending and day not in request.zeros:
-                    self._lacked[key, request.zone.code, day] = (now + ASK_STAND_IN_AGAIN_AFTER, covered)
-                    _trim(self._lacked)
+        waiting = others_wait.set(key != request.candidates[-1])
+        try:
+            for index, span in enumerate(spans):
+                number = next(self._numbers)
+                try:
+                    intervals = await service.async_get_prices(
+                        request.zone, _midnight(span[0]), _midnight(span[-1] + timedelta(days=1))
+                    )
+                except ElectricityPricesApiClientError as error:
+                    self._pause(key, error, request)
+                    request.failed(key, [day for rest in spans[index:] for day in rest], error)
+                    return
+                if (paused := self._paused.get(key)) is None or paused[2] < number:
+                    self._paused.pop(key, None)
+                    self._report_token(key, rejected=False)
+                answered = request.answered(key, span, intervals)
+                if not stands_in:
+                    continue
+                for day, (covered, added) in answered.items():
+                    # Zeros are only believed once everybody has been asked about them, every time
+                    if not added and day <= request.today and day in request.pending and day not in request.zeros:
+                        self._lacked[key, request.zone.code, day] = (now + ASK_STAND_IN_AGAIN_AFTER, covered)
+                        _trim(self._lacked)
+        finally:
+            others_wait.reset(waiting)
 
     def _has_nothing_to_add(self, key: str, day: date, request: _Request) -> bool:
         """

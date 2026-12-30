@@ -249,6 +249,9 @@
       "no_credentials": "{provider} heeft geen toegangsgegevens nodig, dus hier valt niets te wijzigen. De instellingen van een huis open je met het tandwiel ernaast.",
       "source_already_configured": "{provider} is al ingesteld. Om nog een huis of prijszone toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
       "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**."
+    },
+    "progress": {
+      "check_token": "{provider} controleert je token. Dit kan tot een minuut duren."
     }
   },
   "common": {

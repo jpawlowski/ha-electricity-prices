@@ -249,6 +249,9 @@
       "no_credentials": "{provider} braucht keine Zugangsdaten, hier gibt es also nichts zu ändern. Die Einstellungen eines Zuhauses öffnest du mit dem Zahnrad daneben.",
       "source_already_configured": "{provider} ist bereits eingerichtet. Um ein weiteres Zuhause oder eine weitere Preiszone hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",
       "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu."
+    },
+    "progress": {
+      "check_token": "{provider} prüft dein Token. Das kann bis zu einer Minute dauern."
     }
   },
   "common": {

@@ -5,6 +5,7 @@ The steps of the services set the source up and change it later. A service that 
 own texts: `service_<key>` in the setup, `reconfigure_<key>` later and `reauth_<key>` for a rejected token.
 """
 
+import asyncio
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -42,6 +43,9 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
     _pending: list[str]
     # "service" in the setup, "reconfigure" for an entry that exists
     _reason = "service"
+    # The check of a token that is running, with what was entered, and whether the dialog shows its progress
+    _check: tuple[asyncio.Task[str | None], dict[str, Any]] | None = None
+    _check_shown = False
 
     def exchange_service_step(self, step: str) -> Callable[..., Any] | None:
         """Return the step of a service, which Home Assistant looks up by name."""
@@ -192,15 +196,22 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         # A token that is there may stay
         kept = bool(service.credentials) and all(self._credentials.get(field.key) for field in service.credentials)
         error = None
-        if user_input is not None:
+        outcome = None
+        if self._check is not None:
+            outcome = self._check_token(step_id, service)
+        elif user_input is not None:
             entered = {field.key: value for field in service.credentials if (value := user_input.get(field.key))}
             if confirm and not user_input.get(CONF_CONFIRM):
                 error = "not_confirmed"
             elif not kept and len(entered) < len(service.credentials):
                 # An empty field is no token
                 error = "auth"
-            elif entered:
-                error = await async_check_service(self.hass, service, entered)
+            else:
+                outcome = self._check_token(step_id, service, entered) if entered else (None, entered)
+        if isinstance(outcome, dict):
+            return outcome
+        if outcome is not None:
+            error, entered = outcome
             if error is None:
                 self._credentials |= entered
                 self._pending.remove(service.key)
@@ -212,6 +223,41 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
             errors={"base": error} if error else None,
             description_placeholders=_placeholders(service),
         )
+
+    def _check_token(
+        self, step_id: str, service: type[ElectricityPricesExchangeService], entered: dict[str, Any] | None = None
+    ) -> ConfigFlowResult | tuple[str | None, dict[str, Any]]:
+        """
+        Start or follow the check of a token, which can take up to a minute.
+
+        Args:
+            step_id: The step that asks, which Home Assistant calls again when the check ends.
+            service: The service the token is for.
+            entered: What to check, or None to follow the check that runs.
+
+        Returns:
+            What the dialog shows meanwhile, or the key of the error (None for none) with what was entered.
+
+        """
+        if entered is not None:
+            self._check = (self.hass.async_create_task(async_check_service(self.hass, service, entered)), entered)
+            self._check_shown = False
+        assert self._check is not None
+        task, entered = self._check
+        if not task.done():
+            self._check_shown = True
+            return self.async_show_progress(
+                step_id=step_id,
+                progress_action="check_token",
+                progress_task=task,
+                description_placeholders=_placeholders(service),
+            )
+        if self._check_shown:
+            # A progress step has to be closed before anything else can follow it
+            self._check_shown = False
+            return self.async_show_progress_done(next_step_id=step_id)
+        self._check = None
+        return task.result(), entered
 
     async def async_step_reauth_exchange(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Ask for a new token of the service that rejected its own."""
@@ -226,19 +272,27 @@ class ElectricityPricesExchangeSteps(ConfigFlow):
         self, service: type[ElectricityPricesExchangeService], user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Replace the token of a service that rejected it."""
+        step_id = f"reauth_{service.key}"
         error = None
-        if user_input is not None:
+        outcome = None
+        if self._check is not None:
+            outcome = self._check_token(step_id, service)
+        elif user_input is not None:
             if all(user_input.get(field.key) for field in service.credentials):
-                error = await async_check_service(self.hass, service, user_input)
+                outcome = self._check_token(step_id, service, user_input)
             else:
                 error = "auth"
+        if isinstance(outcome, dict):
+            return outcome
+        if outcome is not None:
+            error, entered = outcome
             if error is None:
                 entry = self._get_reauth_entry()
-                data = ElectricityPricesExchangeProvider.config_from(entry.data) | user_input
+                data = ElectricityPricesExchangeProvider.config_from(entry.data) | entered
                 return self._update_exchange_entry(entry, data, "reauth")
 
         return self.async_show_form(
-            step_id=f"reauth_{service.key}",
+            step_id=step_id,
             data_schema=get_credentials_schema(service),
             errors={"base": error} if error else None,
             description_placeholders=_placeholders(service),

@@ -41,4 +41,5 @@ It has not been tested with a real token yet. Compare the first prices with thos
 
 - Where a zone has several day-ahead auctions, the integration uses only the main one, which is the coupled European one where the zone takes part in it.
 - In Ireland and Portugal, the price of the last hour of a day (23:00 to midnight) comes with the auction of the next day. Until about 13:00, today ends an hour early, and so does tomorrow after that. This affects the average, the lowest and the highest price of the day.
+- ENTSO-E often takes more than ten seconds to answer, also when it checks a token in the setup. The integration waits up to a minute for it, or half a minute where another service stands behind it for your zone and can deliver meanwhile.
 - A rejected token raises a repair notice while you have another service for your zone, see [How standing in works](exchange-prices.md#how-standing-in-works).

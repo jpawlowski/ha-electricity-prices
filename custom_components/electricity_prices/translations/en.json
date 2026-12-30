@@ -249,6 +249,9 @@
       "no_credentials": "{provider} needs no access data, so there is nothing to change here. The settings of a home open with the gear icon next to it.",
       "source_already_configured": "{provider} is already set up. To add another home or price zone, open the integration and select **Add home**.",
       "source_gone": "This entry uses a price source that this version no longer has. Remove it and add the integration again with **Exchange prices**."
+    },
+    "progress": {
+      "check_token": "{provider} is checking your token. This can take up to a minute."
     }
   },
   "common": {

@@ -249,6 +249,9 @@
       "no_credentials": "{provider} trenger ingen tilgangsdata, så det er ingenting å endre her. Innstillingene til et hjem åpner du med tannhjulet ved siden av.",
       "source_already_configured": "{provider} er allerede satt opp. For å legge til et hjem eller prisområde til åpner du integrasjonen og velger **Legg til hjem**.",
       "source_gone": "Denne oppføringen bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern den og legg til integrasjonen på nytt med **Børspriser**."
+    },
+    "progress": {
+      "check_token": "{provider} kontrollerer tokenet ditt. Det kan ta opptil ett minutt."
     }
   },
   "common": {

@@ -249,6 +249,9 @@
       "no_credentials": "{provider} behöver inga åtkomstuppgifter, så här finns inget att ändra. Inställningarna för ett hem öppnar du med kugghjulet bredvid.",
       "source_already_configured": "{provider} är redan konfigurerat. Om du vill lägga till ett hem eller elområde till öppnar du integrationen och väljer **Lägg till hem**.",
       "source_gone": "Den här posten använder en priskälla som inte längre finns i den här versionen. Ta bort den och lägg till integrationen igen med **Börspriser**."
+    },
+    "progress": {
+      "check_token": "{provider} kontrollerar din token. Det kan ta upp till en minut."
     }
   },
   "common": {
