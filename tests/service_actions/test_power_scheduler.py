@@ -1,7 +1,9 @@
 """Unit tests for charging power scheduling helpers."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from zoneinfo import ZoneInfo
+
+import pytest
 
 from custom_components.electricity_prices.logic.charging.deadline_solver import resolve_deadline
 from custom_components.electricity_prices.logic.charging.power_scheduler import (
@@ -10,8 +12,7 @@ from custom_components.electricity_prices.logic.charging.power_scheduler import 
 )
 
 
-def _make_intervals(prices: list[float]) -> list[dict[str, object]]:
-    base = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
+def _make_intervals(prices: list[float], base: datetime = datetime(2026, 1, 1, tzinfo=UTC)) -> list[dict[str, object]]:
     return [
         {
             "startsAt": (base + timedelta(minutes=15 * index)).isoformat(),
@@ -69,6 +70,7 @@ def test_apply_segment_constraints_bridges_and_trims_to_target() -> None:
         candidates,
         charging_efficiency=1.0,
         max_cycles_per_day=1,
+        day_timezone=UTC,
         target_grid_energy_kwh=3.0,
         interval_minutes=15,
     )
@@ -94,6 +96,7 @@ def test_apply_segment_constraints_never_trims_below_target() -> None:
         schedule,
         candidates,
         charging_efficiency=1.0,
+        day_timezone=UTC,
         target_grid_energy_kwh=1.5,
         interval_minutes=15,
     )
@@ -120,6 +123,7 @@ def test_apply_segment_constraints_respects_protected_starts() -> None:
         candidates,
         charging_efficiency=1.0,
         max_cycles_per_day=1,
+        day_timezone=UTC,
         target_grid_energy_kwh=2.0,
         protected_starts=frozenset({protected_start}),
         interval_minutes=15,
@@ -129,6 +133,55 @@ def test_apply_segment_constraints_respects_protected_starts() -> None:
     assert schedule["total_grid_energy_kwh"] == 2.0
     starts = {interval["startsAt"] for interval in schedule["intervals"]}
     assert protected_start in starts
+
+
+def _limit_to_one_cycle_a_day(candidates: list[dict[str, object]], energy: float, day_timezone: tzinfo) -> list[str]:
+    """Plan at 4 kW with one cycle a day and return the starts of the segments."""
+    schedule = build_power_schedule(candidates, energy, max_charge_power_w=4000, charging_efficiency=1.0)
+    schedule, warnings = apply_segment_constraints(
+        schedule,
+        candidates,
+        charging_efficiency=1.0,
+        max_cycles_per_day=1,
+        day_timezone=day_timezone,
+        target_grid_energy_kwh=energy,
+    )
+    assert warnings == []
+    return [segment["start"] for segment in schedule["segments"]]
+
+
+def test_max_cycles_applies_to_each_day_of_a_longer_range() -> None:
+    """One cheap quarter hour on each of two days is one cycle a day, not two in one."""
+    prices = [0.50] * 192
+    prices[8] = prices[96 + 8] = 0.10
+    candidates = _make_intervals(prices)
+
+    starts = _limit_to_one_cycle_a_day(candidates, 2.0, UTC)
+
+    assert starts == [candidates[8]["startsAt"], candidates[96 + 8]["startsAt"]]
+
+
+def test_a_segment_over_midnight_counts_on_the_day_it_begins() -> None:
+    """The evening's cycle may run into the next day, which still has its own."""
+    base = datetime(2026, 1, 1, 23, 0, tzinfo=UTC)
+    # 23:45 and 00:00, then 01:00 on the second day
+    candidates = _make_intervals([0.9, 0.9, 0.9, 0.1, 0.1, 0.9, 0.9, 0.9, 0.2, 0.9], base)
+
+    starts = _limit_to_one_cycle_a_day(candidates, 3.0, UTC)
+
+    assert starts == [candidates[3]["startsAt"], candidates[8]["startsAt"]]
+
+
+@pytest.mark.parametrize(
+    ("day_timezone", "segments"),
+    [pytest.param(UTC, 1, id="one-day-in-utc"), pytest.param(ZoneInfo("Europe/Berlin"), 2, id="two-days-in-berlin")],
+)
+def test_the_day_is_that_of_the_home(day_timezone: tzinfo, segments: int) -> None:
+    """22:30 and 23:30 UTC are on two days of a home an hour ahead."""
+    base = datetime(2026, 1, 1, 22, 30, tzinfo=UTC)
+    candidates = _make_intervals([0.1, 0.9, 0.9, 0.9, 0.1], base)
+
+    assert len(_limit_to_one_cycle_a_day(candidates, 2.0, day_timezone)) == segments
 
 
 def test_resolve_deadline_next_peak_period() -> None:

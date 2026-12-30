@@ -7559,7 +7559,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximalt antal laddcykler per dag",
-          "description": "Begränsa hur många separata laddsegment som får användas per dag. Planeraren behåller de billigaste segmenten inom denna gräns."
+          "description": "Begränsa hur många separata laddsegment som får användas per dag. Planeraren behåller de billigaste segmenten inom denna gräns. Ett segment räknas på den dag det börjar, även när det pågår över midnatt."
         }
       }
     },

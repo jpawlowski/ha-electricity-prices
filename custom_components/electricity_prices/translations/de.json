@@ -7559,7 +7559,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximale Ladezyklen pro Tag",
-          "description": "Begrenzt, wie viele separate Ladesegmente pro Tag genutzt werden dürfen. Der Planer behält die günstigsten Segmente innerhalb dieser Grenze."
+          "description": "Begrenzt, wie viele separate Ladesegmente pro Tag genutzt werden dürfen. Der Planer behält die günstigsten Segmente innerhalb dieser Grenze. Ein Segment zählt an dem Tag, an dem es beginnt, auch wenn es über Mitternacht läuft."
         }
       }
     },

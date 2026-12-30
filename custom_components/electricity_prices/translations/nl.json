@@ -7559,7 +7559,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximaal aantal laadcycli per dag",
-          "description": "Beperk hoeveel afzonderlijke laadsegmenten per dag mogen worden gebruikt. De planner behoudt de goedkoopste segmenten binnen deze limiet."
+          "description": "Beperk hoeveel afzonderlijke laadsegmenten per dag mogen worden gebruikt. De planner behoudt de goedkoopste segmenten binnen deze limiet. Een segment telt op de dag waarop het begint, ook als het na middernacht doorloopt."
         }
       }
     },

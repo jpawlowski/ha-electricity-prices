@@ -7559,7 +7559,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maksimalt antall ladesykluser per dag",
-          "description": "Begrens hvor mange separate ladesegmenter som kan brukes per dag. Planleggeren beholder de billigste segmentene innenfor denne grensen."
+          "description": "Begrens hvor mange separate ladesegmenter som kan brukes per dag. Planleggeren beholder de billigste segmentene innenfor denne grensen. Et segment teller på dagen det begynner, også når det varer over midnatt."
         }
       }
     },

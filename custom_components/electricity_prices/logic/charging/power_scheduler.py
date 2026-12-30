@@ -1,6 +1,7 @@
 """Power allocation helpers for the plan_charging service."""
 
-from datetime import datetime, timedelta
+from collections import Counter
+from datetime import date, datetime, timedelta, tzinfo
 from itertools import pairwise
 import math
 from typing import Any
@@ -218,17 +219,28 @@ def _add_interval_if_available(
     return True
 
 
+def _days_over_cycle_limit(segments: list[dict[str, Any]], max_cycles_per_day: int, day_timezone: tzinfo) -> set[date]:
+    """
+    Return the calendar days on which more charging segments begin than allowed.
+
+    A segment counts once, on the day it begins, also when it runs past midnight: it is one cycle of the battery.
+    """
+    begun = Counter(_interval_start(segment["intervals"][0]).astimezone(day_timezone).date() for segment in segments)
+    return {day for day, count in begun.items() if count > max_cycles_per_day}
+
+
 def _constraints_satisfied(
     intervals: list[dict[str, Any]],
     *,
     max_cycles_per_day: int | None,
+    day_timezone: tzinfo,
     min_charge_duration_minutes: int | None,
     interval_minutes: int,
 ) -> bool:
     """Check whether current interval selection satisfies active constraints."""
     grouped_segments = group_intervals_into_segments(intervals)
 
-    if max_cycles_per_day and len(grouped_segments) > max_cycles_per_day:
+    if max_cycles_per_day and _days_over_cycle_limit(grouped_segments, max_cycles_per_day, day_timezone):
         return False
 
     if min_charge_duration_minutes:
@@ -325,17 +337,27 @@ def _merge_for_max_cycles(
     charging_efficiency: float,
     interval_minutes: int,
     max_cycles_per_day: int,
+    day_timezone: tzinfo,
     warnings: list[str],
 ) -> None:
-    """Bridge cheapest gaps until the cycle limit is satisfied."""
+    """
+    Bridge the cheapest gaps until no day has more segments beginning than the limit allows.
+
+    Only a gap before a segment that begins on such a day helps. Its left neighbor may be of the day before, then the
+    two become one cycle of that day.
+    """
     while True:
         selected_intervals = sorted(selected_map.values(), key=_interval_start)
         segments = group_intervals_into_segments(selected_intervals)
-        if len(segments) <= max_cycles_per_day:
+        days_over = _days_over_cycle_limit(segments, max_cycles_per_day, day_timezone)
+        if not days_over:
             break
 
         best_gap: tuple[float, list[dict[str, Any]]] | None = None
         for left, right in pairwise(segments):
+            if _interval_start(right["intervals"][0]).astimezone(day_timezone).date() not in days_over:
+                continue
+
             left_end_index = candidate_index[left["intervals"][-1]["startsAt"]]
             right_start_index = candidate_index[right["intervals"][0]["startsAt"]]
             gap = candidates_sorted[left_end_index + 1 : right_start_index]
@@ -375,6 +397,7 @@ def _collect_removable_edge_indices(
     total_grid_energy: float,
     target_grid_energy_kwh: float,
     max_cycles_per_day: int | None,
+    day_timezone: tzinfo,
     min_charge_duration_minutes: int | None,
     interval_minutes: int,
     protected_starts: frozenset[str] | None,
@@ -409,6 +432,7 @@ def _collect_removable_edge_indices(
             if not _constraints_satisfied(
                 new_selection,
                 max_cycles_per_day=max_cycles_per_day,
+                day_timezone=day_timezone,
                 min_charge_duration_minutes=min_charge_duration_minutes,
                 interval_minutes=interval_minutes,
             ):
@@ -424,6 +448,7 @@ def _trim_to_target_energy(
     *,
     target_grid_energy_kwh: float,
     max_cycles_per_day: int | None,
+    day_timezone: tzinfo,
     min_charge_duration_minutes: int | None,
     interval_minutes: int,
     protected_starts: frozenset[str] | None = None,
@@ -443,6 +468,7 @@ def _trim_to_target_energy(
             total_grid_energy=total_grid_energy,
             target_grid_energy_kwh=target_grid_energy_kwh,
             max_cycles_per_day=max_cycles_per_day,
+            day_timezone=day_timezone,
             min_charge_duration_minutes=min_charge_duration_minutes,
             interval_minutes=interval_minutes,
             protected_starts=protected_starts,
@@ -464,11 +490,14 @@ def apply_segment_constraints(
     charging_efficiency: float,
     min_charge_duration_minutes: int | None = None,
     max_cycles_per_day: int | None = None,
+    day_timezone: tzinfo,
     target_grid_energy_kwh: float | None = None,
     protected_starts: frozenset[str] | None = None,
     interval_minutes: int = 15,
 ) -> tuple[dict[str, Any], list[str]]:
     """Extend/bridge selected intervals to satisfy segment duration and cycle constraints.
+
+    ``day_timezone`` is that of the home; ``max_cycles_per_day`` counts per calendar day in it.
 
     ``protected_starts`` marks intervals (by ``startsAt``) that must never be removed while
     trimming to ``target_grid_energy_kwh``, e.g. intervals required to meet a deadline.
@@ -503,6 +532,7 @@ def apply_segment_constraints(
             charging_efficiency=charging_efficiency,
             interval_minutes=interval_minutes,
             max_cycles_per_day=max_cycles_per_day,
+            day_timezone=day_timezone,
             warnings=warnings,
         )
 
@@ -511,6 +541,7 @@ def apply_segment_constraints(
             selected_map,
             target_grid_energy_kwh=target_grid_energy_kwh,
             max_cycles_per_day=max_cycles_per_day,
+            day_timezone=day_timezone,
             min_charge_duration_minutes=min_charge_duration_minutes,
             interval_minutes=interval_minutes,
             protected_starts=protected_starts,

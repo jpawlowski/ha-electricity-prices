@@ -432,6 +432,7 @@ class _PlanContext:
     grid_import_limit_w: int | None
     min_charge_duration_minutes: int | None
     max_cycles_per_day: int | None
+    home_tz: ZoneInfo
     smooth_outliers: bool
     expected_discharge_price_base: float | None
     reserve_for_discharge: bool
@@ -580,6 +581,7 @@ def _attempt_plan(
         charging_efficiency=ctx.charging_efficiency,
         min_charge_duration_minutes=ctx.min_charge_duration_minutes,
         max_cycles_per_day=ctx.max_cycles_per_day,
+        day_timezone=ctx.home_tz,
         target_grid_energy_kwh=effective_energy_needed_grid_kwh,
         protected_starts=protected_starts,
         interval_minutes=INTERVAL_MINUTES,
@@ -805,6 +807,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         grid_import_limit_w=grid_import_limit_w,
         min_charge_duration_minutes=min_charge_duration_minutes,
         max_cycles_per_day=max_cycles_per_day,
+        home_tz=home_tz,
         smooth_outliers=smooth_outliers,
         expected_discharge_price_base=expected_discharge_price_base,
         reserve_for_discharge=reserve_for_discharge,

@@ -7559,7 +7559,7 @@
         },
         "max_cycles_per_day": {
           "name": "Maximum Charge Cycles Per Day",
-          "description": "Limit how many separate charging segments may be used per day. The planner keeps the cheapest segments within this limit."
+          "description": "Limit how many separate charging segments may be used per day. The planner keeps the cheapest segments within this limit. A segment counts on the day it begins, also when it runs past midnight."
         }
       }
     },
