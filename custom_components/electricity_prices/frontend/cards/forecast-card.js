@@ -85,7 +85,7 @@ import {
 } from "./data.js";
 import { REPEAT_MARKS, dayBounds, homeCalendar } from "./time.js";
 import { STYLE } from "./styles.js";
-import { ElectricityPricesCardBase, inCardWindow, loadEditors, validateWindowCards } from "./base.js";
+import { ElectricityPricesCardBase, inCardWindow, editorElement, validateWindowCards } from "./base.js";
 
 function periodBadge(kind, title = "", style = "") {
   return `<span class="period-badge ${kind}"${title ? ` title="${title}"` : ""}${style ? ` style="${style}"` : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PERIOD_PATHS[kind]}"${
@@ -571,8 +571,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
 
   // HA's form for the options, showing what applies where nothing is set (see the editor)
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-forecast-card-editor");
+    return editorElement("electricity-prices-forecast-card-editor");
   }
 
   // What applies where the config sets nothing, as the editor shows it

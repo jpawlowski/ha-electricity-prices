@@ -16,7 +16,7 @@
  */
 
 import { CARD_TEXTS, FEATURE_NAMES, languageStrings } from "./strings.js";
-import { ElectricityPricesCardWindow } from "./base.js";
+import { ElectricityPricesCardWindow, ElectricityPricesEditorUnavailable } from "./base.js";
 import { ElectricityPricesForecastCard } from "./forecast-card.js";
 import { ElectricityPricesNowCard } from "./now-card.js";
 import { ElectricityPricesChartCard } from "./chart-card.js";
@@ -59,6 +59,9 @@ function registerElements() {
   }
   if (!customElements.get("electricity-prices-energy-card")) {
     customElements.define("electricity-prices-energy-card", ElectricityPricesEnergyCard);
+  }
+  if (!customElements.get("electricity-prices-editor-unavailable")) {
+    customElements.define("electricity-prices-editor-unavailable", ElectricityPricesEditorUnavailable);
   }
   if (!customElements.get("electricity-prices-card-window")) {
     customElements.define("electricity-prices-card-window", ElectricityPricesCardWindow);

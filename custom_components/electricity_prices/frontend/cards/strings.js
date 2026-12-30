@@ -58,7 +58,7 @@ export const STRINGS = {
     part_in_sentence: {},
     action_button: { "more-info": "More info", open: "Open", run: "Run" },
     // The notice that the cards on an open page are outdated (reload.js)
-    update: { message: "Electricity Prices & Planning was updated. Reload to get the new cards.", reload: "Reload" },
+    update: { editor: "The editor could not be loaded. After an update, restart Home Assistant, then reload this page.", message: "Electricity Prices & Planning was updated. Reload to get the new cards.", reload: "Reload" },
     day_details: {
       cheapest_hour: { today: "Cheapest hour still to come today", other: "Cheapest hour" },
       cheapest_part: { today: "Cheapest part of the day still to come today", other: "Cheapest part of the day" },
@@ -369,6 +369,7 @@ export const STRINGS = {
     action_button: { "more-info": "Mehr Infos", open: "Öffnen", run: "Ausführen" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "Der Editor konnte nicht geladen werden. Starte Home Assistant nach einem Update neu und lade dann diese Seite neu.",
       message: "Electricity Prices & Planning wurde aktualisiert. Lade neu, um die neuen Karten zu bekommen.",
       reload: "Neu laden",
     },
@@ -691,6 +692,7 @@ export const STRINGS = {
     action_button: { "more-info": "Mer info", open: "Åpne", run: "Kjør" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "Redigeringen kunne ikke lastes inn. Start Home Assistant på nytt etter en oppdatering, og last deretter inn denne siden på nytt.",
       message: "Electricity Prices & Planning er oppdatert. Last inn på nytt for å få de nye kortene.",
       reload: "Last inn på nytt",
     },
@@ -1010,6 +1012,7 @@ export const STRINGS = {
     action_button: { "more-info": "Meer info", open: "Openen", run: "Uitvoeren" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "De editor kon niet worden geladen. Herstart Home Assistant na een update en laad daarna deze pagina opnieuw.",
       message: "Electricity Prices & Planning is bijgewerkt. Laad opnieuw voor de nieuwe kaarten.",
       reload: "Opnieuw laden",
     },
@@ -1336,6 +1339,7 @@ export const STRINGS = {
     action_button: { "more-info": "Mer info", open: "Öppna", run: "Kör" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "Redigeraren kunde inte läsas in. Starta om Home Assistant efter en uppdatering och ladda sedan om den här sidan.",
       message: "Electricity Prices & Planning har uppdaterats. Ladda om för att få de nya korten.",
       reload: "Ladda om",
     },

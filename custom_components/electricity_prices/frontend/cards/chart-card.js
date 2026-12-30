@@ -77,7 +77,7 @@ import {
 } from "./data.js";
 import { dayBounds, homeCalendar, localFloor, sameClockDayBefore, zoneOffset } from "./time.js";
 import { ACTION_BUTTON_STYLE, BASE_STYLE, LIVE_DOT_STYLE, NO_CONTAINER_QUERIES } from "./styles.js";
-import { ElectricityPricesCardBase, loadEditors, validateWindowCards } from "./base.js";
+import { ElectricityPricesCardBase, editorElement, validateWindowCards } from "./base.js";
 
 // The views a card can offer; yesterday only where asked for (in `views`, or in tomorrow's place
 // until its prices are in: `tomorrow_pending: yesterday`)
@@ -3396,8 +3396,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
   // The form above plus a table of own colors (HA's color selector shows an empty color as black
   // with its label on top of it)
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-chart-card-editor");
+    return editorElement("electricity-prices-chart-card-editor");
   }
 
   static getStubConfig(hass) {

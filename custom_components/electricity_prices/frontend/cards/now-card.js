@@ -10,7 +10,7 @@ import { escapeHtml, firstHomeDevice } from "./util.js";
 import { CONTENT_PATH, GESTURE_TAP_PATH } from "./ui.js";
 import { EDITOR_STRINGS, STRINGS, languageStrings, stringsFor } from "./strings.js";
 import { DEFAULTS, EDITOR_FIELDS, NOW_DECIMALS, SECTION_HIDES, marked, validateConfig } from "./config.js";
-import { ElectricityPricesCardBase, loadEditors, validateWindowCards } from "./base.js";
+import { ElectricityPricesCardBase, editorElement, validateWindowCards } from "./base.js";
 import { ElectricityPricesForecastCard } from "./forecast-card.js";
 
 const NOW_STYLES = ["tile", "gauge", "clock"];
@@ -244,8 +244,7 @@ export class ElectricityPricesNowCard extends ElectricityPricesForecastCard {
   }
 
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-now-card-editor");
+    return editorElement("electricity-prices-now-card-editor");
   }
 
   static configDefaults() {

@@ -20,7 +20,7 @@ import {
 } from "./util.js";
 import { STRINGS, languageStrings } from "./strings.js";
 import { dayBounds, localFloor } from "./time.js";
-import { loadEditors } from "./base.js";
+import { editorElement } from "./base.js";
 import { NO_CONTAINER_QUERIES } from "./styles.js";
 import {
   CHART_DEFAULT_VIEWS,
@@ -1629,8 +1629,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
   }
 
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-energy-card-editor");
+    return editorElement("electricity-prices-energy-card-editor");
   }
 
   static getStubConfig(hass) {
