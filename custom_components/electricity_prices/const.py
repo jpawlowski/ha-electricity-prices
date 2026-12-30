@@ -1,5 +1,6 @@
 """Constants for the Electricity Prices integration."""
 
+from collections.abc import Mapping
 import json
 import logging
 from pathlib import Path
@@ -117,6 +118,10 @@ CONF_HOME_KEY = "home_key"
 CONF_OPTIONS = "options"
 CONF_PRICE_COMPONENTS = "price_components"
 CONF_FEED_IN = "feed_in"
+# What the user said when asked for fees and taxes, where the source leaves them out; none counts as later
+CONF_FEES_ANSWER = "fees_answer"
+FEES_LATER = "later"
+FEES_BARE = "bare"
 CONF_PRICE_FORECAST = "price_forecast"
 CONF_FORECAST_SERVER = "forecast_server"
 CONF_HOURLY_BILLING = "hourly_billing"
@@ -507,7 +512,7 @@ def get_default_options(currency_code: str | None) -> dict[str, Any]:
     }
 
 
-def get_display_unit_factor(home_config: ElectricityPricesHomeConfig) -> int:
+def get_display_unit_factor(home: ElectricityPricesHomeConfig | Mapping[str, Any]) -> int:
     """
     Get multiplication factor for converting base to display currency.
 
@@ -515,7 +520,7 @@ def get_display_unit_factor(home_config: ElectricityPricesHomeConfig) -> int:
     This function returns the conversion factor based on user configuration.
 
     Args:
-        home_config: ElectricityPricesHomeConfig with currency_display_mode option
+        home: A home, or its options before it is set up
 
     Returns:
         100 for subunit currency display, 1 for base currency display
@@ -528,7 +533,8 @@ def get_display_unit_factor(home_config: ElectricityPricesHomeConfig) -> int:
         # → 25.34 ct/kWh (subunit, 2 decimals) or 0.2534 €/kWh (base, 4 decimals)
 
     """
-    display_mode = home_config.options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
+    options = home if isinstance(home, Mapping) else home.options
+    display_mode = options.get(CONF_CURRENCY_DISPLAY_MODE, DISPLAY_MODE_SUBUNIT)
     return 100 if display_mode == DISPLAY_MODE_SUBUNIT else 1
 
 

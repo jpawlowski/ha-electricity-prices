@@ -35,6 +35,7 @@ from homeassistant.helpers.selector import (
 )
 
 CONF_COMPONENTS = "components"
+CONF_BARE_PRICE = "bare_price"
 
 PRICE_KINDS = "price_component_kind"
 FEED_IN_KINDS_LABELS = "feed_in_component_kind"
@@ -99,7 +100,12 @@ def _select_base(kinds: Iterable[str], kinds_labels: str, texts: Mapping[str, st
 
 
 def get_price_components_schema(
-    entered: list[dict[str, Any]], *, hourly: bool, has_exchange_price: bool, texts: Mapping[str, str]
+    entered: list[dict[str, Any]],
+    *,
+    hourly: bool,
+    has_exchange_price: bool,
+    texts: Mapping[str, str],
+    bare: bool | None = None,
 ) -> probatio.Schema:
     """
     Return the form for what the household pays.
@@ -109,6 +115,7 @@ def get_price_components_schema(
         hourly: Whether the contract bills by the hour.
         has_exchange_price: Whether the source tells the price at the exchange, which some kinds need.
         texts: The `selector` translations of the integration.
+        bare: Whether the bare price is wanted, or None for a page without that switch.
 
     """
     kinds = [kind for kind in ElectricityPricesComponentKind if has_exchange_price or kind not in EXCHANGE_KINDS]
@@ -118,6 +125,7 @@ def get_price_components_schema(
                 kinds, PRICE_KINDS, texts, with_threshold=has_exchange_price
             ),
             probatio.Required(CONF_HOURLY_BILLING, default=hourly): BooleanSelector(),
+            **({} if bare is None else {probatio.Required(CONF_BARE_PRICE, default=bare): BooleanSelector()}),
         }
     )
 

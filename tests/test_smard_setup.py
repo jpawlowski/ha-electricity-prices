@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
+from .fees_question import answer_fees
 from .test_smard import serve_smard
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -50,7 +51,7 @@ async def _connect(hass: HomeAssistant) -> dict[str, Any]:
     assert result["step_id"] == "exchange"
     [first, *_] = result["data_schema"].schema
     assert first.description == {"suggested_value": "smard"}
-    return dict(await flow.async_configure(result["flow_id"], {"service_1": "smard"}))
+    return await answer_fees(flow, await flow.async_configure(result["flow_id"], {"service_1": "smard"}))
 
 
 @pytest.fixture
@@ -145,7 +146,7 @@ async def test_price_components_apply_at_once_and_only_once(
 
 def _shown(result: dict[str, Any]) -> list[dict[str, Any]]:
     """Return the list the form shows."""
-    key, _ = result["data_schema"].schema
+    key, _, _ = result["data_schema"].schema
     return key.description["suggested_value"]
 
 
@@ -161,7 +162,7 @@ async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssi
         ("VAT", 19),
     ]
     assert result["description_placeholders"]["included"] == "nothing beyond the exchange price"
-    selector, _ = result["data_schema"].schema.values()
+    selector, *_ = result["data_schema"].schema.values()
     assert selector.config["fields"]["vat"]["default"] is True, "a new entry shows the switch the way it counts"
 
 
@@ -331,7 +332,8 @@ async def test_the_source_is_set_up_only_once(hass: HomeAssistant, entry: Config
         )
     )
     assert result["step_id"] == "zone"
-    result = dict(await hass.config_entries.subentries.async_configure(result["flow_id"], {"home_id": "AT"}))
+    subentries = hass.config_entries.subentries
+    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {"home_id": "AT"}))
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert [home.title for home in entry.subentries.values()] == ["Germany and Luxembourg", "Austria"]

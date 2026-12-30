@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Börspriser",
-        "description": "{note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Öppna inställningarna för ditt hem efter installationen och ange under **Priskomponenter** vad ditt avtal och ditt elnät lägger på. Fram till dess är alla priser för låga. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
+        "description": "{note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Installationens sista steg frågar efter dem. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
         "data": {
           "service_1": "Första tjänsten",
           "service_2": "Andra tjänsten (valfritt)",
@@ -193,6 +193,33 @@
           "confirm": "Utan den här bekräftelsen går installationen inte vidare."
         },
         "submit": "Fortsätt"
+      },
+      "fees": {
+        "title": "Avgifter och skatter för {home}",
+        "description": "I börspriset saknas det som din elleverantör och ditt elnätsföretag tar betalt. Utan de beloppen är alla priser för låga. Om du också matar in el på nätet ställer du in det efteråt i hemmets inställningar under **Inmatningspris**.{note}",
+        "menu_options": {
+          "fees_components": "Ange avgifter och skatter nu",
+          "fees_later": "Ange dem senare",
+          "fees_bare": "Använd det rena börspriset"
+        },
+        "menu_option_descriptions": {
+          "fees_components": "Ha din senaste faktura och elnätsföretagets prislista till hands.",
+          "fees_later": "Hemmets inställningar påminner dig tills du har gjort det.",
+          "fees_bare": "Vid fast pris, när du bara vill se när det finns mycket el."
+        }
+      },
+      "fees_components": {
+        "title": "Avgifter och skatter för {home}",
+        "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{note}",
+        "data": {
+          "components": "Komponenter",
+          "hourly_billing": "Mitt avtal debiterar per timme"
+        },
+        "data_description": {
+          "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
+          "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
+        },
+        "submit": "Fortsätt"
       }
     },
     "error": {
@@ -208,7 +235,11 @@
       "not_confirmed": "Kryssa i rutan för att gå vidare, eller stäng dialogen och börja utan Nord Pool.",
       "duplicate_service": "Välj varje tjänst bara en gång.",
       "zone_not_covered": "Ingen av de valda tjänsterna har elområdet för: {homes}.",
-      "no_zone_selected": "Välj minst ett elområde."
+      "no_zone_selected": "Välj minst ett elområde.",
+      "invalid_window": "Ange varje tidsfönster som start och slut på hela kvartar, till exempel 17:00-20:00.",
+      "invalid_validity": "Den sista dagen för en post ligger före den första.",
+      "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
+      "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar."
     },
     "abort": {
       "already_configured": "Det här {provider}-kontot är redan anslutet. Om du vill lägga till ett annat hem från det öppnar du integrationen och väljer **Lägg till hem**.",
@@ -278,7 +309,8 @@
             "reset_to_defaults": "🔄 Återställ till standard",
             "finish": "⬅️ Tillbaka",
             "price_forecast": "🔮 Prisprognos"
-          }
+          },
+          "description": "{fees_hint}"
         },
         "general_settings": {
           "title": "⚙️ Allmänna inställningar",
@@ -529,7 +561,7 @@
         },
         "name": {
           "title": "Namnge hemmet",
-          "description": "Ge det här hemmet i **{zone}** ett eget namn, så att du kan skilja det från dina andra. Enheten får namnet, och entiteterna namnges efter det. Priskomponenterna anger du efteråt via kugghjulet.",
+          "description": "Ge det här hemmet i **{zone}** ett eget namn, så att du kan skilja det från dina andra. Enheten får namnet, och entiteterna namnges efter det.",
           "data": {
             "name": "Namn"
           },
@@ -543,17 +575,19 @@
           "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
           "data": {
             "components": "Komponenter",
-            "hourly_billing": "Mitt avtal debiterar per timme"
+            "hourly_billing": "Mitt avtal debiterar per timme",
+            "bare_price": "Jag vill bara ha det rena börspriset"
           },
           "data_description": {
             "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
-            "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
+            "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande.",
+            "bare_price": "Vid fast pris, när du bara vill ha signalen. Då visas inte påminnelsen om saknade avgifter. Har ingen verkan så länge ett belopp utöver momsen är angivet."
           },
           "submit": "↩ Spara och gå tillbaka"
         },
         "feed_in": {
           "title": "☀️ Inmatningspris",
-          "description": "**Vad du får för en kilowattimme som du matar in på nätet**, i {unit}. Utgångspunkten är börspriset, en fast ersättning träder i dess ställe. Lägg till det som i övrigt ändrar beloppet.\n\nMed de sparade inställningarna är det just nu: {example}",
+          "description": "**Vad du får för en kilowattimme som du matar in på nätet**, i {unit}. {start} Lägg till det som i övrigt ändrar beloppet.\n\nMed de sparade inställningarna är det just nu: {example}",
           "data": {
             "enabled": "Jag matar in el på nätet",
             "components": "Komponenter",
@@ -602,6 +636,33 @@
             "forecast_server": "Den offentliga servern eller adressen till din egen, med http eller https och utan lösenord i."
           },
           "submit": "↩ Spara och gå tillbaka"
+        },
+        "fees": {
+          "title": "Avgifter och skatter för {home}",
+          "description": "I börspriset saknas det som din elleverantör och ditt elnätsföretag tar betalt. Utan de beloppen är alla priser för låga. Om du också matar in el på nätet ställer du in det efteråt i hemmets inställningar under **Inmatningspris**.{note}",
+          "menu_options": {
+            "fees_components": "Ange avgifter och skatter nu",
+            "fees_later": "Ange dem senare",
+            "fees_bare": "Använd det rena börspriset"
+          },
+          "menu_option_descriptions": {
+            "fees_components": "Ha din senaste faktura och elnätsföretagets prislista till hands.",
+            "fees_later": "Hemmets inställningar påminner dig tills du har gjort det.",
+            "fees_bare": "Vid fast pris, när du bara vill se när det finns mycket el."
+          }
+        },
+        "fees_components": {
+          "title": "Avgifter och skatter för {home}",
+          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{note}",
+          "data": {
+            "components": "Komponenter",
+            "hourly_billing": "Mitt avtal debiterar per timme"
+          },
+          "data_description": {
+            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
+            "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
+          },
+          "submit": "Fortsätt"
         }
       },
       "error": {
@@ -7657,6 +7718,18 @@
         "help_taken": "Vill du flytta till ett hem som redan är inställt hos den andra källan måste du först ta bort det där.",
         "help_add": "En annan källa lägger du till med **Lägg till integration** utan att välja något hem där. Öppna sedan den här sidan igen.",
         "stale": "{source}: kunde inte tillfrågas ({reason}), så detta är det senast kända."
+      }
+    },
+    "fees": {
+      "options": {
+        "missing": "⚠️ **Inga avgifter eller skatter är angivna, därför är alla priser för låga.** Ange dem under **Priskomponenter**.",
+        "move": "Hemmet flyttas till {new_provider} när du har svarat. Stänger du fönstret innan dess ändras ingenting."
+      }
+    },
+    "feed_in_start": {
+      "options": {
+        "exchange": "Utgångspunkten är börspriset, en fast ersättning träder i dess ställe.",
+        "fixed": "Din priskälla anger inte börspriset, så ange det du får som en fast ersättning."
       }
     }
   }

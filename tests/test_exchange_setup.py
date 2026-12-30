@@ -21,6 +21,7 @@ from homeassistant.core import Event, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
+from .fees_question import answer_fees
 from .test_entsoe import API as ENTSOE, TOKEN, document, series
 from .test_nord_pool import API as NORD_POOL, serve
 from .test_smard import ECB, ENERGY_CHARTS, serve_smard
@@ -71,7 +72,8 @@ async def _choose(hass: HomeAssistant, *services: str, zones: tuple[str, ...] = 
 
 
 async def _create(hass: HomeAssistant, result: dict[str, Any]) -> ConfigEntry:
-    """Return the entry the last step created."""
+    """Return the entry the flow creates, with the fees put off."""
+    result = await answer_fees(hass.config_entries.flow, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert result["result"].state is ConfigEntryState.LOADED

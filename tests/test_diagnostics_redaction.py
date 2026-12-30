@@ -28,7 +28,7 @@ async def test_diagnostics_redact_address_title_and_home_id() -> None:
         "home_id": HOME_ID,
         "priceInfo": [],
         "user": {
-            "address": {"address1": "Musterstrasse 1", "latitude": 52.5},
+            "address": {"address1": "Musterstrasse 1", "latitude": 52.5123456789},
             "owner": {"email": "a@b.de"},
             "login": LOGIN,
         },
@@ -91,7 +91,7 @@ async def test_diagnostics_redact_address_title_and_home_id() -> None:
         "a@b.de",
         LOGIN,
         "account-1",
-        "52.5",
+        "52.5123456789",
         "secret-token",
     ):
         assert secret not in dumped, f"{secret!r} leaked into diagnostics"

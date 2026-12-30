@@ -114,7 +114,7 @@ Pick your price source, and you end up with one device per home:
 
 - **Tibber:** enter your access token and select your homes.
 - **Octopus Energy Germany:** sign in with your email address and password, then select your meter points.
-- **Exchange prices:** select your price zone and the services to ask. Then open the settings of the home (the gear icon) and enter your fees under **Price Components**. Until you do, the prices are too low.
+- **Exchange prices:** select your price zone and the services to ask. The setup ends by asking for your fees and taxes; you can also enter them later under **Price Components** in the settings of the home (the gear icon). Without them, the prices are too low.
 
 The sensors have prices within a few minutes. Everything else has defaults; change them with the gear icon next to your home. [Installation guide](https://jpawlowski.github.io/ha-electricity-prices/user/installation) · [Configuration](https://jpawlowski.github.io/ha-electricity-prices/user/configuration)
 

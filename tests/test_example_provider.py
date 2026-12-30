@@ -28,6 +28,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from .fees_question import answer_fees
+
 HOUR = timedelta(hours=1)
 
 
@@ -99,7 +101,8 @@ async def _set_up_example(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) 
     assert result["step_id"] == "example"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "zones"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"homes": ["DK1"]})
+    flow = hass.config_entries.flow
+    result = await answer_fees(flow, await flow.async_configure(result["flow_id"], {"homes": ["DK1"]}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return result["result"]

@@ -23,7 +23,7 @@ A low exchange price usually means that there is much wind and sun compared with
 
 1. Add the integration and select [exchange prices](exchange-prices.md)
 2. Select your price zone and the services to ask
-3. **Do not enter your fixed price** under [Price Components](price-components.md). With a fixed price entered, every quarter hour costs the same and there is no signal. Leave the list without amounts
+3. At the end, select **Use the bare exchange price**. **Do not enter your fixed price** under [Price Components](price-components.md): with a fixed price entered, every quarter hour costs the same and there is no signal
 
 If your fixed tariff is with Tibber or Octopus and you already use that source, add exchange prices as well. You then have two homes, and each action asks which one you mean, see [Choosing the home](actions.md#choosing-the-home).
 

@@ -27,7 +27,7 @@ All services publish the results of the same auction, so the price is the same w
 4. Select your price zone. Those of the country set in Home Assistant come first
 5. Choose the services: the list has those that have your zone. **First service** is asked first, the others stand in. Preselected is one that needs no account and whose terms allow the use, otherwise ENTSO-E
 6. If you chose ENTSO-E, enter your [token](entsoe.md#get-a-token). If you chose Nord Pool, confirm that you [take the risk](nord-pool.md)
-7. Enter your [price components](#price-components)
+7. Say whether to enter your [fees and taxes](#price-components) now or later
 
 To add another zone or another home later, select **Add home** on the page of the integration. There is one entry for exchange prices.
 
@@ -68,7 +68,13 @@ The prices of a zone are fetched once for all homes and views in it, so another 
 
 ## Price components
 
-**Until you enter your fees, all prices are too low**, and percentages and price levels swing far more than what you pay. Enter them under [Price Components](price-components.md); the list starts with what households in your country usually pay.
+The exchange price comes without fees and taxes. So the setup ends with a question for each zone, as does adding a home later or moving a home here from a source with finished prices:
+
+- **Enter fees and taxes now:** the page of the [price components](price-components.md), filled with what households in your country usually pay. Have your last bill and the price list of your grid operator at hand.
+- **Enter them later:** the settings of the home say at the top that they are missing, until you have entered an amount besides VAT.
+- **Use the bare exchange price:** for a [fixed tariff](fixed-tariff.md), where you only want the signal. Nothing reminds you.
+
+**Without your fees, all prices are too low**, and percentages and price levels swing far more than what you pay.
 
 **Example for Germany:** 7.5 ct for margin, tax and levies, 8 ct grid fee and 19 % VAT turn an exchange price of 10 ct into 30.35 ct per kWh.
 

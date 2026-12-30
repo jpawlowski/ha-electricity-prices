@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Beursprijzen",
-        "description": "{note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. Open na het instellen de instellingen van je huis en vul onder **Prijsonderdelen** in wat je contract en je net toevoegen. Tot die tijd zijn alle prijzen te laag. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
+        "description": "{note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. De laatste stap van het instellen vraagt ernaar. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
         "data": {
           "service_1": "Eerste dienst",
           "service_2": "Tweede dienst (optioneel)",
@@ -193,6 +193,33 @@
           "confirm": "Zonder deze bevestiging gaat het instellen niet verder."
         },
         "submit": "Doorgaan"
+      },
+      "fees": {
+        "title": "Heffingen en belastingen voor {home}",
+        "description": "In de beursprijs ontbreekt wat je leverancier en je netbeheerder rekenen. Zonder die bedragen zijn alle prijzen te laag. Lever je ook stroom terug, stel dat dan daarna in bij de instellingen van het huis onder **Terugleverprijs**.{note}",
+        "menu_options": {
+          "fees_components": "Heffingen en belastingen nu invullen",
+          "fees_later": "Later invullen",
+          "fees_bare": "De kale beursprijs gebruiken"
+        },
+        "menu_option_descriptions": {
+          "fees_components": "Houd je laatste rekening en de tarievenlijst van je netbeheerder bij de hand.",
+          "fees_later": "De instellingen van het huis herinneren je eraan tot je het hebt gedaan.",
+          "fees_bare": "Bij een vaste prijs, als je alleen wilt zien wanneer er veel stroom is."
+        }
+      },
+      "fees_components": {
+        "title": "Heffingen en belastingen voor {home}",
+        "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{note}",
+        "data": {
+          "components": "Onderdelen",
+          "hourly_billing": "Mijn contract rekent per uur af"
+        },
+        "data_description": {
+          "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
+          "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
+        },
+        "submit": "Doorgaan"
       }
     },
     "error": {
@@ -208,7 +235,11 @@
       "not_confirmed": "Vink het vakje aan om door te gaan, of sluit dit venster en begin zonder Nord Pool.",
       "duplicate_service": "Kies elke dienst maar één keer.",
       "zone_not_covered": "Geen van de gekozen diensten heeft de prijszone van: {homes}.",
-      "no_zone_selected": "Kies minstens één prijszone."
+      "no_zone_selected": "Kies minstens één prijszone.",
+      "invalid_window": "Voer elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
+      "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
+      "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
+      "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen."
     },
     "abort": {
       "already_configured": "Dit {provider}-account is al verbonden. Om er nog een huis van toe te voegen, open je de integratie en selecteer je **Huis toevoegen**.",
@@ -278,7 +309,8 @@
             "reset_to_defaults": "🔄 Standaardwaarden Herstellen",
             "finish": "⬅️ Terug",
             "price_forecast": "🔮 Prijsvoorspelling"
-          }
+          },
+          "description": "{fees_hint}"
         },
         "general_settings": {
           "title": "⚙️ Algemene Instellingen",
@@ -529,7 +561,7 @@
         },
         "name": {
           "title": "Het huis een naam geven",
-          "description": "Geef dit huis in **{zone}** een eigen naam, zodat je het van je andere huizen kunt onderscheiden. Zijn apparaat heet zo, en zijn entiteiten zijn ernaar genoemd. De prijscomponenten vul je daarna in via het tandwiel.",
+          "description": "Geef dit huis in **{zone}** een eigen naam, zodat je het van je andere huizen kunt onderscheiden. Zijn apparaat heet zo, en zijn entiteiten zijn ernaar genoemd.",
           "data": {
             "name": "Naam"
           },
@@ -543,17 +575,19 @@
           "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
             "components": "Onderdelen",
-            "hourly_billing": "Mijn contract rekent per uur af"
+            "hourly_billing": "Mijn contract rekent per uur af",
+            "bare_price": "Ik wil alleen de kale beursprijs"
           },
           "data_description": {
             "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
-            "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
+            "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds.",
+            "bare_price": "Bij een vaste prijs, als je alleen het signaal wilt. De melding over ontbrekende heffingen vervalt dan. Heeft geen effect zolang er naast de btw een bedrag is ingevuld."
           },
           "submit": "↩ Opslaan en terug"
         },
         "feed_in": {
           "title": "☀️ Terugleverprijs",
-          "description": "**Wat je krijgt voor een kilowattuur die je teruglevert**, in {unit}. Uitgangspunt is de beursprijs, een vaste vergoeding komt ervoor in de plaats. Voeg toe wat het bedrag verder verandert.\n\nMet de opgeslagen instellingen is dat nu: {example}",
+          "description": "**Wat je krijgt voor een kilowattuur die je teruglevert**, in {unit}. {start} Voeg toe wat het bedrag verder verandert.\n\nMet de opgeslagen instellingen is dat nu: {example}",
           "data": {
             "enabled": "Ik lever stroom terug aan het net",
             "components": "Onderdelen",
@@ -602,6 +636,33 @@
             "forecast_server": "De openbare server of het adres van je eigen server, met http of https en zonder wachtwoord erin."
           },
           "submit": "↩ Opslaan en terug"
+        },
+        "fees": {
+          "title": "Heffingen en belastingen voor {home}",
+          "description": "In de beursprijs ontbreekt wat je leverancier en je netbeheerder rekenen. Zonder die bedragen zijn alle prijzen te laag. Lever je ook stroom terug, stel dat dan daarna in bij de instellingen van het huis onder **Terugleverprijs**.{note}",
+          "menu_options": {
+            "fees_components": "Heffingen en belastingen nu invullen",
+            "fees_later": "Later invullen",
+            "fees_bare": "De kale beursprijs gebruiken"
+          },
+          "menu_option_descriptions": {
+            "fees_components": "Houd je laatste rekening en de tarievenlijst van je netbeheerder bij de hand.",
+            "fees_later": "De instellingen van het huis herinneren je eraan tot je het hebt gedaan.",
+            "fees_bare": "Bij een vaste prijs, als je alleen wilt zien wanneer er veel stroom is."
+          }
+        },
+        "fees_components": {
+          "title": "Heffingen en belastingen voor {home}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{note}",
+          "data": {
+            "components": "Onderdelen",
+            "hourly_billing": "Mijn contract rekent per uur af"
+          },
+          "data_description": {
+            "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
+            "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
+          },
+          "submit": "Doorgaan"
         }
       },
       "error": {
@@ -7657,6 +7718,18 @@
         "help_taken": "Wil je naar een huis dat bij de andere bron al is ingesteld, verwijder het daar dan eerst.",
         "help_add": "Een andere bron voeg je toe met **Integratie toevoegen**, zonder daar een huis te kiezen. Open daarna deze pagina opnieuw.",
         "stale": "{source}: kon niet worden gevraagd ({reason}), dus dit is wat het laatst bekend was."
+      }
+    },
+    "fees": {
+      "options": {
+        "missing": "⚠️ **Er zijn geen heffingen en belastingen ingevuld, daarom zijn alle prijzen te laag.** Vul ze in onder **Prijsonderdelen**.",
+        "move": "Het huis stapt over naar {new_provider} zodra je hebt geantwoord. Sluit je dit venster eerder, dan verandert er niets."
+      }
+    },
+    "feed_in_start": {
+      "options": {
+        "exchange": "Uitgangspunt is de beursprijs, een vaste vergoeding komt ervoor in de plaats.",
+        "fixed": "Je prijsbron noemt de beursprijs niet, vul daarom als vaste vergoeding in wat je krijgt."
       }
     }
   }

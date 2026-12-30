@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Exchange prices",
-        "description": "{note}\n\n{services}{lacking}\n\nThese are **exchange prices, without fees and taxes**. After the setup, open the settings of your home and enter under **Price Components** what your contract and your grid add. Until then, all prices are too low. With a fixed price and no feed-in paid at the exchange price, planning saves you no money, but shows when there is much electricity.",
+        "description": "{note}\n\n{services}{lacking}\n\nThese are **exchange prices, without fees and taxes**. The last step of the setup asks for them. With a fixed price and no feed-in paid at the exchange price, planning saves you no money, but shows when there is much electricity.",
         "data": {
           "service_1": "First service",
           "service_2": "Second service (optional)",
@@ -193,6 +193,33 @@
           "confirm": "Without this confirmation, the setup does not go on."
         },
         "submit": "Continue"
+      },
+      "fees": {
+        "title": "Fees and taxes for {home}",
+        "description": "The exchange price does not contain what your supplier and your grid charge. Without it, all prices are too low. If you also feed electricity into the grid, set that up afterwards in the settings of the home under **Feed-In Price**.{note}",
+        "menu_options": {
+          "fees_components": "Enter fees and taxes now",
+          "fees_later": "Enter them later",
+          "fees_bare": "Use the bare exchange price"
+        },
+        "menu_option_descriptions": {
+          "fees_components": "Have your last bill and the price list of your grid operator at hand.",
+          "fees_later": "The settings of the home remind you until you have.",
+          "fees_bare": "For a fixed price, where you only want to see when there is much electricity."
+        }
+      },
+      "fees_components": {
+        "title": "Fees and taxes for {home}",
+        "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{note}",
+        "data": {
+          "components": "Components",
+          "hourly_billing": "My contract bills by the hour"
+        },
+        "data_description": {
+          "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
+          "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
+        },
+        "submit": "Continue"
       }
     },
     "error": {
@@ -208,7 +235,11 @@
       "not_confirmed": "Tick the box to go on, or close this dialog and start without Nord Pool.",
       "duplicate_service": "Choose each service only once.",
       "zone_not_covered": "None of the chosen services has the price zone of: {homes}.",
-      "no_zone_selected": "Select at least one price zone."
+      "no_zone_selected": "Select at least one price zone.",
+      "invalid_window": "Enter each time window as start and end on full quarter hours, for example 17:00-20:00.",
+      "invalid_validity": "The last day of an entry is before its first day.",
+      "missing_threshold": "State support needs the exchange price above which it starts.",
+      "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap."
     },
     "abort": {
       "already_configured": "This {provider} account is already connected. To add another home of it, open the integration and select **Add home**.",
@@ -278,7 +309,8 @@
             "reset_to_defaults": "🔄 Reset to Defaults",
             "finish": "⬅️ Back",
             "price_forecast": "🔮 Price Forecast"
-          }
+          },
+          "description": "{fees_hint}"
         },
         "general_settings": {
           "title": "⚙️ General Settings",
@@ -529,7 +561,7 @@
         },
         "name": {
           "title": "Name the home",
-          "description": "Give this home in **{zone}** a name of its own, to tell it from your others. Its device is called that, and its entities are named after it. Enter its price components afterwards under its gear icon.",
+          "description": "Give this home in **{zone}** a name of its own, to tell it from your others. Its device is called that, and its entities are named after it.",
           "data": {
             "name": "Name"
           },
@@ -543,17 +575,19 @@
           "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components",
-            "hourly_billing": "My contract bills by the hour"
+            "hourly_billing": "My contract bills by the hour",
+            "bare_price": "I only want the bare exchange price"
           },
           "data_description": {
             "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
-            "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
+            "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do.",
+            "bare_price": "For a fixed price, where you only want the signal. No hint about missing fees then. Has no effect while an amount besides VAT is entered."
           },
           "submit": "↩ Save & Back"
         },
         "feed_in": {
           "title": "☀️ Feed-In Price",
-          "description": "**What you get for a kilowatt hour you feed into the grid**, in {unit}. It starts from the exchange price; a fixed payment takes its place. Add what else changes the amount.\n\nWith the saved settings, it is right now: {example}",
+          "description": "**What you get for a kilowatt hour you feed into the grid**, in {unit}. {start} Add what else changes the amount.\n\nWith the saved settings, it is right now: {example}",
           "data": {
             "enabled": "I feed electricity into the grid",
             "components": "Components",
@@ -602,6 +636,33 @@
             "forecast_server": "The public server, or the address of your own, with http or https and without a password in it."
           },
           "submit": "↩ Save & Back"
+        },
+        "fees": {
+          "title": "Fees and taxes for {home}",
+          "description": "The exchange price does not contain what your supplier and your grid charge. Without it, all prices are too low. If you also feed electricity into the grid, set that up afterwards in the settings of the home under **Feed-In Price**.{note}",
+          "menu_options": {
+            "fees_components": "Enter fees and taxes now",
+            "fees_later": "Enter them later",
+            "fees_bare": "Use the bare exchange price"
+          },
+          "menu_option_descriptions": {
+            "fees_components": "Have your last bill and the price list of your grid operator at hand.",
+            "fees_later": "The settings of the home remind you until you have.",
+            "fees_bare": "For a fixed price, where you only want to see when there is much electricity."
+          }
+        },
+        "fees_components": {
+          "title": "Fees and taxes for {home}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{note}",
+          "data": {
+            "components": "Components",
+            "hourly_billing": "My contract bills by the hour"
+          },
+          "data_description": {
+            "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
+            "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
+          },
+          "submit": "Continue"
         }
       },
       "error": {
@@ -7657,6 +7718,18 @@
         "help_taken": "To move to a home that is already set up at the other source, remove it there first.",
         "help_add": "To use a further source, add it with **Add integration** and select no home there. Then open this page again.",
         "stale": "{source}: could not be asked ({reason}), so this is what was last known."
+      }
+    },
+    "fees": {
+      "options": {
+        "missing": "⚠️ **No fees and taxes are entered, so all prices are too low.** Enter them under **Price Components**.",
+        "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes."
+      }
+    },
+    "feed_in_start": {
+      "options": {
+        "exchange": "It starts from the exchange price; a fixed payment takes its place.",
+        "fixed": "Your price source does not tell the exchange price, so enter what you get as a fixed payment."
       }
     }
   }

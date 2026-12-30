@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Börsenpreise",
-        "description": "{note}\n\n{services}{lacking}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Öffne nach der Einrichtung die Einstellungen deines Zuhauses und trage unter **Preisbestandteile** ein, was dein Vertrag und dein Netz aufschlagen. Bis dahin sind alle Preise zu niedrig. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
+        "description": "{note}\n\n{services}{lacking}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Der letzte Schritt der Einrichtung fragt danach. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
         "data": {
           "service_1": "Erster Dienst",
           "service_2": "Zweiter Dienst (optional)",
@@ -193,6 +193,33 @@
           "confirm": "Ohne diese Bestätigung geht die Einrichtung nicht weiter."
         },
         "submit": "Weiter"
+      },
+      "fees": {
+        "title": "Entgelte und Steuern für {home}",
+        "description": "Im Börsenpreis fehlt, was dein Stromanbieter und dein Netzbetreiber verlangen. Ohne diese Beträge sind alle Preise zu niedrig. Wenn du auch Strom einspeist, richtest du das danach in den Einstellungen des Zuhauses unter **Einspeisepreis** ein.{note}",
+        "menu_options": {
+          "fees_components": "Entgelte und Steuern jetzt eintragen",
+          "fees_later": "Später eintragen",
+          "fees_bare": "Den reinen Börsenpreis verwenden"
+        },
+        "menu_option_descriptions": {
+          "fees_components": "Halte deine letzte Rechnung und das Preisblatt deines Netzbetreibers bereit.",
+          "fees_later": "Die Einstellungen des Zuhauses erinnern dich, bis du es getan hast.",
+          "fees_bare": "Bei einem festen Preis, wenn du nur sehen willst, wann viel Strom da ist."
+        }
+      },
+      "fees_components": {
+        "title": "Entgelte und Steuern für {home}",
+        "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{note}",
+        "data": {
+          "components": "Bestandteile",
+          "hourly_billing": "Mein Vertrag rechnet stündlich ab"
+        },
+        "data_description": {
+          "components": "Ein Eintrag ohne Wert bewirkt nichts, einer mit dem Wert 0 zählt als kostenlos. Die Mehrwertsteuer ist ein eigener Bestandteil und zählt auf jeden Eintrag, der dafür markiert ist.",
+          "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin."
+        },
+        "submit": "Weiter"
       }
     },
     "error": {
@@ -208,7 +235,11 @@
       "not_confirmed": "Setze den Haken, um fortzufahren, oder schließe den Dialog und beginne ohne Nord Pool.",
       "duplicate_service": "Wähle jeden Dienst nur einmal.",
       "zone_not_covered": "Keiner der gewählten Dienste hat die Preiszone von: {homes}.",
-      "no_zone_selected": "Wähle mindestens eine Preiszone aus."
+      "no_zone_selected": "Wähle mindestens eine Preiszone aus.",
+      "invalid_window": "Gib jedes Zeitfenster als Anfang und Ende auf vollen Viertelstunden ein, zum Beispiel 17:00-20:00.",
+      "invalid_validity": "Der letzte Tag eines Eintrags liegt vor dem ersten.",
+      "missing_threshold": "Die staatliche Stützung braucht den Börsenpreis, ab dem sie beginnt.",
+      "overlapping_components": "Zwei Einträge gleicher Art gelten zur selben Zeit, es kann aber nur einer von ihnen gelten. Gib ihnen Zeiten oder Tage, die sich nicht überschneiden."
     },
     "abort": {
       "already_configured": "Dieses {provider}-Konto ist bereits verbunden. Um ein weiteres Zuhause daraus hinzuzufügen, öffne die Integration und wähle **Zuhause hinzufügen**.",
@@ -278,7 +309,8 @@
             "reset_to_defaults": "🔄 Auf Werkseinstellungen zurücksetzen",
             "finish": "⬅️ Zurück",
             "price_forecast": "🔮 Preisprognose"
-          }
+          },
+          "description": "{fees_hint}"
         },
         "general_settings": {
           "title": "⚙️ Allgemeine Einstellungen",
@@ -529,7 +561,7 @@
         },
         "name": {
           "title": "Zuhause benennen",
-          "description": "Gib diesem Zuhause in **{zone}** einen eigenen Namen, damit du es von deinen anderen unterscheiden kannst. Sein Gerät heißt so, und seine Entitäten sind danach benannt. Seine Preisbestandteile trägst du danach über das Zahnrad ein.",
+          "description": "Gib diesem Zuhause in **{zone}** einen eigenen Namen, damit du es von deinen anderen unterscheiden kannst. Sein Gerät heißt so, und seine Entitäten sind danach benannt.",
           "data": {
             "name": "Name"
           },
@@ -543,17 +575,19 @@
           "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
           "data": {
             "components": "Bestandteile",
-            "hourly_billing": "Mein Vertrag rechnet stündlich ab"
+            "hourly_billing": "Mein Vertrag rechnet stündlich ab",
+            "bare_price": "Ich will nur den reinen Börsenpreis"
           },
           "data_description": {
             "components": "Ein Eintrag ohne Wert bewirkt nichts, einer mit dem Wert 0 zählt als kostenlos. Die Mehrwertsteuer ist ein eigener Bestandteil und zählt auf jeden Eintrag, der dafür markiert ist.",
-            "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin."
+            "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin.",
+            "bare_price": "Bei einem festen Preis, wenn du nur das Signal willst. Der Hinweis auf fehlende Entgelte entfällt dann. Ohne Wirkung, solange außer der Mehrwertsteuer ein Betrag eingetragen ist."
           },
           "submit": "↩ Speichern & Zurück"
         },
         "feed_in": {
           "title": "☀️ Einspeisepreis",
-          "description": "**Was du für eine Kilowattstunde bekommst, die du einspeist**, in {unit}. Grundlage ist der Börsenpreis, eine feste Vergütung tritt an seine Stelle. Füge hinzu, was den Betrag sonst noch ändert.\n\nMit den gespeicherten Einstellungen sind das gerade: {example}",
+          "description": "**Was du für eine Kilowattstunde bekommst, die du einspeist**, in {unit}. {start} Füge hinzu, was den Betrag sonst noch ändert.\n\nMit den gespeicherten Einstellungen sind das gerade: {example}",
           "data": {
             "enabled": "Ich speise Strom ins Netz ein",
             "components": "Bestandteile",
@@ -602,6 +636,33 @@
             "forecast_server": "Der öffentliche Server oder die Adresse deines eigenen, mit http oder https und ohne Passwort darin."
           },
           "submit": "↩ Speichern & Zurück"
+        },
+        "fees": {
+          "title": "Entgelte und Steuern für {home}",
+          "description": "Im Börsenpreis fehlt, was dein Stromanbieter und dein Netzbetreiber verlangen. Ohne diese Beträge sind alle Preise zu niedrig. Wenn du auch Strom einspeist, richtest du das danach in den Einstellungen des Zuhauses unter **Einspeisepreis** ein.{note}",
+          "menu_options": {
+            "fees_components": "Entgelte und Steuern jetzt eintragen",
+            "fees_later": "Später eintragen",
+            "fees_bare": "Den reinen Börsenpreis verwenden"
+          },
+          "menu_option_descriptions": {
+            "fees_components": "Halte deine letzte Rechnung und das Preisblatt deines Netzbetreibers bereit.",
+            "fees_later": "Die Einstellungen des Zuhauses erinnern dich, bis du es getan hast.",
+            "fees_bare": "Bei einem festen Preis, wenn du nur sehen willst, wann viel Strom da ist."
+          }
+        },
+        "fees_components": {
+          "title": "Entgelte und Steuern für {home}",
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{note}",
+          "data": {
+            "components": "Bestandteile",
+            "hourly_billing": "Mein Vertrag rechnet stündlich ab"
+          },
+          "data_description": {
+            "components": "Ein Eintrag ohne Wert bewirkt nichts, einer mit dem Wert 0 zählt als kostenlos. Die Mehrwertsteuer ist ein eigener Bestandteil und zählt auf jeden Eintrag, der dafür markiert ist.",
+            "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin."
+          },
+          "submit": "Weiter"
         }
       },
       "error": {
@@ -7657,6 +7718,18 @@
         "help_taken": "Ein Zuhause, das bei der anderen Quelle schon eingerichtet ist, musst du dort zuerst entfernen.",
         "help_add": "Eine weitere Quelle fügst du über **Integration hinzufügen** hinzu und wählst dort kein Zuhause aus. Öffne danach diese Seite erneut.",
         "stale": "{source}: konnte nicht gefragt werden ({reason}), daher ist dies der letzte bekannte Stand."
+      }
+    },
+    "fees": {
+      "options": {
+        "missing": "⚠️ **Es sind keine Entgelte und Steuern eingetragen, deshalb sind alle Preise zu niedrig.** Trage sie unter **Preisbestandteile** ein.",
+        "move": "Das Zuhause wechselt zu {new_provider}, sobald du geantwortet hast. Schließt du das Fenster vorher, ändert sich nichts."
+      }
+    },
+    "feed_in_start": {
+      "options": {
+        "exchange": "Grundlage ist der Börsenpreis, eine feste Vergütung tritt an seine Stelle.",
+        "fixed": "Deine Preisquelle nennt den Börsenpreis nicht, trage deshalb als feste Vergütung ein, was du bekommst."
       }
     }
   }
