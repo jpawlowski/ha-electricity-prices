@@ -7867,7 +7867,7 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** ingen konto, data fra det tyske nettilsynet",
-        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; ikke prøvd med et ekte token ennå",
+        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; svarer ofte tregt",
         "nord_pool": "**Nord Pool:** ingen konto, men vilkårene for nettstedet tillater ikke automatisk henting av data"
       }
     },

@@ -7867,7 +7867,7 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** geen account, gegevens van de Duitse netwerktoezichthouder",
-        "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token; nog niet met een echt token geprobeerd",
+        "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token; antwoordt vaak traag",
         "nord_pool": "**Nord Pool:** geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe"
       }
     },

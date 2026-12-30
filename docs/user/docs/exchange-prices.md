@@ -17,7 +17,7 @@ All services publish the results of the same auction, so the price is the same w
 | **Zones** | [15 price zones](smard.md#supported-price-zones) | [Nearly all of Europe](entsoe.md#supported-price-zones) | [Most of its auction area](nord-pool.md#supported-price-zones) |
 | **Account or token** | None | Free token, up to three working days | None |
 | **Past days** | Yes | Yes | Older days may be missing |
-| **Keep in mind** | Its files are not a documented API | New, not tested with a real token | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
+| **Keep in mind** | Its files are not a documented API | Often slow to answer. New, tried with a real token for one zone | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
 
 ## Setup
 

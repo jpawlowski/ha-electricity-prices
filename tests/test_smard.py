@@ -14,7 +14,6 @@ from custom_components.electricity_prices.api import (
     ElectricityPricesApiClientCommunicationError,
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
-    ElectricityPricesExchangeProvider,
     ElectricityPricesSmardService,
 )
 from custom_components.electricity_prices.api.exchange_rate import parse_rates
@@ -302,22 +301,17 @@ async def test_a_day_costs_an_index_and_a_file_until_tomorrow_is_due(
     assert _called(aioclient_mock).count("www.smard.de") == 4, "once, and again ten minutes later"
 
 
-@pytest.mark.unit
-def test_an_entry_from_before_the_rename_still_finds_its_service() -> None:
-    assert ElectricityPricesExchangeProvider.chosen({"services": ["energy_charts", "entsoe"]}) == ["smard", "entsoe"]
-
-
 @pytest.mark.integration
 @pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")
 async def test_prices_stored_from_a_service_that_is_gone_stay_usable(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Test systems have some, marked energy_charts, and entries that name a service so."""
+    """Test systems have some, marked energy_charts."""
     serve_smard(aioclient_mock, datetime(2026, 12, 23, tzinfo=BERLIN), [100.0] * 672)
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="exchange_public",
-        data={"provider": "exchange", "services": ["energy_charts"], "account_id": "public", "account_name": ""},
+        data={"provider": "exchange", "services": ["smard"], "account_id": "public", "account_name": ""},
         subentries_data=[home_subentry(home_id="DE-LU", home={"timezone": "Europe/Berlin", "country": "DE"})],
     )
     entry.add_to_hass(hass)

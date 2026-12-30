@@ -7867,7 +7867,7 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** no account, data of the German Federal Network Agency",
-        "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token; not tried with a real token yet",
+        "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token; often slow to answer",
         "nord_pool": "**Nord Pool:** no account, but the terms of its website do not permit automatic extraction"
       }
     },

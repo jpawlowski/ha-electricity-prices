@@ -124,9 +124,7 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
     @classmethod
     def chosen(cls, data: Mapping[str, Any]) -> list[str]:
         """Return the keys of the chosen services that exist, in their order."""
-        # "energy_charts" is what the service SMARD was called before any release
-        keys = ("smard" if key == "energy_charts" else key for key in data.get(CONF_SERVICES) or ())
-        return [key for key in keys if key in cls.services]
+        return [key for key in data.get(CONF_SERVICES) or () if key in cls.services]
 
     @classmethod
     def zones_of(cls, services: list[str]) -> tuple[str, ...]:
