@@ -178,7 +178,9 @@ def _try(cell: Cell, costs: _Costs, quarter: _Ahead, state: State, stored: float
     if state is State.CHARGE:
         return after, cost, from_grid > _NOTHING
     if state is State.FEED:
-        return after, cost, delivered > quarter.deficit + _NOTHING
+        # More goes to the grid than would anyway: out of the battery, or sun that it would have taken in
+        held = move(cell, State.HOLD, stored, quarter.surplus, quarter.deficit, quarter.share)[2]
+        return after, cost, exported > held + _NOTHING
     return after, cost, True
 
 

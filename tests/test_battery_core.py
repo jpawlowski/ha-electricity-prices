@@ -163,9 +163,10 @@ def test_what_holds_for_every_plan(seed: int) -> None:
         assert step.state is not State.FEED or (battery.may_feed_in and quarter.sell_price is not None)
         # Charging and feeding in do what they say for as long as they are said
         assert step.state is not State.CHARGE or step.from_grid_to_battery_kwh > 0
-        assert step.state is not State.FEED or step.from_battery_kwh > max(
-            0.0, (quarter.consumption_kwh - quarter.sun_kwh) * part
-        )
+        if step.state is State.FEED:
+            surplus = max(0.0, (quarter.sun_kwh - quarter.consumption_kwh) * part)
+            room = (battery.capacity_kwh - stored) / one_way
+            assert step.to_grid_kwh > surplus - min(surplus, battery.charge_power_w / 4000 * part, room)
         assert (
             step.from_grid_to_battery_kwh <= _SMALL
             or after
@@ -241,6 +242,20 @@ def test_a_high_feed_in_price_is_sold_to_where_allowed() -> None:
     change = next(change for change in plan.changes if change.state is State.FEED)
     assert change.reason.code == "sells_high"
     assert change.reason.numbers["price"] == 0.60
+
+
+@pytest.mark.unit
+def test_sun_is_sold_rather_than_stored_where_that_pays() -> None:
+    """At the reserve the battery has nothing to give, and `feed` still sends the sun to the grid."""
+    quarters = [
+        Quarter(START + timedelta(minutes=15 * index), 0.30, 0.25 if index < 4 else 0.01, 0.05, sun)
+        for index, sun in enumerate([0.3] * 8 + [0.0] * 24)
+    ]
+
+    plan = plan_battery(quarters, Battery(1, 10, 800, 800, may_feed_in=True))
+
+    assert states_of(plan)[:4] == [State.FEED] * 4
+    assert all(step.from_grid_to_battery_kwh == 0 and step.to_grid_kwh > 0.2 for step in plan.steps[:4])
 
 
 @pytest.mark.unit

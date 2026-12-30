@@ -49,8 +49,9 @@ Plan
 
 The states are `State.NORMAL` (the battery covers the house, sun goes in), `State.HOLD` (nothing comes out, sun still
 goes in), `State.CHARGE` (from the grid at full power, sun included) and `State.FEED` (out at full power, to the house
-and the grid). Every step in `charge` takes energy from the grid into the battery and every step in `feed` takes more out
-of it than the house needs, so either ends where that does.
+and the grid; the sun goes to the grid too). Every step in `charge` takes energy from the grid into the battery, and in
+every step in `feed` more goes to the grid than would otherwise, out of the battery or from sun it would have taken in,
+so either state ends where that does.
 """
 
 from .model import Battery, Change, Plan, Quarter, Reason, State, Step
