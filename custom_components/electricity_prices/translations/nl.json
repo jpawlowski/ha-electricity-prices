@@ -877,7 +877,8 @@
         "no_homes": "Dit {provider}-account heeft geen huizen.",
         "source_account_added": "Het account bij {new_provider} is intussen ingesteld. Er is niets gewijzigd. Open deze pagina opnieuw en kies het in de lijst.",
         "source_change_running": "Op dit moment verhuist een andere woning uit of naar een van deze accounts. Er is niets gewijzigd. Probeer het zo meteen opnieuw.",
-        "source_change_stopped": "De wissel is afgebroken: tijdens het verhuizen is er iets veranderd, of niet alles kon worden teruggedraaid. Niets wat je niet hebt bevestigd, is verwijderd. Start Home Assistant opnieuw en bekijk dan beide accounts onder Apparaten en diensten; het logboek zegt wat er gebeurde."
+        "source_change_stopped": "De wissel is afgebroken: tijdens het verhuizen is er iets veranderd, of niet alles kon worden teruggedraaid. Niets wat je niet hebt bevestigd, is verwijderd. Start Home Assistant opnieuw en bekijk dan beide accounts onder Apparaten en diensten; het logboek zegt wat er gebeurde.",
+        "source_home_removed": "De woning is verwijderd terwijl ze verhuisde, daarom is de wissel afgebroken. Aan de woning bij {new_provider} is niets gewijzigd."
       },
       "progress": {
         "check_token": "{provider} controleert je token. Dit kan tot een minuut duren.",

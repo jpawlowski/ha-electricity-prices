@@ -625,22 +625,24 @@ async def async_change_source(
         moved_home = new_subentries[0]
         new_subentries[0] = _with_data(moved_home, {**moved_home.data, **extra})
     prefixes = (old_config.unique_id, f"{new_entry.unique_id}_{key}")
+    ids = {new.subentry_id for new in new_subentries}
     log = entry_log(entry, LOGGER)
     undo = ElectricityPricesUndoSteps()
+
+    def removed() -> bool:
+        """Whether the user removed the home that moves, but not its whole account."""
+        return hass.config_entries.async_get_entry(entry.entry_id) is not None and subentry_id not in entry.subentries
 
     try:
         for unloading in (entry, new_entry):
             await _async_unload(hass, unloading)
 
         # Once more: unloading takes a while, and nothing must come between this and adding the subentries
-        reason = _check_holder(new_entry, target)
-        if subentry_id not in entry.subentries:
-            reason = "source_change_stopped"
+        reason = "source_home_removed" if removed() else _check_holder(new_entry, target)
         if reason:
             await _async_take_back(hass, entry, new_entry, undo, subentry_id)
             return reason
 
-        ids = {new.subentry_id for new in new_subentries}
         for new in new_subentries:
             hass.config_entries.async_add_subentry(new_entry, new)
         undo.subentries.append(partial(_remove_copies, hass, new_entry, ids))
@@ -651,8 +653,14 @@ async def async_change_source(
         await _async_set_up_target(hass, new_entry, subentry_id)
     except Exception:
         log.exception("Changing the price source failed, the home stays where it was")
-        back = await _async_take_back(hass, entry, new_entry, undo, subentry_id)
-        return "source_change_failed" if back else "source_change_stopped"
+        if not removed():
+            back = await _async_take_back(hass, entry, new_entry, undo, subentry_id)
+            return "source_change_failed" if back else "source_change_stopped"
+
+    # Who removes the home that is moving wants to be rid of it, so nothing of it moves on
+    if removed():
+        await _async_drop_copies(hass, entry, new_entry, ids)
+        return "source_home_removed"
 
     # What appeared while the home moved was not confirmed, and removing its home would take it along
     if _appeared(entry, subentry_id, ids) or (
@@ -662,19 +670,35 @@ async def async_change_source(
         await _async_take_back(hass, entry, new_entry, undo, subentry_id)
         return "source_change_stopped"
 
-    # Without a pause, so that the config entries are never saved with a part of this
-    for subentry in new_subentries:
+    # Without a pause, so that the config entries are never saved with a part of this. A removed entry still has its
+    # subentries, so whether it is there is asked of Home Assistant
+    remains = hass.config_entries.async_get_entry(entry.entry_id) is not None
+    for subentry in new_subentries if remains else ():
         # What the user removed meanwhile is gone already
         if subentry.subentry_id in entry.subentries:
             hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
     if target.replaces:
         _remove_replaced(hass, new_entry, target.replaces, subentry_id)
     settle_replaced_takeover(hass, new_entry, lost_old_entries)
-    settle_replaced_takeover(hass, entry, [subentry_id])
-    # Its setup also removes what the home and its views stored, which is of no use for the new source
-    if hass.config_entries.async_get_entry(entry.entry_id):
+    if remains:
+        settle_replaced_takeover(hass, entry, [subentry_id])
+        # Its setup also removes what the home and its views stored, which is of no use for the new source
         await hass.config_entries.async_setup(entry.entry_id)
     return None
+
+
+async def _async_drop_copies(hass: HomeAssistant, source: ConfigEntry, target: ConfigEntry, ids: set[str]) -> None:
+    """
+    Remove what came along from a home that was removed while it moved, and set both entries up again.
+
+    Removing the subentries at the target removes the registry entries that moved there with them.
+    """
+    if target.state is not ConfigEntryState.NOT_LOADED:
+        await hass.config_entries.async_unload(target.entry_id)
+    for subentry_id in ids & target.subentries.keys():
+        hass.config_entries.async_remove_subentry(target, subentry_id)
+    await hass.config_entries.async_setup(target.entry_id)
+    await hass.config_entries.async_setup(source.entry_id)
 
 
 def _remove_replaced(hass: HomeAssistant, entry: ConfigEntry, replaced: str, subentry_id: str) -> None:

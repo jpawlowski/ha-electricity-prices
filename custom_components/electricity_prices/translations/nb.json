@@ -877,7 +877,8 @@
         "no_homes": "Denne {provider}-kontoen har ingen hjem.",
         "source_account_added": "Kontoen hos {new_provider} er satt opp i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt og velg den i listen.",
         "source_change_running": "Et annet hjem flytter akkurat nå fra eller til en av disse kontoene. Ingenting ble endret. Prøv igjen om litt.",
-        "source_change_stopped": "Byttet ble avbrutt: Noe endret seg mens hjemmet flyttet, eller ikke alt kunne tas tilbake. Ingenting du ikke har bekreftet, ble slettet. Start Home Assistant på nytt og se deretter på begge kontoene under Enheter og tjenester; loggen sier hva som skjedde."
+        "source_change_stopped": "Byttet ble avbrutt: Noe endret seg mens hjemmet flyttet, eller ikke alt kunne tas tilbake. Ingenting du ikke har bekreftet, ble slettet. Start Home Assistant på nytt og se deretter på begge kontoene under Enheter og tjenester; loggen sier hva som skjedde.",
+        "source_home_removed": "Hjemmet ble fjernet mens det flyttet, så byttet ble avbrutt. Ingenting ved hjemmet hos {new_provider} ble endret."
       },
       "progress": {
         "check_token": "{provider} kontrollerer tokenet ditt. Det kan ta opptil ett minutt.",

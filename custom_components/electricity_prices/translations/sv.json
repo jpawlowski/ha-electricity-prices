@@ -877,7 +877,8 @@
         "no_homes": "Det här {provider}-kontot har inga hem.",
         "source_account_added": "Kontot hos {new_provider} har ställts in under tiden. Inget ändrades. Öppna sidan igen och välj det i listan.",
         "source_change_running": "Ett annat hem flyttar just nu från eller till något av de här kontona. Inget ändrades. Försök igen om en stund.",
-        "source_change_stopped": "Bytet avbröts: något ändrades medan hemmet flyttade, eller allt gick inte att ta tillbaka. Inget som du inte bekräftat har raderats. Starta om Home Assistant och titta sedan på båda kontona under Enheter och tjänster; loggen säger vad som hände."
+        "source_change_stopped": "Bytet avbröts: något ändrades medan hemmet flyttade, eller allt gick inte att ta tillbaka. Inget som du inte bekräftat har raderats. Starta om Home Assistant och titta sedan på båda kontona under Enheter och tjänster; loggen säger vad som hände.",
+        "source_home_removed": "Hemmet togs bort medan det flyttade, så bytet avbröts. Inget i hemmet hos {new_provider} ändrades."
       },
       "progress": {
         "check_token": "{provider} kontrollerar din token. Det kan ta upp till en minut.",

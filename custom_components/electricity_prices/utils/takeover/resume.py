@@ -60,7 +60,10 @@ def _offer_to_delete(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[
 
     The old integration itself may only go once it has no home left that is not here.
     """
-    left = [old for old_id in old_ids if (old := hass.config_entries.async_get_entry(old_id))]
+    offered = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_old_entries_{entry.entry_id}")
+    earlier = str((offered.data or {}).get("old_entries", "")).split(",") if offered else []
+    ids = dict.fromkeys([*earlier, *old_ids])
+    left = [old for old_id in ids if (old := hass.config_entries.async_get_entry(old_id))]
     if not left:
         return
     ir.async_create_issue(

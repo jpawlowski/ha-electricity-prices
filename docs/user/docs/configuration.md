@@ -56,6 +56,8 @@ If Home Assistant restarts in the middle of a change, it finishes it at the next
 
 While a home moves, no other home can move from or to the two accounts. Adding a time-travel view to one of the homes meanwhile stops the move, and nothing you did not confirm is removed.
 
+If you remove the home that is moving while it moves, the move stops: that home is gone, and the one at the new source stays as it is.
+
 The last page tells you what to check:
 
 - **Entities without data.** Not every source knows everything about a home. These entities stay with their history, but are unavailable. They work again if you move back.

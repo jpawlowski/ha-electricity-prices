@@ -877,7 +877,8 @@
         "no_homes": "In diesem {provider}-Konto gibt es kein Zuhause.",
         "source_account_added": "Das Konto bei {new_provider} wurde inzwischen eingerichtet. Es wurde nichts geändert. Öffne diese Seite erneut und wähle es in der Liste.",
         "source_change_running": "Gerade wechselt ein anderes Zuhause aus oder in eines dieser Konten. Es wurde nichts geändert. Versuche es gleich noch einmal.",
-        "source_change_stopped": "Der Wechsel wurde abgebrochen: Während das Zuhause wechselte, hat sich etwas geändert, oder es ließ sich nicht alles zurücknehmen. Nichts, was du nicht bestätigt hast, wurde gelöscht. Starte Home Assistant neu und sieh dir dann beide Konten unter Geräte & Dienste an; was passiert ist, steht im Protokoll."
+        "source_change_stopped": "Der Wechsel wurde abgebrochen: Während das Zuhause wechselte, hat sich etwas geändert, oder es ließ sich nicht alles zurücknehmen. Nichts, was du nicht bestätigt hast, wurde gelöscht. Starte Home Assistant neu und sieh dir dann beide Konten unter Geräte & Dienste an; was passiert ist, steht im Protokoll.",
+        "source_home_removed": "Das Zuhause wurde entfernt, während es wechselte, deshalb wurde der Wechsel abgebrochen. Am Zuhause bei {new_provider} wurde nichts geändert."
       },
       "progress": {
         "check_token": "{provider} prüft dein Token. Das kann bis zu einer Minute dauern.",

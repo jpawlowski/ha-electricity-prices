@@ -12,8 +12,9 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.electricity_prices.api import ElectricityPricesApiClientAuthenticationError
 from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
 from custom_components.electricity_prices.config_flow_handler import source_change
-from custom_components.electricity_prices.const import CONF_TAKEOVER, DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import CONF_REPLACING, CONF_TAKEOVER, DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.utils.takeover import find_old_accounts
+from custom_components.electricity_prices.utils.takeover.resume import settle_replaced_takeover
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -21,6 +22,7 @@ from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, TEST_TOKEN
 
+from .test_several_homes_per_zone import _add_view as _add_view_of
 from .test_source_change import (
     _add_zone,
     _choose_place,
@@ -154,27 +156,75 @@ async def test_a_view_added_while_the_home_moves_is_kept(
     assert tibber.state is ConfigEntryState.LOADED
 
 
-@pytest.mark.parametrize("removed", ["replaced", "moving"])
-async def test_a_home_removed_while_the_other_moves_needs_no_removal(
-    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, removed: str
+async def test_a_replaced_home_removed_while_the_other_moves_needs_no_removal(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
 ) -> None:
-    """The move comes to its end, and the other homes of the old account run again."""
+    """The move comes to its end."""
     zone = await _add_zone(hass, exchange, "DE-LU")
-    other = await _add_zone(hass, exchange, "FR")
     tibber = init_integration
     page = await _confirm_page(hass, exchange, zone, tibber, TEST_HOME_ID)
 
     async def remove() -> None:
-        entry, gone = (tibber, TEST_HOME_SUBENTRY_ID) if removed == "replaced" else (exchange, zone)
-        hass.config_entries.async_remove_subentry(entry, gone)
+        hass.config_entries.async_remove_subentry(tibber, TEST_HOME_SUBENTRY_ID)
 
     with _after_setup(remove):
         result = await _finish(hass, await _configure(hass, page, {"confirm_replace": True}))
 
     assert result["reason"] == "source_changed"
-    assert list(exchange.subentries) == [other]
     assert list(tibber.subentries) == [zone]
     assert exchange.state is ConfigEntryState.LOADED
+    assert tibber.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize("fails", [False, True], ids=["setup-works", "setup-fails"])
+async def test_removing_the_home_that_moves_stops_the_move(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry, fails: bool
+) -> None:
+    """The home at the target keeps everything, and nothing of the removed one stays."""
+    zone = await _add_zone(hass, exchange, "DE-LU")
+    other = await _add_zone(hass, exchange, "FR")
+    await _add_view_of(hass, exchange, "DE-LU")
+    tibber = init_integration
+    kept = _registry(hass, tibber)
+    page = await _confirm_page(hass, exchange, zone, tibber, TEST_HOME_ID)
+
+    async def remove() -> None:
+        hass.config_entries.async_remove_subentry(exchange, zone)
+        if fails:
+            raise ValueError
+
+    with _after_setup(remove):
+        result = await _finish(hass, await _configure(hass, page, {"confirm_replace": True}))
+
+    assert result["reason"] == "source_home_removed"
+    assert list(tibber.subentries) == [TEST_HOME_SUBENTRY_ID]
+    assert list(exchange.subentries) == [other]
+    assert _registry(hass, tibber) == kept
+    for entry in (tibber, exchange):
+        assert not [value for value in _registry(hass, entry).values() if value[7] not in entry.subentries]
+        assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_removing_the_old_account_while_the_home_moves_does_not_stop_the_replacement(
+    hass: HomeAssistant, init_integration: MockConfigEntry, exchange: ConfigEntry
+) -> None:
+    zone = await _add_zone(hass, exchange, "DE-LU")
+    tibber = init_integration
+    page = await _confirm_page(hass, exchange, zone, tibber, TEST_HOME_ID)
+    done = asyncio.Event()
+
+    async def remove() -> None:
+        await hass.config_entries.async_remove(exchange.entry_id)
+        done.set()
+
+    with _after_setup(remove):
+        running = await _configure(hass, page, {"confirm_replace": True})
+        await done.wait()
+        await hass.async_block_till_done()
+
+    assert running["type"] is FlowResultType.SHOW_PROGRESS
+    assert list(tibber.subentries) == [zone]
+    assert CONF_REPLACING not in tibber.subentries[zone].data
     assert tibber.state is ConfigEntryState.LOADED
 
 
@@ -191,7 +241,7 @@ async def test_a_home_removed_before_it_moved_is_not_brought_back(
     with _after_unload(hass, exchange.entry_id, remove):
         result = await _finish(hass, await _configure(hass, page, {"confirm_replace": True}))
 
-    assert result["reason"] == "source_change_stopped"
+    assert result["reason"] == "source_home_removed"
     assert list(exchange.subentries) == [other]
     assert list(init_integration.subentries) == [TEST_HOME_SUBENTRY_ID]
     assert exchange.state is ConfigEntryState.LOADED
@@ -321,7 +371,24 @@ def test_every_way_out_of_the_change_has_a_text(language: str) -> None:
     errors += ["confirm_replace_required", "source_replaced_changed"]
     aborts = [*account, "no_homes", "source_changed", "source_change_failed", "source_change_stopped"]
     aborts += ["source_change_running", "source_change_not_now", "source_change_interrupted", "source_home_taken"]
-    aborts += ["source_replaced_changed", "source_account_added", "source_gone"]
+    aborts += ["source_replaced_changed", "source_account_added", "source_gone", "source_home_removed"]
 
     assert not set(errors) - texts["error"].keys()
     assert not set(aborts) - texts["abort"].keys()
+
+
+async def test_the_offers_to_delete_old_entries_add_up(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    tibber = init_integration
+    note = {}
+    for old_id in ("old-1", "old-2"):
+        MockConfigEntry(domain="tibber_prices", entry_id=old_id, title=old_id, data={}).add_to_hass(hass)
+        note[old_id] = {"phase": "moved", "unique_id": old_id}
+    hass.config_entries.async_update_entry(tibber, data={**tibber.data, CONF_TAKEOVER: note})
+
+    settle_replaced_takeover(hass, tibber, ["old-1"])
+    settle_replaced_takeover(hass, tibber, ["old-2"])
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_old_entries_{tibber.entry_id}")
+    assert issue
+    assert issue.data == {"old_entries": "old-1,old-2"}
+    assert issue.translation_placeholders == {"homes": "old-1, old-2"}

@@ -877,7 +877,8 @@
         "no_homes": "This {provider} account has no homes.",
         "source_account_added": "The account at {new_provider} has been set up in the meantime. Nothing was changed. Open this page again and choose it in the list.",
         "source_change_running": "Another home is moving from or to one of these accounts right now. Nothing was changed. Try again in a moment.",
-        "source_change_stopped": "The change was stopped: something changed while the home moved, or not everything could be taken back. Nothing you did not confirm was deleted. Restart Home Assistant, then look at both accounts under Devices & services; the log says what happened."
+        "source_change_stopped": "The change was stopped: something changed while the home moved, or not everything could be taken back. Nothing you did not confirm was deleted. Restart Home Assistant, then look at both accounts under Devices & services; the log says what happened.",
+        "source_home_removed": "The home was removed while it moved, so the move was stopped. Nothing of the home at {new_provider} was changed."
       },
       "progress": {
         "check_token": "{provider} is checking your token. This can take up to a minute.",

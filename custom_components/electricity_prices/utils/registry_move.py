@@ -176,8 +176,27 @@ def finish_interrupted_moves(hass: HomeAssistant) -> None:
             if other is not keeper:
                 _remove_copy(hass, other, subentry_id)
 
+    _finish_abandoned(hass)
     _finish_replacements(hass)
     _finish_new_entries(hass)
+
+
+def _finish_abandoned(hass: HomeAssistant) -> None:
+    """
+    Settle a home that still says it is replacing one although no other account has it any more.
+
+    The config entries lose that note in the same step as the old subentry, so the old home, or its account, was removed
+    while it moved. The home at the target stays, and what came along goes; without one, what moved is all there is.
+    """
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for subentry_id, subentry in list(entry.subentries.items()):
+            if (replaced := subentry.data.get(CONF_REPLACING)) is None:
+                continue
+            if replaced in entry.subentries:
+                _remove_copy(hass, entry, subentry_id)
+            else:
+                data = {name: value for name, value in subentry.data.items() if name != CONF_REPLACING}
+                hass.config_entries.async_update_subentry(entry, subentry, data=data)
 
 
 def _finish_replacements(hass: HomeAssistant) -> None:

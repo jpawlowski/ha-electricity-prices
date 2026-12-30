@@ -432,3 +432,22 @@ async def test_a_restart_after_the_replacement_removes_what_is_left(
     assert CONF_REPLACED not in tibber.subentries[TEST_HOME_SUBENTRY_ID].data
     for entry in (tibber, zone):
         await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("replaced_there", [True, False], ids=["both-at-the-target", "only-the-moved-one"])
+async def test_a_restart_after_the_moving_home_was_removed_leaves_one_home(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: AsyncMock, replaced_there: bool
+) -> None:
+    """The old account has no such home any more, so what came from there goes, unless it is all there is."""
+    tibber, zone = _config_entries(hass, config_entry, CONF_REPLACING)
+    _forget(zone, TEST_HOME_SUBENTRY_ID)
+    if not replaced_there:
+        _forget(tibber, "old-home")
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    assert set(tibber.subentries) == ({"old-home"} if replaced_there else {TEST_HOME_SUBENTRY_ID})
+    assert all(CONF_REPLACING not in each.data for each in tibber.subentries.values())
+    for entry in (tibber, zone):
+        await hass.config_entries.async_unload(entry.entry_id)
