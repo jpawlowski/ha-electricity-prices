@@ -145,20 +145,22 @@ async def test_setup_with_three_services(hass: HomeAssistant, aioclient_mock: Ai
 
 
 @pytest.mark.parametrize(
-    ("country", "first", "preselected"),
+    ("country", "preselected"),
     [
-        pytest.param("AT", ["AT"], ["AT"], id="one-zone-is-preselected"),
-        pytest.param("NO", ["NO1", "NO2", "NO3", "NO4", "NO5"], [], id="of-several-none"),
+        pytest.param("AT", ["AT"], id="one-zone-is-preselected"),
+        pytest.param("NO", [], id="of-several-none"),
     ],
 )
-async def test_the_zones_of_the_country_come_first(
-    hass: HomeAssistant, country: str, first: list[str], preselected: list[str]
+async def test_every_zone_is_listed_by_its_name_and_that_of_the_country_is_preselected(
+    hass: HomeAssistant, country: str, preselected: list[str]
 ) -> None:
+    """The frontend sorts by the name it shows, in the user's language."""
     hass.config.country = country
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await _step(hass, result, {"next_step_id": "exchange"})
 
-    assert list(_options(result))[: len(first)] == first
+    [selector] = result["data_schema"].schema.values()
+    assert selector.config["sort"] is True
     assert len(_options(result)) == len(ZONES)
     assert _suggested(result) == [preselected]
 

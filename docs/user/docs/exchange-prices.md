@@ -24,7 +24,7 @@ All services publish the results of the same auction, so the price is the same w
 1. Go to **Settings → Devices & Services** and select **+ Add Integration**
 2. Search for **Electricity Prices & Planning**
 3. Select **Exchange prices** as the source of the prices
-4. Select your price zone. Those of the country set in Home Assistant come first
+4. Select your price zone. The list is sorted by name; where the country set in Home Assistant has a single zone, it is selected already
 5. Choose the services: the list has those that have your zone. **First service** is asked first, the others stand in. Preselected is one that needs no account and whose terms allow the use, otherwise ENTSO-E
 6. If you chose ENTSO-E, enter your [token](entsoe.md#get-a-token). If you chose Nord Pool, confirm that you [take the risk](nord-pool.md)
 7. Say whether to enter your [fees and taxes](#price-components) now or later

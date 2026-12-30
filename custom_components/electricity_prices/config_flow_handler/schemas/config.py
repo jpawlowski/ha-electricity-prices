@@ -1,4 +1,9 @@
-"""Schemas for the setup, reauth and home selection steps."""
+"""
+Schemas for the setup, reauth and home selection steps.
+
+Homes and price zones are sorted by the frontend, which does it by the name it shows and the way the user's language
+sorts.
+"""
 
 from typing import TYPE_CHECKING
 
@@ -80,7 +85,7 @@ def get_homes_schema(home_options: list[SelectOptionDict]) -> probatio.Schema:
     return probatio.Schema(
         {
             probatio.Required(CONF_HOMES): SelectSelector(
-                SelectSelectorConfig(options=home_options, multiple=True, mode=SelectSelectorMode.LIST)
+                SelectSelectorConfig(options=home_options, multiple=True, mode=SelectSelectorMode.LIST, sort=True)
             )
         }
     )
@@ -91,7 +96,7 @@ def get_home_schema(home_options: list[SelectOptionDict]) -> probatio.Schema:
     return probatio.Schema(
         {
             probatio.Required(CONF_HOME_ID): SelectSelector(
-                SelectSelectorConfig(options=home_options, mode=SelectSelectorMode.DROPDOWN)
+                SelectSelectorConfig(options=home_options, mode=SelectSelectorMode.DROPDOWN, sort=True)
             )
         }
     )
@@ -107,7 +112,7 @@ def get_source_home_schema(options: list[SelectOptionDict]) -> probatio.Schema:
     return probatio.Schema(
         {
             probatio.Required(CONF_SOURCE_HOME): SelectSelector(
-                SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
+                SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST, sort=True)
             )
         }
     )
