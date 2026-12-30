@@ -27,7 +27,8 @@ blueprint:
     The appliance counts down by itself, so restarts of Home Assistant do not
     matter once the program is sent. While the prices up to your deadline are not
     published, the program is held back and sent with them (needs the text helper;
-    leave Remote Start on).
+    leave Remote Start on), unless the best time already known is cheap. If it
+    cannot be sent at the latest start, you are told why.
 
     **Optional, with one text helper per appliance:** the buttons "Finish
     earlier", "Finish later" and "No delay" in the preview, consumption and
@@ -930,7 +931,7 @@ conditions:
   - condition: template
     value_template: >-
       {{ trigger.id in ['due', 'energy', 'night', 'away', 'gone', 'snooze15',
-                        'snooze30', 'snooze60', 'emptied', 'take']
+                        'snooze30', 'snooze60', 'emptied', 'take', 'release']
          or is_state(connection_sensor, 'on') }}
 
 variables:
@@ -975,7 +976,7 @@ variables:
   notify_devices_finished: !input notify_devices_finished
   only_home: !input only_home
   # The notifications of the plan go to the first phones, the later ones to the second.
-  plan_ids: ['preview', 'start', 'send', 'earlier', 'later', 'now', 'reset']
+  plan_ids: ['preview', 'start', 'send', 'earlier', 'later', 'now', 'reset', 'replan', 'release']
   phones_later: "{{ notify_devices_finished or notify_devices }}"
   home_plan: >-
     {%- if only_home -%}
@@ -1014,6 +1015,8 @@ variables:
   preview_buttons: !input preview_buttons
   language: !input language
   min_delay_seconds: 60
+  # How long after its latest start a held program may still go out, after an outage for one.
+  late_seconds: 7200
   # A run shorter than this drains or spins, it does not wash a load.
   min_load_seconds: 840
   # Price units that count in hundredths of the currency.
@@ -1059,6 +1062,14 @@ variables:
       waiting: "Prices up to your deadline are not published yet. It is planned again when they are and starts at {time} at the latest."
       held: "Prices up to your deadline are not published yet. The program is sent once they are, to start at {time} at the latest. Keep Remote Start on."
       switched_by_hand: "Switched on by hand, so the planned start is dropped."
+      held_pinned: "Prices up to your deadline are not published yet. The program is sent at {time}. Keep Remote Start on."
+      dropped_title: "Not started"
+      held_dropped: "The held program was not started: {why}. The plan is dropped."
+      why_remote: "Remote Start is off"
+      why_door: "the door is open"
+      why_offline: "the appliance is not connected"
+      why_not_ready: "the appliance is not ready"
+      why_late: "the latest start has long passed"
       series: "Time is kept free until {time} for the loads after this one ({count})."
       series_tight: "Time until {time} is short for the loads after this one ({count}), so this one does not wait."
       series_next: "Loads still to wash: {count}. Put the next one in."
@@ -1138,6 +1149,14 @@ variables:
       waiting: "Die Preise bis zu deinem Termin sind noch nicht veröffentlicht. Sobald sie da sind, wird neu geplant; spätestens um {time} geht es los."
       held: "Die Preise bis zu deinem Termin sind noch nicht veröffentlicht. Sobald sie da sind, wird das Programm gesendet, mit Start spätestens um {time}. Lass den Fernstart eingeschaltet."
       switched_by_hand: "Von Hand eingeschaltet, der geplante Start entfällt."
+      held_pinned: "Die Preise bis zu deinem Termin sind noch nicht veröffentlicht. Das Programm wird um {time} gesendet. Lass den Fernstart eingeschaltet."
+      dropped_title: "Nicht gestartet"
+      held_dropped: "Das zurückgehaltene Programm wurde nicht gestartet: {why}. Der Plan ist verworfen."
+      why_remote: "der Fernstart ist aus"
+      why_door: "die Tür ist offen"
+      why_offline: "das Gerät ist nicht verbunden"
+      why_not_ready: "das Gerät ist nicht bereit"
+      why_late: "der späteste Start ist lange vorbei"
       series: "Für die weiteren Ladungen ({count}) bleibt bis {time} Platz."
       series_tight: "Bis {time} wird es für die weiteren Ladungen ({count}) knapp, darum wartet diese nicht."
       series_next: "Noch zu waschen: {count}. Nächste Ladung einlegen."
@@ -1216,6 +1235,14 @@ variables:
       waiting: "De prijzen tot aan je tijdstip zijn nog niet bekend. Zodra ze er zijn, wordt opnieuw gepland; uiterlijk om {time} start het."
       held: "De prijzen tot aan je tijdstip zijn nog niet bekend. Zodra ze er zijn, wordt het programma verzonden, met start uiterlijk om {time}. Laat Start op afstand aan staan."
       switched_by_hand: "Met de hand ingeschakeld, de geplande start vervalt."
+      held_pinned: "De prijzen tot aan je tijdstip zijn nog niet bekend. Het programma wordt om {time} verzonden. Laat Start op afstand aan staan."
+      dropped_title: "Niet gestart"
+      held_dropped: "Het vastgehouden programma is niet gestart: {why}. Het plan is vervallen."
+      why_remote: "Start op afstand staat uit"
+      why_door: "de deur is open"
+      why_offline: "het apparaat is niet verbonden"
+      why_not_ready: "het apparaat is niet gereed"
+      why_late: "de uiterste starttijd is allang voorbij"
       series: "Tot {time} blijft er tijd voor de volgende ladingen ({count})."
       series_tight: "Tot {time} wordt het krap voor de volgende ladingen ({count}), daarom wacht deze niet."
       series_next: "Nog te wassen: {count}. Doe de volgende lading erin."
@@ -1294,6 +1321,14 @@ variables:
       waiting: "Prisene fram til fristen din er ikke publisert ennå. Det planlegges på nytt når de kommer, og starter senest kl. {time}."
       held: "Prisene fram til fristen din er ikke publisert ennå. Programmet sendes når de kommer, med start senest kl. {time}. La fjernstart være på."
       switched_by_hand: "Slått på for hånd, den planlagte starten utgår."
+      held_pinned: "Prisene fram til fristen din er ikke publisert ennå. Programmet sendes kl. {time}. La fjernstart være på."
+      dropped_title: "Ikke startet"
+      held_dropped: "Programmet som ble holdt tilbake, ble ikke startet: {why}. Planen er forkastet."
+      why_remote: "fjernstart er av"
+      why_door: "døren er åpen"
+      why_offline: "apparatet er ikke tilkoblet"
+      why_not_ready: "apparatet er ikke klart"
+      why_late: "seneste starttid er for lengst passert"
       series: "Det er satt av tid frem til {time} til vaskene etterpå ({count})."
       series_tight: "Det blir knapt frem til {time} for vaskene etterpå ({count}), så denne venter ikke."
       series_next: "Igjen å vaske: {count}. Legg i neste."
@@ -1372,6 +1407,14 @@ variables:
       waiting: "Priserna fram till din tidsgräns är inte publicerade ännu. Det planeras om när de kommer och startar senast {time}."
       held: "Priserna fram till din tidsgräns är inte publicerade ännu. Programmet skickas när de kommer, med start senast {time}. Låt fjärrstart vara på."
       switched_by_hand: "Påslagen för hand, den planerade starten utgår."
+      held_pinned: "Priserna fram till din tidsgräns är inte publicerade ännu. Programmet skickas {time}. Låt fjärrstart vara på."
+      dropped_title: "Inte startad"
+      held_dropped: "Det tillbakahållna programmet startades inte: {why}. Planen är borttagen."
+      why_remote: "fjärrstart är av"
+      why_door: "luckan är öppen"
+      why_offline: "apparaten är inte ansluten"
+      why_not_ready: "apparaten är inte redo"
+      why_late: "den senaste starttiden har för länge sedan passerat"
       series: "Det finns tid kvar till {time} för tvättarna efter den här ({count})."
       series_tight: "Det blir ont om tid till {time} för tvättarna efter den här ({count}), så den här väntar inte."
       series_next: "Kvar att tvätta: {count}. Lägg i nästa."
@@ -1512,7 +1555,7 @@ actions:
             value_template: "{{ 0 < delta < 3 }}"
           - variables:
               m_kwh: "{{ m_kwh + delta }}"
-              m_cost: "{{ m_cost + delta * states(price_sensor) | float }}"
+              m_cost: "{{ (m_cost if m_cost > -999999 else 0) + delta * states(price_sensor) | float }}"
           - &remember
             if:
               - condition: template
@@ -1990,10 +2033,10 @@ actions:
             state: ready
           # A negative shown end marks the notice about a start by hand, which stays like the one about a sent program.
           - condition: template
-            value_template: "{{ m_finished == 0 and m_due == 0 and m_sent != 1 and m_shown >= 0 }}"
+            value_template: "{{ m_finished == 0 and m_due == 0 and m_sent != 1 and m_shown >= 0
+                 and m_cost > -999999 }}"
         sequence:
           - variables:
-              m_cost: "{{ 0 if m_cost <= -999999 else m_cost }}"
               m_pinned: 0
               m_owner: 0
               m_claimed: 0
@@ -2073,6 +2116,43 @@ actions:
             else:
               - *send
 
+      # At the latest start something happens: the program goes out, or the user hears why it does not.
+      - alias: Held program cannot start
+        conditions:
+          - condition: trigger
+            id:
+              - release
+              - replan
+          - condition: template
+            value_template: >-
+              {% set state = states(operation_state_sensor).split('.') | last | lower %}
+              {% set blocked = trigger.id == 'release'
+                   and (not is_state(connection_sensor, 'on') or state != 'ready'
+                        or not is_state(remote_start_sensor, 'on') or not states(door_sensor) in ['closed', 'locked']) %}
+              {{ m_cost <= -999999 and state not in ['run', 'delayedstart', 'pause']
+                 and (blocked or as_timestamp(now()) - m_base > late_seconds) }}
+        sequence:
+          - variables:
+              why: >-
+                {% set t = texts[language] %}
+                {{ t.why_late if as_timestamp(now()) - m_base > late_seconds
+                   else t.why_offline if not is_state(connection_sensor, 'on')
+                   else t.why_remote if not is_state(remote_start_sensor, 'on')
+                   else t.why_door if not states(door_sensor) in ['closed', 'locked']
+                   else t.why_not_ready }}
+          - variables:
+              m_cost: 0
+              m_pinned: 0
+              m_shown: -1
+          - *remember
+          - variables:
+              title: "⚠️ {{ appliance_name }}: {{ texts[language].dropped_title }}"
+              message: "{{ texts[language].held_dropped.format(why=why) }}"
+              actions: []
+              level: time-sensitive
+              plan_phones: "{{ home_plan or notify_devices }}"
+          - *send
+
       - alias: Plan
         conditions:
           - condition: trigger
@@ -2098,6 +2178,12 @@ actions:
                  and (trigger.id in ['preview', 'start', 'send'] or m_shown > 0)
                  and (trigger.id not in ['replan', 'release'] or m_cost <= -999999) }}
         sequence:
+          - variables:
+              # A plan that waits for prices. One left over hours past its latest start is none.
+              held: "{{ m_cost <= -999999 and as_timestamp(now()) - m_base <= late_seconds }}"
+          - variables:
+              # "Start at the latest after" counts from the first plan, not from each new one.
+              origin: "{{ -m_cost if held else as_timestamp(now()) }}"
           - variables:
               tapped: >-
                 {% set k = trigger.event.data.action.split(':')[-1] | int(0)
@@ -2159,7 +2245,7 @@ actions:
               latest_ts: >-
                 {% set hours = {'dryer': 3}.get(appliance_type, 0)
                      if latest_start == 'auto' else latest_start | int %}
-                {{ from_ts + hours * 3600 if hours > 0 else 0 }}
+                {{ [origin + hours * 3600, from_ts + 1] | max if hours > 0 else 0 }}
               night_ts: >-
                 {% set wake = as_local(as_datetime(deadline)) %}
                 {% set night = night_start.split(':') %}
@@ -2211,6 +2297,11 @@ actions:
             data: "{{ query }}"
             response_variable: prices
             continue_on_error: true
+          # A search that fails changes nothing: the waiting plan stays and is tried again.
+          - condition: template
+            value_template: >-
+              {{ not (held and trigger.id in ['preview', 'start', 'send', 'replan']
+                      and not (prices is mapping and prices.get('success', false))) }}
           - variables:
               found: "{{ prices is mapping and prices.window_found }}"
           # Whether the published prices reach the deadline; an answer that does not say counts as reaching it.
@@ -2433,12 +2524,22 @@ actions:
                         {{ 'cheapest' if worth else 'not_worth' }}
           # Waits for the prices instead of settling for the best of what is known so far.
           - variables:
+              # The level of the best time known, by the rule the integration has for a whole window.
+              cheap: >-
+                {% set levels = prices.window.intervals | map(attribute='level', default='') | list
+                     if found else [] %}
+                {{ levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count }}
+              # A time the user chose for a held program is kept; without one it is the latest safe start.
+              held_start: "{{ pinned_end - duration_seconds if pinned_end > 0 else safe_start | float }}"
+          - variables:
               hold: >-
-                {{ waitable and pinned_end == 0 and safe_start | float - as_timestamp(now()) > min_delay_seconds and has_memory and trigger.id not in ['send', 'release'] }}
+                {{ has_memory and trigger.id not in ['send', 'release', 'now']
+                   and held_start - as_timestamp(now()) > min_delay_seconds
+                   and ((held and pinned_end > 0) or (waitable and pinned_end == 0 and not cheap)) }}
           - variables:
               # 0 means: start right away.
               start_in: >-
-                {% set start = safe_start | float if hold else pinned_end - duration_seconds if reason == 'pinned'
+                {% set start = held_start if hold else pinned_end - duration_seconds if reason == 'pinned'
                      else as_timestamp(prices.window.start) if reason in ['cheapest', 'late']
                      else 0 %}
                 {% set wait = start - as_timestamp(now()) %}
@@ -2467,7 +2568,7 @@ actions:
                   {% set tail = t.no_window.format(deadline=as_timestamp(deadline) | timestamp_custom('%H:%M')) %}
                 {% elif reason == 'no_data' %}
                   {% set tail = t.no_data %}
-                {% elif reason == 'pinned' and start_in == 0 %}
+                {% elif reason == 'pinned' and start_in == 0 and trigger.id != 'release' %}
                   {% set tail = t.too_early %}
                 {% elif not found %}
                   {% set tail = t.no_prices %}
@@ -2499,20 +2600,18 @@ actions:
                   {% set tail = tail ~ ' ' ~ line.format(
                        count=loads_left - 1, time=night_ts | timestamp_custom('%H:%M')) %}
                 {% endif %}
-                {% set held_text = 'held' %}
-                {% if hold %}{% set tail = t.held.format(time=safe_start | float | timestamp_custom('%H:%M')) %}{% endif %}
+                {% if hold %}
+                  {% set line = t.held_pinned if pinned_end > 0 else t.held %}
+                  {% set tail = line.format(time=held_start | timestamp_custom('%H:%M')) %}
+                {% endif %}
                 {{ [head, tail, assumed_note] | select | join(' ') }}
           - choose:
               - alias: Send the program
                 conditions:
-                  - condition: trigger
-                    id:
-                      - start
-                      - send
-                      - replan
-                      - release
                   - condition: template
-                    value_template: "{{ not hold }}"
+                    value_template: >-
+                      {{ not hold and (trigger.id in ['start', 'send', 'replan', 'release']
+                         or (held and trigger.id in ['now', 'earlier', 'later'] and states(door_sensor) in ['closed', 'locked'])) }}
                 sequence:
                   # Before the call, so that the run is counted from the start.
                   - variables:
@@ -2625,13 +2724,15 @@ actions:
                   m_pinned: "{{ pinned_end }}"
                   m_shown: "{{ as_timestamp(now()) + start_in + duration_seconds }}"
                   # This value marks a program held back until the prices are there, with the latest safe start.
-                  m_cost: "{{ -999999 if hold and trigger.id != 'preview' else 0 }}"
-                  m_base: "{{ safe_start if hold else m_base }}"
+                  m_cost: >-
+                    {% set keep = held and (trigger.id == 'preview' or not states(door_sensor) in ['closed', 'locked']) %}
+                    {{ -origin if (hold and trigger.id != 'preview') or keep else 0 }}
+                  m_base: "{{ held_start if hold else m_base }}"
                   title: "{{ icons[appliance_type] }} {{ appliance_name }}: {{ texts[language].preview }}"
                   message: >-
                     {{ plan_text }}
                     {{ texts[language].after_door if is_state(door_sensor, 'open')
-                       else texts[language].after_grace.format(seconds=start_grace_seconds) }}
+                       else '' if hold else texts[language].after_grace.format(seconds=start_grace_seconds) }}
                   actions: >-
                     {% set t = texts[language] %}
                     {% set change = ([{'action': 'TP_EARLIER_' ~ appliance_device, 'title': t.earlier}]

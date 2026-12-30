@@ -15,6 +15,7 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from . import test_appliance_home_connect_local as local
@@ -56,6 +57,9 @@ class Prices:
     def __init__(self, hass: HomeAssistant) -> None:
         """Replace the action the set-up registered."""
         self.until = UNTIL_MIDNIGHT
+        # The level of every quarter hour, and whether the action fails
+        self.level: str | None = None
+        self.fail = False
         self.calls: list[dict[str, Any]] = []
         hass.services.async_register(
             "electricity_prices", "find_cheapest_block", self._find, supports_response=SupportsResponse.OPTIONAL
@@ -63,6 +67,8 @@ class Prices:
 
     async def _find(self, call: ServiceCall) -> dict[str, Any]:
         self.calls.append(dict(call.data))
+        if self.fail:
+            raise HomeAssistantError("integration not ready")
         now = dt_util.now()
         end = dt_util.parse_datetime(str(call.data.get("must_finish_by") or call.data["search_end"]))
         assert end is not None
@@ -86,7 +92,9 @@ class Prices:
             "window": {
                 "start": start.isoformat(),
                 "price_mean": 14.25,
-                "intervals": [{"starts_at": each.isoformat(), "price": 14.25} for each in quarters],
+                "intervals": [
+                    {"starts_at": each.isoformat(), "price": 14.25, "level": self.level} for each in quarters
+                ],
             },
             "price_comparison": {"start_now": {"price_mean": 24.25, "price_difference": 10, "savings_percent": 41}},
         }
@@ -203,12 +211,13 @@ async def test_plug_after_a_restart(
 async def test_plug_switched_on_by_hand_drops_the_plan(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, plug: tuple[Home, list[ServiceCall], Prices]
 ) -> None:
-    """A program somebody started is not started a second time."""
+    """A program that ran is not started a second time."""
     home, switched, prices = plug
     await home.set("switch.plug", "on")
-    await _to(hass, freezer, dt_util.now() + timedelta(minutes=6))
-    assert "by hand" in home.message
+    await _to(hass, freezer, dt_util.now() + timedelta(hours=3))
     await home.set("switch.plug", "off")
+    assert "by hand" in home.message
+    assert home.messages[-1].data["data"]["push"]["interruption-level"] == "time-sensitive"
     await _publish(hass, prices)
     await _to(hass, freezer, _latest(prices) + timedelta(minutes=5))
 

@@ -12,6 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -43,14 +44,22 @@ class Charger:
     def __init__(self) -> None:
         """Nothing has happened yet."""
         self.until = MIDNIGHT
+        self.level: str | None = None
+        self.fail = False
+        # A charger that does not react to being switched on
+        self.dead = False
+        self.messages: list[ServiceCall] = []
         self.on: list[datetime] = []
         self.calls: list[dict[str, Any]] = []
 
 
-async def _setup(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory) -> Charger:
+async def _setup(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, level: str | None = None, **inputs: str
+) -> Charger:
     await hass.config.async_set_time_zone("Europe/Berlin")
     freezer.move_to(PLAN - timedelta(minutes=1))
     charger = Charger()
+    charger.level = level
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints" / "automation" / "electricity_prices"
     target.mkdir(parents=True)
@@ -61,6 +70,8 @@ async def _setup(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFac
 
     async def find(call: ServiceCall) -> dict[str, Any]:
         charger.calls.append(dict(call.data))
+        if charger.fail:
+            raise HomeAssistantError("integration not ready")
         now = dt_util.now()
         end = dt_util.parse_datetime(call.data["must_finish_by"])
         assert end is not None
@@ -76,12 +87,13 @@ async def _setup(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFac
             "price_unit": "ct/kWh",
             "search_range_covered": covered,
             "latest_start": (end - timedelta(hours=2)).isoformat(),
-            "schedule": {"segment_count": 1, "segments": [segment]},
+            "schedule": {"segment_count": 1, "segments": [segment], "intervals": [{"level": charger.level}] * 8},
         }
 
     async def turn_on(call: ServiceCall) -> None:
         charger.on.append(dt_util.now())
-        hass.states.async_set(CHARGER, "on")
+        if not charger.dead:
+            hass.states.async_set(CHARGER, "on")
 
     async def turn_off(call: ServiceCall) -> None:
         hass.states.async_set(CHARGER, "off")
@@ -91,6 +103,11 @@ async def _setup(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFac
     )
     hass.services.async_register("switch", "turn_on", turn_on)
     hass.services.async_register("switch", "turn_off", turn_off)
+
+    async def notify(call: ServiceCall) -> None:
+        charger.messages.append(call)
+
+    hass.services.async_register("notify", "phone", notify)
     hass.states.async_set(CHARGER, "off")
     assert await async_setup_component(hass, "input_boolean", {"input_boolean": {"ev_waiting": {}}})
     assert await async_setup_component(
@@ -107,6 +124,8 @@ async def _setup(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFac
                         "charge_duration": "02:00:00",
                         "search_start": "10:00:00",
                         "waiting_helper": WAITING,
+                        "notify_service": "notify.phone",
+                        **inputs,
                     },
                 },
             }
@@ -172,9 +191,113 @@ async def test_a_charger_switched_on_by_hand_is_not_charged_again(
     """Somebody charges while the plan waits: the plan is dropped."""
     charger = await _setup(hass, tmp_path, freezer)
     hass.states.async_set(CHARGER, "on")
-    await tick_through(hass, freezer, 30, fire_all=False)
+    await tick_through(hass, freezer, 420, step=60, fire_all=False)
     hass.states.async_set(CHARGER, "off")
     await _publish(hass, freezer, charger)
     await _to(hass, freezer, DEADLINE)
 
     assert not charger.on
+
+
+def _told(charger: Charger, words: str) -> bool:
+    return any(words in message.data["message"] for message in charger.messages)
+
+
+async def test_a_search_that_fails_while_waiting_changes_nothing(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The action failing when new prices are announced does not end the run."""
+    charger = await _setup(hass, tmp_path, freezer)
+    charger.fail = True
+    await _publish(hass, freezer, charger)
+    assert hass.states.get(WAITING).state == "on"
+
+    charger.fail = False
+    await _publish(hass, freezer, charger)
+    await _to(hass, freezer, CHEAP_NIGHT + timedelta(minutes=5))
+    assert len(charger.on) == 1
+
+
+async def test_it_charges_in_time_when_the_action_keeps_failing(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """At the latest start the car is charged, with a plan or without one."""
+    charger = await _setup(hass, tmp_path, freezer)
+    charger.fail = True
+    await _to(hass, freezer, LATEST + timedelta(minutes=5))
+
+    assert len(charger.on) == 1
+    assert LATEST <= charger.on[0] < LATEST + timedelta(minutes=5)
+    assert _told(charger, "could not be read")
+    await _to(hass, freezer, DEADLINE + timedelta(minutes=5))
+    assert hass.states.get(CHARGER).state == "off"
+    assert hass.states.get(WAITING).state == "off"
+
+
+async def test_a_charger_on_for_a_moment_is_no_charge(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Plugging the car in may switch the charger on by itself."""
+    charger = await _setup(hass, tmp_path, freezer)
+    hass.states.async_set(CHARGER, "on")
+    await tick_through(hass, freezer, 60, fire_all=False)
+    hass.states.async_set(CHARGER, "off")
+    await _publish(hass, freezer, charger)
+    await _to(hass, freezer, CHEAP_NIGHT + timedelta(minutes=5))
+
+    assert len(charger.on) == 1
+
+
+async def test_a_deadline_moved_before_the_start_of_the_window(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The window is worked out again, start and end."""
+    hass.states.async_set("input_datetime.ready_by", "07:00:00")
+    charger = await _setup(hass, tmp_path, freezer, search_end_override="input_datetime.ready_by")
+    # Before ten, when the window starts: today's nine is past, so it is tomorrow's
+    hass.states.async_set("input_datetime.ready_by", "09:00:00")
+    await tick_through(hass, freezer, 30, fire_all=False)
+    moved = charger.calls[-1]
+
+    assert dt_util.parse_datetime(moved["search_start"]) < dt_util.parse_datetime(moved["must_finish_by"])
+    assert dt_util.parse_datetime(moved["must_finish_by"]) == DEADLINE.replace(hour=9)
+
+
+async def test_a_marker_left_over_does_not_charge_days_later(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A plan whose deadline passed while Home Assistant was down is dropped, and that is said."""
+    charger = await _setup(hass, tmp_path, freezer)
+    for service in ("turn_off", "turn_on"):
+        if service == "turn_on":
+            hass.set_state(CoreState.not_running)
+            freezer.move_to(PLAN + timedelta(days=3))
+        await hass.services.async_call("automation", service, {"entity_id": "all"}, blocking=True)
+    await hass.async_start()
+    await tick_through(hass, freezer, 30, fire_all=False)
+
+    # The daily planning time has passed too and plans anew; nothing charges for the old plan
+    assert not charger.on
+    assert _told(charger, "passed")
+
+
+async def test_a_cheap_time_among_the_known_prices_is_charged_in(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A cheap hour before the publication is not passed over."""
+    charger = await _setup(hass, tmp_path, freezer, level="cheap")
+    assert hass.states.get(WAITING).state == "off"
+    await _to(hass, freezer, PLAN + timedelta(hours=1, minutes=5))
+
+    assert len(charger.on) == 1
+
+
+async def test_a_charger_that_does_not_switch_on_is_told(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Nobody should find an empty battery in the morning without a word."""
+    charger = await _setup(hass, tmp_path, freezer)
+    charger.dead = True
+    await _to(hass, freezer, LATEST + timedelta(minutes=5))
+
+    assert _told(charger, "did not switch on")
