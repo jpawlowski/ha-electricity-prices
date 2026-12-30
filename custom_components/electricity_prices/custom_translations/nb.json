@@ -80,7 +80,7 @@
     },
     "average_price_today": {
       "description": "Typisk elektrisitetspris i dag per kWh (konfigurerbart visningsformat)",
-      "long_description": "Viser prisen per kWh for gjeldende dag fra ditt {provider}-abonnement. **Som standard viser statusen medianen** (motstandsdyktig mot ekstreme prisspiss, viser typisk prisnivå). Du kan endre dette i innstillingene til hjemmet for å vise det aritmetiske gjennomsnittet i stedet. Den alternative verdien er tilgjengelig som attributt.",
+      "long_description": "Viser den typiske prisen per kWh for i dag. **Som standard viser statusen medianen** (motstandsdyktig mot ekstreme prisspisser, viser hva du vanligvis kan vente). Du kan endre dette i innstillingene til hjemmet for å vise det aritmetiske gjennomsnittet i stedet. Den andre verdien er alltid tilgjengelig som attributtet `price_mean` eller `price_median` for automatiseringer.",
       "usage_tips": "Bruk dette som baseline for å sammenligne nåværende priser. For beregninger bruk: {{ state_attr('sensor.average_price_today', 'price_mean') }}"
     },
     "lowest_price_tomorrow": {
