@@ -167,6 +167,7 @@ async def test_the_warning_says_what_goes_and_needs_a_tick(
     assert _registry(hass, tibber, exchange) == before
 
 
+@pytest.mark.timeout(40)  # sets up two sources with a view each, twice
 @pytest.mark.parametrize("direction", ["tibber-to-octopus", "octopus-to-tibber", "zone-to-tibber"])
 async def test_the_moved_home_keeps_its_own_and_the_other_one_goes(
     hass: HomeAssistant,
