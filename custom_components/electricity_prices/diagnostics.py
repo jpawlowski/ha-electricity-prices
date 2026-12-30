@@ -23,6 +23,7 @@ from .const import (
 from .coordinator.battery import read_soc
 from .entity_utils.battery import describe_plan
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
+from .utils.appliance_runs import appliance_runs_diagnostics
 from .utils.providers import get_provider
 
 if TYPE_CHECKING:
@@ -97,6 +98,7 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     data = _collect_entry_diagnostics(entry)
+    data["appliance_runs"] = appliance_runs_diagnostics(hass)
     # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
     secrets = {entry.title, entry.data[CONF_ACCOUNT_ID], entry.data[CONF_ACCOUNT_NAME]}
     for subentry in entry.subentries.values():

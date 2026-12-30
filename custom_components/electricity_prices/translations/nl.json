@@ -6555,9 +6555,6 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w is lager dan het minimaal vereiste laadvermogen."
     },
-    "no_power_step_fits": {
-      "message": "Geen van de stappen in charge_power_steps_w valt binnen max_charge_power_w en grid_import_limit_w."
-    },
     "deadline_conflict": {
       "message": "Gebruik must_reach_by of must_reach_by_event, niet beide tegelijk."
     },
@@ -6627,8 +6624,8 @@
     "min_advantage_needs_discharge_price": {
       "message": "Een minimaal voordeel per kWh vereist de verwachte ontlaadprijs, waartegen de winst wordt gemeten."
     },
-    "efficiency_conflict": {
-      "message": "Geef het totale rendement op, of het laad- en ontlaadrendement, niet beide."
+    "appliance_device_not_found": {
+      "message": "Het gekozen apparaat bestaat niet."
     },
     "own_sun_without_energy": {
       "message": "Om je eigen zon mee te rekenen heeft de actie energy_kwh of power_profile nodig: zonder het verbruik is niet te zeggen hoeveel daarvan de zon dekt."
@@ -6662,6 +6659,12 @@
     },
     "battery_instead_of_home": {
       "message": "Dit is de batterij {battery}. Selecteer het apparaat van de bijbehorende woning, {home}."
+    },
+    "no_power_step_fits": {
+      "message": "Geen van de stappen in charge_power_steps_w valt binnen max_charge_power_w en grid_import_limit_w."
+    },
+    "efficiency_conflict": {
+      "message": "Geef het totale rendement op, of het laad- en ontlaadrendement, niet beide."
     }
   },
   "services": {
@@ -7731,10 +7734,6 @@
           "name": "Doel-SoC (kWh)",
           "description": "Gewenste laadtoestand van de batterij in kWh. Kan niet worden gecombineerd met Doel-SoC (%)."
         },
-        "round_trip_efficiency": {
-          "name": "Rendement heen en terug",
-          "description": "Uit de accu gehaalde energie gedeeld door de erin gestopte, laden en ontladen samen. Zonder enig rendement wordt 0,75 aangenomen. Niet samen met laad- of ontlaadrendement."
-        },
         "charging_efficiency": {
           "name": "Laadrendement",
           "description": "Deel van de netenergie dat in de batterij wordt opgeslagen. Voorbeeld: 0,92 betekent 8% laadverlies. Zonder waarde ongeveer 0,87. Vul het in voor een elektrische auto, want daar telt alleen het laadverlies: ongeveer 0,93 aan een laadpaal thuis, 0,85 aan een gewoon stopcontact."
@@ -7746,10 +7745,6 @@
         "include_current_interval": {
           "name": "Huidig interval opnemen",
           "description": "Neem het momenteel lopende interval van 15 minuten op in het zoeken. Indien ingeschakeld, kan laden in het huidige interval beginnen als het deel uitmaakt van het goedkoopste resultaat."
-        },
-        "include_forecast": {
-          "name": "Voorspelling meenemen",
-          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         },
         "search_start": {
           "name": "Zoekstart",
@@ -7874,6 +7869,14 @@
         "max_cycles_per_day": {
           "name": "Maximaal aantal laadcycli per dag",
           "description": "Beperk hoeveel afzonderlijke laadsegmenten per dag mogen worden gebruikt. De planner behoudt de goedkoopste segmenten binnen deze limiet. Een segment telt op de dag waarop het begint, ook als het na middernacht doorloopt."
+        },
+        "round_trip_efficiency": {
+          "name": "Rendement heen en terug",
+          "description": "Uit de accu gehaalde energie gedeeld door de erin gestopte, laden en ontladen samen. Zonder enig rendement wordt 0,75 aangenomen. Niet samen met laad- of ontlaadrendement."
+        },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
         }
       }
     },
@@ -7884,6 +7887,76 @@
         "device_id": {
           "name": "Huis of tijdreisweergave",
           "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
+        }
+      }
+    },
+    "record_appliance_run": {
+      "name": "Apparaatbeurt vastleggen",
+      "description": "Onthoudt energie en duur van een afgeronde beurt van een huishoudapparaat.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Apparaat",
+          "description": "Het huishoudapparaat als apparaat in Home Assistant. Geef dit of een naam op."
+        },
+        "appliance_name": {
+          "name": "Naam van het apparaat",
+          "description": "Een naam naar keuze voor een apparaat achter een slimme stekker. Geef deze of een apparaat op."
+        },
+        "program": {
+          "name": "Programma",
+          "description": "Het programma dat liep of gaat lopen, als het bekend is."
+        },
+        "appliance_type": {
+          "name": "Soort apparaat",
+          "description": "Bepaalt de gebruikelijke waarde zolang er niets is vastgelegd."
+        },
+        "energy_kwh": {
+          "name": "Energie",
+          "description": "Wat de beurt heeft verbruikt."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Hoe lang de beurt duurde."
+        }
+      }
+    },
+    "get_appliance_estimate": {
+      "name": "Apparaatschatting opvragen",
+      "description": "Zegt hoeveel energie en tijd de volgende beurt van een huishoudapparaat naar verwachting kost.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Apparaat",
+          "description": "Het huishoudapparaat als apparaat in Home Assistant. Geef dit of een naam op."
+        },
+        "appliance_name": {
+          "name": "Naam van het apparaat",
+          "description": "Een naam naar keuze voor een apparaat achter een slimme stekker. Geef deze of een apparaat op."
+        },
+        "program": {
+          "name": "Programma",
+          "description": "Het programma dat liep of gaat lopen, als het bekend is."
+        },
+        "appliance_type": {
+          "name": "Soort apparaat",
+          "description": "Bepaalt de gebruikelijke waarde zolang er niets is vastgelegd."
+        }
+      }
+    },
+    "forget_appliance_runs": {
+      "name": "Apparaatbeurten vergeten",
+      "description": "Vergeet wat er over een huishoudapparaat of een van zijn programma's is vastgelegd.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Apparaat",
+          "description": "Het huishoudapparaat als apparaat in Home Assistant. Geef dit of een naam op."
+        },
+        "appliance_name": {
+          "name": "Naam van het apparaat",
+          "description": "Een naam naar keuze voor een apparaat achter een slimme stekker. Geef deze of een apparaat op."
+        },
+        "program": {
+          "name": "Programma",
+          "description": "Het programma dat liep of gaat lopen, als het bekend is."
         }
       }
     },
@@ -8288,6 +8361,13 @@
     "move_target": {
       "options": {
         "another": "{source}, een ander account"
+      }
+    },
+    "appliance_type": {
+      "options": {
+        "washing_machine": "Wasmachine",
+        "dryer": "Droger",
+        "dishwasher": "Vaatwasser"
       }
     }
   }

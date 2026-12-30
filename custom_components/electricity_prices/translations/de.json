@@ -6555,9 +6555,6 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w ist niedriger als die minimal erforderliche Ladeleistung."
     },
-    "no_power_step_fits": {
-      "message": "Keine der Stufen in charge_power_steps_w liegt innerhalb von max_charge_power_w und grid_import_limit_w."
-    },
     "deadline_conflict": {
       "message": "Verwende entweder must_reach_by oder must_reach_by_event, nicht beide gleichzeitig."
     },
@@ -6627,8 +6624,8 @@
     "min_advantage_needs_discharge_price": {
       "message": "Ein Mindestvorteil je kWh braucht den erwarteten Entladepreis, an dem der Gewinn gemessen wird."
     },
-    "efficiency_conflict": {
-      "message": "Gib entweder den Gesamtwirkungsgrad an oder Lade- und Entladewirkungsgrad, nicht beides."
+    "appliance_device_not_found": {
+      "message": "Das ausgewählte Gerät gibt es nicht."
     },
     "own_sun_without_energy": {
       "message": "Um deine eigene Sonne mitzurechnen, braucht die Aktion energy_kwh oder power_profile: Ohne den Verbrauch lässt sich nicht sagen, wie viel davon die Sonne deckt."
@@ -6662,6 +6659,12 @@
     },
     "battery_instead_of_home": {
       "message": "Das ist die Batterie {battery}. Wähle das Gerät ihres Zuhauses, {home}."
+    },
+    "no_power_step_fits": {
+      "message": "Keine der Stufen in charge_power_steps_w liegt innerhalb von max_charge_power_w und grid_import_limit_w."
+    },
+    "efficiency_conflict": {
+      "message": "Gib entweder den Gesamtwirkungsgrad an oder Lade- und Entladewirkungsgrad, nicht beides."
     }
   },
   "services": {
@@ -7731,10 +7734,6 @@
           "name": "Ziel-SoC (kWh)",
           "description": "Gewünschter Ladezustand der Batterie in kWh. Kann nicht mit Ziel-SoC (%) kombiniert werden."
         },
-        "round_trip_efficiency": {
-          "name": "Wirkungsgrad hin und zurück",
-          "description": "Aus der Batterie entnommene Energie geteilt durch die hineingesteckte, Laden und Entladen zusammen. Ohne Angabe zum Wirkungsgrad wird 0,75 angenommen. Nicht zusammen mit Lade- oder Entladewirkungsgrad."
-        },
         "charging_efficiency": {
           "name": "Ladewirkungsgrad",
           "description": "Anteil der Netzenergie, der in der Batterie gespeichert wird. Beispiel: 0,92 bedeutet 8 % Ladeverluste. Ohne Angabe etwa 0,87. Gib ihn für ein Elektroauto an, denn dort zählt nur der Ladeverlust: an der Wallbox etwa 0,93, an der Haushaltssteckdose 0,85."
@@ -7746,10 +7745,6 @@
         "include_current_interval": {
           "name": "Aktuelles Intervall einbeziehen",
           "description": "Bezieht das aktuell laufende 15-Minuten-Intervall in die Suche ein. Wenn aktiviert, kann das Laden im aktuellen Intervall beginnen, sofern es Teil des günstigsten Ergebnisses ist."
-        },
-        "include_forecast": {
-          "name": "Prognose einbeziehen",
-          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         },
         "search_start": {
           "name": "Suchbeginn",
@@ -7874,6 +7869,14 @@
         "max_cycles_per_day": {
           "name": "Maximale Ladezyklen pro Tag",
           "description": "Begrenzt, wie viele separate Ladesegmente pro Tag genutzt werden dürfen. Der Planer behält die günstigsten Segmente innerhalb dieser Grenze. Ein Segment zählt an dem Tag, an dem es beginnt, auch wenn es über Mitternacht läuft."
+        },
+        "round_trip_efficiency": {
+          "name": "Wirkungsgrad hin und zurück",
+          "description": "Aus der Batterie entnommene Energie geteilt durch die hineingesteckte, Laden und Entladen zusammen. Ohne Angabe zum Wirkungsgrad wird 0,75 angenommen. Nicht zusammen mit Lade- oder Entladewirkungsgrad."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         }
       }
     },
@@ -7884,6 +7887,76 @@
         "device_id": {
           "name": "Zuhause oder Zeitreise-Ansicht",
           "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
+        }
+      }
+    },
+    "record_appliance_run": {
+      "name": "Gerätelauf merken",
+      "description": "Merkt sich Energie und Dauer eines beendeten Laufs eines Haushaltsgeräts.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Gerät",
+          "description": "Das Haushaltsgerät als Gerät in Home Assistant. Gib dieses oder einen Namen an."
+        },
+        "appliance_name": {
+          "name": "Gerätename",
+          "description": "Ein Name deiner Wahl für ein Gerät an einer schaltbaren Steckdose. Gib diesen oder ein Gerät an."
+        },
+        "program": {
+          "name": "Programm",
+          "description": "Das Programm, das lief oder laufen soll, falls bekannt."
+        },
+        "appliance_type": {
+          "name": "Geräteart",
+          "description": "Bestimmt den Üblichwert, solange nichts aufgezeichnet ist."
+        },
+        "energy_kwh": {
+          "name": "Energie",
+          "description": "Was der Lauf verbraucht hat."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange der Lauf gedauert hat."
+        }
+      }
+    },
+    "get_appliance_estimate": {
+      "name": "Geräteschätzung abfragen",
+      "description": "Sagt, wie viel Energie und Zeit der nächste Lauf eines Haushaltsgeräts voraussichtlich braucht.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Gerät",
+          "description": "Das Haushaltsgerät als Gerät in Home Assistant. Gib dieses oder einen Namen an."
+        },
+        "appliance_name": {
+          "name": "Gerätename",
+          "description": "Ein Name deiner Wahl für ein Gerät an einer schaltbaren Steckdose. Gib diesen oder ein Gerät an."
+        },
+        "program": {
+          "name": "Programm",
+          "description": "Das Programm, das lief oder laufen soll, falls bekannt."
+        },
+        "appliance_type": {
+          "name": "Geräteart",
+          "description": "Bestimmt den Üblichwert, solange nichts aufgezeichnet ist."
+        }
+      }
+    },
+    "forget_appliance_runs": {
+      "name": "Geräteläufe vergessen",
+      "description": "Vergisst, was zu einem Haushaltsgerät oder zu einem seiner Programme aufgezeichnet wurde.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Gerät",
+          "description": "Das Haushaltsgerät als Gerät in Home Assistant. Gib dieses oder einen Namen an."
+        },
+        "appliance_name": {
+          "name": "Gerätename",
+          "description": "Ein Name deiner Wahl für ein Gerät an einer schaltbaren Steckdose. Gib diesen oder ein Gerät an."
+        },
+        "program": {
+          "name": "Programm",
+          "description": "Das Programm, das lief oder laufen soll, falls bekannt."
         }
       }
     },
@@ -8288,6 +8361,13 @@
     "move_target": {
       "options": {
         "another": "{source}, anderes Konto"
+      }
+    },
+    "appliance_type": {
+      "options": {
+        "washing_machine": "Waschmaschine",
+        "dryer": "Trockner",
+        "dishwasher": "Geschirrspüler"
       }
     }
   }

@@ -1927,3 +1927,83 @@ change_automation_memory:
       required: false
       selector:
         object:
+record_appliance_run:
+  fields:
+    appliance_device_id:
+      required: false
+      selector:
+        device:
+    appliance_name:
+      required: false
+      example: Washing machine
+      selector:
+        text:
+    program:
+      required: false
+      example: Dishcare.Dishwasher.Program.Eco50
+      selector:
+        text:
+    appliance_type:
+      required: false
+      selector:
+        select:
+          options:
+            - washing_machine
+            - dryer
+            - dishwasher
+          translation_key: appliance_type
+    energy_kwh:
+      required: true
+      example: 0.85
+      selector:
+        number:
+          min: 0
+          max: 15
+          step: 0.001
+          unit_of_measurement: kWh
+          mode: box
+    duration:
+      required: true
+      selector:
+        duration:
+get_appliance_estimate:
+  fields:
+    appliance_device_id:
+      required: false
+      selector:
+        device:
+    appliance_name:
+      required: false
+      example: Washing machine
+      selector:
+        text:
+    program:
+      required: false
+      example: Dishcare.Dishwasher.Program.Eco50
+      selector:
+        text:
+    appliance_type:
+      required: false
+      selector:
+        select:
+          options:
+            - washing_machine
+            - dryer
+            - dishwasher
+          translation_key: appliance_type
+forget_appliance_runs:
+  fields:
+    appliance_device_id:
+      required: false
+      selector:
+        device:
+    appliance_name:
+      required: false
+      example: Washing machine
+      selector:
+        text:
+    program:
+      required: false
+      example: Dishcare.Dishwasher.Program.Eco50
+      selector:
+        text:
