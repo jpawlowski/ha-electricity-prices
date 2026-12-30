@@ -171,8 +171,16 @@ async def test_a_held_program_that_cannot_start_is_told_and_given_up(
     await _to(hass, freezer, _latest(prices) + timedelta(minutes=3))
 
     assert not appliance.starts
-    assert "was not started" in appliance.messages[-1].data["message"]
+    assert "could not be started yet" in appliance.messages[-1].data["message"]
     assert appliance.messages[-1].data["data"]["push"]["interruption-level"] == "time-sensitive"
+    assert _waiting(hass)
+    told = len(appliance.messages)
+    await _to(hass, freezer, _latest(prices) + timedelta(minutes=60))
+    assert len(appliance.messages) == told
+
+    await _to(hass, freezer, _latest(prices) + timedelta(hours=2, minutes=8))
+    assert not appliance.starts
+    assert "was not started" in appliance.messages[-1].data["message"]
     assert not _waiting(hass)
     await _nothing_later(hass, freezer, appliance, prices, 0)
 
@@ -357,3 +365,61 @@ async def test_a_cheap_time_switches_the_plug_when_it_comes(
     assert not _waiting(hass)
     await _to(hass, freezer, MORNING + timedelta(hours=1, minutes=3))
     assert len(switched) == 1
+
+
+@pytest.mark.parametrize("case", ["dropout", "outage"])
+@pytest.mark.parametrize("kind", HOME_CONNECT)
+async def test_an_appliance_back_within_the_grace_is_started(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, case: str
+) -> None:
+    """A dropout at the latest start, or connecting late after a power cut, does not lose the program."""
+    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    latest = _latest(prices)
+    connection = local.CONNECTION if kind == "home_connect_local" else CONNECTION
+    if case == "dropout":
+        freezer.move_to(latest - timedelta(minutes=1))
+        await appliance.set(connection, "off")
+        await _to(hass, freezer, latest + timedelta(minutes=20))
+    else:
+        freezer.move_to(latest + timedelta(minutes=19))
+        await appliance.set(connection, "unavailable")
+        await appliance.set(appliance.operation, "unavailable")
+        await _restart(hass)
+        await _to(hass, freezer, latest + timedelta(minutes=26))
+    assert not appliance.starts
+
+    await appliance.set(connection, "on")
+    await appliance.set(appliance.operation, appliance.ready)
+    await _to(hass, freezer, latest + timedelta(minutes=45))
+    await tick_through(hass, freezer, 90)
+
+    assert len(appliance.starts) == 1
+    assert "after your deadline" in appliance.messages[-1].data["message"]
+    await _nothing_later(hass, freezer, appliance, prices, 1)
+
+
+@pytest.mark.parametrize("kind", HOME_CONNECT)
+async def test_confirming_without_prices_is_answered(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+) -> None:
+    """A tapped button that can do nothing says why."""
+    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    prices.fail = True
+    await _press(hass, freezer, appliance, "SEND")
+
+    assert "could not be read" in appliance.messages[-1].data["message"]
+    assert not appliance.starts
+    assert _waiting(hass)
+
+
+async def test_a_plug_switched_on_late_says_so(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """After the latest start the deadline cannot be met."""
+    home, switched, prices = await _plug(hass, tmp_path, freezer)
+    freezer.move_to(_latest(prices) + timedelta(minutes=30))
+    await _restart(hass)
+    await tick_through(hass, freezer, 600)
+
+    assert len(switched) == 1
+    assert "after your deadline" in home.message

@@ -329,6 +329,7 @@ actions:
         {% set at = today_at(search_start) %}
         {{ (at - timedelta(days=1) if at >= as_datetime(deadline) else at).isoformat() }}
       began: "{{ as_timestamp(now()) }}"
+      began_level: "{{ states(battery_sensor) | float(-1) if battery_sensor else -1 }}"
       told: false
       by_hand: false
       failed: false
@@ -359,7 +360,9 @@ actions:
               {% set latest = as_timestamp(result.latest_start) if result.get('latest_start') else own %}
               {% set levels = result.schedule.intervals | map(attribute='level', default='') | list
                    if result.get('intervals_found') and result.schedule.get('intervals') else [] %}
-              {% set cheap = levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count %}
+              {# A shortened charge leaves out the hours that may yet be cheaper. #}
+              {% set cheap = not result.get('relaxation_applied', false)
+                   and levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count %}
               {% set open = failed or (not result.get('search_range_covered', true) and not cheap) %}
               {{ (latest - as_timestamp(now())) | int if open else 0 }}
         - if:
@@ -421,10 +424,14 @@ actions:
                   {% set since = states[charger_switch].last_changed if states[charger_switch] else none %}
                   {% set on = is_state(charger_switch, 'on') and since and as_timestamp(since) > began
                        and as_timestamp(now()) - as_timestamp(since) >= 300 %}
+                  {# Only an on time that began after the plan was made was somebody's doing. #}
                   {% set over = wait.trigger is not none and wait.trigger.id | default('') == 'switched_off'
+                       and as_timestamp(wait.trigger.from_state.last_changed) > began
                        and as_timestamp(wait.trigger.to_state.last_changed)
                            - as_timestamp(wait.trigger.from_state.last_changed) >= 300 %}
-                  {{ on or over }}
+                  {# Where the battery level can be read, a charge has to have raised it. #}
+                  {% set flowed = began_level < 0 or states(battery_sensor) | float(101) > began_level %}
+                  {{ (on or over) and flowed }}
             # Another deadline moves the window, its start with it
             - if:
                 - condition: template
@@ -474,9 +481,11 @@ actions:
                 The charger was switched on by hand, so the planned charge is dropped.
       - stop: "Charged by hand"
   # At the latest start the car is charged, with a plan or without one.
+  - variables:
+      missing: "{{ failed or not result.get('intervals_found', false) }}"
   - if:
       - condition: template
-        value_template: "{{ failed }}"
+        value_template: "{{ missing }}"
     then:
       - variables:
           result: >-
@@ -497,14 +506,14 @@ actions:
                   data:
                     title: "🔌 EV Charging"
                     message: >
-                      The prices could not be read. Charging starts now, to be ready in time.
+                      {{ 'The prices could not be read.' if failed else 'No charging hours were found.' }} Charging starts now.{% set hours, minutes = charge_duration.split(':')[:2] %}{% if as_timestamp(now()) + hours | int * 3600 + minutes | int * 60 > as_timestamp(deadline) %} It will not be done by {{ as_timestamp(deadline) | timestamp_custom('%H:%M') }}.{% endif %}
         else:
           - action: persistent_notification.create
             data:
               notification_id: "electricity_prices_ev_{{ charger_switch }}"
               title: "🔌 EV Charging"
               message: >
-                The prices could not be read. Charging starts now, to be ready in time.
+                {{ 'The prices could not be read.' if failed else 'No charging hours were found.' }} Charging starts now.{% set hours, minutes = charge_duration.split(':')[:2] %}{% if as_timestamp(now()) + hours | int * 3600 + minutes | int * 60 > as_timestamp(deadline) %} It will not be done by {{ as_timestamp(deadline) | timestamp_custom('%H:%M') }}.{% endif %}
 
   - if:
       - condition: template
@@ -512,7 +521,7 @@ actions:
     then:
       - if:
           - condition: template
-            value_template: "{{ notify_service | length > 0 and not failed }}"
+            value_template: "{{ notify_service | length > 0 and not missing }}"
         then:
           - repeat:
               for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
@@ -575,15 +584,3 @@ actions:
             - action: switch.turn_off
               target:
                 entity_id: "{{ charger_switch }}"
-    else:
-      - if:
-          - condition: template
-            value_template: "{{ notify_service | length > 0 }}"
-        then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  data:
-                    title: "🔌 EV Charging"
-                    message: No cheap intervals found in the search window.

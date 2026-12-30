@@ -1417,8 +1417,8 @@ async def test_shared_texts_are_identical_in_every_appliance_blueprint() -> None
         extra = {
             "smart_plug": {"plug_check", "emptied_button"},
             # These learn the duration after the start.
-            "home_connect": {"actual", "late"},
-            "home_connect_alt": {"actual", "late"},
+            "home_connect": {"actual"},
+            "home_connect_alt": {"actual"},
         }.get(name, set())
         assert set(blueprint) == set(local), name
         # Only Home Connect has a preview to confirm, a start by hand to catch and a delayed program.

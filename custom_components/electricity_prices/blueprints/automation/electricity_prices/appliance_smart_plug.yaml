@@ -830,7 +830,7 @@ variables:
   notify_devices_finished: !input notify_devices_finished
   only_home: !input only_home
   # The notifications of the plan go to the first phones, the later ones to the second.
-  plan_ids: ['plan', 'busy', 'start', 'earlier', 'later', 'now', 'replan', 'restart', 'ran', 'switched_off']
+  plan_ids: ['plan', 'busy', 'start', 'earlier', 'later', 'now', 'replan', 'ran', 'switched_off']
   phones_later: "{{ notify_devices_finished or notify_devices }}"
   home_plan: >-
     {%- if only_home -%}
@@ -918,6 +918,9 @@ variables:
       why_offline: "the appliance is not connected"
       why_not_ready: "the appliance is not ready"
       why_late: "the latest start has long passed"
+      held_blocked: "The held program could not be started yet: {why}. It is sent as soon as the appliance is ready, until {time}."
+      not_read: "The prices could not be read. The program stays held; try again in a moment."
+      late: "That is after your deadline at {deadline}."
       series: "Time is kept free until {time} for the loads after this one ({count})."
       series_tight: "Time until {time} is short for the loads after this one ({count}), so this one does not wait."
       series_next: "Loads still to wash: {count}. Put the next one in."
@@ -996,6 +999,9 @@ variables:
       why_offline: "das Gerät ist nicht verbunden"
       why_not_ready: "das Gerät ist nicht bereit"
       why_late: "der späteste Start ist lange vorbei"
+      held_blocked: "Das zurückgehaltene Programm konnte noch nicht gestartet werden: {why}. Es wird gesendet, sobald das Gerät bereit ist, bis {time} Uhr."
+      not_read: "Die Preise konnten nicht gelesen werden. Das Programm bleibt zurückgehalten; versuch es gleich noch einmal."
+      late: "Das ist nach deiner Frist um {deadline} Uhr."
       series: "Für die weiteren Ladungen ({count}) bleibt bis {time} Platz."
       series_tight: "Bis {time} wird es für die weiteren Ladungen ({count}) knapp, darum wartet diese nicht."
       series_next: "Noch zu waschen: {count}. Nächste Ladung einlegen."
@@ -1073,6 +1079,9 @@ variables:
       why_offline: "het apparaat is niet verbonden"
       why_not_ready: "het apparaat is niet gereed"
       why_late: "de uiterste starttijd is allang voorbij"
+      held_blocked: "Het vastgehouden programma kon nog niet worden gestart: {why}. Het wordt verzonden zodra het apparaat gereed is, tot {time}."
+      not_read: "De prijzen konden niet worden gelezen. Het programma blijft vastgehouden; probeer het zo nog eens."
+      late: "Dat is na je deadline van {deadline}."
       series: "Tot {time} blijft er tijd voor de volgende ladingen ({count})."
       series_tight: "Tot {time} wordt het krap voor de volgende ladingen ({count}), daarom wacht deze niet."
       series_next: "Nog te wassen: {count}. Doe de volgende lading erin."
@@ -1150,6 +1159,9 @@ variables:
       why_offline: "apparatet er ikke tilkoblet"
       why_not_ready: "apparatet er ikke klart"
       why_late: "seneste starttid er for lengst passert"
+      held_blocked: "Programmet som holdes tilbake, kunne ikke startes ennå: {why}. Det sendes så snart apparatet er klart, fram til kl. {time}."
+      not_read: "Prisene kunne ikke leses. Programmet holdes fortsatt tilbake; prøv igjen om litt."
+      late: "Det er etter fristen din kl. {deadline}."
       series: "Det er satt av tid frem til {time} til vaskene etterpå ({count})."
       series_tight: "Det blir knapt frem til {time} for vaskene etterpå ({count}), så denne venter ikke."
       series_next: "Igjen å vaske: {count}. Legg i neste."
@@ -1227,6 +1239,9 @@ variables:
       why_offline: "apparaten är inte ansluten"
       why_not_ready: "apparaten är inte redo"
       why_late: "den senaste starttiden har för länge sedan passerat"
+      held_blocked: "Det tillbakahållna programmet kunde inte startas än: {why}. Det skickas så snart apparaten är redo, fram till kl. {time}."
+      not_read: "Priserna kunde inte läsas. Programmet hålls fortfarande tillbaka; försök igen om en stund."
+      late: "Det är efter din deadline kl. {deadline}."
       series: "Det finns tid kvar till {time} för tvättarna efter den här ({count})."
       series_tight: "Det blir ont om tid till {time} för tvättarna efter den här ({count}), så den här väntar inte."
       series_next: "Kvar att tvätta: {count}. Lägg i nästa."
@@ -1445,7 +1460,12 @@ actions:
               - *remember
               - stop: The planned start is too old.
           - variables:
-              report: ""
+              report: >-
+                {% if m_cost <= -999999 and as_timestamp(now()) - m_start > 300 %}
+                  {% set t = texts[language] %}
+                  {{ t.finish_now.format(finish=(as_timestamp(now()) + duration_seconds) | timestamp_custom('%H:%M'))
+                     ~ ' ' ~ t.late.format(deadline=(m_start + duration_seconds) | timestamp_custom('%H:%M')) }}
+                {% endif %}
           - sequence: &switch_on
               - variables:
                   m_start: 0
@@ -1916,6 +1936,8 @@ actions:
         sequence:
           - variables:
               was_start: "{{ m_start }}"
+              # Also after a restart this is news of the plan; a reminder after one is not.
+              plan_ids: "{{ plan_ids + [trigger.id] }}"
               # A plan that waits for prices. One left over hours past its latest start is none.
               held: "{{ m_cost <= -999999 and as_timestamp(now()) - m_start <= late_seconds }}"
           - variables:

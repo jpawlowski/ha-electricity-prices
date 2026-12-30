@@ -166,10 +166,12 @@ So, unless it is cheap by its level, an hour before the prices are published is 
 A waiting plan is given up only when you say so:
 
 - **Smart plug:** switching the plug on keeps the plan. It is dropped, with a notification, once a program ran: the power sensor shows it for five minutes, or without a sensor the plug was on for the whole program time.
-- **EV charging:** a charger switched on for less than five minutes keeps the plan.
+- **EV charging:** a charger switched on for less than five minutes keeps the plan, and so does one that was on before the plan was made. With a battery sensor, the level also has to have risen.
 - **Home Connect:** **Finish earlier** and **Finish later** move the time the program is sent at, and keep holding it until then.
 
-At the latest start something always happens. If a held program cannot be sent, because Remote Start is off, the door is open or the appliance is asleep or not connected, you are told and the plan is dropped. The same goes for a plan left over more than two hours past its latest start, for example after a long outage. Nothing starts on a later day.
+At the latest start something always happens. If a held program cannot be sent, because Remote Start is off, the door is open or the appliance is asleep or not connected, you are told at once. It is still sent if the appliance is ready within the next two hours, and the plan is dropped after that. A plan left over for longer, for example after a long outage, is dropped too. Nothing starts on a later day. A start after the latest one says that the deadline is missed.
+
+For EV charging the car is charged at the latest start even without a plan, when the prices cannot be read or no hours are found. Without a notification service this appears under **Notifications** in Home Assistant.
 
 With a smart plug this needs nothing from you. With Home Connect the appliance cannot move a delayed start once it has it, so the blueprint keeps the program back and sends it later. That needs the **Memory** helper, and Remote Start has to stay on; without the helper the program is sent at once, planned with the prices known then. For EV charging, select an `input_boolean` as **Waiting marker** so a restart takes the waiting plan up again; without it a restart drops the plan.
 
