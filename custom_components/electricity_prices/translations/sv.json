@@ -973,9 +973,15 @@
       "step": {
         "user": {
           "title": "Batteri",
+          "description": "I vilket hem finns batteriet?",
+          "data": {
+            "home": "Hem"
+          }
+        },
+        "battery": {
+          "title": "Batteri",
           "description": "Planerar när ditt batteri ska ladda, hålla eller försörja huset. Själv styr det ingenting (experimentellt).\n\n{dashboard}",
           "data": {
-            "home": "Hem",
             "soc_entity": "Laddningsnivå",
             "capacity_kwh": "Användbar kapacitet",
             "charge_power_w": "Laddeffekt",
@@ -985,7 +991,6 @@
             "energy_dashboard": "Energipanelen beskriver det här hemmet"
           },
           "data_description": {
-            "home": "Hemmet där batteriet finns.",
             "soc_entity": "Entiteten som anger laddningsnivån i procent.",
             "capacity_kwh": "Vad batteriet rymmer mellan tomt och fullt.",
             "charge_power_w": "Det mesta batteriet tar emot vid laddning.",
@@ -6414,6 +6419,10 @@
     "battery_soc_gone": {
       "title": "Laddningsnivån för {battery} saknas",
       "description": "Entiteten `{entity}` finns inte längre, så {battery} kan inte planeras. Öppna batteriets inställningar och välj en annan."
+    },
+    "battery_soc_frozen": {
+      "title": "Laddningsnivån för {battery} ändras inte",
+      "description": "`{entity}` har inte rapporterat något på minst två timmar, trots att {battery} väntades ladda eller ladda ur tydligt. Värdet räknas därför som okänt, och {battery} planeras först igen när det rapporteras på nytt. Kontrollera anslutningen till batteriet, och om det följer rekommendationen."
     }
   },
   "exceptions": {
@@ -6629,6 +6638,9 @@
     },
     "battery_value_missing": {
       "message": "Ange {field} eller välj enheten för ett batteri."
+    },
+    "battery_instead_of_home": {
+      "message": "Det här är batteriet {battery}. Välj enheten för hemmet det hör till, {home}."
     }
   },
   "services": {

@@ -232,12 +232,13 @@ async def async_setup_entry(
         for home in entry.runtime_data.homes_and_views():
             if home.coordinator.get_active_overrides():
                 await home.coordinator.async_handle_config_override_update()
-        await _async_start_batteries(hass, entry)
+        _create_batteries(hass, entry)
         begun = PLATFORMS
         await hass.config_entries.async_forward_entry_setups(
             entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
         )
         takeover.check_entities(entry.runtime_data.offered)
+        _start_batteries(hass, entry)
     except BaseException as err:
         if takeover.has_moved:
             entry_log(entry, LOGGER).exception("Setting up the homes that were taken over failed, they go back")
@@ -260,18 +261,27 @@ async def async_setup_entry(
     return True
 
 
-async def _async_start_batteries(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
-    """Make the first plan of every battery whose home runs; a plan that fails leaves its sensors unavailable."""
+def _create_batteries(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """Create every battery whose home runs, for the sensors to find."""
     for subentry in iter_batteries(entry):
         if (home_config := home_config_of_view(entry, subentry)) is None:
             continue
         if (home := entry.runtime_data.homes.get(home_config.subentry_id)) is None:
             continue
         battery = ElectricityPricesBatteryCoordinator(hass, entry, subentry, home.coordinator)
+        entry.runtime_data.batteries[subentry.subentry_id] = battery
+
+
+def _start_batteries(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """
+    Plan every battery from here on.
+
+    The first plan reads weeks of statistics and may wait for a solar forecast, so the setup does not wait for it.
+    """
+    for battery in entry.runtime_data.batteries.values():
         entry.async_on_unload(battery.async_stop)
         battery.async_start()
-        await battery.async_refresh()
-        entry.runtime_data.batteries[subentry.subentry_id] = battery
+        entry.async_create_background_task(hass, battery.async_refresh(), f"{DOMAIN}_battery_first_plan")
 
 
 async def _async_first_refresh(homes: list[ElectricityPricesHomeData]) -> None:

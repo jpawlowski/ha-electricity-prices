@@ -18,7 +18,7 @@ Open **Settings** > **Devices & services** > **Electricity Prices & Planning**, 
 
 | Field | What to enter |
 |-------|---------------|
-| **Home** | Only asked with several homes. A home has one battery. |
+| **Home** | Only asked with several homes, on a page of its own. A home has one battery. |
 | **State of charge** | The entity of the battery that measures in percent. |
 | **Usable capacity** | What fits between empty and full, in kWh. |
 | **Charging power**, **Discharging power** | The most the battery takes and delivers, in W. |
@@ -65,6 +65,14 @@ The setup page says what it found and what is missing. Without it, the fixed con
 | `feed` | Deliver at full power, to the house and the grid. |
 
 The plan is made again at new prices, each quarter hour, and when the state of charge is more than 5 points off what was expected. A state lasts at least two quarter hours. If the state of charge cannot be read, the last plan stays for 30 minutes; after that the sensors are unavailable. If the entity is gone, a repair notice says so.
+
+After a restart, the prices come first. Until the first plan is made, the sensors are unknown.
+
+### When the state of charge stops
+
+A connection can break without the entity becoming unavailable: it then keeps its last value. If the entity has reported nothing for **two hours**, although the plan expected the charge to move by at least 10 points, the value counts as one that cannot be read, and a repair notice names the entity. The plan is back once the entity reports again, at the next quarter hour at the latest. A battery that rests as planned does not trigger this. One that does not follow the recommendation can.
+
+A value just outside, such as 100.4 % or -0.1 %, counts as full or empty. Anything further off counts as unreadable.
 
 ### Attributes of the recommendation
 

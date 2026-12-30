@@ -973,9 +973,15 @@
       "step": {
         "user": {
           "title": "Batterij",
+          "description": "In welke woning staat de batterij?",
+          "data": {
+            "home": "Woning"
+          }
+        },
+        "battery": {
+          "title": "Batterij",
           "description": "Plant wanneer je batterij moet laden, vasthouden of het huis voeden. Zelf schakelt het niets (experimenteel).\n\n{dashboard}",
           "data": {
-            "home": "Woning",
             "soc_entity": "Laadniveau",
             "capacity_kwh": "Bruikbare capaciteit",
             "charge_power_w": "Laadvermogen",
@@ -985,7 +991,6 @@
             "energy_dashboard": "Het energiedashboard beschrijft deze woning"
           },
           "data_description": {
-            "home": "De woning waarin de batterij staat.",
             "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
             "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
             "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
@@ -6414,6 +6419,10 @@
     "battery_soc_gone": {
       "title": "Laadniveau van {battery} ontbreekt",
       "description": "De entiteit `{entity}` bestaat niet meer, dus {battery} kan niet worden gepland. Open de instellingen van de batterij en kies een andere."
+    },
+    "battery_soc_frozen": {
+      "title": "Laadniveau van {battery} verandert niet",
+      "description": "`{entity}` heeft minstens twee uur niets gemeld, terwijl {battery} duidelijk zou moeten laden of ontladen. De waarde geldt daarom als onbekend, en {battery} wordt pas weer gepland als ze opnieuw wordt gemeld. Controleer de verbinding met de batterij, en of die de aanbeveling volgt."
     }
   },
   "exceptions": {
@@ -6629,6 +6638,9 @@
     },
     "battery_value_missing": {
       "message": "Geef {field} op of kies het apparaat van een batterij."
+    },
+    "battery_instead_of_home": {
+      "message": "Dit is de batterij {battery}. Selecteer het apparaat van de bijbehorende woning, {home}."
     }
   },
   "services": {

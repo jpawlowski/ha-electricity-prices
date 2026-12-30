@@ -2,7 +2,8 @@
 Plan each battery again when something it rests on changes.
 
 That is new prices, each quarter hour, and a state of charge that is well off what the plan expected. The planner runs
-in a thread. While the state of charge cannot be read, the last plan stays for a while, after which there is none.
+in a thread. While the state of charge cannot be read, the last plan stays for a while, after which there is none. One
+that has not been reported for hours, although the plan expected it to move, counts as unreadable too.
 """
 
 import asyncio
@@ -10,7 +11,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
 import logging
-import math
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.const import CONF_SOC_ENTITY, DOMAIN
@@ -48,8 +48,12 @@ SOC_GRACE = timedelta(minutes=30)
 # How far the state of charge may be from the plan, in percent points, and how often that leads to a new plan
 SOC_DEVIATION = 5.0
 DEVIATION_PAUSE = timedelta(minutes=2)
-# When to plan again for a solar forecast that gave no answer yet; the household model keeps its own pauses
-FORECAST_AGAIN = timedelta(seconds=70)
+# For how long nothing has to be reported, and how far the plan expected the charge to move meanwhile, in percent
+# points, until the state of charge counts as frozen
+SOC_FROZEN = timedelta(hours=2)
+SOC_CLEAR_CHANGE = 10.0
+# How far outside 0 to 100 percent a charge may be read, which some batteries do when empty or full
+SOC_TOLERANCE = 1.0
 _QUARTER = timedelta(minutes=15)
 
 
@@ -63,6 +67,8 @@ class ElectricityPricesBatteryPlan:
     household: Household
     basis: int
     """What tells the prices and the choice of the Energy dashboard it was made from apart."""
+    prices: dict[datetime, tuple[float, float | None]]
+    """Price and feed-in price of each quarter hour it covers, by its start in UTC."""
 
     def index_at(self, moment: datetime) -> int | None:
         """Return the step that runs at a moment, or None once the plan is over."""
@@ -78,6 +84,11 @@ class ElectricityPricesBatteryPlan:
         length = (step.end - since).total_seconds()
         share = max(0.0, min(1.0, (moment - since).total_seconds() / length)) if length > 0 else 1.0
         return before + (step.soc_percent - before) * share
+
+    def expected_move(self, moment: datetime) -> float:
+        """Return how far the plan expected the charge to get from where it was, up to a moment, in percent points."""
+        passed = (step.soc_percent for step in self.plan.steps if step.end <= moment)
+        return max((abs(soc - self.soc_percent) for soc in passed), default=0.0)
 
 
 def _quarter_of(moment: datetime) -> datetime:
@@ -96,6 +107,12 @@ def known_quarters(price_info: list[dict[str, Any]], now: datetime) -> list[tupl
     return result
 
 
+def _prices_by_start(
+    quarters: list[tuple[datetime, float, float | None]],
+) -> dict[datetime, tuple[float, float | None]]:
+    return {dt_util.as_utc(start): (price, feed_in) for start, price, feed_in in quarters}
+
+
 def read_soc(hass: HomeAssistant, entity_id: str) -> float | None:
     """Return the state of charge in percent, or None while the entity tells none."""
     if (state := hass.states.get(entity_id)) is None:
@@ -104,7 +121,9 @@ def read_soc(hass: HomeAssistant, entity_id: str) -> float | None:
         value = float(state.state)
     except ValueError:
         return None
-    return value if math.isfinite(value) and 0 <= value <= 100 else None
+    if not -SOC_TOLERANCE < value < 100 + SOC_TOLERANCE:  # Also refuses what is no number
+        return None
+    return min(100.0, max(0.0, value))
 
 
 class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPricesBatteryPlan]):
@@ -133,10 +152,14 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         self._cancel_grace: Any = None
         self._cancel: list[Any] = []
         self._cancel_forecast: Any = None
+        self._first_since_report: tuple[datetime, ElectricityPricesBatteryPlan] | None = None
+        """When the state of charge was last reported, and the first plan made from that report."""
 
     @callback
     def async_start(self) -> None:
         """Follow the prices, the clock and the state of charge."""
+        # Before the listener below, as it forgets at the start which forecasts gave no answer
+        async_get_household(self.hass)
         self._cancel = [
             self.home.async_add_listener(self._handle_prices),
             self.home.async_add_time_sensitive_listener(self._handle_quarter_hour),
@@ -156,6 +179,9 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         if self._cancel_forecast:
             self._cancel_forecast()
             self._cancel_forecast = None
+        if self.subentry_id not in self.config_entry.subentries:
+            for problem in ("gone", "frozen"):
+                ir.async_delete_issue(self.hass, DOMAIN, self._issue_id(problem))
 
     def _prices(self) -> list[dict[str, Any]]:
         return (self.home.data or {}).get("priceInfo", [])
@@ -170,7 +196,8 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
 
     @callback
     def _handle_prices(self) -> None:
-        if self.data is None or self.data.basis != self._basis():
+        recovered = self.home.last_update_success and not self.last_update_success
+        if self.data is None or recovered or self.data.basis != self._basis():
             self._request()
 
     @callback
@@ -215,29 +242,52 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         elif event.data["action"] == "remove":
             self._request()
 
+    def _issue_id(self, problem: str) -> str:
+        return f"battery_soc_{problem}_{self.config_entry.entry_id}_{self.subentry_id}"
+
     @callback
-    def _report_missing_entity(self) -> None:
-        """Create or delete the notice that the state of charge is gone."""
+    def _report(self, problem: str, *, exists: bool) -> None:
+        """Create or delete the notice of a problem with the state of charge."""
         entry = self.config_entry
-        issue_id = f"battery_soc_gone_{entry.entry_id}_{self.subentry_id}"
-        gone = (
-            self.hass.states.get(self.soc_entity) is None and er.async_get(self.hass).async_get(self.soc_entity) is None
-        )
-        if not gone:
-            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        if not exists:
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id(problem))
         # While Home Assistant starts, the entity may just not be there yet
         elif self.hass.state is CoreState.running and self.subentry_id in entry.subentries:
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
-                issue_id,
+                self._issue_id(problem),
                 config_entry_id=entry.entry_id,
                 config_subentry_id=self.subentry_id,
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
-                translation_key="battery_soc_gone",
+                translation_key=f"battery_soc_{problem}",
                 translation_placeholders={"battery": self.title, "entity": self.soc_entity},
             )
+
+    def _is_soc_frozen(self, now: datetime) -> bool:
+        """
+        Return whether the state of charge should have moved by now, but was not even reported.
+
+        A battery that rests is expected to: many only report a change.
+        """
+        state = self.hass.states.get(self.soc_entity)
+        if state is None or self._first_since_report is None:
+            return False
+        reported_at, plan = self._first_since_report
+        return (
+            state.last_reported == reported_at
+            and now - reported_at >= SOC_FROZEN
+            and plan.expected_move(now) >= SOC_CLEAR_CHANGE
+        )
+
+    @callback
+    def _report_missing_entity(self) -> None:
+        """Create or delete the notice that the state of charge is gone."""
+        gone = (
+            self.hass.states.get(self.soc_entity) is None and er.async_get(self.hass).async_get(self.soc_entity) is None
+        )
+        self._report("gone", exists=gone)
 
     def _cancel_grace_timer(self) -> None:
         if self._cancel_grace:
@@ -248,22 +298,55 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         async with self._lock:
             self._report_missing_entity()
             now = dt_util.utcnow()
-            if (soc := read_soc(self.hass, self.soc_entity)) is None:
+            soc = read_soc(self.hass, self.soc_entity)
+            frozen = soc is not None and self._is_soc_frozen(now)
+            self._report("frozen", exists=frozen)
+            if soc is None or frozen:
                 return self._kept_plan(now)
             self._lost_since = None
             self._cancel_grace_timer()
-            return await self._async_plan(soc, now)
+            state = self.hass.states.get(self.soc_entity)
+            data = await self._async_plan(soc, now)
+            if state and (self._first_since_report is None or self._first_since_report[0] != state.last_reported):
+                self._first_since_report = state.last_reported, data
+            return data
 
     def _kept_plan(self, now: datetime) -> ElectricityPricesBatteryPlan:
-        """Return the last plan while it stands in for a state of charge that cannot be read."""
+        """
+        Return the last plan while it stands in for a state of charge that cannot be read.
+
+        It has to have been valid until now, and its prices still have to be those that are known.
+        """
         if self._lost_since is None:
             self._lost_since = now
             if self.data is not None:
                 self._cancel_grace = async_call_later(self.hass, SOC_GRACE, partial(self._handle_grace_over))
-        if self.data is not None and now - self._lost_since < SOC_GRACE and self.data.index_at(now) is not None:
+        if (
+            self.data is not None
+            and self.last_update_success
+            and now - self._lost_since < SOC_GRACE
+            and self.data.index_at(now) is not None
+            and self._prices_hold(self.data, now)
+        ):
             return self.data
         msg = f"The state of charge of {self.soc_entity} cannot be read"
         raise UpdateFailed(msg)
+
+    def _prices_hold(self, data: ElectricityPricesBatteryPlan, now: datetime) -> bool:
+        """Return whether the prices a plan was made from are still the ones known, from now on."""
+        if not self.home.last_update_success:
+            return False
+        known = _prices_by_start(known_quarters(self._prices(), now))
+        begun = _quarter_of(now)
+        return all(known.get(start) == price for start, price in data.prices.items() if start >= begun)
+
+    @callback
+    def _schedule_forecast(self, now: datetime) -> None:
+        """Plan again when the forecast is asked for again, unless the next quarter hour comes first."""
+        due = async_get_household(self.hass).forecast_retry_at
+        if due is not None and self._cancel_forecast is None and due < _quarter_of(now) + _QUARTER:
+            delay = max(timedelta(0), due - dt_util.utcnow()) + timedelta(seconds=1)
+            self._cancel_forecast = async_call_later(self.hass, delay, self._handle_forecast_due)
 
     @callback
     def _handle_grace_over(self, _now: datetime) -> None:
@@ -306,7 +389,6 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         )
         if plan.steps[0].state is not self._state:
             self._state, self._since = plan.steps[0].state, begun
-        waiting = any(problem.kind is ProblemKind.FORECAST_UNAVAILABLE for problem in household.problems)
-        if waiting and self._cancel_forecast is None:
-            self._cancel_forecast = async_call_later(self.hass, FORECAST_AGAIN, self._handle_forecast_due)
-        return ElectricityPricesBatteryPlan(plan, now, soc, household, basis)
+        if any(problem.kind is ProblemKind.FORECAST_UNAVAILABLE for problem in household.problems):
+            self._schedule_forecast(now)
+        return ElectricityPricesBatteryPlan(plan, now, soc, household, basis, _prices_by_start(quarters))

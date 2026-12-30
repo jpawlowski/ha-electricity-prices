@@ -63,6 +63,8 @@ if TYPE_CHECKING:
 LIVE_MODEL_ID = "Live"
 VIEW_MODEL_ID = "Time-Travel View"
 HEADLESS_VIEW_MODEL_ID = "Time-Travel View [headless]"
+# No timeline at all: what asks for a home offers every device but this one
+BATTERY_MODEL_ID = "Battery"
 
 
 def device_identifier(

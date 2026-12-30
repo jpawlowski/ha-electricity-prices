@@ -84,43 +84,62 @@ def _fields() -> dict[Any, Any]:
 class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
     """Add a battery, or change the settings of one."""
 
+    def __init__(self) -> None:
+        """Start without a home."""
+        self._home: ElectricityPricesHomeConfig | None = None
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Ask for the battery on one page."""
+        """Ask for the home first where there are several, as the next page starts from what is set for it."""
         entry = self._get_entry()
         homes = list(iter_home_configs(entry))
         taken = {home.subentry_id for battery in iter_batteries(entry) if (home := home_config_of_view(entry, battery))}
-        free = [home for home in homes if home.subentry_id not in taken]
+        free = {home.subentry_id: home for home in homes if home.subentry_id not in taken}
         if not free:
             return self.async_abort(reason="battery_no_home" if not homes else "battery_exists")
+        if len(homes) == 1:
+            self._home = homes[0]
+        elif user_input is not None:
+            self._home = free.get(user_input[CONF_HOME_SUBENTRY])
+        if self._home is not None:
+            return await self.async_step_battery()
+
+        options = [SelectOptionDict(value=home.subentry_id, label=home.title) for home in free.values()]
+        return self.async_show_form(
+            step_id="user",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_HOME_SUBENTRY, default=options[0]["value"]): SelectSelector(
+                        SelectSelectorConfig(options=options)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_battery(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Ask for the battery on one page."""
+        entry = self._get_entry()
+        home = self._home
+        if home is None or home.subentry_id not in entry.subentries:
+            return self.async_abort(reason="battery_no_home")
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            home = next(
-                home for home in free if home.subentry_id == user_input.get(CONF_HOME_SUBENTRY, free[0].subentry_id)
-            )
             errors = self._check_soc(user_input[CONF_SOC_ENTITY])
             if not errors:
                 data = dict(user_input)
-                data.pop(CONF_HOME_SUBENTRY, None)
                 # Said once, so that a further home does not take it away from this one
                 self._set_uses_dashboard(home, data.pop(CONF_ENERGY_DASHBOARD, True))
                 return self.async_create_entry(
-                    title=await self._async_title(home, several=len(homes) > 1),
+                    title=await self._async_title(home, several=len(list(iter_home_configs(entry))) > 1),
                     data={**home_reference(home.home_id, home.key), **data},
                 )
 
-        schema: dict[Any, Any] = {}
-        if len(homes) > 1:
-            schema[probatio.Required(CONF_HOME_SUBENTRY, default=free[0].subentry_id)] = SelectSelector(
-                SelectSelectorConfig(
-                    options=[SelectOptionDict(value=home.subentry_id, label=home.title) for home in free]
-                )
-            )
-        schema |= _fields()
+        schema = _fields()
         if several_homes(self.hass):
-            schema[probatio.Required(CONF_ENERGY_DASHBOARD, default=False)] = BooleanSelector()
+            current = uses_energy_dashboard(self.hass, home)
+            schema[probatio.Required(CONF_ENERGY_DASHBOARD, default=current)] = BooleanSelector()
         return self.async_show_form(
-            step_id="user",
+            step_id="battery",
             data_schema=self.add_suggested_values_to_schema(probatio.Schema(schema), user_input or {}),
             errors=errors,
             description_placeholders={"dashboard": await self._async_describe_dashboard()},

@@ -13,7 +13,8 @@ from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.coordinator.household import async_get_household
 from custom_components.electricity_prices.logic.household import Origin, ProblemKind
 from custom_components.electricity_prices.logic.own_sun import RunWithSun, surplus_of
-from custom_components.electricity_prices.utils.home_config import uses_energy_dashboard
+from custom_components.electricity_prices.utils.battery_config import iter_batteries
+from custom_components.electricity_prices.utils.home_config import home_config_of_view, uses_energy_dashboard
 from homeassistant.exceptions import ServiceValidationError
 
 from .helpers import PRICE_TYPE_CONSUMPTION
@@ -142,7 +143,14 @@ async def async_own_sun(
         return OwnSun(None, "time_travel")
     if not uses_energy_dashboard(coordinator.hass, coordinator.home_config):
         return OwnSun(None, "other_home")
-    household = await async_get_household(coordinator.hass).async_get(max(until, now + duration))
+    entry, home = coordinator.config_entry, coordinator.home_config
+    has_battery = any(
+        (owner := home_config_of_view(entry, battery)) and owner.subentry_id == home.subentry_id
+        for battery in iter_batteries(entry)
+    )
+    household = await async_get_household(coordinator.hass).async_get(
+        max(until, now + duration), has_battery=has_battery
+    )
     if any(problem.kind is ProblemKind.NO_DASHBOARD for problem in household.problems):
         return OwnSun(None, ProblemKind.NO_DASHBOARD.value, household)
     if household.sun.origin is Origin.NOTHING:

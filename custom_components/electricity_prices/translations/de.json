@@ -973,9 +973,15 @@
       "step": {
         "user": {
           "title": "Batterie",
+          "description": "In welchem Zuhause steht die Batterie?",
+          "data": {
+            "home": "Zuhause"
+          }
+        },
+        "battery": {
+          "title": "Batterie",
           "description": "Plant, wann deine Batterie laden, halten oder das Haus versorgen soll. Geschaltet wird dabei nichts (experimentell).\n\n{dashboard}",
           "data": {
-            "home": "Zuhause",
             "soc_entity": "Ladestand",
             "capacity_kwh": "Nutzbare Kapazität",
             "charge_power_w": "Ladeleistung",
@@ -985,7 +991,6 @@
             "energy_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
           },
           "data_description": {
-            "home": "Das Zuhause, in dem die Batterie steht.",
             "soc_entity": "Die Entität, die den Ladestand in Prozent angibt.",
             "capacity_kwh": "Was zwischen leer und voll in die Batterie passt.",
             "charge_power_w": "Höchste Leistung, die die Batterie beim Laden aufnimmt.",
@@ -6414,6 +6419,10 @@
     "battery_soc_gone": {
       "title": "Ladestand von {battery} fehlt",
       "description": "Die Entität `{entity}` gibt es nicht mehr, deshalb kann {battery} nicht geplant werden. Öffne die Einstellungen der Batterie und wähle eine andere."
+    },
+    "battery_soc_frozen": {
+      "title": "Ladestand von {battery} ändert sich nicht",
+      "description": "`{entity}` hat seit mindestens zwei Stunden nichts gemeldet, obwohl {battery} deutlich laden oder entladen sollte. Der Wert gilt deshalb als unbekannt, und {battery} wird erst wieder geplant, wenn er neu gemeldet wird. Prüfe die Verbindung zur Batterie und ob sie der Empfehlung folgt."
     }
   },
   "exceptions": {
@@ -6629,6 +6638,9 @@
     },
     "battery_value_missing": {
       "message": "Gib {field} an oder wähle das Gerät einer Batterie."
+    },
+    "battery_instead_of_home": {
+      "message": "Das ist die Batterie {battery}. Wähle das Gerät ihres Zuhauses, {home}."
     }
   },
   "services": {

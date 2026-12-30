@@ -96,13 +96,14 @@ class _Attempt:
     at: datetime
     failures: int
 
-    def is_due(self, now: datetime) -> bool:
-        """Return whether it is time to ask again."""
+    @property
+    def due_at(self) -> datetime:
+        """Return when it is time to ask again."""
         pause = FORECAST_MAX_AGE
         if self.failures:
             # Bounded, as a forecast that is gone for good fails without end
             pause = min(pause, FORECAST_RETRY * 2 ** min(self.failures - 1, 10))
-        return now - self.at >= pause
+        return self.at + pause
 
 
 class ElectricityPricesHousehold:
@@ -121,6 +122,11 @@ class ElectricityPricesHousehold:
     def _async_forget_failures(self, _hass: HomeAssistant) -> None:
         """Ask at once again for what was not ready while Home Assistant started."""
         self._attempts = {entry_id: attempt for entry_id, attempt in self._attempts.items() if not attempt.failures}
+
+    @property
+    def forecast_retry_at(self) -> datetime | None:
+        """Return when a forecast that gave no answer is asked for again at the earliest, None if all of them did."""
+        return min((attempt.due_at for attempt in self._attempts.values() if attempt.failures), default=None)
 
     async def async_get(
         self,
@@ -210,7 +216,7 @@ class ElectricityPricesHousehold:
         due = [
             entry_id
             for entry_id in entry_ids
-            if (attempt := self._attempts.get(entry_id)) is None or attempt.is_due(now)
+            if (attempt := self._attempts.get(entry_id)) is None or attempt.due_at <= now
         ]
         answers = await asyncio.gather(*(self._async_ask_forecast(entry_id) for entry_id in due))
         attempts = {entry_id: attempt for entry_id, attempt in self._attempts.items() if entry_id in entry_ids}

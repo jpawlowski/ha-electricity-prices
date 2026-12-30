@@ -12,7 +12,7 @@ from pytest_homeassistant.components.recorder.common import async_wait_recording
 from custom_components.electricity_prices.const import CONF_ENERGY_DASHBOARD, CONF_FEED_IN, CONF_OPTIONS, DOMAIN
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
 from homeassistant.components.recorder import Recorder
-from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.config_entries import SOURCE_USER, ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
@@ -171,6 +171,24 @@ async def test_a_battery_is_named_as_not_counted(
     await choose_sources(hass, {**GRID, "stat_energy_to": None}, solar("roof"), BATTERY)
 
     assert "battery_not_counted" in (await _find(hass, energy_kwh=1.0, include_own_sun=True))["own_sun"]["problems"]
+
+
+async def test_a_battery_of_this_integration_is_named_as_well(
+    hass: HomeAssistant, sunny_house: AsyncMock, init_integration: MockConfigEntry
+) -> None:
+    """The Energy dashboard does not know it, so its charging counts as consumption besides."""
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init((init_integration.entry_id, "battery"), context={"source": SOURCE_USER})
+    await subentries.async_configure(
+        result["flow_id"],
+        {"soc_entity": "sensor.soc", "capacity_kwh": 2, "charge_power_w": 800, "discharge_power_w": 800},
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    problems = (await _find(hass, energy_kwh=1.0, include_own_sun=True))["own_sun"]["problems"]
+
+    assert {"battery_not_counted", "battery_not_measured"} <= set(problems)
 
 
 @pytest.mark.parametrize("action", ["find_cheapest_block", "find_cheapest_hours"])

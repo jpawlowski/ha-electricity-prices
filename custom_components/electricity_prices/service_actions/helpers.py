@@ -30,13 +30,13 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientAuthenticationError,
     ElectricityPricesApiClientTransientError,
 )
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_BATTERY
 from custom_components.electricity_prices.coordinator.interval_pool.conversion import RESOLUTION_CHANGE_DATETIME
 from custom_components.electricity_prices.coordinator.price_forecast import published_until
 from custom_components.electricity_prices.entity_utils.device import device_identifier
 from custom_components.electricity_prices.logic.period_handlers.outlier_filtering import filter_price_outliers
 from custom_components.electricity_prices.logic.time import shift_real_time
-from custom_components.electricity_prices.utils.home_config import iter_home_configs
+from custom_components.electricity_prices.utils.home_config import home_config_of_view, iter_home_configs
 from custom_components.electricity_prices.utils.providers import get_provider, source_name
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, service
@@ -325,6 +325,13 @@ def _running_target(entry: ConfigEntry, subentry_id: str | None) -> ServiceTarge
     for running in entry.runtime_data.homes_and_views():
         if running.subentry_id == subentry_id:
             return ServiceTarget(entry=entry, coordinator=running.coordinator)
+    subentry = entry.subentries.get(subentry_id or "")
+    if subentry and subentry.subentry_type == SUBENTRY_TYPE_BATTERY and (home := home_config_of_view(entry, subentry)):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="battery_instead_of_home",
+            translation_placeholders={"battery": subentry.title, "home": home.title},
+        )
     raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_not_set_up")
 
 

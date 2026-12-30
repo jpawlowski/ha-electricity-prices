@@ -13,7 +13,7 @@ from custom_components.electricity_prices.const import (
 )
 from custom_components.electricity_prices.coordinator.battery import ElectricityPricesBatteryCoordinator
 from custom_components.electricity_prices.entity_utils.battery import battery_identifier, describe_plan, reason_text
-from custom_components.electricity_prices.entity_utils.device import entity_unique_id
+from custom_components.electricity_prices.entity_utils.device import BATTERY_MODEL_ID, entity_unique_id
 from custom_components.electricity_prices.logic.battery import State
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.translations import get_attribution
@@ -92,7 +92,7 @@ class ElectricityPricesBatterySensor(CoordinatorEntity[ElectricityPricesBatteryC
             identifiers={battery_identifier(home.unique_id, coordinator.subentry_id)},
             name=coordinator.title,
             manufacturer=home.source_name(language),
-            model_id="Battery",
+            model_id=BATTERY_MODEL_ID,
             sw_version=INTEGRATION_VERSION,
             via_device_id=dr.async_get_device_id_by_identifier(
                 hass, (DOMAIN, home.unique_id), config_entry_id=coordinator.config_entry.entry_id
@@ -104,8 +104,8 @@ class ElectricityPricesBatterySensor(CoordinatorEntity[ElectricityPricesBatteryC
 
     @property
     def available(self) -> bool:
-        """Return whether there is a plan for now."""
-        return self.coordinator.last_update_success and self._step() is not None
+        """Return whether there is a plan for now, or the first one is still being made."""
+        return self.coordinator.last_update_success and (self.coordinator.data is None or self._step() is not None)
 
     @property
     def native_value(self) -> Any:

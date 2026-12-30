@@ -973,9 +973,15 @@
       "step": {
         "user": {
           "title": "Battery",
+          "description": "Which home is the battery in?",
+          "data": {
+            "home": "Home"
+          }
+        },
+        "battery": {
+          "title": "Battery",
           "description": "Plans when your battery should charge, hold or cover the house. It switches nothing itself (experimental).\n\n{dashboard}",
           "data": {
-            "home": "Home",
             "soc_entity": "State of charge",
             "capacity_kwh": "Usable capacity",
             "charge_power_w": "Charging power",
@@ -985,7 +991,6 @@
             "energy_dashboard": "The Energy dashboard describes this home"
           },
           "data_description": {
-            "home": "The home the battery is in.",
             "soc_entity": "The entity that tells the charge in percent.",
             "capacity_kwh": "What the battery holds between empty and full.",
             "charge_power_w": "The most the battery takes while charging.",
@@ -6414,6 +6419,10 @@
     "battery_soc_gone": {
       "title": "State of charge of {battery} is missing",
       "description": "The entity `{entity}` no longer exists, so {battery} cannot be planned. Open the battery's settings and choose another one."
+    },
+    "battery_soc_frozen": {
+      "title": "State of charge of {battery} does not change",
+      "description": "`{entity}` has reported nothing for at least two hours, although {battery} was expected to charge or discharge clearly. So the value counts as unknown, and {battery} is not planned until it is reported again. Check the connection to the battery, and whether it follows the recommendation."
     }
   },
   "exceptions": {
@@ -6629,6 +6638,9 @@
     },
     "battery_value_missing": {
       "message": "Give {field}, or choose the device of a battery."
+    },
+    "battery_instead_of_home": {
+      "message": "This is the battery {battery}. Select the device of its home, {home}."
     }
   },
   "services": {

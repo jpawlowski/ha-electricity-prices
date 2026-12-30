@@ -161,7 +161,7 @@ def test_model_ids_read_as_labels_not_slugs() -> None:
 
 @pytest.mark.unit
 def test_actions_offer_homes_and_views_alike() -> None:
-    """The device selector of every action lists all devices of the integration, homes and views."""
+    """The device selector of every action lists homes and views, and only that of a battery's plan a battery too."""
     services = yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
 
     def device_fields(node: dict) -> list[dict]:
@@ -177,9 +177,21 @@ def test_actions_offer_homes_and_views_alike() -> None:
 
     # Refreshing the user data concerns the account, not one home
     assert offered.pop("refresh_user_data") == []
-    assert all(selectors == [{"device": {"filter": [{"integration": DOMAIN}]}}] for selectors in offered.values()), (
-        offered
-    )
+    assert offered.pop("plan_battery") == [{"device": {"filter": [{"integration": DOMAIN}]}}]
+    timelines = [
+        {"integration": DOMAIN, "model_id": model_id}
+        for model_id in (LIVE_MODEL_ID, VIEW_MODEL_ID, HEADLESS_VIEW_MODEL_ID)
+    ]
+    assert all(selectors == [{"device": {"filter": timelines}}] for selectors in offered.values()), offered
+
+
+@pytest.mark.unit
+def test_the_card_editor_offers_homes_and_views_alike() -> None:
+    """The markers are repeated in the cards, which cannot read them from here."""
+    editor = (INTEGRATION / "frontend/cards/config.js").read_text(encoding="utf-8")
+    markers = ", ".join(f'"{model_id}"' for model_id in (LIVE_MODEL_ID, VIEW_MODEL_ID, HEADLESS_VIEW_MODEL_ID))
+
+    assert f"filter: [{markers}].map(" in editor
 
 
 @pytest.mark.unit
