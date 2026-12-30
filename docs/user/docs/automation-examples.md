@@ -155,12 +155,21 @@ Your appliance must start its program by itself when the power comes back. Load 
 
 Tomorrow's prices are published in the early afternoon. Load the dishwasher at 10:00 with "done by 7 tomorrow", and the night, often the cheapest time, is not priced yet. The appliance blueprints and the EV charging blueprint do not settle for the best of what is known then:
 
-- They set the start to the latest one that still meets the deadline, and say so.
+- Where the best time among the known prices has the level cheap or very cheap, they take it. A dishwasher loaded at 09:00, with a cheap stretch at midday, runs at midday.
+- Otherwise they set the start to the latest one that still meets the deadline, and say so.
 - When the prices arrive, they plan again and send the new start. They also look again after a restart of Home Assistant, when you change the deadline helper, and every quarter hour from 13:00 in case the news was missed.
-- If the prices never arrive, the program starts at that latest moment, so it is still done in time.
-- A program you start yourself in the meantime drops the plan. It is not started a second time.
+- If the prices never arrive, or the action fails, the program starts at that latest moment, so it is still done in time.
+- **Start at the latest after** counts from the first plan, not from each new one.
 
-So a cheap hour just before the prices are published is passed over in favor of what the night may offer. **No delay** in the notification starts at once.
+So, unless it is cheap by its level, an hour before the prices are published is passed over in favor of what the night may offer. Where there is no level, for example without enough price history or with a constant price, the blueprints wait too. **No delay** starts at once.
+
+A waiting plan is given up only when you say so:
+
+- **Smart plug:** switching the plug on keeps the plan. It is dropped, with a notification, once a program ran: the power sensor shows it for five minutes, or without a sensor the plug was on for the whole program time.
+- **EV charging:** a charger switched on for less than five minutes keeps the plan.
+- **Home Connect:** **Finish earlier** and **Finish later** move the time the program is sent at, and keep holding it until then.
+
+At the latest start something always happens. If a held program cannot be sent, because Remote Start is off, the door is open or the appliance is asleep or not connected, you are told and the plan is dropped. The same goes for a plan left over more than two hours past its latest start, for example after a long outage. Nothing starts on a later day.
 
 With a smart plug this needs nothing from you. With Home Connect the appliance cannot move a delayed start once it has it, so the blueprint keeps the program back and sends it later. That needs the **Memory** helper, and Remote Start has to stay on; without the helper the program is sent at once, planned with the prices known then. For EV charging, select an `input_boolean` as **Waiting marker** so a restart takes the waiting plan up again; without it a restart drops the plan.
 
