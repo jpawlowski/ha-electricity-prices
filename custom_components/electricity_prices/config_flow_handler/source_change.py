@@ -36,6 +36,7 @@ from custom_components.electricity_prices.const import (
     CONF_OPTIONS,
     CONF_REPLACED,
     CONF_REPLACING,
+    CONF_TOOK_OVER,
     DOMAIN,
     LOGGER,
     SUBENTRY_TYPE_HOME,
@@ -56,15 +57,18 @@ from custom_components.electricity_prices.utils.home_config import (
 )
 from custom_components.electricity_prices.utils.providers import create_provider, get_provider, source_name
 from custom_components.electricity_prices.utils.registry_move import ElectricityPricesUndoSteps, move_registry_entries
+from custom_components.electricity_prices.utils.takeover.identifiers import OLD_DOMAIN
+from custom_components.electricity_prices.utils.takeover.resume import settle_replaced_takeover
 from homeassistant.components.automation import automations_with_device, automations_with_entity
 from homeassistant.components.homeassistant.scene import scenes_with_entity
 from homeassistant.components.script import scripts_with_device, scripts_with_entity
-from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntryState, ConfigSubentry
+from homeassistant.config_entries import SOURCE_IMPORT, SOURCE_REAUTH, ConfigEntryState, ConfigSubentry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from .schemas import kind_label
 from .validators import async_check_credentials
@@ -88,6 +92,9 @@ ASK_AGAIN_AFTER = timedelta(minutes=5)
 # The most automations, scripts and scenes the warning names
 MAX_USERS_NAMED = 10
 
+# The unique IDs of the accounts a home is moving out of or into right now
+MOVING: HassKey[set[str]] = HassKey(f"{DOMAIN}_moving")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ElectricityPricesNewAccount:
@@ -110,6 +117,8 @@ class ElectricityPricesSourceTarget:
     new_account: ElectricityPricesNewAccount | None = None
     replaces: str | None = None
     """The subentry of this home where it is set up already, which the home that moves there replaces."""
+    renewed: dict[str, Any] | None = field(default=None, repr=False)
+    """New credentials for an entry whose stored ones are refused."""
 
     @property
     def currency(self) -> str:
@@ -128,6 +137,7 @@ def targets_of(
     *,
     entry: ConfigEntry | None = None,
     new_account: ElectricityPricesNewAccount | None = None,
+    renewed: dict[str, Any] | None = None,
 ) -> list[ElectricityPricesSourceTarget]:
     """Return the homes of an account as targets."""
     # Another home in a zone that is in use is a further home; a home of an account is there once
@@ -138,7 +148,12 @@ def targets_of(
     )
     return [
         ElectricityPricesSourceTarget(
-            provider=provider, home=home, entry=entry, new_account=new_account, replaces=used.get(home.id)
+            provider=provider,
+            home=home,
+            entry=entry,
+            new_account=new_account,
+            renewed=renewed,
+            replaces=used.get(home.id),
         )
         for home in account.homes
     ]
@@ -238,6 +253,17 @@ def format_sources(notes: list[ElectricityPricesSourceNote], texts: Mapping[str,
     return lines
 
 
+def _accounts_of(entry: ConfigEntry, target: ElectricityPricesSourceTarget) -> set[str]:
+    """Return what a move of a home of the entry to the target has to itself while it runs."""
+    other = target.entry.unique_id if target.entry else target.new_account and target.new_account.unique_id
+    return {each for each in (entry.unique_id, other) if each}
+
+
+def is_moving(hass: HomeAssistant, entry: ConfigEntry, target: ElectricityPricesSourceTarget) -> bool:
+    """Return whether a move that is running holds one of the two accounts."""
+    return bool(_accounts_of(entry, target) & hass.data.get(MOVING, set()))
+
+
 def check_can_change(
     hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ElectricityPricesSourceTarget
 ) -> str | None:
@@ -255,7 +281,8 @@ def check_can_change(
     if (
         current is None
         or current is not target.entry
-        or current.state is not ConfigEntryState.LOADED
+        # One that is not loaded for want of a sign-in loads with the new one
+        or (current.state is not ConfigEntryState.LOADED and target.renewed is None)
         or not entry.state.recoverable
     ):
         return "source_change_not_now"
@@ -332,12 +359,16 @@ async def async_check_prices(hass: HomeAssistant, target: ElectricityPricesSourc
     zone = ZoneInfo(target.home.timezone) if target.home.timezone else dt_util.get_default_time_zone()
     now = dt_util.now(zone)
     start = datetime(now.year, now.month, now.day, tzinfo=zone)
+    if target.new_account:
+        credentials = target.new_account.data
+    else:
+        credentials = None if target.renewed is None or not target.entry else {**target.entry.data, **target.renewed}
     source = (
         target.entry.runtime_data.price_source
-        if target.entry
+        if target.entry and credentials is None
         else create_provider(
             target.provider,
-            target.new_account.data if target.new_account else {},
+            credentials or {},
             session=async_get_clientsession(hass),
             integration=await async_get_integration(hass, DOMAIN),
         )
@@ -470,8 +501,41 @@ async def async_move_home(
         Why the home did not move, in which case everything is as it was before, or None if it did.
 
     """
-    if (account := target.new_account) is None:
+    # Taken without a pause, so that of two dialogs only one gets through
+    if is_moving(hass, entry, target):
+        return "source_change_running"
+    held = _accounts_of(entry, target)
+    hass.data.setdefault(MOVING, set()).update(held)
+    try:
+        if target.new_account:
+            return await _async_move_to_new_account(hass, entry, subentry_id, target, answers, replaced)
+        if target.renewed is not None and target.entry:
+            await _async_renew_sign_in(hass, target.entry, target.renewed)
+            target = replace(target, renewed=None)
         return await async_change_source(hass, entry, subentry_id, target, answers, replaced)
+    finally:
+        hass.data[MOVING] -= held
+
+
+async def _async_renew_sign_in(hass: HomeAssistant, entry: ConfigEntry, credentials: Mapping[str, Any]) -> None:
+    """Put new credentials into an entry whose own are refused, and end the request to renew them."""
+    hass.config_entries.async_update_entry(entry, data={**entry.data, **credentials})
+    await hass.config_entries.async_reload(entry.entry_id)
+    for flow in list(entry.async_get_active_flows(hass, {SOURCE_REAUTH})):
+        hass.config_entries.flow.async_abort(flow["flow_id"])
+
+
+async def _async_move_to_new_account(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    subentry_id: str,
+    target: ElectricityPricesSourceTarget,
+    answers: Mapping[str, Any] | None,
+    replaced: ElectricityPricesReplacedHome | None,
+) -> str | None:
+    """Create the entry of an account that has none, move the home there, and remove it again if that fails."""
+    account = target.new_account
+    assert account is not None
     if reason := check_can_change(hass, entry, subentry_id, target):
         return reason
 
@@ -552,9 +616,14 @@ async def async_change_source(
         _home_subentry(target, title=old_home.title, options=options, subentry_id=subentry_id, key=key),
         *(_view_subentry(view, old_config.key, target.home.id, key) for view in _views_of(entry, subentry_id)),
     ]
+    taken_over = list(old_home.data.get(CONF_TOOK_OVER, ()))
+    lost_old_entries = _old_entries_of(hass, new_entry, target.replaces) if target.replaces else []
+    extra: dict[str, Any] = {CONF_TOOK_OVER: [*taken_over, *lost_old_entries]} if taken_over or lost_old_entries else {}
     if target.replaces:
+        extra[CONF_REPLACING] = target.replaces
+    if extra:
         moved_home = new_subentries[0]
-        new_subentries[0] = _with_data(moved_home, {**moved_home.data, CONF_REPLACING: target.replaces})
+        new_subentries[0] = _with_data(moved_home, {**moved_home.data, **extra})
     prefixes = (old_config.unique_id, f"{new_entry.unique_id}_{key}")
     log = entry_log(entry, LOGGER)
     undo = ElectricityPricesUndoSteps()
@@ -564,31 +633,47 @@ async def async_change_source(
             await _async_unload(hass, unloading)
 
         # Once more: unloading takes a while, and nothing must come between this and adding the subentries
-        if reason := _check_holder(new_entry, target):
-            await _async_take_back(hass, entry, new_entry, undo)
+        reason = _check_holder(new_entry, target)
+        if subentry_id not in entry.subentries:
+            reason = "source_change_stopped"
+        if reason:
+            await _async_take_back(hass, entry, new_entry, undo, subentry_id)
             return reason
 
+        ids = {new.subentry_id for new in new_subentries}
         for new in new_subentries:
             hass.config_entries.async_add_subentry(new_entry, new)
-            undo.subentries.append(partial(hass.config_entries.async_remove_subentry, new_entry, new.subentry_id))
+        undo.subentries.append(partial(_remove_copies, hass, new_entry, ids))
 
-        ids = {new.subentry_id for new in new_subentries}
         moved = move_registry_entries(hass, entry, new_entry, ids, prefixes)
         undo.entities, undo.devices = moved.entities, moved.devices
 
         await _async_set_up_target(hass, new_entry, subentry_id)
     except Exception:
         log.exception("Changing the price source failed, the home stays where it was")
-        await _async_take_back(hass, entry, new_entry, undo)
-        return "source_change_failed"
+        back = await _async_take_back(hass, entry, new_entry, undo, subentry_id)
+        return "source_change_failed" if back else "source_change_stopped"
+
+    # What appeared while the home moved was not confirmed, and removing its home would take it along
+    if _appeared(entry, subentry_id, ids) or (
+        target.replaces and replaced and _appeared(new_entry, target.replaces, set(replaced.views))
+    ):
+        log.warning("A time-travel view was added while the home moved, the change is taken back")
+        await _async_take_back(hass, entry, new_entry, undo, subentry_id)
+        return "source_change_stopped"
 
     # Without a pause, so that the config entries are never saved with a part of this
     for subentry in new_subentries:
-        hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
+        # What the user removed meanwhile is gone already
+        if subentry.subentry_id in entry.subentries:
+            hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
     if target.replaces:
         _remove_replaced(hass, new_entry, target.replaces, subentry_id)
+    settle_replaced_takeover(hass, new_entry, lost_old_entries)
+    settle_replaced_takeover(hass, entry, [subentry_id])
     # Its setup also removes what the home and its views stored, which is of no use for the new source
-    await hass.config_entries.async_setup(entry.entry_id)
+    if hass.config_entries.async_get_entry(entry.entry_id):
+        await hass.config_entries.async_setup(entry.entry_id)
     return None
 
 
@@ -599,10 +684,44 @@ def _remove_replaced(hass: HomeAssistant, entry: ConfigEntry, replaced: str, sub
     The entry reloads for it, and Home Assistant removes the devices and entities.
     """
     for gone in (*(view.subentry_id for view in _views_of(entry, replaced)), replaced):
-        hass.config_entries.async_remove_subentry(entry, gone)
+        if gone in entry.subentries:
+            hass.config_entries.async_remove_subentry(entry, gone)
     moved = entry.subentries[subentry_id]
     data = {name: value for name, value in moved.data.items() if name != CONF_REPLACING}
     hass.config_entries.async_update_subentry(entry, moved, data={**data, CONF_REPLACED: replaced})
+
+
+def _appeared(entry: ConfigEntry, subentry_id: str, known: set[str]) -> bool:
+    """Return whether a home of the entry has a time-travel view beyond the known ones."""
+    return subentry_id in entry.subentries and bool(
+        {view.subentry_id for view in _views_of(entry, subentry_id)} - known
+    )
+
+
+def _old_entries_of(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str) -> list[str]:
+    """Return the entries of tibber_prices that a home was taken over from, itself or by replacing others."""
+    if (home := entry.subentries.get(subentry_id)) is None:
+        return []
+    own = hass.config_entries.async_get_entry(subentry_id)
+    return [*home.data.get(CONF_TOOK_OVER, ()), *([subentry_id] if own and own.domain == OLD_DOMAIN else [])]
+
+
+def _remove_copies(hass: HomeAssistant, entry: ConfigEntry, ids: set[str]) -> bool:
+    """
+    Remove the subentries of a change that is taken back, unless one still has registry entries.
+
+    Removing a subentry removes them. A view goes with its home, so then all of them stay, for the next start to sort out.
+    """
+    registered = (
+        *er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id),
+        *dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id),
+    )
+    if any(item.config_subentry_id in ids for item in registered):
+        entry_log(entry, LOGGER).error("Not everything could be moved back; restart Home Assistant to finish")
+        return False
+    for subentry_id in ids & entry.subentries.keys():
+        hass.config_entries.async_remove_subentry(entry, subentry_id)
+    return True
 
 
 def _with_data(subentry: ConfigSubentry, data: Mapping[str, Any]) -> ConfigSubentry:
@@ -644,33 +763,51 @@ async def _async_set_up_target(hass: HomeAssistant, entry: ConfigEntry, subentry
         msg = f"The entry of the new source is {entry.state.value}"
         raise HomeAssistantError(msg)
     home = entry.runtime_data.homes.get(subentry_id)
-    if home is None or not home.coordinator.last_update_success or home.coordinator.get_current_interval() is None:
+    if (
+        subentry_id not in entry.subentries
+        or home is None
+        or not home.coordinator.last_update_success
+        or home.coordinator.get_current_interval() is None
+    ):
         msg = "The new source has no prices for the home"
         raise HomeAssistantError(msg)
 
 
 async def _async_take_back(
-    hass: HomeAssistant, source: ConfigEntry, target: ConfigEntry, undo: ElectricityPricesUndoSteps
-) -> None:
+    hass: HomeAssistant, source: ConfigEntry, target: ConfigEntry, undo: ElectricityPricesUndoSteps, subentry_id: str
+) -> bool:
     """
     Take back the steps of a change and set both entries up again.
 
     Each step stands on its own, so that one that fails does not keep the old entry from being set up. The entities go
     back before the devices (see utils/registry_move.py).
+
+    Returns:
+        Whether the home is where it was, with nothing left at the target.
+
     """
     log = entry_log(source, LOGGER)
 
-    async def attempt(step: Callable[[], Any]) -> None:
+    async def attempt(step: Callable[[], Any]) -> bool:
+        """Return whether the step did what it is there for."""
         try:
-            if (result := step()) is not None and isawaitable(result):
-                await result
+            result = step()
+            if isawaitable(result):
+                result = await result
         except Exception:
             log.exception("A step of taking the change back failed")
+            return False
+        # Removing the copies says when it kept them
+        return result is not False
 
     if target.state is not ConfigEntryState.NOT_LOADED:
         await attempt(partial(hass.config_entries.async_unload, target.entry_id))
-    for step in (*undo.entities, *undo.devices, *undo.subentries):
-        await attempt(step)
+    complete = True
+    for step in undo.entities:
+        complete = await attempt(step) and complete
+    # Moving a device removes the entities it leaves behind, so none moves while one of them could not go back
+    for step in (*(undo.devices if complete else ()), *undo.subentries):
+        complete = await attempt(step) and complete
     for entry in (target, source):
         set_up = (
             hass.config_entries.async_setup
@@ -678,6 +815,7 @@ async def _async_take_back(
             else hass.config_entries.async_reload
         )
         await attempt(partial(set_up, entry.entry_id))
+    return complete and subentry_id in source.subentries
 
 
 def _home_subentry(

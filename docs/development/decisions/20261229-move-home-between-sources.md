@@ -1,7 +1,7 @@
 ---
 id: 20261229-move-home-between-sources
-status: accepted
-rule: .agents/instructions/electricity.config_flow.instructions.md
+status: superseded
+superseded-by: 20261230-replace-home-by-moving-beside-it
 ---
 
 # Move a home between price sources by moving its devices and registry entries

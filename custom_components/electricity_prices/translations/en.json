@@ -655,7 +655,7 @@
         },
         "change_source": {
           "title": "🔁 Change Price Source",
-          "description": "Where does this home move from {provider}? Its settings, price components, entity IDs, names and history stay.",
+          "description": "Where does this home move from {provider}? Its settings, price components, entity IDs, names and history stay.{note}",
           "data": {
             "source_target": "New price source"
           },
@@ -854,7 +854,8 @@
         "new_auth": "{new_provider} no longer accepts the sign-in. Renew it there first.",
         "new_connection": "{new_provider} cannot be reached. Try again later.",
         "new_rate_limited": "{new_provider} is limiting requests right now. Try again later.",
-        "new_service_error": "{new_provider} answered with an error. Try again later."
+        "new_service_error": "{new_provider} answered with an error. Try again later.",
+        "new_unknown": "Unexpected error"
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -874,7 +875,9 @@
         "source_gone": "This entry uses a price source that this version no longer has. Remove it and add the integration again with **Exchange prices**.",
         "source_replaced_changed": "The home at {new_provider} that was to be replaced has changed in the meantime. Nothing was changed. Open this page again.",
         "no_homes": "This {provider} account has no homes.",
-        "source_account_added": "The account at {new_provider} has been set up in the meantime. Nothing was changed. Open this page again and choose it in the list."
+        "source_account_added": "The account at {new_provider} has been set up in the meantime. Nothing was changed. Open this page again and choose it in the list.",
+        "source_change_running": "Another home is moving from or to one of these accounts right now. Nothing was changed. Try again in a moment.",
+        "source_change_stopped": "The change was stopped: something changed while the home moved, or not everything could be taken back. Nothing you did not confirm was deleted. Restart Home Assistant, then look at both accounts under Devices & services; the log says what happened."
       },
       "progress": {
         "check_token": "{provider} is checking your token. This can take up to a minute.",
@@ -6284,7 +6287,7 @@
     },
     "source_change_failed": {
       "title": "The price source of “{home}” was not changed",
-      "description": "Moving “{home}” from {provider} to {new_provider} did not work. The home still uses {provider}; the log says why. Start the change again in the settings of the home."
+      "description": "Moving “{home}” from {provider} to {new_provider} did not work. Look at both accounts under Devices & services; the log says why. Start the change again in the settings of the home."
     }
   },
   "exceptions": {

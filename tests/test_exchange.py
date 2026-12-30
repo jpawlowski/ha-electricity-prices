@@ -595,7 +595,7 @@ async def test_a_home_moves_although_another_day_is_missing(source: _Source) -> 
         ElectricityPricesInterval(start=midnight + QUARTER * index, end=midnight + QUARTER * (index + 1), total=0.1)
         for index in range(QUARTERS)
     ]
-    target = MagicMock(home=HOME)
+    target = MagicMock(home=HOME, new_account=None, renewed=None)
     target.entry.runtime_data.price_source.async_get_prices = AsyncMock(side_effect=error)
 
     assert await async_check_prices(MagicMock(), target) is None

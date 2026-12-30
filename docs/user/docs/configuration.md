@@ -52,7 +52,9 @@ The home moves after the last of these pages. Closing the window before changes 
 
 Opening the page of an account that is set up asks it for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where it does not answer, the page shows what was last known and says so.
 
-If Home Assistant restarts in the middle of a change, it finishes it at the next start.
+If Home Assistant restarts in the middle of a change, it finishes it at the next start. A change that [replaces a home](#replace-a-home-that-is-set-up-already) is the exception: until the new source has delivered prices, the restart takes it back, so repeat it.
+
+While a home moves, no other home can move from or to the two accounts. Adding a time-travel view to one of the homes meanwhile stops the move, and nothing you did not confirm is removed.
 
 The last page tells you what to check:
 

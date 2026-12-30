@@ -655,7 +655,7 @@
         },
         "change_source": {
           "title": "🔁 Preisquelle wechseln",
-          "description": "Wohin wechselt dieses Zuhause von {provider}? Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.",
+          "description": "Wohin wechselt dieses Zuhause von {provider}? Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.{note}",
           "data": {
             "source_target": "Neue Preisquelle"
           },
@@ -854,7 +854,8 @@
         "new_auth": "{new_provider} nimmt die Anmeldung nicht mehr an. Erneuere sie dort zuerst.",
         "new_connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal.",
         "new_rate_limited": "{new_provider} begrenzt gerade die Anfragen. Versuche es später noch einmal.",
-        "new_service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal."
+        "new_service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal.",
+        "new_unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -874,7 +875,9 @@
         "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu.",
         "source_replaced_changed": "Das Zuhause bei {new_provider}, das ersetzt werden sollte, hat sich inzwischen geändert. Es wurde nichts geändert. Öffne diese Seite erneut.",
         "no_homes": "In diesem {provider}-Konto gibt es kein Zuhause.",
-        "source_account_added": "Das Konto bei {new_provider} wurde inzwischen eingerichtet. Es wurde nichts geändert. Öffne diese Seite erneut und wähle es in der Liste."
+        "source_account_added": "Das Konto bei {new_provider} wurde inzwischen eingerichtet. Es wurde nichts geändert. Öffne diese Seite erneut und wähle es in der Liste.",
+        "source_change_running": "Gerade wechselt ein anderes Zuhause aus oder in eines dieser Konten. Es wurde nichts geändert. Versuche es gleich noch einmal.",
+        "source_change_stopped": "Der Wechsel wurde abgebrochen: Während das Zuhause wechselte, hat sich etwas geändert, oder es ließ sich nicht alles zurücknehmen. Nichts, was du nicht bestätigt hast, wurde gelöscht. Starte Home Assistant neu und sieh dir dann beide Konten unter Geräte & Dienste an; was passiert ist, steht im Protokoll."
       },
       "progress": {
         "check_token": "{provider} prüft dein Token. Das kann bis zu einer Minute dauern.",
@@ -6284,7 +6287,7 @@
     },
     "source_change_failed": {
       "title": "Die Preisquelle von „{home}“ wurde nicht gewechselt",
-      "description": "Der Wechsel von „{home}“ von {provider} zu {new_provider} hat nicht geklappt. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll. Starte den Wechsel in den Einstellungen des Zuhauses erneut."
+      "description": "Der Wechsel von „{home}“ von {provider} zu {new_provider} hat nicht geklappt. Sieh dir beide Konten unter Geräte & Dienste an; der Grund steht im Protokoll. Starte den Wechsel in den Einstellungen des Zuhauses erneut."
     }
   },
   "exceptions": {

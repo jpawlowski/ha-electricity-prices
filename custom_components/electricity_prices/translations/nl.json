@@ -655,7 +655,7 @@
         },
         "change_source": {
           "title": "🔁 Prijsbron wijzigen",
-          "description": "Waarheen verhuist deze woning van {provider}? Instellingen, prijscomponenten, entiteits-ID's, namen en geschiedenis blijven behouden.",
+          "description": "Waarheen verhuist deze woning van {provider}? Instellingen, prijscomponenten, entiteits-ID's, namen en geschiedenis blijven behouden.{note}",
           "data": {
             "source_target": "Nieuwe prijsbron"
           },
@@ -854,7 +854,8 @@
         "new_auth": "{new_provider} accepteert de aanmelding niet meer. Vernieuw die daar eerst.",
         "new_connection": "{new_provider} is niet bereikbaar. Probeer het later opnieuw.",
         "new_rate_limited": "{new_provider} beperkt nu het aantal aanvragen. Probeer het later opnieuw.",
-        "new_service_error": "{new_provider} antwoordde met een fout. Probeer het later opnieuw."
+        "new_service_error": "{new_provider} antwoordde met een fout. Probeer het later opnieuw.",
+        "new_unknown": "Onverwachte fout"
       },
       "abort": {
         "already_configured": "Alle huizen van je {provider}-account zijn al toegevoegd.",
@@ -874,7 +875,9 @@
         "source_gone": "Dit item gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het en voeg de integratie opnieuw toe met **Beursprijzen**.",
         "source_replaced_changed": "De woning bij {new_provider} die vervangen zou worden, is intussen veranderd. Er is niets gewijzigd. Open deze pagina opnieuw.",
         "no_homes": "Dit {provider}-account heeft geen huizen.",
-        "source_account_added": "Het account bij {new_provider} is intussen ingesteld. Er is niets gewijzigd. Open deze pagina opnieuw en kies het in de lijst."
+        "source_account_added": "Het account bij {new_provider} is intussen ingesteld. Er is niets gewijzigd. Open deze pagina opnieuw en kies het in de lijst.",
+        "source_change_running": "Op dit moment verhuist een andere woning uit of naar een van deze accounts. Er is niets gewijzigd. Probeer het zo meteen opnieuw.",
+        "source_change_stopped": "De wissel is afgebroken: tijdens het verhuizen is er iets veranderd, of niet alles kon worden teruggedraaid. Niets wat je niet hebt bevestigd, is verwijderd. Start Home Assistant opnieuw en bekijk dan beide accounts onder Apparaten en diensten; het logboek zegt wat er gebeurde."
       },
       "progress": {
         "check_token": "{provider} controleert je token. Dit kan tot een minuut duren.",
@@ -6284,7 +6287,7 @@
     },
     "source_change_failed": {
       "title": "De prijsbron van “{home}” is niet gewijzigd",
-      "description": "De wissel van “{home}” van {provider} naar {new_provider} is niet gelukt. De woning gebruikt nog {provider}; het logboek zegt waarom. Begin de wissel opnieuw in de instellingen van de woning."
+      "description": "De wissel van “{home}” van {provider} naar {new_provider} is niet gelukt. Bekijk beide accounts onder Apparaten en diensten; het logboek zegt waarom. Begin de wissel opnieuw in de instellingen van de woning."
     }
   },
   "exceptions": {

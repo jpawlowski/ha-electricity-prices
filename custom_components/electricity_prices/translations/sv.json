@@ -655,7 +655,7 @@
         },
         "change_source": {
           "title": "🔁 Byt priskälla",
-          "description": "Vart ska det här hemmet flytta från {provider}? Inställningar, prisbeståndsdelar, entitets-ID:n, namn och historik behålls.",
+          "description": "Vart ska det här hemmet flytta från {provider}? Inställningar, prisbeståndsdelar, entitets-ID:n, namn och historik behålls.{note}",
           "data": {
             "source_target": "Ny priskälla"
           },
@@ -854,7 +854,8 @@
         "new_auth": "{new_provider} godtar inte längre inloggningen. Förnya den där först.",
         "new_connection": "{new_provider} går inte att nå. Försök igen senare.",
         "new_rate_limited": "{new_provider} begränsar förfrågningarna just nu. Försök igen senare.",
-        "new_service_error": "{new_provider} svarade med ett fel. Försök igen senare."
+        "new_service_error": "{new_provider} svarade med ett fel. Försök igen senare.",
+        "new_unknown": "Oväntat fel"
       },
       "abort": {
         "already_configured": "Alla hem på ditt {provider}-konto är redan tillagda.",
@@ -874,7 +875,9 @@
         "source_gone": "Den här posten använder en priskälla som inte längre finns i den här versionen. Ta bort den och lägg till integrationen igen med **Börspriser**.",
         "source_replaced_changed": "Hemmet hos {new_provider} som skulle ersättas har ändrats under tiden. Inget ändrades. Öppna sidan igen.",
         "no_homes": "Det här {provider}-kontot har inga hem.",
-        "source_account_added": "Kontot hos {new_provider} har ställts in under tiden. Inget ändrades. Öppna sidan igen och välj det i listan."
+        "source_account_added": "Kontot hos {new_provider} har ställts in under tiden. Inget ändrades. Öppna sidan igen och välj det i listan.",
+        "source_change_running": "Ett annat hem flyttar just nu från eller till något av de här kontona. Inget ändrades. Försök igen om en stund.",
+        "source_change_stopped": "Bytet avbröts: något ändrades medan hemmet flyttade, eller allt gick inte att ta tillbaka. Inget som du inte bekräftat har raderats. Starta om Home Assistant och titta sedan på båda kontona under Enheter och tjänster; loggen säger vad som hände."
       },
       "progress": {
         "check_token": "{provider} kontrollerar din token. Det kan ta upp till en minut.",
@@ -6284,7 +6287,7 @@
     },
     "source_change_failed": {
       "title": "Priskällan för ”{home}” byttes inte",
-      "description": "Bytet av ”{home}” från {provider} till {new_provider} lyckades inte. Hemmet använder fortfarande {provider}; loggen säger varför. Starta bytet igen i hemmets inställningar."
+      "description": "Bytet av ”{home}” från {provider} till {new_provider} lyckades inte. Titta på båda kontona under Enheter och tjänster; loggen säger varför. Starta bytet igen i hemmets inställningar."
     }
   },
   "exceptions": {

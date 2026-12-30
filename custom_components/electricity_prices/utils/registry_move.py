@@ -26,6 +26,7 @@ from .home_config import ElectricityPricesHomeConfig, home_config_of_view
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    import logging
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -70,13 +71,26 @@ def move_registry_entries(
         _move(hass, source, target, subentry_ids, prefixes, undo)
     except Exception:
         log = entry_log(source, LOGGER)
-        for step in (*undo.entities, *undo.devices):
-            try:
-                step()
-            except Exception:
-                log.exception("A step of taking the move back failed")
+        take_back(undo, log)
         raise
     return undo
+
+
+@callback
+def take_back(undo: ElectricityPricesUndoSteps, log: logging.LoggerAdapter) -> None:
+    """Move the entities back and then the devices, unless an entity stays: moving its device would remove it."""
+    complete = True
+    for step in undo.entities:
+        try:
+            step()
+        except Exception:
+            log.exception("A step of taking the move back failed")
+            complete = False
+    for step in undo.devices if complete else ():
+        try:
+            step()
+        except Exception:
+            log.exception("A step of taking the move back failed")
 
 
 def _move(

@@ -23,6 +23,7 @@ from custom_components.electricity_prices.const import (
     CONF_OPTIONS,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE,
     CONF_PRICE_TREND_MIN_PRICE_CHANGE_STRONGLY,
+    CONF_TOOK_OVER,
     DISPLAY_MODE_SUBUNIT,
     DOMAIN,
     MAX_PRICE_TREND_MIN_PRICE_CHANGE,
@@ -126,7 +127,10 @@ def home_prefix(entry: ConfigEntry) -> str:
 
 def find_old_accounts(hass: HomeAssistant) -> list[ElectricityPricesOldAccount]:
     """Return the accounts of the old integration with the homes that are not taken over yet."""
-    known = {subentry_id for entry in hass.config_entries.async_entries(DOMAIN) for subentry_id in entry.subentries}
+    here = hass.config_entries.async_entries(DOMAIN)
+    known = {subentry_id for entry in here for subentry_id in entry.subentries}
+    # A home that replaced one which had been taken over remembers that
+    known |= {old for entry in here for home in entry.subentries.values() for old in home.data.get(CONF_TOOK_OVER, ())}
     accounts: dict[str | None, list[ConfigEntry]] = {}
     for entry in hass.config_entries.async_entries(OLD_DOMAIN, include_ignore=False):
         if entry.entry_id not in known:

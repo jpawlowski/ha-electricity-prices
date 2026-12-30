@@ -655,7 +655,7 @@
         },
         "change_source": {
           "title": "🔁 Bytt priskilde",
-          "description": "Hvor skal dette hjemmet flytte fra {provider}? Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.",
+          "description": "Hvor skal dette hjemmet flytte fra {provider}? Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.{note}",
           "data": {
             "source_target": "Ny priskilde"
           },
@@ -854,7 +854,8 @@
         "new_auth": "{new_provider} godtar ikke lenger innloggingen. Forny den der først.",
         "new_connection": "{new_provider} kan ikke nås. Prøv igjen senere.",
         "new_rate_limited": "{new_provider} begrenser forespørslene akkurat nå. Prøv igjen senere.",
-        "new_service_error": "{new_provider} svarte med en feil. Prøv igjen senere."
+        "new_service_error": "{new_provider} svarte med en feil. Prøv igjen senere.",
+        "new_unknown": "Uventet feil"
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -874,7 +875,9 @@
         "source_gone": "Denne oppføringen bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern den og legg til integrasjonen på nytt med **Børspriser**.",
         "source_replaced_changed": "Hjemmet hos {new_provider} som skulle erstattes, har endret seg i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt.",
         "no_homes": "Denne {provider}-kontoen har ingen hjem.",
-        "source_account_added": "Kontoen hos {new_provider} er satt opp i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt og velg den i listen."
+        "source_account_added": "Kontoen hos {new_provider} er satt opp i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt og velg den i listen.",
+        "source_change_running": "Et annet hjem flytter akkurat nå fra eller til en av disse kontoene. Ingenting ble endret. Prøv igjen om litt.",
+        "source_change_stopped": "Byttet ble avbrutt: Noe endret seg mens hjemmet flyttet, eller ikke alt kunne tas tilbake. Ingenting du ikke har bekreftet, ble slettet. Start Home Assistant på nytt og se deretter på begge kontoene under Enheter og tjenester; loggen sier hva som skjedde."
       },
       "progress": {
         "check_token": "{provider} kontrollerer tokenet ditt. Det kan ta opptil ett minutt.",
@@ -6284,7 +6287,7 @@
     },
     "source_change_failed": {
       "title": "Priskilden til «{home}» ble ikke byttet",
-      "description": "Byttet av «{home}» fra {provider} til {new_provider} virket ikke. Hjemmet bruker fortsatt {provider}; loggen sier hvorfor. Start byttet på nytt i innstillingene for hjemmet."
+      "description": "Byttet av «{home}» fra {provider} til {new_provider} virket ikke. Se på begge kontoene under Enheter og tjenester; loggen sier hvorfor. Start byttet på nytt i innstillingene for hjemmet."
     }
   },
   "exceptions": {

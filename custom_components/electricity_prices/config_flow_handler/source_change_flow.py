@@ -61,6 +61,7 @@ from .source_change import (
     describe_replaced,
     format_change,
     format_sources,
+    is_moving,
     options_for_currency,
     targets_of,
 )
@@ -168,8 +169,20 @@ class ElectricityPricesSourceChangeSteps(
                 }
             ),
             errors=errors,
-            description_placeholders=placeholders,
+            description_placeholders=placeholders | {"note": await self._async_unavailable_note()},
         )
+
+    async def _async_unavailable_note(self) -> str:
+        """Name the accounts that are set up but cannot take a home right now."""
+        own = self._get_entry()
+        notes = [
+            ElectricityPricesSourceNote(name=entry.title, why="source_unavailable")
+            for entry in self.hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+            if entry is not own and find_provider(entry) and entry.state is not ConfigEntryState.LOADED
+        ]
+        if not notes:
+            return ""
+        return "\n\n" + "\n".join(format_sources(notes, await self._async_selector_texts()))
 
     async def _async_places(self) -> list[SelectOptionDict]:
         """Return the accounts that are set up, then every source to sign in to."""
@@ -210,9 +223,12 @@ class ElectricityPricesSourceChangeSteps(
         if existing := self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id):
             if existing is self._get_entry():
                 return "same_account"
-            if existing.state is not ConfigEntryState.LOADED:
+            # The new credentials are only for an entry whose own are refused
+            _, error = await async_check_credentials(self.hass, provider, existing.data)
+            renewed = credentials if error == "auth" else None
+            if renewed is None and existing.state is not ConfigEntryState.LOADED:
                 return self.async_abort(reason="source_change_not_now", description_placeholders=placeholders)
-            return await self._async_offer_homes(provider, account, entry=existing)
+            return await self._async_offer_homes(provider, account, entry=existing, renewed=renewed)
         if not account.homes:
             return self.async_abort(reason="no_homes", description_placeholders={"provider": provider.name})
         new_account = ElectricityPricesNewAccount(title=title, unique_id=unique_id, data=data)
@@ -239,9 +255,8 @@ class ElectricityPricesSourceChangeSteps(
         provider = ElectricityPricesExchangeProvider
         account, error = await self._async_exchange_account()
         if account is None:
-            return self.async_abort(
-                reason=error or "unknown", description_placeholders=self._move_placeholders(provider)
-            )
+            placeholders = {"provider": source_name(provider, self.hass.config.language)}
+            return self.async_abort(reason=error or "unknown", description_placeholders=placeholders)
         title, unique_id, data = new_entry(provider, account, self._credentials, self.hass.config.language)
         if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id):
             return self.async_abort(
@@ -265,11 +280,12 @@ class ElectricityPricesSourceChangeSteps(
         *,
         entry: ConfigEntry | None = None,
         new_account: ElectricityPricesNewAccount | None = None,
+        renewed: dict[str, Any] | None = None,
         unanswered: str | None = None,
     ) -> SubentryFlowResult:
         """Offer the homes of the chosen account, or go straight on where there is only one."""
         self._move_entry, self._new_account = entry, new_account
-        targets = targets_of(provider, account, entry=entry, new_account=new_account)
+        targets = targets_of(provider, account, entry=entry, new_account=new_account, renewed=renewed)
         if not targets:
             return self.async_abort(reason="no_homes", description_placeholders={"provider": provider.name})
         self._move_targets = {target.home.id: target for target in targets}
@@ -325,7 +341,8 @@ class ElectricityPricesSourceChangeSteps(
         errors: dict[str, str] = {}
         subentry_id = self._get_reconfigure_subentry().subentry_id
 
-        if reason := check_can_change(self.hass, entry, subentry_id, target):
+        running = "source_change_running" if is_moving(self.hass, entry, target) else None
+        if reason := running or check_can_change(self.hass, entry, subentry_id, target):
             return self.async_abort(reason=reason, description_placeholders=placeholders)
         replaced = (
             describe_replaced(self.hass, target.entry, target.replaces) if target.entry and target.replaces else None
