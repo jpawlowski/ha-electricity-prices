@@ -364,8 +364,21 @@ def _parts_names(texts: Mapping[str, str], basis: ElectricityPricesPriceBasis) -
     return ", ".join(parts) or texts[f"component.{DOMAIN}.selector.price_basis.options.nothing"]
 
 
+def options_for_currency(options: Mapping[str, Any], old: str, new: str) -> dict[str, Any]:
+    """Return a copy of the options of a home that moves to prices in another currency, or stays with its own."""
+    result = deepcopy(dict(options))
+    if old != new:
+        # The display unit that suits the old currency need not suit the new one
+        result[CONF_CURRENCY_DISPLAY_MODE] = get_default_currency_display(new)
+    return result
+
+
 async def async_change_source(
-    hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ElectricityPricesSourceTarget
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    subentry_id: str,
+    target: ElectricityPricesSourceTarget,
+    answers: Mapping[str, Any] | None = None,
 ) -> str | None:
     """
     Move a home and its time-travel views to the target.
@@ -382,10 +395,8 @@ async def async_change_source(
 
     old_home = entry.subentries[subentry_id]
     old_config = ElectricityPricesHomeConfig(entry, old_home)
-    options = deepcopy(dict(old_config.options))
-    if get_home_currency(entry, old_config) != target.currency:
-        # The display unit that suits the old currency need not suit the new one
-        options[CONF_CURRENCY_DISPLAY_MODE] = get_default_currency_display(target.currency)
+    options = options_for_currency(old_config.options, get_home_currency(entry, old_config), target.currency)
+    options.update(answers or {})
 
     key = new_home_key(target.entry, target.home.id)
     new_subentries = [

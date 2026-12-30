@@ -37,6 +37,14 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 
 
+def country_of(home: Mapping[str, Any]) -> str | None:
+    """Return the country of a home as its source described it, from its currency where that does not tell it."""
+    if country := home.get("country"):
+        return country.upper()
+    countries = [country for country, currency in COUNTRY_CURRENCY.items() if currency == home.get("currency")]
+    return countries[0] if len(countries) == 1 else None
+
+
 class ElectricityPricesHomeConfig:
     """
     What Home Assistant stores about one home: which one it is, how its source named it, and its settings.
@@ -112,10 +120,7 @@ class ElectricityPricesHomeConfig:
     @property
     def country(self) -> str | None:
         """Return the country of the home, from its currency where the source does not tell it."""
-        if country := self.home.get("country"):
-            return country.upper()
-        countries = [country for country, currency in COUNTRY_CURRENCY.items() if currency == self.home.get("currency")]
-        return countries[0] if len(countries) == 1 else None
+        return country_of(self.home)
 
     @property
     def price_model(self) -> ElectricityPricesPriceModel:

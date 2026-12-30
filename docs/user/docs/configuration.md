@@ -47,6 +47,7 @@ A home can move to another price source, for example when you change your suppli
 
 A home of an account can be chosen only while it is not set up: remove it there first. Opening the page asks each account for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where a source does not answer, the page shows what was last known and says so. Where nothing is free, it names each other source with the reason.
 4. Read what changes, then select **Change price source**
+5. When you move to [exchange prices](exchange-prices.md) and no fees and taxes are entered, say whether to enter them now or later, or to use the bare price. The home moves after this step; if you close the window before, nothing changes
 
 If Home Assistant restarts in the middle of a change, it finishes it at the next start.
 

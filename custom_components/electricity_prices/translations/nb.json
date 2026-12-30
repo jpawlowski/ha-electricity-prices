@@ -133,7 +133,7 @@
       },
       "exchange": {
         "title": "Børspriser",
-        "description": "{note}\n\n{services}{lacking}\n\nDette er **børspriser uten avgifter og nettleie**. Åpne innstillingene til hjemmet ditt etter oppsettet, og legg inn under **Priskomponenter** det avtalen og nettet legger til. Fram til da er alle prisene for lave. Med fast pris og uten innmatingsbetaling til børspris sparer du ingen penger på å planlegge, men du ser når det er mye strøm.",
+        "description": "{note}\n\n{services}{lacking}\n\nDette er **børspriser uten avgifter og nettleie**. Det siste trinnet i oppsettet spør om dem. Med fast pris og uten innmatingsbetaling til børspris sparer du ingen penger på å planlegge, men du ser når det er mye strøm.",
         "data": {
           "service_1": "Første tjeneste",
           "service_2": "Andre tjeneste (valgfritt)",
@@ -193,6 +193,33 @@
           "confirm": "Uten denne bekreftelsen går ikke oppsettet videre."
         },
         "submit": "Fortsett"
+      },
+      "fees": {
+        "title": "Avgifter og nettleie for {home}",
+        "description": "Børsprisen mangler det strømleverandøren og nettselskapet tar betalt. Uten disse beløpene er alle prisene for lave. Hvis du også mater inn strøm på nettet, setter du opp det etterpå i innstillingene til hjemmet under **Innmatingspris**.{note}",
+        "menu_options": {
+          "fees_components": "Legg inn avgifter og nettleie nå",
+          "fees_later": "Legg dem inn senere",
+          "fees_bare": "Bruk den rene børsprisen"
+        },
+        "menu_option_descriptions": {
+          "fees_components": "Ha den siste regningen og prislisten til nettselskapet for hånden.",
+          "fees_later": "Innstillingene til hjemmet minner deg på det til du har gjort det.",
+          "fees_bare": "Ved fast pris, når du bare vil se når det er mye strøm."
+        }
+      },
+      "fees_components": {
+        "title": "Avgifter og nettleie for {home}",
+        "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{note}",
+        "data": {
+          "components": "Komponenter",
+          "hourly_billing": "Avtalen min avregnes per time"
+        },
+        "data_description": {
+          "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
+          "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
+        },
+        "submit": "Fortsett"
       }
     },
     "error": {
@@ -208,7 +235,11 @@
       "not_confirmed": "Kryss av for å gå videre, eller lukk dialogen og start uten Nord Pool.",
       "duplicate_service": "Velg hver tjeneste bare én gang.",
       "zone_not_covered": "Ingen av de valgte tjenestene har prisområdet til: {homes}.",
-      "no_zone_selected": "Velg minst ett prisområde."
+      "no_zone_selected": "Velg minst ett prisområde.",
+      "invalid_window": "Skriv inn hvert tidsvindu som start og slutt på hele kvarter, for eksempel 17:00-20:00.",
+      "invalid_validity": "Den siste dagen i en oppføring er før den første.",
+      "missing_threshold": "Strømstøtten trenger børsprisen den starter over.",
+      "overlapping_components": "To oppføringer med samme type gjelder samtidig, men bare én av dem kan gjøre det. Gi dem tider eller datoer som ikke overlapper."
     },
     "abort": {
       "already_configured": "Denne {provider}-kontoen er allerede tilkoblet. For å legge til et annet hjem fra den åpner du integrasjonen og velger **Legg til hjem**.",
@@ -278,7 +309,8 @@
             "reset_to_defaults": "🔄 Tilbakestill til standard",
             "finish": "⬅️ Tilbake",
             "price_forecast": "🔮 Prisprognose"
-          }
+          },
+          "description": "{fees_hint}"
         },
         "general_settings": {
           "title": "⚙️ Generelle innstillinger",
@@ -529,7 +561,7 @@
         },
         "name": {
           "title": "Gi hjemmet et navn",
-          "description": "Gi dette hjemmet i **{zone}** et eget navn, så du kan skille det fra de andre. Enheten får navnet, og entitetene oppkalles etter det. Priskomponentene legger du inn etterpå via tannhjulet.",
+          "description": "Gi dette hjemmet i **{zone}** et eget navn, så du kan skille det fra de andre. Enheten får navnet, og entitetene oppkalles etter det.",
           "data": {
             "name": "Navn"
           },
@@ -543,17 +575,19 @@
           "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
           "data": {
             "components": "Komponenter",
-            "hourly_billing": "Avtalen min avregnes per time"
+            "hourly_billing": "Avtalen min avregnes per time",
+            "bare_price": "Jeg vil bare ha den rene børsprisen"
           },
           "data_description": {
             "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
-            "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
+            "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt.",
+            "bare_price": "Ved fast pris, når du bare vil ha signalet. Da vises ikke varselet om manglende avgifter. Har ingen virkning så lenge det er lagt inn et beløp utenom merverdiavgift."
           },
           "submit": "↩ Lagre og gå tilbake"
         },
         "feed_in": {
           "title": "☀️ Innmatingspris",
-          "description": "**Det du får for en kilowattime du mater inn på nettet**, i {unit}. Utgangspunktet er børsprisen, og en fast betaling kommer i stedet for den. Legg til det som ellers endrer beløpet.\n\nMed de lagrede innstillingene er den akkurat nå: {example}",
+          "description": "**Det du får for en kilowattime du mater inn på nettet**, i {unit}. {start} Legg til det som ellers endrer beløpet.\n\nMed de lagrede innstillingene er den akkurat nå: {example}",
           "data": {
             "enabled": "Jeg mater strøm inn på nettet",
             "components": "Komponenter",
@@ -602,6 +636,33 @@
             "forecast_server": "Den offentlige serveren eller adressen til din egen, med http eller https og uten passord i."
           },
           "submit": "↩ Lagre og gå tilbake"
+        },
+        "fees": {
+          "title": "Avgifter og nettleie for {home}",
+          "description": "Børsprisen mangler det strømleverandøren og nettselskapet tar betalt. Uten disse beløpene er alle prisene for lave. Hvis du også mater inn strøm på nettet, setter du opp det etterpå i innstillingene til hjemmet under **Innmatingspris**.{note}",
+          "menu_options": {
+            "fees_components": "Legg inn avgifter og nettleie nå",
+            "fees_later": "Legg dem inn senere",
+            "fees_bare": "Bruk den rene børsprisen"
+          },
+          "menu_option_descriptions": {
+            "fees_components": "Ha den siste regningen og prislisten til nettselskapet for hånden.",
+            "fees_later": "Innstillingene til hjemmet minner deg på det til du har gjort det.",
+            "fees_bare": "Ved fast pris, når du bare vil se når det er mye strøm."
+          }
+        },
+        "fees_components": {
+          "title": "Avgifter og nettleie for {home}",
+          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{note}",
+          "data": {
+            "components": "Komponenter",
+            "hourly_billing": "Avtalen min avregnes per time"
+          },
+          "data_description": {
+            "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
+            "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
+          },
+          "submit": "Fortsett"
         }
       },
       "error": {
@@ -7657,6 +7718,18 @@
         "help_taken": "Vil du flytte til en bolig som allerede er satt opp hos den andre kilden, må du fjerne den der først.",
         "help_add": "En ny kilde legger du til med **Legg til integrasjon** uten å velge en bolig der. Åpne så denne siden igjen.",
         "stale": "{source}: kunne ikke spørres ({reason}), så dette er det sist kjente."
+      }
+    },
+    "fees": {
+      "options": {
+        "missing": "⚠️ **Ingen avgifter eller nettleie er lagt inn, derfor er alle prisene for lave.** Legg dem inn under **Priskomponenter**.",
+        "move": "Hjemmet flyttes til {new_provider} når du har svart. Lukker du vinduet før det, endres ingenting."
+      }
+    },
+    "feed_in_start": {
+      "options": {
+        "exchange": "Utgangspunktet er børsprisen, og en fast betaling kommer i stedet for den.",
+        "fixed": "Priskilden din oppgir ikke børsprisen, så legg inn det du får som en fast betaling."
       }
     }
   }

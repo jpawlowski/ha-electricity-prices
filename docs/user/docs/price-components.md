@@ -6,7 +6,7 @@ sidebar_label: 🧾 Price Components
 
 Price sources deliver different prices. One states everything you pay per kWh, another only the price at the exchange. Under **Price Components** you add what yours does not include, so that all sensors, periods and actions work with the price you really pay.
 
-Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**.
+Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**. With [exchange prices](exchange-prices.md), the setup already asks for them; if you put them off, the settings of the home remind you. If you only want the bare exchange price, turn on **I only want the bare exchange price** on this page, and the reminder ends.
 
 ## What your source includes
 

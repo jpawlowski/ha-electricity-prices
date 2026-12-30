@@ -24,6 +24,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .fees_question import answer_fees
+
 API = "https://dataportal-api.nordpoolgroup.com/api/DayAheadPrices"
 CET = ZoneInfo("Europe/Oslo")
 TODAY = datetime(2026, 12, 29, tzinfo=CET)
@@ -306,7 +308,7 @@ async def test_setup_asks_for_a_confirmation(hass: HomeAssistant, aioclient_mock
     assert result["errors"] == {"base": "not_confirmed"}
     assert aioclient_mock.call_count == 0
 
-    result = await flow.async_configure(result["flow_id"], {"confirm": True})
+    result = await answer_fees(flow, await flow.async_configure(result["flow_id"], {"confirm": True}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
 

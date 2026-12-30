@@ -66,6 +66,10 @@ async def test_the_home_shows_its_tariff_with_a_calculated_level(hass: HomeAssis
         (entry.entry_id, "home"), context={"source": SOURCE_RECONFIGURE, "subentry_id": home}
     )
     assert "price_components" in result["menu_options"]
+    # The tariff comes with fees and taxes, and the feed-in price cannot start from an exchange price
+    assert result["description_placeholders"] == {"fees_hint": ""}
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"next_step_id": "feed_in"})
+    assert "does not tell the exchange price" in result["description_placeholders"]["start"]
 
 
 async def test_wrong_credentials_keep_the_form_open(hass: HomeAssistant, server: OctopusServer) -> None:

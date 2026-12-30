@@ -28,6 +28,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
+from tests.fees_question import answer_fees
 from tests.test_smard import ENERGY_CHARTS, serve_smard
 
 # Several homes with all their entities are set up more than once, which takes a slow runner over ten seconds
@@ -61,7 +62,7 @@ async def _add_source(hass: HomeAssistant, zones: list[str]) -> ConfigEntry:
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "exchange"})
     result = await flow.async_configure(result["flow_id"], {"homes": zones})
-    result = await flow.async_configure(result["flow_id"], {"service_1": "smard"})
+    result = await answer_fees(flow, await flow.async_configure(result["flow_id"], {"service_1": "smard"}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = result["result"]
@@ -89,7 +90,7 @@ async def _choose_zone(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any
     subentries = hass.config_entries.subentries
     result = await subentries.async_init((entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
     assert result["step_id"] == "zone"
-    return dict(await subentries.async_configure(result["flow_id"], {CONF_HOME_ID: "DE-LU"}))
+    return await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {CONF_HOME_ID: "DE-LU"}))
 
 
 async def _add_home(hass: HomeAssistant, entry: ConfigEntry, name: str) -> str:
@@ -97,7 +98,8 @@ async def _add_home(hass: HomeAssistant, entry: ConfigEntry, name: str) -> str:
     before = set(entry.subentries)
     result = await _choose_zone(hass, entry)
     assert result["step_id"] == "name"
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_NAME: name})
+    subentries = hass.config_entries.subentries
+    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {CONF_NAME: name}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     [added] = set(entry.subentries) - before
@@ -152,7 +154,8 @@ async def test_a_further_home_is_asked_for_a_name(hass: HomeAssistant, zone_entr
     [name] = result["data_schema"].schema
     assert name.default() == f"{ZONE} 2"
 
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_NAME: "  "})
+    subentries = hass.config_entries.subentries
+    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {CONF_NAME: "  "}))
     await hass.async_block_till_done()
     assert result["title"] == f"{ZONE} 2"
 
@@ -313,7 +316,7 @@ async def test_a_home_moves_into_a_zone_in_use_and_back(hass: HomeAssistant, ini
         )
         result = await subentries.async_configure(result["flow_id"], {"next_step_id": "change_source"})
         result = await subentries.async_configure(result["flow_id"], {"source_home": f"{target.entry_id}/{home_id}"})
-        result = await subentries.async_configure(result["flow_id"], {})
+        result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {}))
         await hass.async_block_till_done()
         assert result["reason"] == "source_changed"
 

@@ -14,7 +14,7 @@ If you get nothing for what you feed in, as is common with a balcony power plant
 
 ## What you get
 
-The feed-in price starts from the exchange price. A **fixed payment** takes its place. Add entries for everything else, in the same way as for the [price components](price-components.md), also limited to times, days or dates.
+The feed-in price starts from the exchange price. A **fixed payment** takes its place, and with a source that does not tell the exchange price, such as [Octopus Energy Germany](octopus-germany.md), you need one. Add entries for everything else, in the same way as for the [price components](price-components.md), also limited to times, days or dates.
 
 | Type | Counts as |
 |------|-----------|

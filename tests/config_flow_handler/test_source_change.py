@@ -34,6 +34,7 @@ from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
     CONF_HOME_ID,
+    CONF_PRICE_COMPONENTS,
     CONF_PROVIDER,
     CONF_VIRTUAL_TIME_OFFSET_DAYS,
     DOMAIN,
@@ -60,6 +61,7 @@ from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
+from tests.fees_question import answer_fees
 from tests.test_smard import ENERGY_CHARTS, serve_smard
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
@@ -166,9 +168,10 @@ async def _move(
     hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, target: ConfigEntry, home_id: str
 ) -> dict[str, Any]:
     result = await _confirm_page(hass, entry, subentry_id, target, home_id)
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
+    subentries = hass.config_entries.subentries
+    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {}))
     await hass.async_block_till_done()
-    return dict(result)
+    return result
 
 
 async def _add_view(hass: HomeAssistant, entry: ConfigEntry) -> str:
@@ -207,7 +210,8 @@ async def test_a_home_moves_to_a_price_zone_and_back(
     assert "Entities without data" in changes
     assert "stays set up without a home" in changes
     assert "currency changes" not in changes
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
+    subentries = hass.config_entries.subentries
+    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {}))
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.ABORT
@@ -393,7 +397,7 @@ async def _add_zone(hass: HomeAssistant, entry: ConfigEntry, zone: str) -> str:
     """Add a price zone as a home and return its subentry ID."""
     subentries = hass.config_entries.subentries
     result = await subentries.async_init((entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
-    result = await subentries.async_configure(result["flow_id"], {CONF_HOME_ID: zone})
+    result = await answer_fees(subentries, await subentries.async_configure(result["flow_id"], {CONF_HOME_ID: zone}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return next(key for key, value in entry.subentries.items() if value.unique_id == zone)
@@ -863,3 +867,48 @@ def test_the_translation_key_of_every_entity_is_its_key() -> None:
     ]
     assert descriptions
     assert [item.key for item in descriptions if item.translation_key != item.key] == []
+
+
+@pytest.mark.parametrize(
+    ("saved", "asked"),
+    [
+        pytest.param(None, True, id="never-saved"),
+        pytest.param([], True, id="saved-empty"),
+        pytest.param([{"kind": "vat", "value": 19}], True, id="only-vat"),
+        pytest.param([{"kind": "grid_fee", "value": 0.1}], False, id="amounts"),
+    ],
+)
+async def test_a_move_to_exchange_prices_asks_for_fees_where_none_are_entered(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    exchange: ConfigEntry,
+    saved: list[dict[str, Any]] | None,
+    asked: bool,
+) -> None:
+    """The answer moves with the home; what was entered is not asked for again."""
+    tibber = init_integration
+    home = tibber.subentries[TEST_HOME_SUBENTRY_ID]
+    if saved is not None:
+        options = {**home.data["options"], CONF_PRICE_COMPONENTS: saved}
+        hass.config_entries.async_update_subentry(tibber, home, data={**home.data, "options": options})
+        await hass.async_block_till_done()
+    subentries = hass.config_entries.subentries
+    result = await _confirm_page(hass, tibber, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
+    result = await subentries.async_configure(result["flow_id"], {})
+
+    if asked:
+        assert result["step_id"] == "fees"
+        assert not exchange.subentries
+        assert "moves to Exchange prices once you have answered" in result["description_placeholders"]["note"]
+        result = await subentries.async_configure(result["flow_id"], {"next_step_id": "fees_components"})
+        components, _ = result["data_schema"].schema
+        assert components.description["suggested_value"]
+        assert "moves to Exchange prices" in result["description_placeholders"]["note"]
+        result = await subentries.async_configure(
+            result["flow_id"], {"components": [{"kind": "grid_fee", "value": 10}], "hourly_billing": False}
+        )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "source_changed"
+    [moved] = exchange.subentries.values()
+    assert [part["value"] for part in moved.data["options"][CONF_PRICE_COMPONENTS]] == [0.1]

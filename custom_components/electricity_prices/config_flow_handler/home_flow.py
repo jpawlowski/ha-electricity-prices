@@ -27,7 +27,6 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_home_schema,
     get_options_init_schema,
     get_peak_price_schema,
-    get_price_components_schema,
     get_price_forecast_schema,
     get_price_level_schema,
     get_price_rating_schema,
@@ -70,7 +69,9 @@ from custom_components.electricity_prices.const import (
     CONF_BEST_PRICE_MIN_PERIOD_LENGTH,
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_FEED_IN,
+    CONF_FEES_ANSWER,
     CONF_FORECAST_SERVER,
+    CONF_HOME,
     CONF_HOME_ID,
     CONF_HOURLY_BILLING,
     CONF_MIN_PERIODS_BEST,
@@ -99,31 +100,33 @@ from custom_components.electricity_prices.const import (
     DEFAULT_VOLATILITY_THRESHOLD_MODERATE,
     DEFAULT_VOLATILITY_THRESHOLD_VERY_HIGH,
     DOMAIN,
+    SUBENTRY_TYPE_HOME,
     get_default_options,
     get_display_unit_factor,
     get_display_unit_string,
 )
 from custom_components.electricity_prices.coordinator.price_completion import average_hours
-from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
-from custom_components.electricity_prices.logic.price.templates import get_component_template, get_feed_in_template
+from custom_components.electricity_prices.logic.price.templates import get_feed_in_template
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
+    country_of,
     iter_home_configs,
     new_home_key,
 )
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.providers import find_provider, get_provider, source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
-from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.config_entries import ConfigSubentryData, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.selector import SelectOptionDict
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from .fees import ElectricityPricesFeesSteps, fees_missing, lacks_fees, price_components_page
 from .homes import async_home_options, get_home_error, home_option, home_subentry_data, home_title
 from .source_change import (
     ElectricityPricesSourceTarget,
@@ -135,6 +138,7 @@ from .source_change import (
     format_change,
     format_no_target,
     format_sources,
+    options_for_currency,
 )
 
 if TYPE_CHECKING:
@@ -145,7 +149,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
+class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentryFlow):
     """Add a home of the connected account, or change the settings of one."""
 
     def __init__(self) -> None:
@@ -157,6 +161,8 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         self._zone: ElectricityPricesHome | None = None
         self._targets: dict[str, ElectricityPricesSourceTarget] = {}
         self._target: ElectricityPricesSourceTarget | None = None
+        # The new home and the name the user gave it, while fees and taxes are asked for
+        self._new_home: tuple[ElectricityPricesHome, str | None] | None = None
         # What the page of the targets says about the sources that could not be asked
         self._targets_note = ""
 
@@ -443,7 +449,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 self._zone = home
                 return await self.async_step_name()
             else:
-                return self._create_home(home)
+                return await self._async_create_home(home)
 
         return self.async_show_form(
             step_id="zone" if provider.offers_zones else "user",
@@ -458,15 +464,11 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         """Name a further home in a price zone, to tell it from the other one."""
         zone = self._zone
         assert zone is not None
-        titles = self._home_titles()
-        suggestion = home_title(zone)
-        number = 1
-        while suggestion in titles:
-            number += 1
-            suggestion = f"{home_title(zone)} {number}"
+        suggestion = self._free_title(zone)
 
         if user_input is not None:
-            return self._create_home(zone, title=user_input[CONF_NAME].strip() or suggestion)
+            name = user_input[CONF_NAME].strip()
+            return await self._async_create_home(zone, title=None if name in ("", suggestion) else name)
 
         return self.async_show_form(
             step_id="name",
@@ -474,15 +476,46 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             description_placeholders={"zone": home_title(zone)},
         )
 
+    def _free_title(self, home: ElectricityPricesHome) -> str:
+        """Return the name of the home, numbered where another home is called that already."""
+        titles = self._home_titles()
+        title = home_title(home)
+        number = 1
+        while title in titles:
+            number += 1
+            title = f"{home_title(home)} {number}"
+        return title
+
     def _home_titles(self) -> set[str]:
         """Return what the homes of every price source are called."""
         return {
             home.title for entry in self.hass.config_entries.async_entries(DOMAIN) for home in iter_home_configs(entry)
         }
 
-    def _create_home(self, home: ElectricityPricesHome, *, title: str | None = None) -> SubentryFlowResult:
-        """Add the home to the entry."""
-        subentry = home_subentry_data(home, title=title, key=new_home_key(self._get_entry(), home.id))
+    async def _async_create_home(self, home: ElectricityPricesHome, *, title: str | None = None) -> SubentryFlowResult:
+        """Ask for what the source leaves out, then add the home to the entry."""
+        self._new_home = (home, title)
+        provider = get_provider(self._get_entry())
+        subentry = home_subentry_data(home, title=title or (self._free_title(home) if provider.offers_zones else None))
+        return await self._async_ask_fees(provider, [subentry])
+
+    async def _async_fees_done(self, homes: list[ConfigSubentryData]) -> SubentryFlowResult:
+        """Add the new home, or move the one being changed, with the answers."""
+        subentry = homes[0]
+        if self._target is not None:
+            return await self._async_move_home(subentry["data"][CONF_OPTIONS])
+        assert self._new_home is not None
+        home, title = self._new_home
+        # Settled only now: another dialog may have added a home of the same zone while the question was open
+        if get_provider(self._get_entry()).offers_zones:
+            title = title or self._free_title(home)
+        created = home_subentry_data(home, title=title, key=new_home_key(self._get_entry(), home.id))
+        subentry = ConfigSubentryData(
+            subentry_type=created["subentry_type"],
+            title=created["title"],
+            unique_id=created["unique_id"],
+            data={**created["data"], CONF_OPTIONS: subentry["data"][CONF_OPTIONS]},
+        )
         return self.async_create_entry(title=subentry["title"], data=subentry["data"], unique_id=subentry["unique_id"])
 
     async def async_step_reconfigure(self, _user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -493,8 +526,14 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         # Read again each time the menu opens, so it starts from what the last page saved
         self._options = deepcopy(dict(self._home_config.options))
 
+        hint = ""
+        if fees_missing(self._home_config.options, self._home_config.price_basis):
+            texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+            hint = texts[f"component.{DOMAIN}.selector.fees.options.missing"]
+
         return self.async_show_menu(
             step_id="reconfigure",
+            description_placeholders={"fees_hint": hint},
             menu_options=[
                 "general_settings",
                 "display_settings",
@@ -574,8 +613,7 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             if error := await async_check_prices(target):
                 errors = {"base": error}
             else:
-                reason = await async_change_source(self.hass, entry, subentry_id, target)
-                return self.async_abort(reason=reason or "source_changed", description_placeholders=placeholders)
+                return await self._async_move_home_or_ask_fees(target)
 
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
         change = describe_change(self.hass, entry, subentry_id, target)
@@ -590,6 +628,48 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             },
         )
 
+    async def _async_move_home_or_ask_fees(self, target: ElectricityPricesSourceTarget) -> SubentryFlowResult:
+        """Move the home, after asking for fees and taxes where the new source leaves them out and none are entered."""
+        options = self._home_config.options
+        provider = get_provider(target.entry)
+        place = target.home.as_dict(include_raw=False)
+        if not fees_missing(options, provider.price_basis(country_of(place))):
+            return await self._async_move_home({})
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        note = texts[f"component.{DOMAIN}.selector.fees.options.move"]
+        self._fees_note = "\n\n" + note.format(new_provider=source_name(provider, self.hass.config.language))
+        home = ConfigSubentryData(
+            subentry_type=SUBENTRY_TYPE_HOME,
+            title=self._home_config.title,
+            unique_id=None,
+            data={
+                CONF_HOME: place,
+                # The display unit of the old currency need not suit the new one
+                CONF_OPTIONS: options_for_currency(
+                    options, get_home_currency(self._get_entry(), self._home_config), target.currency
+                ),
+            },
+        )
+        return await self._async_ask_fees(provider, [home])
+
+    async def _async_move_home(self, options: Mapping[str, Any]) -> SubentryFlowResult:
+        """Move the home to the chosen source, with the given options on top of its own."""
+        entry = self._get_entry()
+        target = self._target
+        assert target is not None
+        placeholders = {
+            "provider": self._home_config.source_name(self.hass.config.language),
+            "new_provider": source_name(get_provider(target.entry), self.hass.config.language),
+        }
+        subentry_id = self._get_reconfigure_subentry().subentry_id
+        answers = {
+            key: options[key]
+            for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEES_ANSWER)
+            if key in options
+        }
+        reason = await async_change_source(self.hass, entry, subentry_id, target, answers)
+        return self.async_abort(reason=reason or "source_changed", description_placeholders=placeholders)
+
     async def async_step_reset_to_defaults(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Reset all settings to factory defaults."""
         if user_input is not None:
@@ -598,7 +678,13 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
                 # Completely replace options with fresh defaults (factory reset)
                 contract = {
                     key: self._options[key]
-                    for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEED_IN, CONF_PRICE_FORECAST)
+                    for key in (
+                        CONF_PRICE_COMPONENTS,
+                        CONF_HOURLY_BILLING,
+                        CONF_FEES_ANSWER,
+                        CONF_FEED_IN,
+                        CONF_PRICE_FORECAST,
+                    )
                     if key in self._options
                 }
                 self._options = get_default_options(get_home_currency(self._get_entry(), self._home_config))
@@ -632,40 +718,31 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
 
     async def async_step_price_components(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Set what the household pays that the price of the source does not contain."""
-        basis = self._home_config.price_basis
         display_factor = get_display_unit_factor(self._home_config)
-        price_unit = get_display_unit_string(self._home_config, get_home_currency(self._get_entry(), self._home_config))
+        currency = get_home_currency(self._get_entry(), self._home_config)
+        price_unit = get_display_unit_string(self._home_config, currency)
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-        errors: dict[str, str] = {}
-
-        saved = self._options.get(CONF_PRICE_COMPONENTS)
-        if saved is None:
-            saved = get_component_template(self._home_config.country, basis.includes)
-        entered = to_form(saved, display_factor, texts)
-        hourly = self._home_config.bills_hourly
-
-        if user_input is not None:
-            entered = user_input.get(CONF_COMPONENTS) or []
-            hourly = user_input[CONF_HOURLY_BILLING]
-            components = from_form(entered, display_factor, texts, saved)
-            if error := validate_price_components(components):
-                errors["base"] = error
-            else:
-                self._options[CONF_PRICE_COMPONENTS] = components
-                self._options[CONF_HOURLY_BILLING] = hourly
-                self._save_options_if_changed()
-                return await self.async_step_reconfigure()
+        page = price_components_page(
+            self._options,
+            self._home_config.price_basis,
+            self._home_config.country,
+            currency,
+            texts,
+            user_input,
+            with_switch=lacks_fees(self._home_config.price_basis),
+        )
+        if page.saved is not None:
+            self._options.update(page.saved)
+            self._save_options_if_changed()
+            return await self.async_step_reconfigure()
 
         return self.async_show_form(
             step_id="price_components",
-            data_schema=get_price_components_schema(
-                entered, hourly=hourly, has_exchange_price=basis.has_exchange_price, texts=texts
-            ),
-            errors=errors,
-            description_placeholders={
+            data_schema=page.schema,
+            errors=page.errors,
+            description_placeholders=page.placeholders
+            | {
                 "provider": self._home_config.source_name(self.hass.config.language),
-                "unit": price_unit,
-                "included": self._included_parts(texts),
                 "example": self._price_example(display_factor, price_unit, texts),
             },
         )
@@ -708,6 +785,9 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
             errors=errors,
             description_placeholders={
                 "unit": price_unit,
+                "start": texts[
+                    f"component.{DOMAIN}.selector.feed_in_start.options.{'exchange' if has_exchange_price else 'fixed'}"
+                ],
                 "example": self._feed_in_example(display_factor, price_unit),
             },
         )
@@ -754,14 +834,6 @@ class ElectricityPricesHomeFlowHandler(ConfigSubentryFlow):
         moment, _, exchange_price = current
         price = model.price(moment, exchange_price if self._home_config.price_basis.has_exchange_price else None)
         return "–" if price is None else f"**{round(price * display_factor, 2):g} {price_unit}**"
-
-    def _included_parts(self, texts: Mapping[str, str]) -> str:
-        """Return what the source already includes, and whether anybody has checked that."""
-        basis = self._home_config.price_basis
-        notes = f"component.{DOMAIN}.selector.price_basis.options"
-        parts = [kind_label(texts, kind) for kind in ElectricityPricesComponentKind if kind in basis.includes]
-        included = ", ".join(parts) or texts[f"{notes}.nothing"]
-        return included if basis.confirmed else f"{included} {texts[f'{notes}.unconfirmed']}"
 
     def _price_example(self, display_factor: int, price_unit: str, texts: Mapping[str, str]) -> str:
         """Return how the saved components make up the price right now, one line each."""

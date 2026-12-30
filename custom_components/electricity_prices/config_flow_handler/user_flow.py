@@ -21,6 +21,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.translation import async_get_translations
 
 from .exchange_flow import ElectricityPricesExchangeSteps
+from .fees import ElectricityPricesFeesSteps
 from .home_flow import ElectricityPricesHomeFlowHandler
 from .homes import async_home_options, get_home_error, home_option, home_subentry_data
 from .options_flow import ElectricityPricesOptionsFlowHandler
@@ -36,10 +37,12 @@ if TYPE_CHECKING:
         ElectricityPricesHome,
         ElectricityPricesProvider,
     )
-    from homeassistant.config_entries import ConfigSubentryFlow
+    from homeassistant.config_entries import ConfigSubentryData, ConfigSubentryFlow
 
 
-class ElectricityPricesConfigFlowHandler(ElectricityPricesExchangeSteps, ConfigFlow, domain=DOMAIN):
+class ElectricityPricesConfigFlowHandler(
+    ElectricityPricesExchangeSteps, ElectricityPricesFeesSteps, ConfigFlow, domain=DOMAIN
+):
     """
     Config flow for electricity_prices.
 
@@ -243,7 +246,11 @@ class ElectricityPricesConfigFlowHandler(ElectricityPricesExchangeSteps, ConfigF
         )
 
     async def _async_create_source_entry(self, homes: list[ElectricityPricesHome]) -> ConfigFlowResult:
-        """Create the entry of the price source with a subentry for each home."""
+        """Ask for what the source leaves out, then create the entry with a subentry for each home."""
+        return await self._async_ask_fees(self._provider, [home_subentry_data(home) for home in homes])
+
+    async def _async_fees_done(self, homes: list[ConfigSubentryData]) -> ConfigFlowResult:
+        """Create the entry of the price source."""
         name = await self._async_source_name()
         return self.async_create_entry(
             title=f"{name} ({self._account.name})" if self._account.name else name,
@@ -253,7 +260,7 @@ class ElectricityPricesConfigFlowHandler(ElectricityPricesExchangeSteps, ConfigF
                 CONF_ACCOUNT_ID: self._account.id,
                 CONF_ACCOUNT_NAME: self._account.name,
             },
-            subentries=[home_subentry_data(home) for home in homes],
+            subentries=homes,
         )
 
     async def _async_move_hint(self, may_be_empty: bool) -> str:
