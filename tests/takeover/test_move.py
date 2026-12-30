@@ -19,6 +19,7 @@ from custom_components.electricity_prices.api import (
 )
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.coordinator import ElectricityPricesDataUpdateCoordinator
+from custom_components.electricity_prices.entity_utils.constant_price import MARKER
 from custom_components.electricity_prices.sensor.core import ElectricityPricesSensor
 from custom_components.electricity_prices.utils.takeover import (
     async_take_over_into,
@@ -47,6 +48,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
+from tests import conftest
 from tests.conftest import TEST_HOME_ID, TEST_TOKEN, TEST_USER_ID, home_subentry
 
 from .common import MOMENTS, OLD_DOMAIN, OLD_ENTRY_ID, VIEW_ID, old_entry, old_options, old_view, paused
@@ -219,6 +221,31 @@ async def test_everything_a_user_knows_stays(hass: HomeAssistant, running: MockC
     view = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, f"{PREFIX}_{VIEW_ID}"), new.entry_id)
     assert view.via_device_id == home.id
     assert not [entity_id for entity_id in hass.states.async_entity_ids() if entity_id.endswith("_2")]
+
+
+async def test_a_constant_price_disables_nothing_that_was_taken_over(
+    hass: HomeAssistant, running: MockConfigEntry
+) -> None:
+    """Only entities that are new here may start disabled; those of the old integration are as the user left them."""
+    _customise(hass)
+    before = _registry(hass, OLD_ENTRY_ID)
+    original = conftest._intervals  # noqa: SLF001 - The prices that the API of the tests answers with
+
+    def constant(*args: Any) -> list[dict[str, Any]]:
+        return [{**interval, "total": 0.3, "energy": 0.2, "tax": 0.1} for interval in original(*args)]
+
+    with patch.object(conftest, "_intervals", constant):
+        new = await _take_over(hass)
+        await hass.config_entries.async_reload(new.entry_id)
+        await hass.async_block_till_done()
+
+        entities = er.async_entries_for_config_entry(er.async_get(hass), new.entry_id)
+        marked = {entity.id for entity in entities if entity.options.get(DOMAIN, {}).get(MARKER)}
+        after = _registry(hass, new.entry_id)
+
+    assert marked
+    assert not marked & before.keys()
+    assert {key: after[key] for key in before} == before
 
 
 def _failing_unload() -> AbstractContextManager[Any]:
