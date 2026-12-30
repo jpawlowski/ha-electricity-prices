@@ -786,6 +786,7 @@ Every run decides and switches first, from the stored plan without a block that 
 - **Dear quarter hours:** the usable energy (above the reserve, less the losses of discharging) divided by your average consumption gives a number of quarter hours. It covers in that many of the dearest ones until the charging block, or until the last known price.
 - **Alike prices:** prices are grouped into bands as wide as **Minimum advantage per kWh**, counted from the cheapest one, and one band counts as equally dear. Two prices closer than that can still fall into neighbouring bands. On a day with hardly any difference it covers all the time.
 - **One charging block a day:** the one that saves most, as [`plan_battery`](plan-battery-action.md#the-charging-block) works it out. It never charges for less than 30 minutes.
+- **Room for the sun:** **Charge up to** can come from an entity, such as a sensor that lowers it by the expected solar yield: see [Leave room for the sun](plan-battery-action.md#leave-room-for-the-sun).
 - **Without a state of charge** during a charge that has begun, it goes on until the planned end. The battery protects itself from overcharging.
 - **Before a block,** stored energy has to be bought back, so it is used only where the price is higher than that costs.
 - **A block that stops is over:** once the battery is full enough, or a pause or a restart without charging interrupts it, or you turn grid charging off.
