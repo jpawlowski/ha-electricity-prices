@@ -33,6 +33,7 @@ from custom_components.electricity_prices.logic.household import (
     quarter_hours_between,
 )
 from homeassistant.core import callback
+from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -46,15 +47,19 @@ _LOGGER = logging.getLogger(__name__)
 
 # Long enough for four weekends, short enough to follow the seasons
 HISTORY = timedelta(weeks=4)
+# How far back to look for a meter that has no values when these weeks begin, to tell a pause from a new one
+KNOWN_BEFORE = timedelta(days=365)
 # An ordinary day changes slowly
 PROFILE_MAX_AGE = timedelta(hours=24)
 # After an attempt without a result, such as before the recorder has any statistics
 PROFILE_RETRY = timedelta(hours=1)
 # The integrations ask their services on their own; this only keeps many homes from asking them all at once
 FORECAST_MAX_AGE = timedelta(minutes=30)
+# After an attempt without an answer, such as before the integration is loaded; doubles up to the maximum age
+FORECAST_RETRY = timedelta(minutes=1)
 FORECAST_TIMEOUT = 30  # seconds
-# How long an answer stands in for a forecast that gives none
-FORECAST_KEPT = timedelta(hours=6)
+# From when on an answer that stands in for a later one is named as old
+FORECAST_OUTDATED = timedelta(hours=6)
 
 _ENERGY = "energy"
 _RECORDER = "recorder"
@@ -84,6 +89,22 @@ class _Kept[T]:
         return dt_util.utcnow() - self.at >= age
 
 
+@dataclass(frozen=True, slots=True)
+class _Attempt:
+    """When a forecast was asked for, and how many times in a row there was no answer."""
+
+    at: datetime
+    failures: int
+
+    def is_due(self, now: datetime) -> bool:
+        """Return whether it is time to ask again."""
+        pause = FORECAST_MAX_AGE
+        if self.failures:
+            # Bounded, as a forecast that is gone for good fails without end
+            pause = min(pause, FORECAST_RETRY * 2 ** min(self.failures - 1, 10))
+        return now - self.at >= pause
+
+
 class ElectricityPricesHousehold:
     """The house Home Assistant is in, for everybody who plans with it."""
 
@@ -93,7 +114,13 @@ class ElectricityPricesHousehold:
         self._lock = asyncio.Lock()
         self._profiles: dict[tuple[Meters, bool], _Kept[ConsumptionProfile]] = {}
         self._forecasts: dict[str, _Kept[SolarForecast]] = {}
-        self._asked: dict[str, datetime] = {}
+        self._attempts: dict[str, _Attempt] = {}
+        async_at_started(hass, self._async_forget_failures)
+
+    @callback
+    def _async_forget_failures(self, _hass: HomeAssistant) -> None:
+        """Ask at once again for what was not ready while Home Assistant started."""
+        self._attempts = {entry_id: attempt for entry_id, attempt in self._attempts.items() if not attempt.failures}
 
     async def async_get(
         self,
@@ -164,35 +191,45 @@ class ElectricityPricesHousehold:
         zone = dt_util.get_default_time_zone()
 
         def learn() -> ConsumptionProfile:
-            readings = _read_statistics(self._hass, meters.all, end - HISTORY, end) if meters.all else {}
-            return build_consumption_profile(meters, readings, zone, has_battery=has_battery)
+            start = end - HISTORY
+            readings, known_before = _read_statistics(self._hass, meters.all, start, end) if meters.all else ({}, set())
+            return build_consumption_profile(
+                meters, readings, zone, start=start, end=end, known_before=known_before, has_battery=has_battery
+            )
 
         return await get_instance(self._hass).async_add_executor_job(learn)
 
     async def _async_get_forecasts(self, entry_ids: tuple[str, ...]) -> tuple[list[SolarForecast], list[Problem]]:
-        """Return the forecasts, and which gave no answer lately."""
+        """
+        Return the forecasts, and which gave no answer lately.
+
+        The last answer stays as long as it says anything about the time ahead: an old forecast is better than none.
+        """
         now = dt_util.utcnow()
         due = [
             entry_id
             for entry_id in entry_ids
-            if (asked := self._asked.get(entry_id)) is None or now - asked >= FORECAST_MAX_AGE
+            if (attempt := self._attempts.get(entry_id)) is None or attempt.is_due(now)
         ]
         answers = await asyncio.gather(*(self._async_ask_forecast(entry_id) for entry_id in due))
-        self._asked = {entry_id: at for entry_id, at in self._asked.items() if entry_id in entry_ids}
+        attempts = {entry_id: attempt for entry_id, attempt in self._attempts.items() if entry_id in entry_ids}
         for entry_id, answer in zip(due, answers, strict=True):
-            self._asked[entry_id] = now
-            if answer is not None:
+            failures = attempts[entry_id].failures if entry_id in attempts else 0
+            attempts[entry_id] = _Attempt(now, 0 if answer else failures + 1)
+            if answer:
                 self._forecasts[entry_id] = _Kept(answer, now)
+        self._attempts = attempts
         self._forecasts = {
             entry_id: kept
             for entry_id, kept in self._forecasts.items()
-            if entry_id in entry_ids and not kept.is_older_than(FORECAST_KEPT)
+            if entry_id in entry_ids and kept.value.known_until > now
         }
-        missing = [entry_id for entry_id in entry_ids if entry_id not in self._forecasts]
-        return (
-            [kept.value for kept in self._forecasts.values()],
-            [Problem(ProblemKind.FORECAST_UNAVAILABLE, entry_id) for entry_id in missing],
-        )
+        problems = [
+            Problem(ProblemKind.FORECAST_OUTDATED if kept else ProblemKind.FORECAST_UNAVAILABLE, entry_id)
+            for entry_id in entry_ids
+            if (kept := self._forecasts.get(entry_id)) is None or kept.is_older_than(FORECAST_OUTDATED)
+        ]
+        return [kept.value for kept in self._forecasts.values()], problems
 
     async def _async_ask_forecast(self, entry_id: str) -> SolarForecast | None:
         """Return what one integration forecasts, or None if it does not."""
@@ -218,7 +255,9 @@ _HOUSEHOLD: HassKey[ElectricityPricesHousehold] = HassKey(f"{DOMAIN}_household")
 @callback
 def async_get_household(hass: HomeAssistant) -> ElectricityPricesHousehold:
     """Return the house Home Assistant is in, the same for every home."""
-    return hass.data.setdefault(_HOUSEHOLD, ElectricityPricesHousehold(hass))
+    if _HOUSEHOLD not in hass.data:
+        hass.data[_HOUSEHOLD] = ElectricityPricesHousehold(hass)
+    return hass.data[_HOUSEHOLD]
 
 
 def read_dashboard(sources: list[Any]) -> ElectricityPricesDashboard:
@@ -259,19 +298,22 @@ def read_dashboard(sources: list[Any]) -> ElectricityPricesDashboard:
     )
 
 
-def _read_statistics(hass: HomeAssistant, meters: frozenset[str], start: datetime, end: datetime) -> MeterReadings:
+def _read_statistics(
+    hass: HomeAssistant, meters: frozenset[str], start: datetime, end: datetime
+) -> tuple[MeterReadings, set[str]]:
     """
-    Return what the meters counted in each hour, in kWh. Reads the database.
+    Return what the meters counted in each hour, in kWh, and which were there before. Reads the database.
 
     The statistics take care of meters that start again from 0. The first hour is left out: without an earlier one, it
     holds all that a meter ever counted.
     """
     from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415 - As above
 
-    rows = statistics_during_period(
-        hass, start - timedelta(hours=1), end, set(meters), "hour", {"energy": "kWh"}, {"change"}
-    )
-    return {
+    first = start - timedelta(hours=1)
+    rows = statistics_during_period(hass, first, end, set(meters), "hour", {"energy": "kWh"}, {"change"})
+    late = {meter for meter, hours in rows.items() if hours and hours[0].get("start") != first.timestamp()}
+    earlier = statistics_during_period(hass, start - KNOWN_BEFORE, first, late, "month", None, {"sum"}) if late else {}
+    readings = {
         meter: {
             datetime.fromtimestamp(began, UTC): change
             for row in hours[1:]
@@ -279,3 +321,4 @@ def _read_statistics(hass: HomeAssistant, meters: frozenset[str], start: datetim
         }
         for meter, hours in rows.items()
     }
+    return readings, {meter for meter, hours in earlier.items() if hours}

@@ -29,6 +29,13 @@ class ProblemKind(StrEnum):
     """No meter of the grid is in the dashboard, without which the consumption cannot be worked out."""
     METER_WITHOUT_DATA = "meter_without_data"
     """A meter of the dashboard has no statistics. The subject is its statistic ID."""
+    METER_STOPPED = "meter_stopped"
+    """A meter has given no value for days. The subject is its statistic ID."""
+    METER_COUNTS_BOTH_WAYS = "meter_counts_both_ways"
+    """
+    A meter for one direction also counts backwards, though there is another one for the other direction, so nobody can
+    tell what was counted twice. The subject is its statistic ID.
+    """
     TOO_FEW_DAYS = "too_few_days"
     """There are too few measured days to tell anything."""
     FEW_DAYS = "few_days"
@@ -43,6 +50,8 @@ class ProblemKind(StrEnum):
     """A solar system of the dashboard has no forecast. The subject is its statistic ID."""
     FORECAST_UNAVAILABLE = "forecast_unavailable"
     """A forecast gave no answer. The subject is the ID of its config entry."""
+    FORECAST_OUTDATED = "forecast_outdated"
+    """A forecast has given no answer for hours, and its last one is used. The subject is the ID of its config entry."""
     FORECAST_ENDS_EARLY = "forecast_ends_early"
     """A forecast knows less than was asked for. After its end, its sun counts as 0."""
 

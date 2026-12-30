@@ -20,7 +20,8 @@ from homeassistant.components.energy import async_get_manager
 from homeassistant.components.recorder import Recorder
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.setup import async_setup_component
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -57,13 +58,19 @@ async def dashboard(recorder_mock: Recorder, hass: HomeAssistant) -> Callable[..
 
 
 async def _measure(
-    hass: HomeAssistant, meter: str, reading: Callable[[datetime], float], *, unit: str = "kWh", days: int = 40
+    hass: HomeAssistant,
+    meter: str,
+    reading: Callable[[datetime], float],
+    *,
+    unit: str = "kWh",
+    days: int = 40,
+    until: timedelta = timedelta(0),
 ) -> None:
     """Record what a meter counted in each hour, as the recorder would have."""
     total = 5000.0
     start = NOW.astimezone(UTC).replace(minute=0) - timedelta(days=days)
     rows = []
-    while start < NOW.astimezone(UTC).replace(minute=0):
+    while start < NOW.astimezone(UTC).replace(minute=0) - until:
         total += reading(start.astimezone(BERLIN))
         rows.append({"start": start, "state": total, "sum": total})
         start += HOUR
@@ -236,20 +243,96 @@ async def test_an_integration_without_forecasts_is_named(hass: HomeAssistant, da
     assert Problem(Kind.FORECAST_UNAVAILABLE, "roof") in (await _ask(hass)).problems
 
 
-async def test_an_earlier_forecast_stands_in_for_some_hours(
+async def test_an_earlier_forecast_stands_in_while_it_says_anything(
     hass: HomeAssistant, dashboard: Any, freezer: FrozenDateTimeFactory
 ) -> None:
+    """It covers today, and is named once it is hours old."""
     await dashboard(GRID, _solar("roof"))
     ask = _offer_forecast(hass, _day_of_sun())
     await _ask(hass)
     ask.return_value = None
 
     freezer.tick(timedelta(hours=1))
-    assert (await _ask(hass)).sun.origin is Origin.FORECAST
-    freezer.tick(timedelta(hours=5))
     house = await _ask(hass)
+    assert house.sun.origin is Origin.FORECAST
+    assert not {Kind.FORECAST_OUTDATED, Kind.FORECAST_UNAVAILABLE} & set(_kinds(house))
+
+    freezer.tick(timedelta(hours=6))
+    house = await _ask(hass)
+    assert house.sun.origin is Origin.FORECAST
+    assert Problem(Kind.FORECAST_OUTDATED, "roof") in house.problems
+
+    freezer.tick(timedelta(hours=6))
+    house = await async_get_household(hass).async_get(NOW + timedelta(days=1))
     assert house.sun.origin is Origin.NOTHING
-    assert Kind.FORECAST_UNAVAILABLE in _kinds(house)
+    assert Problem(Kind.FORECAST_UNAVAILABLE, "roof") in house.problems
+
+
+async def test_a_forecast_that_is_not_ready_is_soon_asked_again(
+    hass: HomeAssistant, dashboard: Any, freezer: FrozenDateTimeFactory
+) -> None:
+    await dashboard(GRID, _solar("roof"))
+    ask = _offer_forecast(hass, None)
+    assert (await _ask(hass)).sun.origin is Origin.NOTHING
+
+    # The pauses grow, up to that between two answers
+    for minutes in (1, 2, 4, 8, 16, 30, 30):
+        freezer.tick(timedelta(minutes=minutes, seconds=-1))
+        ask.reset_mock()
+        await _ask(hass)
+        ask.assert_not_awaited()
+        freezer.tick(timedelta(seconds=1))
+        await _ask(hass)
+        ask.assert_awaited_once()
+
+    ask.return_value = _day_of_sun()
+    freezer.tick(timedelta(minutes=30))
+    assert (await _ask(hass)).sun.origin is Origin.FORECAST
+
+    # After an answer, the pauses start short again
+    ask.return_value = None
+    freezer.tick(timedelta(minutes=30))
+    await _ask(hass)
+    ask.reset_mock()
+    freezer.tick(timedelta(minutes=1))
+    await _ask(hass)
+    ask.assert_awaited_once()
+
+
+async def test_a_forecast_is_asked_again_once_home_assistant_has_started(hass: HomeAssistant, dashboard: Any) -> None:
+    await dashboard(GRID, _solar("roof"), _solar("garage", meter="sensor.garage"))
+    hass.set_state(CoreState.starting)
+    late = _offer_forecast(hass, None)
+    ready = _offer_forecast(hass, _day_of_sun(), "garage", "sunnier")
+    await _ask(hass)
+    late.return_value = _day_of_sun()
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    house = await _ask(hass)
+
+    assert sum(house.sun.kwh) == pytest.approx(8.0)
+    assert (late.await_count, ready.await_count) == (2, 1)
+
+
+@pytest.mark.parametrize(("was_there_before", "expected"), [(False, 0.4), (True, 1.0)])
+async def test_a_pause_is_told_from_a_new_meter(
+    hass: HomeAssistant,
+    dashboard: Any,
+    was_there_before: bool,
+    expected: float,
+) -> None:
+    """The sun has values for the last days only: it is new, or its meter was away for a month."""
+    await dashboard({**GRID, "stat_energy_to": None}, _solar("roof"))
+    await _measure(hass, "sensor.grid", lambda _: 0.4)
+    if was_there_before:
+        await _measure(hass, "sensor.sun", lambda _: 0.6, days=60, until=timedelta(days=35))
+    await _measure(hass, "sensor.sun", lambda _: 0.6, days=5)
+
+    house = await _ask(hass)
+
+    assert house.consumption.kwh[0] * 4 == pytest.approx(expected)
 
 
 def test_every_form_of_a_source_is_read() -> None:
