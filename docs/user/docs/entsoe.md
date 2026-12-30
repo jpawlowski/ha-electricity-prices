@@ -11,7 +11,7 @@ The prices come from the ENTSO-E Transparency Platform. ENTSO-E neither supports
 :::
 
 :::warning This service is new
-It has not been tested with a real token yet. Compare the first prices with those on the website.
+It was tested with a real token for Germany and Luxembourg in December 2026, where three days of prices were the same as those of SMARD. If you are in another zone, compare the first prices with those on the website.
 :::
 
 ## Supported price zones
