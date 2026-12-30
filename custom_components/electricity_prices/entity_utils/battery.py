@@ -43,7 +43,7 @@ def describe_plan(plan: Plan | None, factor: int, zone: tzinfo) -> dict[str, Any
 def reason_text(reason: Reason, factor: int, unit: str, language: str) -> str | None:
     """Return why, as a sentence in the language."""
     code = reason.code
-    if code in ("cheap_charge", "kept_for_later", "sells_high") and "later_price" not in reason.numbers:
+    if code in ("cheap_charge", "sells_high") and "later_price" not in reason.numbers:
         code = f"{code}_beyond"
     text = get_translation(["battery", "reasons", code], language)
     if text is None:

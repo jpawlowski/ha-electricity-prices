@@ -142,13 +142,15 @@ SUBENTRY_TYPE_HOME = "home"
 # A battery is a subentry of the account too, belonging to one home
 SUBENTRY_TYPE_BATTERY = "battery"
 
+# A setting of a home, in its options: whether it is the house the Energy dashboard of Home Assistant measures
+CONF_ENERGY_DASHBOARD = "energy_dashboard"
+
 CONF_SOC_ENTITY = "soc_entity"
 CONF_BATTERY_CAPACITY = "capacity_kwh"
 CONF_CHARGE_POWER = "charge_power_w"
 CONF_DISCHARGE_POWER = "discharge_power_w"
 CONF_GRID_CHARGING = "grid_charging"
 CONF_BATTERY_FEED_IN = "feed_in"
-CONF_USES_DASHBOARD = "uses_dashboard"
 CONF_RESERVE_SOC = "reserve_percent"
 CONF_TARGET_SOC = "target_percent"
 CONF_EFFICIENCY = "efficiency_percent"

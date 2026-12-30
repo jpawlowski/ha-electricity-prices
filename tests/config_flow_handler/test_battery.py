@@ -7,7 +7,7 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_BATTERY
+from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_BATTERY, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -371,3 +371,32 @@ async def test_a_replaced_home_takes_its_battery_along(
     assert battery not in tibber.subentries
     assert zone in tibber.subentries
     assert hass.states.get(RECOMMENDATION) is None
+
+
+@pytest.mark.integration
+async def test_which_home_the_energy_dashboard_describes_is_said_at_the_home(
+    hass: HomeAssistant, init_integration: MockConfigEntry, tibber_viewer: dict[str, Any], battery: str
+) -> None:
+    """The only home is that house, and stays it when a further one is added; the home's settings can change it."""
+    entry = init_integration
+    assert entry.subentries[TEST_HOME_SUBENTRY_ID].data["options"]["energy_dashboard"] is True
+
+    tibber_viewer["homes"].append({**tibber_viewer["homes"][0], "id": "home-2", "appNickname": "Cabin"})
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init((entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
+    await subentries.async_configure(result["flow_id"], {"home_id": "home-2"})
+    await hass.async_block_till_done()
+    assert entry.subentries[TEST_HOME_SUBENTRY_ID].data["options"]["energy_dashboard"] is True
+
+    result = await subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_HOME),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": TEST_HOME_SUBENTRY_ID},
+    )
+    result = await subentries.async_configure(result["flow_id"], {"next_step_id": "general_settings"})
+    assert "energy_dashboard" in {str(key) for key in result["data_schema"].schema}
+    await subentries.async_configure(result["flow_id"], {"energy_dashboard": False})
+    await hass.async_block_till_done()
+    assert entry.subentries[TEST_HOME_SUBENTRY_ID].data["options"]["energy_dashboard"] is False
+
+    result = await start(hass, entry)
+    assert "energy_dashboard" in {str(key) for key in result["data_schema"].schema}

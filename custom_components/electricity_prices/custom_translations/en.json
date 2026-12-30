@@ -877,13 +877,13 @@
       "cheap_charge": "Electricity costs {price} now, {price_with_losses} with losses. It is used later at {later_price}.",
       "cheap_charge_beyond": "Electricity costs {price} now, {price_with_losses} with losses. It is kept for after the known prices.",
       "kept_for_later": "Kept for later: now {price}, then {later_price}.",
-      "kept_for_later_beyond": "Kept for after the known prices; now {price}.",
       "at_reserve": "Only the reserve is left ({soc_percent} %).",
       "not_worth_it": "At {price}, using the battery is not worth it.",
       "covers_house": "The battery covers the house; electricity costs {price}.",
       "stores_sun": "Spare sun goes into the battery ({surplus_kwh} kWh in this quarter hour).",
       "sells_high": "Feeding in pays {price} now, more than the energy brings later ({later_price}).",
-      "sells_high_beyond": "Feeding in pays {price} now."
+      "sells_high_beyond": "Feeding in pays {price} now.",
+      "no_consumption": "Nothing is known of what the house uses, so nothing is bought from the grid; electricity costs {price}."
     },
     "dashboard": {
       "found": "From the Energy dashboard: {parts}.",
@@ -900,7 +900,10 @@
       "battery_not_measured": "The dashboard has no battery, so its charging counts as consumption.",
       "sun_without_forecast": "A solar system has no forecast.",
       "forecast_unavailable": "A solar forecast gives no answer.",
-      "forecast_ends_early": "The solar forecast ends before the prices do."
+      "forecast_ends_early": "The solar forecast ends before the prices do.",
+      "meter_stopped": "A meter has given no value for days.",
+      "meter_counts_both_ways": "A meter for one direction also counts backwards, so something may be counted twice.",
+      "forecast_outdated": "A solar forecast has not answered for hours; the last one is used."
     }
   }
 }

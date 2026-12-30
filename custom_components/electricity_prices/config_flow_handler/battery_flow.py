@@ -12,12 +12,13 @@ from custom_components.electricity_prices.const import (
     CONF_CONSUMPTION,
     CONF_DISCHARGE_POWER,
     CONF_EFFICIENCY,
+    CONF_ENERGY_DASHBOARD,
     CONF_GRID_CHARGING,
     CONF_MIN_ADVANTAGE,
+    CONF_OPTIONS,
     CONF_RESERVE_SOC,
     CONF_SOC_ENTITY,
     CONF_TARGET_SOC,
-    CONF_USES_DASHBOARD,
     DEFAULT_CONSUMPTION,
     DEFAULT_EFFICIENCY,
     DEFAULT_RESERVE_SOC,
@@ -33,6 +34,8 @@ from custom_components.electricity_prices.utils.home_config import (
     home_config_of_view,
     home_reference,
     iter_home_configs,
+    several_homes,
+    uses_energy_dashboard,
 )
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
@@ -96,8 +99,10 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
             )
             errors = self._check_soc(user_input[CONF_SOC_ENTITY])
             if not errors:
-                data = {name: value for name, value in user_input.items() if name != CONF_HOME_SUBENTRY}
-                data.setdefault(CONF_USES_DASHBOARD, True)
+                data = dict(user_input)
+                data.pop(CONF_HOME_SUBENTRY, None)
+                # Said once, so that a further home does not take it away from this one
+                self._set_uses_dashboard(home, data.pop(CONF_ENERGY_DASHBOARD, True))
                 return self.async_create_entry(
                     title=await self._async_title(home, several=len(homes) > 1),
                     data={**home_reference(home.home_id, home.key), **data},
@@ -111,8 +116,8 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
                 )
             )
         schema |= _fields()
-        if len(homes) > 1:
-            schema[probatio.Required(CONF_USES_DASHBOARD, default=False)] = BooleanSelector()
+        if several_homes(self.hass):
+            schema[probatio.Required(CONF_ENERGY_DASHBOARD, default=False)] = BooleanSelector()
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(probatio.Schema(schema), user_input or {}),
@@ -134,6 +139,7 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             answers = dict(user_input)
+            answer = answers.pop(CONF_ENERGY_DASHBOARD, None)
             advanced = dict(answers.pop(SECTION_ADVANCED))
             errors = self._check_soc(answers[CONF_SOC_ENTITY])
             if advanced[CONF_TARGET_SOC] <= advanced[CONF_RESERVE_SOC]:
@@ -143,13 +149,15 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
                 advantage = advanced.pop(CONF_MIN_ADVANTAGE) / factor
                 if abs(advantage - default_advantage) > 1e-9:
                     advanced[CONF_MIN_ADVANTAGE] = round(advantage, 6)
+                if answer is not None:
+                    self._set_uses_dashboard(home, answer)
                 kept = {name: value for name, value in data.items() if name != CONF_MIN_ADVANTAGE}
                 return self.async_update_and_abort(entry, subentry, data={**kept, **answers, **advanced})
 
-        several = len(list(iter_home_configs(entry))) > 1
         schema = _fields()
-        if several:
-            schema[probatio.Required(CONF_USES_DASHBOARD, default=False)] = BooleanSelector()
+        if several_homes(self.hass):
+            current = uses_energy_dashboard(self.hass, home)
+            schema[probatio.Required(CONF_ENERGY_DASHBOARD, default=current)] = BooleanSelector()
         unit = get_display_unit_string(home, currency)
         advanced_schema = probatio.Schema(
             {
@@ -177,6 +185,13 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
             errors=errors,
             description_placeholders={"dashboard": await self._async_describe_dashboard()},
         )
+
+    def _set_uses_dashboard(self, home: ElectricityPricesHomeConfig, answer: bool) -> None:
+        """Note with the home whether the Energy dashboard describes it."""
+        entry = self._get_entry()
+        subentry = entry.subentries[home.subentry_id]
+        options = {**subentry.data[CONF_OPTIONS], CONF_ENERGY_DASHBOARD: answer}
+        self.hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, CONF_OPTIONS: options})
 
     def _check_soc(self, entity_id: str) -> dict[str, str]:
         """Return what is wrong with the entity of the state of charge."""

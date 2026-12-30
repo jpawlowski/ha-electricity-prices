@@ -66,6 +66,7 @@ from custom_components.electricity_prices.const import (
     CONF_BEST_PRICE_MIN_DISTANCE_FROM_AVG,
     CONF_BEST_PRICE_MIN_PERIOD_LENGTH,
     CONF_CURRENCY_DISPLAY_MODE,
+    CONF_ENERGY_DASHBOARD,
     CONF_FEED_IN,
     CONF_FEES_ANSWER,
     CONF_FORECAST_SERVER,
@@ -111,6 +112,8 @@ from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
     iter_home_configs,
     new_home_key,
+    several_homes,
+    uses_energy_dashboard,
 )
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.providers import find_provider, get_provider, source_name
@@ -761,9 +764,14 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             # Return to menu for more changes
             return await self.async_step_reconfigure()
 
+        schema = get_options_init_schema(self._home_config.options)
+        if several_homes(self.hass):
+            current = uses_energy_dashboard(self.hass, self._home_config)
+            schema = schema.extend({probatio.Required(CONF_ENERGY_DASHBOARD, default=current): BooleanSelector()})
+
         return self.async_show_form(
             step_id="general_settings",
-            data_schema=get_options_init_schema(self._home_config.options),
+            data_schema=schema,
             description_placeholders={
                 "account_name": self._get_entry().data[CONF_ACCOUNT_NAME],
             },

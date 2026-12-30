@@ -877,13 +877,13 @@
       "cheap_charge": "Strom kostet jetzt {price}, mit Verlusten {price_with_losses}. Genutzt wird er später bei {later_price}.",
       "cheap_charge_beyond": "Strom kostet jetzt {price}, mit Verlusten {price_with_losses}. Er bleibt für die Zeit nach den bekannten Preisen.",
       "kept_for_later": "Aufgehoben für später: jetzt {price}, dann {later_price}.",
-      "kept_for_later_beyond": "Aufgehoben für die Zeit nach den bekannten Preisen; jetzt {price}.",
       "at_reserve": "Nur noch die Reserve ist übrig ({soc_percent} %).",
       "not_worth_it": "Bei {price} lohnt es sich nicht, die Batterie zu nutzen.",
       "covers_house": "Die Batterie versorgt das Haus; Strom kostet {price}.",
       "stores_sun": "Überschüssige Sonne geht in die Batterie ({surplus_kwh} kWh in dieser Viertelstunde).",
       "sells_high": "Einspeisen bringt jetzt {price}, mehr als die Energie später wert ist ({later_price}).",
-      "sells_high_beyond": "Einspeisen bringt jetzt {price}."
+      "sells_high_beyond": "Einspeisen bringt jetzt {price}.",
+      "no_consumption": "Der Hausverbrauch ist unbekannt, deshalb wird nichts aus dem Netz gekauft; Strom kostet {price}."
     },
     "dashboard": {
       "found": "Aus dem Energie-Dashboard: {parts}.",
@@ -900,7 +900,10 @@
       "battery_not_measured": "Im Dashboard fehlt die Batterie, deshalb zählt ihr Laden als Verbrauch.",
       "sun_without_forecast": "Eine Solaranlage hat keine Prognose.",
       "forecast_unavailable": "Eine Solarprognose antwortet nicht.",
-      "forecast_ends_early": "Die Solarprognose endet vor den Preisen."
+      "forecast_ends_early": "Die Solarprognose endet vor den Preisen.",
+      "meter_stopped": "Ein Zähler liefert seit Tagen keine Werte.",
+      "meter_counts_both_ways": "Ein Zähler für eine Richtung zählt auch rückwärts, deshalb wird vielleicht etwas doppelt gezählt.",
+      "forecast_outdated": "Eine Solarprognose antwortet seit Stunden nicht; die letzte wird verwendet."
     }
   }
 }

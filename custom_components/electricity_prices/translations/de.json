@@ -362,11 +362,13 @@
           "description": "**Konfiguriere allgemeine Einstellungen für Electricity Prices & Planning.**\n\n---\n\n**Benutzer:** {account_name}",
           "data": {
             "extended_descriptions": "Erweiterte Beschreibungen",
-            "average_sensor_display": "Durchschnittsensor-Anzeige"
+            "average_sensor_display": "Durchschnittsensor-Anzeige",
+            "energy_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
           },
           "data_description": {
             "extended_descriptions": "Steuert, ob Entitätsattribute ausführliche Erklärungen und Nutzungstipps enthalten.\n\n• Deaktiviert (Standard): Nur kurze Beschreibung\n• Aktiviert: Ausführliche Erklärung + praktische Nutzungsbeispiele\n\nBeispiel:\nDeaktiviert = 1 Attribut\nAktiviert = 2 zusätzliche Attribute",
-            "average_sensor_display": "Wähle aus, welcher statistische Wert im Sensorstatus für Durchschnitts-Preissensoren angezeigt wird. Der andere Wert wird als Attribut angezeigt.\n\n• **Median (Standard)**: Zeigt den 'typischen' Preis, resistent gegen Extremwerte - ideal für Anzeige und menschliche Interpretation\n• **Arithmetisches Mittel**: Zeigt den echten mathematischen Durchschnitt inkl. aller Preise - ideal für exakte Kostenberechnungen\n\nFür Automatisierungen nutze das Attribut `price_mean` oder `price_median`, um unabhängig von dieser Einstellung auf beide Werte zuzugreifen."
+            "average_sensor_display": "Wähle aus, welcher statistische Wert im Sensorstatus für Durchschnitts-Preissensoren angezeigt wird. Der andere Wert wird als Attribut angezeigt.\n\n• **Median (Standard)**: Zeigt den 'typischen' Preis, resistent gegen Extremwerte - ideal für Anzeige und menschliche Interpretation\n• **Arithmetisches Mittel**: Zeigt den echten mathematischen Durchschnitt inkl. aller Preise - ideal für exakte Kostenberechnungen\n\nFür Automatisierungen nutze das Attribut `price_mean` oder `price_median`, um unabhängig von dieser Einstellung auf beide Werte zuzugreifen.",
+            "energy_dashboard": "Das Dashboard misst ein Haus. Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören."
           },
           "submit": "↩ Speichern & Zurück"
         },
@@ -980,7 +982,7 @@
             "discharge_power_w": "Entladeleistung",
             "grid_charging": "Darf aus dem Netz laden",
             "feed_in": "Darf ins Netz einspeisen",
-            "uses_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
+            "energy_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
           },
           "data_description": {
             "home": "Das Zuhause, in dem die Batterie steht.",
@@ -990,7 +992,7 @@
             "discharge_power_w": "Höchste Leistung, die die Batterie abgibt.",
             "grid_charging": "Lädt aus dem Netz, wenn ein späterer Preis die Verluste wettmacht.",
             "feed_in": "Dein Vertrag und dein Netzbetreiber müssen das erlauben. Wirkt nur, wenn das Zuhause einen Einspeisepreis hat.",
-            "uses_dashboard": "Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören. Dann gilt ein fester Verbrauch."
+            "energy_dashboard": "Das Dashboard misst ein Haus. Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören."
           }
         },
         "reconfigure": {
@@ -1003,7 +1005,7 @@
             "discharge_power_w": "Entladeleistung",
             "grid_charging": "Darf aus dem Netz laden",
             "feed_in": "Darf ins Netz einspeisen",
-            "uses_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
+            "energy_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
           },
           "data_description": {
             "soc_entity": "Die Entität, die den Ladestand in Prozent angibt.",
@@ -1012,7 +1014,7 @@
             "discharge_power_w": "Höchste Leistung, die die Batterie abgibt.",
             "grid_charging": "Lädt aus dem Netz, wenn ein späterer Preis die Verluste wettmacht.",
             "feed_in": "Dein Vertrag und dein Netzbetreiber müssen das erlauben. Wirkt nur, wenn das Zuhause einen Einspeisepreis hat.",
-            "uses_dashboard": "Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören. Dann gilt ein fester Verbrauch."
+            "energy_dashboard": "Das Dashboard misst ein Haus. Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören."
           },
           "sections": {
             "advanced": {

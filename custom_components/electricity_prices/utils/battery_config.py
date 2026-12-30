@@ -14,7 +14,6 @@ from custom_components.electricity_prices.const import (
     CONF_RESERVE_SOC,
     CONF_SOC_ENTITY,
     CONF_TARGET_SOC,
-    CONF_USES_DASHBOARD,
     DEFAULT_CONSUMPTION,
     DEFAULT_EFFICIENCY,
     DEFAULT_MIN_ADVANTAGE,
@@ -59,10 +58,10 @@ def soc_entity_of(data: Mapping[str, Any]) -> str:
     return data[CONF_SOC_ENTITY]
 
 
-def household_arguments(data: Mapping[str, Any]) -> dict[str, Any]:
+def household_arguments(data: Mapping[str, Any], *, uses_dashboard: bool) -> dict[str, Any]:
     """Return what the household model is to be asked with for this battery."""
     return {
-        "uses_dashboard": bool(data.get(CONF_USES_DASHBOARD, True)),
+        "uses_dashboard": uses_dashboard,
         "fixed_consumption_w": float(data.get(CONF_CONSUMPTION, DEFAULT_CONSUMPTION)),
         "has_battery": True,
     }

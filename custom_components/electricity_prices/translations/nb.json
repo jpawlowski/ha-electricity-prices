@@ -362,11 +362,13 @@
           "description": "**Konfigurer generelle innstillinger for Electricity Prices & Planning.**\n\n---\n\n**Bruker:** {account_name}",
           "data": {
             "extended_descriptions": "Utvidede beskrivelser",
-            "average_sensor_display": "Gjennomsnittssensor-visning"
+            "average_sensor_display": "Gjennomsnittssensor-visning",
+            "energy_dashboard": "Energi-dashbordet beskriver dette hjemmet"
           },
           "data_description": {
             "extended_descriptions": "Styrer om entitetsattributter inkluderer detaljerte forklaringer og brukstips.\n\n• Deaktivert (standard): Bare kort beskrivelse\n• Aktivert: Detaljert forklaring + praktiske brukseksempler\n\nEksempel:\nDeaktivert = 1 attributt\nAktivert = 2 ekstra attributter",
-            "average_sensor_display": "Velg hvilket statistisk mål som skal vises i sensortilstanden for gjennomsnittspris-sensorer. Den andre verdien vises som attributt.\n\n• **Median (standard)**: Viser den 'typiske' prisen, motstandsdyktig mot ekstreme topper - best for visning og menneskelig tolkning\n• **Aritmetisk gjennomsnitt**: Viser det sanne matematiske gjennomsnittet inkludert alle priser - best når du trenger eksakte kostnadsberegninger\n\nFor automatiseringer, bruk attributtet `price_mean` eller `price_median` for å få tilgang til begge verdier uavhengig av denne innstillingen."
+            "average_sensor_display": "Velg hvilket statistisk mål som skal vises i sensortilstanden for gjennomsnittspris-sensorer. Den andre verdien vises som attributt.\n\n• **Median (standard)**: Viser den 'typiske' prisen, motstandsdyktig mot ekstreme topper - best for visning og menneskelig tolkning\n• **Aritmetisk gjennomsnitt**: Viser det sanne matematiske gjennomsnittet inkludert alle priser - best når du trenger eksakte kostnadsberegninger\n\nFor automatiseringer, bruk attributtet `price_mean` eller `price_median` for å få tilgang til begge verdier uavhengig av denne innstillingen.",
+            "energy_dashboard": "Dashbordet måler ett hus. Slå av hvis målerne der hører til et annet hjem."
           },
           "submit": "↩ Lagre & tilbake"
         },
@@ -980,7 +982,7 @@
             "discharge_power_w": "Utladeeffekt",
             "grid_charging": "Kan lade fra strømnettet",
             "feed_in": "Kan mate inn på strømnettet",
-            "uses_dashboard": "Energi-dashbordet beskriver dette hjemmet"
+            "energy_dashboard": "Energi-dashbordet beskriver dette hjemmet"
           },
           "data_description": {
             "home": "Hjemmet batteriet står i.",
@@ -990,7 +992,7 @@
             "discharge_power_w": "Det meste batteriet leverer.",
             "grid_charging": "Lader fra nettet når en senere pris veier opp for tapene.",
             "feed_in": "Avtalen din og nettselskapet må tillate dette. Brukes bare hvis hjemmet har en innmatingspris.",
-            "uses_dashboard": "Slå av hvis målerne der hører til et annet hjem. Da brukes et fast forbruk."
+            "energy_dashboard": "Dashbordet måler ett hus. Slå av hvis målerne der hører til et annet hjem."
           }
         },
         "reconfigure": {
@@ -1003,7 +1005,7 @@
             "discharge_power_w": "Utladeeffekt",
             "grid_charging": "Kan lade fra strømnettet",
             "feed_in": "Kan mate inn på strømnettet",
-            "uses_dashboard": "Energi-dashbordet beskriver dette hjemmet"
+            "energy_dashboard": "Energi-dashbordet beskriver dette hjemmet"
           },
           "data_description": {
             "soc_entity": "Entiteten som oppgir ladenivået i prosent.",
@@ -1012,7 +1014,7 @@
             "discharge_power_w": "Det meste batteriet leverer.",
             "grid_charging": "Lader fra nettet når en senere pris veier opp for tapene.",
             "feed_in": "Avtalen din og nettselskapet må tillate dette. Brukes bare hvis hjemmet har en innmatingspris.",
-            "uses_dashboard": "Slå av hvis målerne der hører til et annet hjem. Da brukes et fast forbruk."
+            "energy_dashboard": "Dashbordet måler ett hus. Slå av hvis målerne der hører til et annet hjem."
           },
           "sections": {
             "advanced": {

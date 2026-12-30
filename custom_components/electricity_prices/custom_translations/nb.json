@@ -877,13 +877,13 @@
       "cheap_charge": "Strømmen koster {price} nå, {price_with_losses} med tap. Den brukes senere når den koster {later_price}.",
       "cheap_charge_beyond": "Strømmen koster {price} nå, {price_with_losses} med tap. Den spares til etter de kjente prisene.",
       "kept_for_later": "Spares til senere: nå {price}, da {later_price}.",
-      "kept_for_later_beyond": "Spares til etter de kjente prisene; nå {price}.",
       "at_reserve": "Bare reserven er igjen ({soc_percent} %).",
       "not_worth_it": "Ved {price} lønner det seg ikke å bruke batteriet.",
       "covers_house": "Batteriet forsyner huset; strømmen koster {price}.",
       "stores_sun": "Overskuddssol går inn i batteriet ({surplus_kwh} kWh dette kvarteret).",
       "sells_high": "Innmating gir {price} nå, mer enn energien er verdt senere ({later_price}).",
-      "sells_high_beyond": "Innmating gir {price} nå."
+      "sells_high_beyond": "Innmating gir {price} nå.",
+      "no_consumption": "Husets forbruk er ukjent, så ingenting kjøpes fra nettet; strømmen koster {price}."
     },
     "dashboard": {
       "found": "Fra Energi-dashbordet: {parts}.",
@@ -900,7 +900,10 @@
       "battery_not_measured": "Dashbordet har ikke batteriet, så ladingen regnes som forbruk.",
       "sun_without_forecast": "Et solcelleanlegg har ingen prognose.",
       "forecast_unavailable": "En solprognose svarer ikke.",
-      "forecast_ends_early": "Solprognosen slutter før prisene."
+      "forecast_ends_early": "Solprognosen slutter før prisene.",
+      "meter_stopped": "En måler har ikke gitt verdier på flere dager.",
+      "meter_counts_both_ways": "En måler for én retning teller også bakover, så noe kan bli talt to ganger.",
+      "forecast_outdated": "En solprognose har ikke svart på flere timer; den siste brukes."
     }
   }
 }

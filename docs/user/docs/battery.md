@@ -24,7 +24,7 @@ Open **Settings** > **Devices & services** > **Electricity Prices & Planning**, 
 | **Charging power**, **Discharging power** | The most the battery takes and delivers, in W. |
 | **May charge from the grid** | Off by default. |
 | **May feed into the grid** | Off by default. It only counts if the home has a feed-in price. Your contract and your grid operator have to allow it. |
-| **The Energy dashboard describes this home** | Only asked with several homes. |
+| **The Energy dashboard describes this home** | Only asked with several homes. It is a setting of the home, also under its **General Settings**. |
 
 The battery gets a device of its own, reached through the device of its home. It moves with its home when you change the price source, and is removed with it.
 
@@ -88,8 +88,9 @@ They are not recorded.
 | `covers_house` | `normal` | `price` |
 | `stores_sun` | `normal` | `price`, `surplus_kwh` |
 | `sells_high` | `feed` | `price`, `later_price` |
+| `no_consumption` | `hold`, `normal` | `price`; nothing is known of the house, so nothing is bought |
 
-A missing `later_price` means that the energy is kept beyond the known prices.
+A state can be shorter than two quarter hours where charging or feeding reaches its limit. A missing `later_price` means that the energy is kept beyond the known prices.
 
 ## Limits
 

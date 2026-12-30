@@ -15,8 +15,10 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.const import CONF_SOC_ENTITY, DOMAIN
 from custom_components.electricity_prices.logic.battery import Plan, Quarter, plan_battery
+from custom_components.electricity_prices.logic.household import ProblemKind
 from custom_components.electricity_prices.utils.battery_config import battery_of, household_arguments, soc_entity_of
 from custom_components.electricity_prices.utils.currency import get_home_currency
+from custom_components.electricity_prices.utils.home_config import uses_energy_dashboard
 from homeassistant.core import CoreState, callback
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import (
@@ -24,6 +26,7 @@ from homeassistant.helpers.event import (
     async_track_entity_registry_updated_event,
     async_track_state_change_event,
 )
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -45,6 +48,8 @@ SOC_GRACE = timedelta(minutes=30)
 # How far the state of charge may be from the plan, in percent points, and how often that leads to a new plan
 SOC_DEVIATION = 5.0
 DEVIATION_PAUSE = timedelta(minutes=2)
+# When to plan again for a solar forecast that gave no answer yet; the household model keeps its own pauses
+FORECAST_AGAIN = timedelta(seconds=70)
 _QUARTER = timedelta(minutes=15)
 
 
@@ -56,8 +61,8 @@ class ElectricityPricesBatteryPlan:
     updated_at: datetime
     soc_percent: float
     household: Household
-    prices: int
-    """What tells the prices it was made from apart."""
+    basis: int
+    """What tells the prices and the choice of the Energy dashboard it was made from apart."""
 
     def index_at(self, moment: datetime) -> int | None:
         """Return the step that runs at a moment, or None once the plan is over."""
@@ -127,6 +132,7 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         self._lost_since: datetime | None = None
         self._cancel_grace: Any = None
         self._cancel: list[Any] = []
+        self._cancel_forecast: Any = None
 
     @callback
     def async_start(self) -> None:
@@ -136,6 +142,8 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
             self.home.async_add_time_sensitive_listener(self._handle_quarter_hour),
             async_track_state_change_event(self.hass, [self.soc_entity], self._handle_soc),
             async_track_entity_registry_updated_event(self.hass, self.soc_entity, self._handle_registry),
+            # While Home Assistant started, forecasts and the entity may not have been there yet
+            async_at_started(self.hass, self._handle_started) if not self.hass.is_running else lambda: None,
         ]
 
     @callback
@@ -145,12 +153,16 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
             cancel()
         self._cancel = []
         self._cancel_grace_timer()
+        if self._cancel_forecast:
+            self._cancel_forecast()
+            self._cancel_forecast = None
 
     def _prices(self) -> list[dict[str, Any]]:
         return (self.home.data or {}).get("priceInfo", [])
 
-    def _fingerprint(self) -> int:
-        return hash(tuple((str(i["startsAt"]), i.get("total"), i.get("feed_in")) for i in self._prices()))
+    def _basis(self) -> int:
+        prices = tuple((str(i["startsAt"]), i.get("total"), i.get("feed_in")) for i in self._prices())
+        return hash((uses_energy_dashboard(self.hass, self.home.home_config), prices))
 
     @callback
     def _request(self) -> None:
@@ -158,8 +170,17 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
 
     @callback
     def _handle_prices(self) -> None:
-        if self.data is None or self.data.prices != self._fingerprint():
+        if self.data is None or self.data.basis != self._basis():
             self._request()
+
+    @callback
+    def _handle_started(self, _hass: HomeAssistant) -> None:
+        self._request()
+
+    @callback
+    def _handle_forecast_due(self, _now: datetime) -> None:
+        self._cancel_forecast = None
+        self._request()
 
     @callback
     def _handle_quarter_hour(self, _time_service: Any) -> None:
@@ -250,7 +271,7 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         self._request()
 
     async def _async_plan(self, soc: float, now: datetime) -> ElectricityPricesBatteryPlan:
-        fingerprint = self._fingerprint()
+        basis = self._basis()
         quarters = known_quarters(self._prices(), now)
         if not self.home.last_update_success or not quarters:
             msg = "No prices from now on"
@@ -259,7 +280,10 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         battery = battery_of(self.settings, soc, currency)
         begun = _quarter_of(now)
         household = await async_get_household(self.hass).async_get(
-            dt_util.as_utc(quarters[-1][0]) + _QUARTER, **household_arguments(self.settings)
+            dt_util.as_utc(quarters[-1][0]) + _QUARTER,
+            **household_arguments(
+                self.settings, uses_dashboard=uses_energy_dashboard(self.hass, self.home.home_config)
+            ),
         )
         expected = {
             start: (household.consumption.kwh[index], household.sun.kwh[index])
@@ -282,4 +306,7 @@ class ElectricityPricesBatteryCoordinator(DataUpdateCoordinator[ElectricityPrice
         )
         if plan.steps[0].state is not self._state:
             self._state, self._since = plan.steps[0].state, begun
-        return ElectricityPricesBatteryPlan(plan, now, soc, household, fingerprint)
+        waiting = any(problem.kind is ProblemKind.FORECAST_UNAVAILABLE for problem in household.problems)
+        if waiting and self._cancel_forecast is None:
+            self._cancel_forecast = async_call_later(self.hass, FORECAST_AGAIN, self._handle_forecast_due)
+        return ElectricityPricesBatteryPlan(plan, now, soc, household, basis)

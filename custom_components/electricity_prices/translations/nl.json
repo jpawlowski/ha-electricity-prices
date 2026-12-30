@@ -362,11 +362,13 @@
           "description": "**Configureer algemene instellingen voor Electricity Prices & Planning.**\n\n---\n\n**Gebruiker:** {account_name}",
           "data": {
             "extended_descriptions": "Uitgebreide Beschrijvingen",
-            "average_sensor_display": "Gemiddelde Sensor Weergave"
+            "average_sensor_display": "Gemiddelde Sensor Weergave",
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
           },
           "data_description": {
             "extended_descriptions": "Bepaalt of entiteitsattributen gedetailleerde uitleg en gebruikstips bevatten.\n\n• Uitgeschakeld (standaard): Alleen korte beschrijving\n• Ingeschakeld: Gedetailleerde uitleg + praktische gebruiksvoorbeelden\n\nVoorbeeld:\nUitgeschakeld = 1 attribuut\nIngeschakeld = 2 extra attributen",
-            "average_sensor_display": "Kies welke statistische maat weergegeven moet worden in de sensorstatus voor gemiddelde prijssensoren. De andere waarde wordt als attribuut getoond.\n\n• **Mediaan (standaard)**: Toont de 'typische' prijs, resistent tegen extreme pieken - best voor weergave en menselijke interpretatie\n• **Rekenkundig gemiddelde**: Toont het echte wiskundige gemiddelde inclusief alle prijzen - best wanneer je exacte kostenberekeningen nodig hebt\n\nVoor automatiseringen, gebruik het attribuut `price_mean` of `price_median` om toegang te krijgen tot beide waarden ongeacht deze instelling."
+            "average_sensor_display": "Kies welke statistische maat weergegeven moet worden in de sensorstatus voor gemiddelde prijssensoren. De andere waarde wordt als attribuut getoond.\n\n• **Mediaan (standaard)**: Toont de 'typische' prijs, resistent tegen extreme pieken - best voor weergave en menselijke interpretatie\n• **Rekenkundig gemiddelde**: Toont het echte wiskundige gemiddelde inclusief alle prijzen - best wanneer je exacte kostenberekeningen nodig hebt\n\nVoor automatiseringen, gebruik het attribuut `price_mean` of `price_median` om toegang te krijgen tot beide waarden ongeacht deze instelling.",
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
           },
           "submit": "↩ Opslaan & Terug"
         },
@@ -980,7 +982,7 @@
             "discharge_power_w": "Ontlaadvermogen",
             "grid_charging": "Mag van het net laden",
             "feed_in": "Mag aan het net terugleveren",
-            "uses_dashboard": "Het energiedashboard beschrijft deze woning"
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
           },
           "data_description": {
             "home": "De woning waarin de batterij staat.",
@@ -990,7 +992,7 @@
             "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
             "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
             "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
-            "uses_dashboard": "Uitschakelen als de meters daarvan bij een andere woning horen. Dan geldt een vast verbruik."
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
           }
         },
         "reconfigure": {
@@ -1003,7 +1005,7 @@
             "discharge_power_w": "Ontlaadvermogen",
             "grid_charging": "Mag van het net laden",
             "feed_in": "Mag aan het net terugleveren",
-            "uses_dashboard": "Het energiedashboard beschrijft deze woning"
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
           },
           "data_description": {
             "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
@@ -1012,7 +1014,7 @@
             "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
             "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
             "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
-            "uses_dashboard": "Uitschakelen als de meters daarvan bij een andere woning horen. Dan geldt een vast verbruik."
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
           },
           "sections": {
             "advanced": {

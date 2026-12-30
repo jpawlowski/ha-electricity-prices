@@ -362,11 +362,13 @@
           "description": "**Configure general settings for Electricity Prices & Planning.**\n\n---\n\n**User:** {account_name}",
           "data": {
             "extended_descriptions": "Extended Descriptions",
-            "average_sensor_display": "Average Sensor Display"
+            "average_sensor_display": "Average Sensor Display",
+            "energy_dashboard": "The Energy dashboard describes this home"
           },
           "data_description": {
             "extended_descriptions": "Controls whether entity attributes include detailed explanations and usage tips.\n\n• Disabled (default): Brief description only\n• Enabled: Detailed explanation + practical usage examples\n\nExample:\nDisabled = 1 attribute\nEnabled = 2 additional attributes",
-            "average_sensor_display": "Choose which statistical measure to display in the sensor state for average price sensors. The other value will be shown as an attribute.\n\n• **Median (default)**: Shows the 'typical' price, resistant to extreme spikes - best for display and human interpretation\n• **Arithmetic Mean**: Shows the true mathematical average including all prices - best when you need exact cost calculations\n\nFor automations, use the attribute `price_mean` or `price_median` to access both values regardless of this setting."
+            "average_sensor_display": "Choose which statistical measure to display in the sensor state for average price sensors. The other value will be shown as an attribute.\n\n• **Median (default)**: Shows the 'typical' price, resistant to extreme spikes - best for display and human interpretation\n• **Arithmetic Mean**: Shows the true mathematical average including all prices - best when you need exact cost calculations\n\nFor automations, use the attribute `price_mean` or `price_median` to access both values regardless of this setting.",
+            "energy_dashboard": "The dashboard measures one house. Turn off if its meters belong to another home."
           },
           "submit": "↩ Save & Back"
         },
@@ -980,7 +982,7 @@
             "discharge_power_w": "Discharging power",
             "grid_charging": "May charge from the grid",
             "feed_in": "May feed into the grid",
-            "uses_dashboard": "The Energy dashboard describes this home"
+            "energy_dashboard": "The Energy dashboard describes this home"
           },
           "data_description": {
             "home": "The home the battery is in.",
@@ -990,7 +992,7 @@
             "discharge_power_w": "The most the battery delivers.",
             "grid_charging": "Charges from the grid when a later price makes up for the losses.",
             "feed_in": "Your contract and your grid operator have to allow this. Only used if the home has a feed-in price.",
-            "uses_dashboard": "Turn off if its meters belong to another home. A fixed consumption is then used."
+            "energy_dashboard": "The dashboard measures one house. Turn off if its meters belong to another home."
           }
         },
         "reconfigure": {
@@ -1003,7 +1005,7 @@
             "discharge_power_w": "Discharging power",
             "grid_charging": "May charge from the grid",
             "feed_in": "May feed into the grid",
-            "uses_dashboard": "The Energy dashboard describes this home"
+            "energy_dashboard": "The Energy dashboard describes this home"
           },
           "data_description": {
             "soc_entity": "The entity that tells the charge in percent.",
@@ -1012,7 +1014,7 @@
             "discharge_power_w": "The most the battery delivers.",
             "grid_charging": "Charges from the grid when a later price makes up for the losses.",
             "feed_in": "Your contract and your grid operator have to allow this. Only used if the home has a feed-in price.",
-            "uses_dashboard": "Turn off if its meters belong to another home. A fixed consumption is then used."
+            "energy_dashboard": "The dashboard measures one house. Turn off if its meters belong to another home."
           },
           "sections": {
             "advanced": {

@@ -19,6 +19,9 @@ battery, because two plans would both cover the whole house. It offers three ent
 plan as attributes, the next change and the expected saving. It switches nothing: automations do, so that no driver for
 any inverter is needed. The planner is the integration's own (`logic/battery/`).
 
+Which home the Energy dashboard of Home Assistant describes is a setting of the home, not of the battery, as other
+planning asks the same without one.
+
 ## Consequences
 
 - Home Assistant knows no tie between subentries: setup removes a battery whose home is gone.

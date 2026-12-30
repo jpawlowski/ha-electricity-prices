@@ -55,3 +55,6 @@ paths:
 - **What belongs to a home (its time-travel views and its battery) comes from `attached_to_home()`**
   (`utils/battery_config.py`): it moves, is replaced and is removed with its home.
   Source: docs/development/decisions/20261230-battery-own-subentry.md
+- **Which home the Energy dashboard describes is a setting of the home** (`CONF_ENERGY_DASHBOARD`): read it with
+  `uses_energy_dashboard()` (`utils/home_config.py`), never from a battery or an action's own setting.
+  Source: docs/development/decisions/20261230-battery-own-subentry.md

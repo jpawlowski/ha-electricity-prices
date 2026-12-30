@@ -362,11 +362,13 @@
           "description": "**Konfigurera allmänna inställningar för Electricity Prices & Planning.**\n\n---\n\n**Användare:** {account_name}",
           "data": {
             "extended_descriptions": "Utökade beskrivningar",
-            "average_sensor_display": "Visa genomsnittssensor"
+            "average_sensor_display": "Visa genomsnittssensor",
+            "energy_dashboard": "Energipanelen beskriver det här hemmet"
           },
           "data_description": {
             "extended_descriptions": "Kontrollerar om entitetsattribut inkluderar detaljerade förklaringar och användningstips.\n\n• Inaktiverad (standard): Endast kort beskrivning\n• Aktiverad: Detaljerad förklaring + praktiska användningsexempel\n\nExempel:\nInaktiverad = 1 attribut\nAktiverad = 2 ytterligare attribut",
-            "average_sensor_display": "Välj vilket statistiskt mått som ska visas i sensortillståndet för genomsnittsprissensorer. Det andra värdet visas som ett attribut.\n\n• **Median (standard)**: Visar det 'typiska' priset, resistent mot extrema toppar - bäst för visning och mänsklig tolkning\n• **Aritmetiskt medelvärde**: Visar det sanna matematiska genomsnittet inklusive alla priser - bäst när du behöver exakta kostnadsberäkningar\n\nFör automatiseringar, använd attributet `price_mean` eller `price_median` för att komma åt båda värdena oavsett denna inställning."
+            "average_sensor_display": "Välj vilket statistiskt mått som ska visas i sensortillståndet för genomsnittsprissensorer. Det andra värdet visas som ett attribut.\n\n• **Median (standard)**: Visar det 'typiska' priset, resistent mot extrema toppar - bäst för visning och mänsklig tolkning\n• **Aritmetiskt medelvärde**: Visar det sanna matematiska genomsnittet inklusive alla priser - bäst när du behöver exakta kostnadsberäkningar\n\nFör automatiseringar, använd attributet `price_mean` eller `price_median` för att komma åt båda värdena oavsett denna inställning.",
+            "energy_dashboard": "Panelen mäter ett hus. Stäng av om mätarna där hör till ett annat hem."
           },
           "submit": "↩ Spara & tillbaka"
         },
@@ -980,7 +982,7 @@
             "discharge_power_w": "Urladdningseffekt",
             "grid_charging": "Får ladda från elnätet",
             "feed_in": "Får mata in på elnätet",
-            "uses_dashboard": "Energipanelen beskriver det här hemmet"
+            "energy_dashboard": "Energipanelen beskriver det här hemmet"
           },
           "data_description": {
             "home": "Hemmet där batteriet finns.",
@@ -990,7 +992,7 @@
             "discharge_power_w": "Det mesta batteriet levererar.",
             "grid_charging": "Laddar från nätet när ett senare pris väger upp förlusterna.",
             "feed_in": "Ditt avtal och ditt nätbolag måste tillåta det. Används bara om hemmet har ett inmatningspris.",
-            "uses_dashboard": "Stäng av om mätarna där hör till ett annat hem. Då används en fast förbrukning."
+            "energy_dashboard": "Panelen mäter ett hus. Stäng av om mätarna där hör till ett annat hem."
           }
         },
         "reconfigure": {
@@ -1003,7 +1005,7 @@
             "discharge_power_w": "Urladdningseffekt",
             "grid_charging": "Får ladda från elnätet",
             "feed_in": "Får mata in på elnätet",
-            "uses_dashboard": "Energipanelen beskriver det här hemmet"
+            "energy_dashboard": "Energipanelen beskriver det här hemmet"
           },
           "data_description": {
             "soc_entity": "Entiteten som anger laddningsnivån i procent.",
@@ -1012,7 +1014,7 @@
             "discharge_power_w": "Det mesta batteriet levererar.",
             "grid_charging": "Laddar från nätet när ett senare pris väger upp förlusterna.",
             "feed_in": "Ditt avtal och ditt nätbolag måste tillåta det. Används bara om hemmet har ett inmatningspris.",
-            "uses_dashboard": "Stäng av om mätarna där hör till ett annat hem. Då används en fast förbrukning."
+            "energy_dashboard": "Panelen mäter ett hus. Stäng av om mätarna där hör till ett annat hem."
           },
           "sections": {
             "advanced": {
