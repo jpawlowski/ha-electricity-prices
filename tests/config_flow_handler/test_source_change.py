@@ -62,7 +62,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.setup import async_setup_component
 from tests.conftest import TEST_HOME_ID, TEST_HOME_SUBENTRY_ID, home_subentry
 from tests.fees_question import answer_fees
-from tests.test_smard import ENERGY_CHARTS, serve_smard
+from tests.test_smard import serve_smard
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
 
@@ -82,13 +82,13 @@ def stored_files(hass_storage: dict[str, Any]) -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def exchange_prices(aioclient_mock: AiohttpClientMocker) -> None:
-    """Answer Energy-Charts. Before the first setup, which creates the HTTP session the mock replaces."""
+    """Answer SMARD. Before the first setup, which creates the HTTP session the mock replaces."""
     serve_smard(aioclient_mock, datetime(2026, 12, 23, tzinfo=ZoneInfo("Europe/Berlin")), [100.0] * (7 * 96))
 
 
 @pytest.fixture
 async def exchange(hass: HomeAssistant, init_integration: MockConfigEntry) -> AsyncIterator[ConfigEntry]:
-    """Add Energy-Charts beside the Tibber account, without a home, the way a user who is about to move one does."""
+    """Add SMARD beside the Tibber account, without a home, the way a user who is about to move one does."""
     hass.config.country = "DE"
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
@@ -353,7 +353,6 @@ async def test_no_prices_at_the_new_source_change_nothing(
     """The page stays with the reason."""
     result = await _confirm_page(hass, init_integration, TEST_HOME_SUBENTRY_ID, exchange, "DE-LU")
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, status=500)
     aioclient_mock.get(re.compile(r"https://www\.smard\.de/.*"), status=500)
 
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {})
@@ -491,7 +490,7 @@ async def test_a_second_copy_of_the_home_is_never_replaced(
 
 
 def _zone_entry(hass: HomeAssistant, key: str | None = None) -> MockConfigEntry:
-    """Return an Energy-Charts entry that has the home of ``config_entry`` as a price zone."""
+    """Return a SMARD entry that has the home of ``config_entry`` as a price zone."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="exchange_x",

@@ -7867,13 +7867,14 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** inget konto, data från den tyska nätmyndigheten",
-        "entsoe": "**ENTSO-E:** nästan hela Europa, med en kostnadsfri token; ännu inte provad med en riktig token",
+        "entsoe": "**ENTSO-E:** nästan hela Europa, med en kostnadsfri token; svarar ofta långsamt",
         "nord_pool": "**Nord Pool:** inget konto, men webbplatsens villkor tillåter inte automatisk hämtning"
       }
     },
     "exchange_note": {
       "options": {
         "several": "Priset är detsamma vilken tjänst som än levererar det: alla publicerar resultatet av samma auktion för nästa dag. Därför kan en rycka in för en annan: den första tillfrågas, nästa först när den första inte svarar eller saknar priser.",
+        "several_with_smard": "Priset är detsamma vilken tjänst som än levererar det: alla publicerar resultatet av samma auktion för nästa dag. En andra tjänst, till exempel ENTSO-E, rycker in när SMARD inte svarar eller saknar priser.",
         "only_one": "Bara en tjänst har ditt elområde.",
         "only_one_zones": "Bara en tjänst har dina elområden."
       }

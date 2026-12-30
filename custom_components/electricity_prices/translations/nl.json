@@ -7867,13 +7867,14 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** geen account, gegevens van de Duitse netwerktoezichthouder",
-        "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token; nog niet met een echt token geprobeerd",
+        "entsoe": "**ENTSO-E:** bijna heel Europa, met een gratis token; antwoordt vaak traag",
         "nord_pool": "**Nord Pool:** geen account, maar de voorwaarden van de website staan automatisch ophalen niet toe"
       }
     },
     "exchange_note": {
       "options": {
         "several": "De prijs is bij elke dienst dezelfde: ze publiceren allemaal de uitkomst van dezelfde veiling voor de volgende dag. Daarom kan de een voor de ander inspringen: de eerste wordt gevraagd, de volgende pas als die uitvalt of prijzen mist.",
+        "several_with_smard": "De prijs is bij elke dienst dezelfde: ze publiceren allemaal de uitkomst van dezelfde veiling voor de volgende dag. Een tweede dienst, zoals ENTSO-E, springt in als SMARD uitvalt of prijzen mist.",
         "only_one": "Maar één dienst heeft jouw prijszone.",
         "only_one_zones": "Maar één dienst heeft jouw prijszones."
       }

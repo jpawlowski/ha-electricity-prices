@@ -7867,13 +7867,14 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** no account, data of the German Federal Network Agency",
-        "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token; not tried with a real token yet",
+        "entsoe": "**ENTSO-E:** nearly all of Europe, with a free token; often slow to answer",
         "nord_pool": "**Nord Pool:** no account, but the terms of its website do not permit automatic extraction"
       }
     },
     "exchange_note": {
       "options": {
         "several": "The price is the same whichever service delivers it: all of them publish the result of the same day-ahead auction. So one can stand in for another: the first is asked, the next only when that one fails or lacks prices.",
+        "several_with_smard": "The price is the same whichever service delivers it: all of them publish the result of the same day-ahead auction. A second service, such as ENTSO-E, stands in when SMARD fails or lacks prices.",
         "only_one": "Only one service has your price zone.",
         "only_one_zones": "Only one service has your price zones."
       }

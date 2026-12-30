@@ -686,14 +686,6 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
         return True
 
     @property
-    def attribution(self) -> str | None:
-        """Return who to credit."""
-        # Nothing a service of prices delivered is in the forecast of wind and sun
-        if self.entity_description.key == "wind_sun_share":
-            return self._attr_attribution
-        return super().attribution
-
-    @property
     def native_value(self) -> float | str | datetime | None:
         """Return the native value of the sensor."""
         try:

@@ -357,17 +357,6 @@ async def test_shown_without_any_prices(hass: HomeAssistant, home: MockConfigEnt
     assert state.attributes["best_share"] == 120
 
 
-@pytest.mark.usefixtures("berlin")
-async def test_the_reserve_of_the_prices_is_not_credited(
-    hass: HomeAssistant, init_integration: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The sensor shows nothing a service of prices delivered."""
-    provider = _coordinator(init_integration).home_config.provider
-    monkeypatch.setattr(provider, "extra_credits", lambda *_: ["Reserve"], raising=False)
-    await _set(hass, init_integration, True)
-    assert "Reserve" not in hass.states.get(_sensor(hass)).attributes["attribution"]
-
-
 @pytest.mark.parametrize("language", ["de", "en", "nb", "nl", "sv"])
 @pytest.mark.usefixtures("init_integration")
 async def test_the_action_offers_no_views(hass: HomeAssistant, language: str) -> None:

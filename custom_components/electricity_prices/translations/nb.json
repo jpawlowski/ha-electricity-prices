@@ -7867,13 +7867,14 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** ingen konto, data fra det tyske nettilsynet",
-        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; ikke prøvd med et ekte token ennå",
+        "entsoe": "**ENTSO-E:** nesten hele Europa, med et gratis token; svarer ofte tregt",
         "nord_pool": "**Nord Pool:** ingen konto, men vilkårene for nettstedet tillater ikke automatisk henting av data"
       }
     },
     "exchange_note": {
       "options": {
         "several": "Prisen er den samme uansett hvilken tjeneste som leverer den: alle publiserer resultatet av den samme auksjonen for neste dag. Derfor kan én steppe inn for en annen: den første spørres, den neste bare når den første svikter eller mangler priser.",
+        "several_with_smard": "Prisen er den samme uansett hvilken tjeneste som leverer den: alle publiserer resultatet av den samme auksjonen for neste dag. En tjeneste nummer to, for eksempel ENTSO-E, stepper inn når SMARD svikter eller mangler priser.",
         "only_one": "Bare én tjeneste har prisområdet ditt.",
         "only_one_zones": "Bare én tjeneste har prisområdene dine."
       }

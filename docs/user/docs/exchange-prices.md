@@ -17,7 +17,7 @@ All services publish the results of the same auction, so the price is the same w
 | **Zones** | [15 price zones](smard.md#supported-price-zones) | [Nearly all of Europe](entsoe.md#supported-price-zones) | [Most of its auction area](nord-pool.md#supported-price-zones) |
 | **Account or token** | None | Free token, up to three working days | None |
 | **Past days** | Yes | Yes | Older days may be missing |
-| **Keep in mind** | Energy-Charts is its reserve | New, not tested with a real token | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
+| **Keep in mind** | Its files are not a documented API | Often slow to answer. New, tried with a real token for one zone | The terms of its website do not permit automatic extraction, access may be blocked. New, not tested against the service |
 
 ## Setup
 
@@ -35,7 +35,7 @@ To change the services, their order or the token later, select **Reconfigure** i
 
 ## When a second service is worth it
 
-With one service, an outage of that service means no new prices until it works again; the integration keeps what it already has, including tomorrow's once they are there. A second service covers this. Add one if your automations depend on the prices every day. In the zones that [SMARD](smard.md) has, a free [ENTSO-E token](entsoe.md#get-a-token) gives you a second source that is permitted and does not need the first.
+With one service, an outage of that service means no new prices until it works again; the integration keeps what it already has, including tomorrow's once they are there. A second service covers this. Add one if your automations depend on the prices every day. In the zones that [SMARD](smard.md) has, a free [ENTSO-E token](entsoe.md#get-a-token) gives you a second source that is permitted and does not need the first: it stands in when SMARD fails or lacks prices.
 
 ## How standing in works
 

@@ -22,7 +22,7 @@ from homeassistant.helpers import entity_registry as er
 
 from . import conftest
 from .test_price_forecast_source import forecast_answer
-from .test_smard import ENERGY_CHARTS, serve_smard
+from .test_smard import serve_smard
 from .test_smard_setup import FIRST_DAY, _connect
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -429,7 +429,6 @@ async def test_a_forecast_ages_while_the_prices_fail(
     [home] = entry.runtime_data.homes.values()
     coordinator = home.coordinator
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, status=500)
     aioclient_mock.get(SMARD, status=500)
     aioclient_mock.get(SERVER, json=_forecast())
 
@@ -447,7 +446,6 @@ async def test_a_forecast_ages_while_the_prices_fail(
     assert coordinator.price_forecast
 
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, status=500)
     aioclient_mock.get(SMARD, status=500)
     aioclient_mock.get(SERVER, status=500)
     assert await update(13) == 1

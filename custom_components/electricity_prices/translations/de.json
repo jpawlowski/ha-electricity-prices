@@ -7867,13 +7867,14 @@
     "exchange_service_info": {
       "options": {
         "smard": "**SMARD:** kein Konto, Daten der Bundesnetzagentur",
-        "entsoe": "**ENTSO-E:** fast ganz Europa, mit kostenlosem Token; noch nicht mit einem echten Token ausprobiert",
+        "entsoe": "**ENTSO-E:** fast ganz Europa, mit kostenlosem Token; antwortet oft langsam",
         "nord_pool": "**Nord Pool:** kein Konto, aber die Nutzungsbedingungen der Website erlauben keinen automatischen Abruf"
       }
     },
     "exchange_note": {
       "options": {
         "several": "Der Preis ist bei jedem Dienst derselbe: Alle veröffentlichen das Ergebnis derselben Auktion für den Folgetag. Deshalb kann einer für den anderen einspringen: Gefragt wird der erste, der nächste erst, wenn dieser ausfällt oder Preise fehlen.",
+        "several_with_smard": "Der Preis ist bei jedem Dienst derselbe: Alle veröffentlichen das Ergebnis derselben Auktion für den Folgetag. Ein zweiter Dienst wie ENTSO-E springt ein, wenn SMARD ausfällt oder Preise fehlen.",
         "only_one": "Für deine Preiszone gibt es nur einen Dienst.",
         "only_one_zones": "Für deine Preiszonen gibt es nur einen Dienst."
       }

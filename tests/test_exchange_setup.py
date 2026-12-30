@@ -1,6 +1,7 @@
 """Exchange prices with several services, from the setup to the entities, with the real services and flows."""
 
 from collections.abc import AsyncIterator
+import contextlib
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
+from custom_components.electricity_prices.api import ElectricityPricesApiClientError, ElectricityPricesExchangeProvider
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
@@ -20,11 +22,12 @@ from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOUR
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .fees_question import answer_fees
 from .test_entsoe import API as ENTSOE, TOKEN, document, series
 from .test_nord_pool import API as NORD_POOL, serve
-from .test_smard import ECB, ENERGY_CHARTS, serve_smard
+from .test_smard import ECB, serve_smard
 
 BERLIN = ZoneInfo("Europe/Berlin")
 FIRST_DAY = datetime(2026, 12, 23, tzinfo=BERLIN)
@@ -41,13 +44,12 @@ def _entsoe_week(price: float) -> str:
     return document(series({1: price}, start=FIRST_DAY, end=FIRST_DAY + timedelta(days=7)))
 
 
-def _serve(aioclient_mock: AiohttpClientMocker, energy_charts: float | None = 100.0) -> None:
-    """Answer Energy-Charts with a week of one price, or with an error, and ENTSO-E with 20 ct."""
-    if energy_charts is None:
-        aioclient_mock.get(ENERGY_CHARTS, status=500)
+def _serve(aioclient_mock: AiohttpClientMocker, smard: float | None = 100.0) -> None:
+    """Answer SMARD with a week of one price, or with an error, and ENTSO-E with 20 ct."""
+    if smard is None:
         aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
     else:
-        serve_smard(aioclient_mock, FIRST_DAY, [energy_charts] * (7 * 96))
+        serve_smard(aioclient_mock, FIRST_DAY, [smard] * (7 * 96))
     aioclient_mock.get(ENTSOE, text=_entsoe_week(200.0))
 
 
@@ -111,7 +113,7 @@ def _suggested(result: dict[str, Any]) -> list[Any]:
 
 @pytest.fixture
 async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> AsyncIterator[ConfigEntry]:
-    """Energy-Charts first, ENTSO-E behind it, one home in DE-LU."""
+    """SMARD first, ENTSO-E behind it, one home in DE-LU."""
     _serve(aioclient_mock)
     hass.config.country = "DE"
     result = await _choose(hass, "smard", "entsoe")
@@ -168,7 +170,7 @@ async def test_every_zone_is_listed_by_its_name_and_that_of_the_country_is_prese
 @pytest.mark.parametrize(
     ("zones", "offered", "preselected"),
     [
-        pytest.param(("DE-LU",), ["smard", "entsoe", "nord_pool"], ["smard"], id="energy-charts"),
+        pytest.param(("DE-LU",), ["smard", "entsoe", "nord_pool"], ["smard"], id="smard"),
         pytest.param(("ES",), ["entsoe"], ["entsoe"], id="only-entsoe"),
         pytest.param(("FI",), ["entsoe", "nord_pool"], ["entsoe"], id="nord-pool-is-not-preselected"),
         pytest.param(("NO1", "NO2"), ["smard", "entsoe", "nord_pool"], ["smard", "entsoe"], id="two"),
@@ -300,7 +302,7 @@ async def test_a_service_that_is_taken_out_takes_its_token_along(hass: HomeAssis
 
 
 async def test_a_zone_in_use_keeps_a_service(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Energy-Charts has no SE3, so the home there cannot be left with it alone."""
+    """SMARD has no SE3, so the home there cannot be left with it alone."""
     serve(aioclient_mock)
     hass.config.country = "SE"
     result = await _choose(hass, "nord_pool", zones=("SE3",))
@@ -534,9 +536,8 @@ def _response(hass: HomeAssistant, first_day: int) -> Any:
 async def test_nothing_delivered_is_lost_with_a_day_missing(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, since: int
 ) -> None:
-    """Energy-Charts is down and ENTSO-E lacks the older days: the sensors work, and an action learns what is missing."""
+    """SMARD is down and ENTSO-E lacks the older days: the sensors work, and an action learns what is missing."""
     hass.config.country = "DE"
-    aioclient_mock.get(ENERGY_CHARTS, status=500)
     aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
     prices = series({1: 200.0}, start=TODAY.replace(day=since), end=TODAY + timedelta(days=1))
     aioclient_mock.get(ENTSOE, text=document(prices))
@@ -560,9 +561,8 @@ async def test_nothing_delivered_is_lost_with_a_day_missing(
 
 
 def _serve_with_a_hole(aioclient_mock: AiohttpClientMocker, end: datetime) -> None:
-    """Energy-Charts is down, and ENTSO-E lacks the day before yesterday."""
+    """SMARD is down, and ENTSO-E lacks the day before yesterday."""
     aioclient_mock.clear_requests()
-    aioclient_mock.get(ENERGY_CHARTS, status=500)
     aioclient_mock.get(re.compile(r"https://www\.smard\.de/"), status=500)
     older = series({1: 200.0}, start=FIRST_DAY, end=TODAY.replace(day=27))
     newer = series({1: 200.0}, start=TODAY.replace(day=28), end=end)
@@ -607,8 +607,8 @@ async def test_an_older_day_nobody_has_is_no_outage(
     ("country", "preselected", "missing"),
     [
         pytest.param("SE", ["smard", "entsoe"], "Sweden North", id="some-zones-need-another"),
-        pytest.param("FI", ["entsoe"], "Finland", id="no-zone-at-energy-charts"),
-        pytest.param("DE", ["smard"], None, id="energy-charts-has-it"),
+        pytest.param("FI", ["entsoe"], "Finland", id="no-zone-at-smard"),
+        pytest.param("DE", ["smard"], None, id="smard-has-it"),
         pytest.param("US", ["smard"], None, id="country-without-zone"),
     ],
 )
@@ -690,3 +690,49 @@ async def test_an_empty_token_is_an_error(hass: HomeAssistant, aioclient_mock: A
 
     assert result["errors"] == {"base": "auth"}
     assert aioclient_mock.call_count == 0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("hour", "published", "asked"),
+    [
+        pytest.param(12, 96, False, id="tomorrow-not-published"),
+        pytest.param(15, 96, True, id="tomorrow-overdue"),
+        pytest.param(12, 97, True, id="tomorrow-partly-there"),
+        pytest.param(12, 95, True, id="today-lacks-its-end"),
+        pytest.param(15, 192, False, id="both-complete"),
+    ],
+)
+async def test_which_missing_quarter_hours_of_smard_the_next_service_is_asked_for(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    hour: int,
+    published: int,
+    asked: bool,
+) -> None:
+    now = TODAY + timedelta(hours=hour)
+    serve_smard(aioclient_mock, TODAY, [10.0] * published)
+    aioclient_mock.get(ENTSOE, status=500)
+    source = ElectricityPricesExchangeProvider(
+        {"services": ["smard", "entsoe"], "security_token": TOKEN},
+        session=async_get_clientsession(hass),
+        user_agent="Test/1.0",
+        now=lambda: now,
+    )
+
+    with contextlib.suppress(ElectricityPricesApiClientError):
+        await source.async_get_prices(ZONES["DE-LU"].as_home(), TODAY, TODAY + timedelta(days=2))
+
+    assert ("web-api.tp.entsoe.eu" in [call[1].host for call in aioclient_mock.mock_calls]) is asked
+
+
+@pytest.mark.parametrize(
+    ("zone", "named"),
+    [pytest.param("DE-LU", True, id="with-smard"), pytest.param("FI", False, id="without-smard")],
+)
+async def test_the_setup_says_that_a_second_service_stands_in_for_smard(
+    hass: HomeAssistant, zone: str, named: bool
+) -> None:
+    result = await _start(hass, zone)
+
+    assert ("when SMARD fails" in result["description_placeholders"]["note"]) is named
