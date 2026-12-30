@@ -124,6 +124,7 @@ FEES_LATER = "later"
 FEES_BARE = "bare"
 CONF_PRICE_FORECAST = "price_forecast"
 CONF_FORECAST_SERVER = "forecast_server"
+CONF_WIND_SUN = "wind_sun"
 CONF_HOURLY_BILLING = "hourly_billing"
 
 # Subentry type key. Must match the `config_subentries.<type>` key in the translations

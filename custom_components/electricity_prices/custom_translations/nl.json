@@ -677,6 +677,11 @@
       "long_description": "De voorspelde prijzen na de gepubliceerde staan in het attribuut voorspelling. Het is een schatting en er worden geen prijsniveaus, beoordelingen of periodes uit berekend",
       "usage_tips": "Gebruik de acties met include_forecast om verder dan morgen te plannen"
     },
+    "wind_sun_share": {
+      "description": "Hoeveel van het verwachte verbruik wind en zon dekken",
+      "long_description": "Het aandeel is de prognose van de opwek uit wind en zonnepanelen gedeeld door de prognose van het verbruik in je land. Het kan boven 100 % liggen. Het zegt niets over CO2, import of het lokale net",
+      "usage_tips": "Bij een vaste prijs: laat apparaten draaien in de beste periode die de sensor noemt"
+    },
     "lowest_feed_in_price_today": {
       "description": "De laagste terugleverprijs voor vandaag per kWh",
       "long_description": "Toont de laagste terugleverprijs voor vandaag",

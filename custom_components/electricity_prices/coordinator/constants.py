@@ -32,6 +32,7 @@ TOMORROW_DATA_RANDOM_DELAY_MAX = 30  # seconds
 # All other entities only update when new API data arrives
 TIME_SENSITIVE_ENTITY_KEYS = frozenset(
     {
+        "wind_sun_share",
         # Current/next/previous price sensors
         "current_interval_price",
         "current_interval_price_base",

@@ -93,3 +93,9 @@ household pays and keeps it apart: [the decision record](decisions/20261229-pric
 - Where `total` is the bare exchange price, `energy` holds the same.
 - `now` is always the real clock, also under a time-travel view.
 - The folder imports neither Home Assistant nor anything outside `api/`; `script/architecture-check` enforces it.
+
+## Wind and sun
+
+Not a price source and not part of one. `api/smard/wind_sun.py` reads two forecasts of SMARD through the same client,
+and `coordinator/wind_sun.py` keeps one result per country for every home, whatever its entry and source:
+[the decision record](decisions/20261229-wind-and-sun-share.md).

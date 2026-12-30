@@ -33,6 +33,12 @@ from .octopus_germany import ElectricityPricesOctopusGermanyProvider
 from .price_basis import ElectricityPricesPriceBasis, ElectricityPricesPricePart
 from .provider import ElectricityPricesCredentialField, ElectricityPricesPriceSource, ElectricityPricesProvider
 from .smard import ElectricityPricesSmardService
+from .smard.wind_sun import (
+    FORECAST_ZONE as WIND_SUN_FORECAST_ZONE,
+    WIND_SUN_CREDIT,
+    WIND_SUN_REGIONS,
+    ElectricityPricesWindSunSource,
+)
 from .tibber import ElectricityPricesTibberProvider
 
 PROVIDERS: dict[str, type[ElectricityPricesProvider]] = {
@@ -57,6 +63,9 @@ __all__ = [
     "FORECAST_SOURCE",
     "HOME_DETAILS",
     "PROVIDERS",
+    "WIND_SUN_CREDIT",
+    "WIND_SUN_FORECAST_ZONE",
+    "WIND_SUN_REGIONS",
     "ElectricityPricesAccount",
     "ElectricityPricesApiClientAuthenticationError",
     "ElectricityPricesApiClientCommunicationError",
@@ -83,6 +92,7 @@ __all__ = [
     "ElectricityPricesProvider",
     "ElectricityPricesSmardService",
     "ElectricityPricesTibberProvider",
+    "ElectricityPricesWindSunSource",
     "normalize_server_url",
     "with_delivered",
 ]

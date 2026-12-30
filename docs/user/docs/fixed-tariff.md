@@ -10,6 +10,8 @@ sidebar_label: "🌤️ Fixed Tariff: Use Plenty"
 
 You pay the same price all day and have no solar panels, but you would like to run things when there is plenty of electricity. You can use the price at the electricity exchange as a signal for that.
 
+In Germany and Austria, there is a more direct signal: [wind and sun](wind-and-sun.md) says how much of the consumption they are expected to cover. You turn it on in the settings of any home, whatever its price source, so a home with your own fixed price will do. The rest of this page is about the price at the exchange, which works in every price zone.
+
 ## What the signal means
 
 A low exchange price usually means that there is much wind and sun compared with the demand in your price zone. A high price usually means the opposite.
@@ -17,7 +19,7 @@ A low exchange price usually means that there is much wind and sun compared with
 - **It saves you no money.** With a fixed price, you pay the same whenever you use electricity.
 - **It covers the whole price zone.** It knows nothing about the grid in your street or town, so a cheap hour at the exchange is not necessarily a good hour for your local grid.
 - **The prices you see are not what you pay.** They are the prices at the exchange, without any fees or taxes.
-- The integration has no data about CO2 emissions or the share of renewable energy.
+- The integration has no data about CO2 emissions.
 
 ## Set it up
 

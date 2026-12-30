@@ -307,7 +307,8 @@
             "change_source": "🔁 Prijsbron wijzigen",
             "reset_to_defaults": "🔄 Standaardwaarden Herstellen",
             "finish": "⬅️ Terug",
-            "price_forecast": "🔮 Prijsvoorspelling"
+            "price_forecast": "🔮 Prijsvoorspelling",
+            "wind_sun": "🌬️ Wind en zon"
           },
           "description": "{fees_hint}"
         },
@@ -633,6 +634,17 @@
           "data_description": {
             "enabled": "Zet dit aan voor de voorspellingssensor en de optie in de acties.",
             "forecast_server": "De openbare server of het adres van je eigen server, met http of https en zonder wachtwoord erin."
+          },
+          "submit": "↩ Opslaan en terug"
+        },
+        "wind_sun": {
+          "title": "🌬️ Wind en zon",
+          "description": "**Hoeveel van het stroomverbruik in je land naar verwachting door wind en zon wordt gedekt**, nu en tot het einde van morgen, uit de officiële prognoses van SMARD (Bundesnetzagentur). Het zegt niets over CO2, import of je lokale net.",
+          "data": {
+            "enabled": "Wind en zon tonen"
+          },
+          "data_description": {
+            "enabled": "Zet dit aan voor de sensor en de actie die het beste moment zoekt."
           },
           "submit": "↩ Opslaan en terug"
         },
@@ -5229,6 +5241,35 @@
           }
         }
       },
+      "wind_sun_share": {
+        "name": "Wind en zon",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tijdstempel"
+          },
+          "description": {
+            "name": "Beschrijving"
+          },
+          "usage_tips": {
+            "name": "Gebruikstips"
+          },
+          "forecast": {
+            "name": "Prognose"
+          },
+          "best_start": {
+            "name": "Begin beste periode"
+          },
+          "best_end": {
+            "name": "Einde beste periode"
+          },
+          "best_share": {
+            "name": "Aandeel in beste periode"
+          },
+          "fetched_at": {
+            "name": "Opgehaald op"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Laagste terugleverprijs vandaag",
         "state_attributes": {
@@ -6218,6 +6259,9 @@
     "forecast_without_levels": {
       "message": "Voorspelde prijzen hebben geen prijsniveaus en beoordelingen. Laat de filters weg als je de voorspelling meeneemt."
     },
+    "no_wind_sun": {
+      "message": "Dit apparaat heeft geen prognose voor wind en zon. Die bestaat voor woningen in Duitsland en Oostenrijk en zet je aan in de instellingen van de woning; tijdreisweergaven hebben er geen."
+    },
     "source_gone": {
       "message": "{title} gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het item en voeg de integratie opnieuw toe met Beursprijzen."
     },
@@ -7126,6 +7170,32 @@
         "include_forecast": {
           "name": "Voorspelling meenemen",
           "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        }
+      }
+    },
+    "find_wind_and_sun_block": {
+      "name": "Tijdblok met wind en zon zoeken",
+      "description": "Zoekt tot het einde van morgen de periode van een bepaalde lengte waarin wind en zon naar verwachting het grootste deel van het stroomverbruik dekken. Voor programma's waarvan de stroomprijs altijd gelijk is. Het zegt niets over CO2, import of je lokale net.",
+      "fields": {
+        "device_id": {
+          "name": "Woning",
+          "description": "De woning waarvoor geantwoord wordt. Alleen nodig als je er meer dan één hebt."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Lengte van het programma. Wordt afgerond naar het volgende kwartier. Maximaal 12 uur."
+        },
+        "search_start": {
+          "name": "Begin van de zoekperiode",
+          "description": "Vroegste start. Standaard is nu."
+        },
+        "search_end": {
+          "name": "Einde van de zoekperiode",
+          "description": "Waar het zoeken eindigt. Standaard is het einde van de prognose."
+        },
+        "must_finish_by": {
+          "name": "Klaar uiterlijk",
+          "description": "Tijdstip waarop het programma klaar moet zijn. Niet samen met het einde van de zoekperiode."
         }
       }
     },

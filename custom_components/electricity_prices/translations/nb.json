@@ -307,7 +307,8 @@
             "change_source": "🔁 Bytt priskilde",
             "reset_to_defaults": "🔄 Tilbakestill til standard",
             "finish": "⬅️ Tilbake",
-            "price_forecast": "🔮 Prisprognose"
+            "price_forecast": "🔮 Prisprognose",
+            "wind_sun": "🌬️ Vind og sol"
           },
           "description": "{fees_hint}"
         },
@@ -633,6 +634,17 @@
           "data_description": {
             "enabled": "Slå den på for å få prognosesensoren og valget i handlingene.",
             "forecast_server": "Den offentlige serveren eller adressen til din egen, med http eller https og uten passord i."
+          },
+          "submit": "↩ Lagre og gå tilbake"
+        },
+        "wind_sun": {
+          "title": "🌬️ Vind og sol",
+          "description": "**Hvor mye av strømforbruket i landet ditt vind og sol ventes å dekke**, nå og fram til slutten av morgendagen, fra de offisielle prognosene til SMARD (Bundesnetzagentur). Det sier ingenting om CO2, import eller det lokale nettet.",
+          "data": {
+            "enabled": "Vis vind og sol"
+          },
+          "data_description": {
+            "enabled": "Slå på for å få sensoren og handlingen som finner det beste tidspunktet."
           },
           "submit": "↩ Lagre og gå tilbake"
         },
@@ -5229,6 +5241,35 @@
           }
         }
       },
+      "wind_sun_share": {
+        "name": "Vind og sol",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Tidsstempel"
+          },
+          "description": {
+            "name": "Beskrivelse"
+          },
+          "usage_tips": {
+            "name": "Brukstips"
+          },
+          "forecast": {
+            "name": "Prognose"
+          },
+          "best_start": {
+            "name": "Start på beste periode"
+          },
+          "best_end": {
+            "name": "Slutt på beste periode"
+          },
+          "best_share": {
+            "name": "Andel i beste periode"
+          },
+          "fetched_at": {
+            "name": "Hentet"
+          }
+        }
+      },
       "lowest_feed_in_price_today": {
         "name": "Dagens laveste innmatingspris",
         "state_attributes": {
@@ -6218,6 +6259,9 @@
     "forecast_without_levels": {
       "message": "Forutsagte priser har ingen prisnivåer og vurderinger. Utelat filtrene når du tar med prognosen."
     },
+    "no_wind_sun": {
+      "message": "Denne enheten har ingen prognose for vind og sol. Den finnes for hjem i Tyskland og Østerrike og slås på i innstillingene for hjemmet; tidsreisevisninger har ingen."
+    },
     "source_gone": {
       "message": "{title} bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern oppføringen og legg til integrasjonen på nytt med Børspriser."
     },
@@ -7126,6 +7170,32 @@
         "include_forecast": {
           "name": "Ta med prognose",
           "description": "Bruk også forutsagte priser etter de publiserte. Svaret merker hvert intervall og sier om resultatet bygger på en prognose. Krever hjemmets prisprognose."
+        }
+      }
+    },
+    "find_wind_and_sun_block": {
+      "name": "Finn tidsblokk med vind og sol",
+      "description": "Finner perioden med gitt lengde der vind og sol ventes å dekke mest av strømforbruket, fram til slutten av morgendagen. For kjøringer der strømprisen er lik hele tiden. Det sier ingenting om CO2, import eller det lokale nettet.",
+      "fields": {
+        "device_id": {
+          "name": "Hjem",
+          "description": "Hjemmet det skal svares for. Bare nødvendig hvis du har mer enn ett."
+        },
+        "duration": {
+          "name": "Varighet",
+          "description": "Lengden på kjøringen. Rundes opp til neste kvarter. Høyst 12 timer."
+        },
+        "search_start": {
+          "name": "Søkestart",
+          "description": "Tidligste start. Standard er nå."
+        },
+        "search_end": {
+          "name": "Søkeslutt",
+          "description": "Hvor søket slutter. Standard er slutten av prognosen."
+        },
+        "must_finish_by": {
+          "name": "Ferdig innen",
+          "description": "Frist for når kjøringen må være ferdig. Kan ikke kombineres med søkeslutt."
         }
       }
     },

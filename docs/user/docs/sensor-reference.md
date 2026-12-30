@@ -265,6 +265,7 @@ explanations of each sensor's purpose, attributes, and automation examples.
 | <span id="ref-time_travel_reference_time" class="entity-anchor"></span>`time_travel_reference_time` | Shown Time | Angezeigte Zeit | Vist tidspunkt | Getoonde tijd | Visad tid | ❌ |
 | <span id="ref-time_travel_time_offset" class="entity-anchor"></span>`time_travel_time_offset` | Time-travel Time Offset | Zeitreise-Uhrzeitversatz | Tidsreise-klokkeforskyvning | Tijdreis-tijdverschuiving | Tidsresa-klockförskjutning | ❌ |
 | <span id="ref-time_travel_years_offset" class="entity-anchor"></span>`time_travel_years_offset` | Time-travel Years Offset | Zeitreise-Versatz in Jahren | Tidsreiseforskyvning i år | Tijdreisverschuiving in jaren | Tidsreseförskjutning i år | ❌ |
+| <span id="ref-wind_sun_share" class="entity-anchor"></span>`wind_sun_share` | Wind and sun | Wind und Sonne | Vind og sol | Wind en zon | Vind och sol | ✅ |
 ## Binary Sensors
 
 ### Binary Sensors

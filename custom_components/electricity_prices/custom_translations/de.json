@@ -677,6 +677,11 @@
       "long_description": "Die vorhergesagten Preise nach den veröffentlichten stehen im Attribut Prognose. Sie sind eine Schätzung, aus ihnen werden keine Preisniveaus, Bewertungen oder Zeiträume berechnet",
       "usage_tips": "Nutze die Aktionen mit include_forecast, um über morgen hinaus zu planen"
     },
+    "wind_sun_share": {
+      "description": "Wie viel des erwarteten Verbrauchs Wind und Sonne decken",
+      "long_description": "Der Anteil ist die Prognose der Erzeugung aus Wind und Photovoltaik, geteilt durch die Prognose des Verbrauchs in deinem Land. Er kann über 100 % liegen. Über CO2, Importe oder das Ortsnetz sagt er nichts",
+      "usage_tips": "Bei festem Preis: Geräte in der besten Zeit laufen lassen, die der Sensor nennt"
+    },
     "lowest_feed_in_price_today": {
       "description": "Der niedrigste Einspeisepreis für heute je kWh",
       "long_description": "Zeigt den niedrigsten Einspeisepreis für den heutigen Tag",

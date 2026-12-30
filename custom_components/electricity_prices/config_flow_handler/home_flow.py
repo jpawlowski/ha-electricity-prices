@@ -96,6 +96,7 @@ from custom_components.electricity_prices.const import (
     CONF_VOLATILITY_THRESHOLD_HIGH,
     CONF_VOLATILITY_THRESHOLD_MODERATE,
     CONF_VOLATILITY_THRESHOLD_VERY_HIGH,
+    CONF_WIND_SUN,
     DEFAULT_VOLATILITY_THRESHOLD_HIGH,
     DEFAULT_VOLATILITY_THRESHOLD_MODERATE,
     DEFAULT_VOLATILITY_THRESHOLD_VERY_HIGH,
@@ -122,7 +123,7 @@ from custom_components.electricity_prices.utils.translations import async_load_t
 from homeassistant.config_entries import ConfigSubentryData, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
-from homeassistant.helpers.selector import SelectOptionDict
+from homeassistant.helpers.selector import BooleanSelector, SelectOptionDict
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
@@ -540,6 +541,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
                 "price_components",
                 "feed_in",
                 *(["price_forecast"] if self._home_config.forecast_zone else []),
+                *(["wind_sun"] if self._home_config.wind_sun_region(self.hass.config.country) else []),
                 "current_interval_price_rating",
                 "price_level",
                 "volatility",
@@ -684,6 +686,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
                         CONF_FEES_ANSWER,
                         CONF_FEED_IN,
                         CONF_PRICE_FORECAST,
+                        CONF_WIND_SUN,
                     )
                     if key in self._options
                 }
@@ -823,6 +826,19 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
                 "default_server": FORECAST_SOURCE.default_server,
                 "project_url": FORECAST_SOURCE.url,
             },
+        )
+
+    async def async_step_wind_sun(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Turn the forecast of wind and sun on or off."""
+        if user_input is not None:
+            self._options[CONF_WIND_SUN] = {"enabled": user_input["enabled"]}
+            self._save_options_if_changed()
+            return await self.async_step_reconfigure()
+
+        enabled = bool((self._options.get(CONF_WIND_SUN) or {}).get("enabled"))
+        return self.async_show_form(
+            step_id="wind_sun",
+            data_schema=probatio.Schema({probatio.Required("enabled", default=enabled): BooleanSelector()}),
         )
 
     def _feed_in_example(self, display_factor: int, price_unit: str) -> str:

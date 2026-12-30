@@ -39,6 +39,11 @@ from .find_most_expensive_hours import (
     FIND_MOST_EXPENSIVE_HOURS_SERVICE_SCHEMA,
     handle_find_most_expensive_hours,
 )
+from .find_wind_and_sun_block import (
+    FIND_WIND_AND_SUN_BLOCK_SERVICE_NAME,
+    FIND_WIND_AND_SUN_BLOCK_SERVICE_SCHEMA,
+    handle_find_wind_and_sun_block,
+)
 from .get_apexcharts_yaml import APEXCHARTS_SERVICE_SCHEMA, APEXCHARTS_YAML_SERVICE_NAME, handle_apexcharts_yaml
 from .get_chartdata import CHARTDATA_SERVICE_NAME, handle_chartdata
 from .get_dashboard_yaml import DASHBOARD_SERVICE_SCHEMA, DASHBOARD_YAML_SERVICE_NAME, handle_dashboard_yaml
@@ -126,6 +131,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         FIND_MOST_EXPENSIVE_HOURS_SERVICE_NAME,
         handle_find_most_expensive_hours,
         schema=FIND_MOST_EXPENSIVE_HOURS_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        FIND_WIND_AND_SUN_BLOCK_SERVICE_NAME,
+        handle_find_wind_and_sun_block,
+        schema=FIND_WIND_AND_SUN_BLOCK_SERVICE_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(

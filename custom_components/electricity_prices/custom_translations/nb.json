@@ -677,6 +677,11 @@
       "long_description": "De forutsagte prisene etter de publiserte ligger i attributtet prognose. De er et anslag, og det beregnes ingen prisnivåer, vurderinger eller perioder av dem",
       "usage_tips": "Bruk handlingene med include_forecast for å planlegge lenger enn i morgen"
     },
+    "wind_sun_share": {
+      "description": "Hvor mye av det ventede forbruket vind og sol dekker",
+      "long_description": "Andelen er prognosen for produksjon fra vind og solceller delt på prognosen for forbruket i landet ditt. Den kan være over 100 %. Den sier ingenting om CO2, import eller det lokale nettet",
+      "usage_tips": "Ved fastpris: kjør apparater i den beste perioden sensoren oppgir"
+    },
     "lowest_feed_in_price_today": {
       "description": "Den laveste innmatingsprisen i dag per kWh",
       "long_description": "Viser den laveste innmatingsprisen i dag",

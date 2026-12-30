@@ -177,6 +177,9 @@ async def async_setup_entry(
     await _async_handle_subentry_change(hass, entry)
 
     await _async_first_refresh(list(homes.values()))
+    # Independent of the prices, so also for a home whose first update failed
+    for home in homes.values():
+        home.coordinator.async_start_wind_sun()
 
     # A view must never block setup of the homes: a view of a date the source has no
     # data for is a broken view, not a broken integration.
@@ -403,6 +406,7 @@ def _home_setup_config(home_config: ElectricityPricesHomeConfig) -> dict[str, An
         "title": home_config.title,
         "has_feed_in": home_config.feed_in_model is not None,
         "forecast_server": home_config.forecast_server,
+        "wind_sun": home_config.wind_sun_enabled,
     }
 
 
@@ -423,8 +427,8 @@ async def _async_handle_subentry_change(
     Adding, removing, renaming or reconfiguring one changes which coordinators,
     devices and entities must exist, which can only be applied by a full setup.
     The settings of a home are handled in-place by the coordinator and must not
-    reload, except turning the feed-in price or the price forecast on or off and
-    asking another forecast server. So this compares what setup
+    reload, except turning the feed-in price, the price forecast or wind and sun on or
+    off and asking another forecast server. So this compares what setup
     built from against how it is now.
     """
     if entry.runtime_data is None:
