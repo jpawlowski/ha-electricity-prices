@@ -21,19 +21,15 @@ export function planColor(state, dark) {
   return (PLAN_COLORS[state] || PLAN_COLORS.normal)[dark ? 1 : 0];
 }
 
-// The recommendation sensor of a battery of this home (its device is reached through the home's);
-// with several batteries the first by entity ID
+// The recommendation sensor of this home's battery (its device is reached through the home's)
 export function findBattery(hass, homeDevice) {
   if (!homeDevice || !hass.devices) return undefined;
-  return Object.values(hass.entities || {})
-    .filter(
-      (e) =>
-        e.platform === "electricity_prices" &&
-        e.translation_key === "battery_recommendation" &&
-        hass.devices[e.device_id]?.via_device_id === homeDevice
-    )
-    .map((e) => e.entity_id)
-    .sort()[0];
+  return Object.values(hass.entities || {}).find(
+    (e) =>
+      e.platform === "electricity_prices" &&
+      e.translation_key === "battery_recommendation" &&
+      hass.devices[e.device_id]?.via_device_id === homeDevice
+  )?.entity_id;
 }
 
 // The plan from now on: { blocks: [{ start, end, state }], soc: [[time, percent]], reason };

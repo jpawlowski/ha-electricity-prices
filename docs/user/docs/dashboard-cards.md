@@ -295,7 +295,7 @@ Where your home has a battery set up in the integration, the card shows its plan
 - **A dotted line** with the state of charge expected, from empty at the bottom of the chart to full at its top. It has no axis of its own.
 - **One sentence** below: what the battery does now and until when, why (the reason the battery's sensor gives, in the language of Home Assistant), and what comes next.
 
-The balloon at the cursor names the state and the expected charge of that moment. The band reaches as far as the prices are known. With several batteries the card shows the first one. `battery_plan: false` leaves all of it out, and a home without a battery sees the card as before. In the card picker the preview shows a made-up plan.
+The balloon at the cursor names the state and the expected charge of that moment. The band reaches as far as the prices are known. `battery_plan: false` leaves all of it out, and a home without a battery sees the card as before. In the card picker the preview shows a made-up plan.
 
 **The grid connection:** the grid source of the Energy dashboard shows what you buy (**Grid import**, brown) and what you feed in (**Grid export**, magenta), also hour by hour and without a forecast. With several grid connections or meters, their hours add up. The balloon adds what the energy bought cost: in the power mode the hour's (kWh × the hour's price), in the energy mode the day's so far. The export has no such number: what you feed in earns a different price than the one you pay. Costs and what you **paid** are always worked out from the total price, also while the card shows the energy price alone: that's what the energy you bought cost.
 
