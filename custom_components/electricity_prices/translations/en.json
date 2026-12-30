@@ -41,7 +41,7 @@
       },
       "homes": {
         "title": "Select homes",
-        "description": "{provider} has these homes for your account. Each one gets its own device, entities and settings.{move_hint}",
+        "description": "{provider} has these homes for your account. Each one gets its own device, entities and settings.",
         "data": {
           "homes": "Homes"
         },
@@ -102,7 +102,7 @@
       },
       "zones": {
         "title": "Select your price zone",
-        "description": "Everybody in a price zone has the same exchange price. For zones outside the euro, prices are converted with the rate of the European Central Bank.{move_hint}",
+        "description": "Everybody in a price zone has the same exchange price. For zones outside the euro, prices are converted with the rate of the European Central Bank.",
         "data": {
           "homes": "Price zones"
         },
@@ -654,20 +654,23 @@
           "submit": "↩ Save & Back"
         },
         "change_source": {
-          "title": "🔁 Change price source",
-          "description": "Choose which home of another price source this home moves to. Its settings, price components, entity IDs, names and history stay.{note}",
+          "title": "🔁 Change Price Source",
+          "description": "Where does this home move from {provider}? Its settings, price components, entity IDs, names and history stay.{note}",
           "data": {
-            "source_home": "New price source"
+            "source_target": "New price source"
           },
           "data_description": {
-            "source_home": "Price zones of the price sources you have added, and their homes that you do not use yet. A zone can have several homes."
+            "source_target": "An account you have set up, or a price source to sign in to. Nothing is changed or saved before you confirm the move."
           },
-          "submit": "Next"
+          "submit": "Continue"
         },
         "change_source_confirm": {
           "title": "🔁 Change price source",
           "description": "**{home}** moves from {provider} to {new_provider}.\n\nIts settings, price components, entity IDs, names, areas and history stay, and so do its time-travel views.\n\nAn action that names the account with `entry_id` needs the one of {new_provider} afterwards. While both accounts are set up, `electricity_prices.refresh_user_data` also needs `entry_id` where it could be left out before.\n\n{changes}",
-          "submit": "Change price source"
+          "submit": "Change price source",
+          "data": {
+            "confirm_replace": "Yes, remove the home that is set up there already"
+          }
         },
         "price_forecast": {
           "title": "🔮 Price Forecast",
@@ -719,6 +722,91 @@
             "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
           },
           "submit": "Continue"
+        },
+        "tibber": {
+          "title": "Enter API Token",
+          "description": "Set up Electricity Prices & Planning.\n\nTo generate an API access token, visit [{tibber_url}]({tibber_url}).\n\nOutside Germany and the Netherlands, Tibber's price may lack the grid fee and some taxes; enter them under **Price Components** after the setup.",
+          "data": {
+            "access_token": "API access token"
+          },
+          "data_description": {
+            "access_token": "Your personal access token from the Tibber developer page linked above."
+          },
+          "submit": "Validate Token"
+        },
+        "octopus_germany": {
+          "title": "Sign in to Octopus Energy Germany",
+          "description": "For customers of Octopus Energy in Germany, with a fixed, time-of-use or dynamic electricity tariff. Enter the login of the Octopus app or website.\n\nTime-of-use and dynamic tariffs have not been tried with a real account yet. Octopus has announced that this kind of login will end at some point.",
+          "data": {
+            "email": "Email",
+            "password": "Password"
+          },
+          "data_description": {
+            "email": "The email address of your Octopus account.",
+            "password": "Home Assistant stores the password, because Octopus asks for it again regularly."
+          },
+          "submit": "Sign in"
+        },
+        "exchange": {
+          "title": "Exchange prices",
+          "description": "{note}\n\n{services}{lacking}\n\nThese are **exchange prices, without fees and taxes**. The last step of the setup asks for them. With a fixed price and no feed-in paid at the exchange price, planning saves you no money, but shows when there is much electricity.",
+          "data": {
+            "service_1": "First service",
+            "service_2": "Second service (optional)",
+            "service_3": "Third service (optional)"
+          },
+          "data_description": {
+            "service_1": "Asked for every price.",
+            "service_2": "Asked when the first one fails or lacks prices.",
+            "service_3": "Asked when the second one does not deliver either."
+          },
+          "submit": "Continue"
+        },
+        "service_entsoe": {
+          "title": "Exchange prices from ENTSO-E",
+          "description": "For contracts that follow the electricity exchange, in nearly all of Europe. The day-ahead prices come from the Transparency Platform of the European grid operators, with a free token of your own.\n\n1. Register at [{entsoe_url}]({entsoe_url}).\n2. Write an email to {entsoe_mail} with the subject \"Restful API access\" and your registered email address in the text. The answer can take three working days.\n3. Create the token on the website under **My Account**.",
+          "data": {
+            "security_token": "Security token"
+          },
+          "data_description": {
+            "security_token": "The security token from your account at ENTSO-E."
+          },
+          "submit": "Continue"
+        },
+        "service_nord_pool": {
+          "title": "Exchange prices from Nord Pool",
+          "description": "**The terms of the Nord Pool website do not permit automatic extraction.** Access may be blocked at any time, and you use this service at your own risk. For most price zones, SMARD or ENTSO-E are the alternative.",
+          "data": {
+            "confirm": "I take this risk"
+          },
+          "data_description": {
+            "confirm": "Without this confirmation, the setup does not go on."
+          },
+          "submit": "Continue"
+        },
+        "change_source_zone": {
+          "title": "🔁 Change Price Source",
+          "data": {
+            "home_id": "Price zone"
+          },
+          "data_description": {
+            "home_id": "The price zone this home is in."
+          },
+          "submit": "Continue"
+        },
+        "change_source_home": {
+          "title": "🔁 Change Price Source",
+          "description": "Choose the home of {new_provider} that this home moves to.{note}",
+          "data": {
+            "source_home": "Home"
+          },
+          "data_description": {
+            "source_home": "A home that is set up there already can be chosen too: it is removed, after you confirm. Several homes can be in one price zone."
+          },
+          "submit": "Continue"
+        },
+        "change_source_progress": {
+          "title": "🔁 Change Price Source"
         }
       },
       "error": {
@@ -751,11 +839,23 @@
         "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off.",
         "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price.",
         "no_prices": "{new_provider} has no price for the current time. Try again later.",
-        "connection": "{new_provider} cannot be reached. Try again later.",
+        "connection": "Unable to connect to {provider}. Please check your internet connection.",
         "invalid_server_url": "Enter an address that starts with http or https, without user name, password or query.",
-        "auth": "{new_provider} no longer accepts the sign-in. Renew it there first.",
-        "rate_limited": "{new_provider} is limiting requests right now. Try again later.",
-        "service_error": "{new_provider} answered with an error. Try again later."
+        "auth": "{provider} does not accept this access data.",
+        "rate_limited": "{provider} is limiting the number of requests right now. Your connection is fine; wait a few minutes and try again.",
+        "service_error": "{provider} was reached but answered with an error. This is usually a temporary problem at {provider}; try again in a few minutes.",
+        "confirm_replace_required": "Tick this to go on: the home that is set up there already would be removed.",
+        "source_replaced_changed": "The home at the new source has changed in the meantime. Read again what would be removed.",
+        "unknown": "Unexpected error",
+        "not_confirmed": "Tick the box to go on, or close this dialog and start without Nord Pool.",
+        "duplicate_service": "Choose each service only once.",
+        "zone_not_covered": "None of the chosen services has the price zone of: {homes}.",
+        "same_account": "This is the account the home takes its prices from already.",
+        "new_auth": "{new_provider} no longer accepts the sign-in. Renew it there first.",
+        "new_connection": "{new_provider} cannot be reached. Try again later.",
+        "new_rate_limited": "{new_provider} is limiting requests right now. Try again later.",
+        "new_service_error": "{new_provider} answered with an error. Try again later.",
+        "new_unknown": "Unexpected error"
       },
       "abort": {
         "already_configured": "All homes of your {provider} account are already added.",
@@ -767,13 +867,22 @@
         "reset_cancelled": "Reset cancelled. No changes were made to your configuration.",
         "reset_successful": "✅ All settings have been reset to factory defaults. Your configuration is now like a fresh installation.",
         "finished": "Configuration completed.",
-        "no_other_source": "There is no free home or price zone to move to.\n\n{details}",
         "source_changed": "✅ The home now takes its prices from {new_provider}.",
         "source_change_failed": "The price source could not be changed. The home still uses {provider}; the log says why.",
         "source_change_not_now": "The change cannot start right now: one of the two price sources is not loaded. Check both under Devices & services, then try again. Nothing was changed.",
-        "source_home_taken": "This home has been added to {new_provider} in the meantime. Nothing was changed.",
+        "source_home_taken": "This home has been added to {new_provider} in the meantime. Nothing was changed. Open this page again to replace it.",
         "source_change_interrupted": "{new_provider} already holds a copy of this home from a change that was interrupted. Restart Home Assistant, which finishes it, then try again.",
-        "source_gone": "This entry uses a price source that this version no longer has. Remove it and add the integration again with **Exchange prices**."
+        "source_gone": "This entry uses a price source that this version no longer has. Remove it and add the integration again with **Exchange prices**.",
+        "source_replaced_changed": "The home at {new_provider} that was to be replaced has changed in the meantime. Nothing was changed. Open this page again.",
+        "no_homes": "This {provider} account has no homes.",
+        "source_account_added": "The account at {new_provider} has been set up in the meantime. Nothing was changed. Open this page again and choose it in the list.",
+        "source_change_running": "Another home is moving from or to one of these accounts right now. Nothing was changed. Try again in a moment.",
+        "source_change_stopped": "The change was stopped: something changed while the home moved, or not everything could be taken back. Nothing you did not confirm was deleted. Restart Home Assistant, then look at both accounts under Devices & services; the log says what happened.",
+        "source_home_removed": "The home was removed while it moved, so the move was stopped. Nothing of the home at {new_provider} was changed."
+      },
+      "progress": {
+        "check_token": "{provider} is checking your token. This can take up to a minute.",
+        "change_source": "Moving the home. This takes a moment. If you close this window, the move goes on."
       }
     },
     "time_travel": {
@@ -6176,6 +6285,10 @@
           }
         }
       }
+    },
+    "source_change_failed": {
+      "title": "The price source of “{home}” was not changed",
+      "description": "Moving “{home}” from {provider} to {new_provider} did not work. Look at both accounts under Devices & services; the log says why. Start the change again in the settings of the home."
     }
   },
   "exceptions": {
@@ -7850,12 +7963,13 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} at {new_provider} will be removed.** Its entities, their history and its settings are deleted for good. Entities: {replaced_entities}. Time-travel views: {replaced_views}. Automations and dashboards that use its entities stop working. The home that moves takes over its prices and keeps its own entities and settings.",
+        "replace_used_by": "**Used by:** {used_by}. Dashboards are not searched.",
         "missing_entities": "**Entities without data:** {new_provider} has no data for these entities. They stay with their history, but are unavailable: {entities}.",
         "price_parts": "**Check your price components.** The price of {new_provider} contains: {new_parts}. That of {provider} contains: {old_parts}.",
         "no_exchange_price": "**No exchange price any more.** {new_provider} does not tell the price at the exchange. Percentages of it, markups, state support and a fixed energy price no longer count, and a feed-in price without a fixed payment has no value.",
         "currency": "**The currency changes from {old_currency} to {new_currency}.** Amounts you entered keep their numbers and now count in {new_currency}, the display unit is reset to the usual one, and Home Assistant may ask what to do with the statistics recorded so far.",
-        "empty_entry": "{entry} stays set up without a home. Delete it under Devices & services if you no longer need it.",
-        "move_hint": "To move a home you already have here, select nothing, then choose **Change price source** in the settings of that home."
+        "empty_entry": "{entry} stays set up without a home. Delete it under Devices & services if you no longer need it."
       }
     },
     "exchange_service": {
@@ -7888,9 +8002,6 @@
     },
     "move_source": {
       "options": {
-        "none_set_up": "No other price source is set up.",
-        "taken": "{source}: every home of the account is already set up.",
-        "no_homes": "{source}: the account has no home.",
         "failed": "{source}: could not be asked ({reason}).",
         "reason_auth": "it no longer accepts the sign-in",
         "reason_connection": "no connection",
@@ -7898,9 +8009,8 @@
         "reason_service_error": "it answered with an error",
         "reason_unknown": "unexpected error",
         "reason_source_unavailable": "not available right now, see Devices & services",
-        "help_taken": "To move to a home that is already set up at the other source, remove it there first.",
-        "help_add": "To use a further source, add it with **Add integration** and select no home there. Then open this page again.",
-        "stale": "{source}: could not be asked ({reason}), so this is what was last known."
+        "stale": "{source}: could not be asked ({reason}), so this is what was last known.",
+        "set_up": "– already set up as “{title}”, would be replaced"
       }
     },
     "fees": {
@@ -7946,6 +8056,11 @@
         "account_to_choose": "in `{new}`, choose your Tibber account here",
         "maybe_renamed_attribute": "`{entity}`: if the attribute `{found}` is read from here, it is now called `{use}`",
         "maybe_minutes": "`{entity}`: if the attribute `{found}` is read from here, it now holds minutes, it held seconds before"
+      }
+    },
+    "move_target": {
+      "options": {
+        "another": "{source}, another account"
       }
     }
   }

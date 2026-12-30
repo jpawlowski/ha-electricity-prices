@@ -15,7 +15,6 @@ from custom_components.electricity_prices.config_flow_handler.entity_check impor
 )
 from custom_components.electricity_prices.config_flow_handler.schemas import (
     CONF_COMPONENTS,
-    CONF_SOURCE_HOME,
     FEED_IN_KINDS_LABELS,
     ConfigOverrides,
     from_form,
@@ -32,7 +31,6 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_price_rating_schema,
     get_price_trend_schema,
     get_reset_to_defaults_schema,
-    get_source_home_schema,
     get_volatility_schema,
     kind_label,
     to_form,
@@ -71,7 +69,6 @@ from custom_components.electricity_prices.const import (
     CONF_FEED_IN,
     CONF_FEES_ANSWER,
     CONF_FORECAST_SERVER,
-    CONF_HOME,
     CONF_HOME_ID,
     CONF_HOURLY_BILLING,
     CONF_MIN_PERIODS_BEST,
@@ -101,7 +98,6 @@ from custom_components.electricity_prices.const import (
     DEFAULT_VOLATILITY_THRESHOLD_MODERATE,
     DEFAULT_VOLATILITY_THRESHOLD_VERY_HIGH,
     DOMAIN,
-    SUBENTRY_TYPE_HOME,
     get_default_options,
     get_display_unit_factor,
     get_display_unit_string,
@@ -113,34 +109,22 @@ from custom_components.electricity_prices.utils.average import clock_hour_key
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import (
     ElectricityPricesHomeConfig,
-    country_of,
     iter_home_configs,
     new_home_key,
 )
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
 from custom_components.electricity_prices.utils.providers import find_provider, get_provider, source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_translation
-from homeassistant.config_entries import ConfigSubentryData, ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.config_entries import ConfigSubentryData, SubentryFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
-from homeassistant.helpers.selector import BooleanSelector, SelectOptionDict
+from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .fees import ElectricityPricesFeesSteps, fees_missing, lacks_fees, price_components_page
-from .homes import async_home_options, get_home_error, home_option, home_subentry_data, home_title
-from .source_change import (
-    ElectricityPricesSourceTarget,
-    async_change_source,
-    async_check_prices,
-    async_list_targets,
-    check_can_change,
-    describe_change,
-    format_change,
-    format_no_target,
-    format_sources,
-    options_for_currency,
-)
+from .fees import fees_missing, lacks_fees, price_components_page
+from .homes import async_home_options, get_home_error, home_subentry_data, home_title
+from .source_change_flow import ElectricityPricesSourceChangeSteps
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -150,7 +134,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentryFlow):
+class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
     """Add a home of the connected account, or change the settings of one."""
 
     def __init__(self) -> None:
@@ -160,12 +144,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
         self._account: ElectricityPricesAccount | None = None
         # The zone chosen for a further home, while the user names it
         self._zone: ElectricityPricesHome | None = None
-        self._targets: dict[str, ElectricityPricesSourceTarget] = {}
-        self._target: ElectricityPricesSourceTarget | None = None
         # The new home and the name the user gave it, while fees and taxes are asked for
         self._new_home: tuple[ElectricityPricesHome, str | None] | None = None
-        # What the page of the targets says about the sources that could not be asked
-        self._targets_note = ""
 
     def _merge_section_data(self, user_input: dict[str, Any]) -> None:
         """
@@ -554,123 +534,6 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesFeesSteps, ConfigSubentr
                 "finish",
             ],
         )
-
-    async def async_step_change_source(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Let the user choose the home of another source to move to."""
-        placeholders = {"provider": self._home_config.source_name(self.hass.config.language), "homes": "", "note": ""}
-        errors: dict[str, str] = {}
-
-        if user_input is None or not self._targets:
-            targets, notes = await async_list_targets(self.hass, self._get_entry())
-            texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-            if not targets:
-                return self.async_abort(
-                    reason="no_other_source",
-                    description_placeholders=placeholders | {"details": format_no_target(notes, texts)},
-                )
-            self._targets = {target.key: target for target in targets}
-            failed = format_sources([note for note in notes if note.failed], texts)
-            self._targets_note = "".join(f"\n{line}" for line in ["", *failed]) if failed else ""
-        placeholders["note"] = self._targets_note
-
-        if user_input is not None:
-            if (target := self._targets.get(user_input[CONF_SOURCE_HOME])) is None:
-                return self.async_abort(reason="source_change_failed", description_placeholders=placeholders)
-            if error := get_home_error(target.home):
-                errors = {CONF_SOURCE_HOME: error}
-                placeholders |= {
-                    "provider": source_name(get_provider(target.entry), self.hass.config.language),
-                    "homes": target.home.name or "",
-                }
-            else:
-                self._target = target
-                return await self.async_step_change_source_confirm()
-
-        options = [
-            SelectOptionDict(value=key, label=f"{target.entry.title}: {home_option(target.home)['label']}")
-            for key, target in self._targets.items()
-        ]
-        return self.async_show_form(
-            step_id="change_source",
-            data_schema=get_source_home_schema(options),
-            errors=errors,
-            description_placeholders=placeholders,
-        )
-
-    async def async_step_change_source_confirm(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Say what changes with the new source, then move the home."""
-        entry = self._get_entry()
-        target = self._target
-        assert target is not None
-        placeholders = {
-            "provider": self._home_config.source_name(self.hass.config.language),
-            "new_provider": source_name(get_provider(target.entry), self.hass.config.language),
-        }
-        errors: dict[str, str] = {}
-        subentry_id = self._get_reconfigure_subentry().subentry_id
-
-        if user_input is not None:
-            if reason := check_can_change(self.hass, entry, subentry_id, target):
-                return self.async_abort(reason=reason, description_placeholders=placeholders)
-            if error := await async_check_prices(target):
-                errors = {"base": error}
-            else:
-                return await self._async_move_home_or_ask_fees(target)
-
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-        change = describe_change(self.hass, entry, subentry_id, target)
-        return self.async_show_form(
-            step_id="change_source_confirm",
-            data_schema=probatio.Schema({}),
-            errors=errors,
-            description_placeholders=placeholders
-            | {
-                "home": self._home_config.title,
-                "changes": format_change(change, texts, entry, target, self.hass.config.language),
-            },
-        )
-
-    async def _async_move_home_or_ask_fees(self, target: ElectricityPricesSourceTarget) -> SubentryFlowResult:
-        """Move the home, after asking for fees and taxes where the new source leaves them out and none are entered."""
-        options = self._home_config.options
-        provider = get_provider(target.entry)
-        place = target.home.as_dict(include_raw=False)
-        if not fees_missing(options, provider.price_basis(country_of(place))):
-            return await self._async_move_home({})
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-        note = texts[f"component.{DOMAIN}.selector.fees.options.move"]
-        self._fees_note = "\n\n" + note.format(new_provider=source_name(provider, self.hass.config.language))
-        home = ConfigSubentryData(
-            subentry_type=SUBENTRY_TYPE_HOME,
-            title=self._home_config.title,
-            unique_id=None,
-            data={
-                CONF_HOME: place,
-                # The display unit of the old currency need not suit the new one
-                CONF_OPTIONS: options_for_currency(
-                    options, get_home_currency(self._get_entry(), self._home_config), target.currency
-                ),
-            },
-        )
-        return await self._async_ask_fees(provider, [home])
-
-    async def _async_move_home(self, options: Mapping[str, Any]) -> SubentryFlowResult:
-        """Move the home to the chosen source, with the given options on top of its own."""
-        entry = self._get_entry()
-        target = self._target
-        assert target is not None
-        placeholders = {
-            "provider": self._home_config.source_name(self.hass.config.language),
-            "new_provider": source_name(get_provider(target.entry), self.hass.config.language),
-        }
-        subentry_id = self._get_reconfigure_subentry().subentry_id
-        answers = {
-            key: options[key]
-            for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEES_ANSWER)
-            if key in options
-        }
-        reason = await async_change_source(self.hass, entry, subentry_id, target, answers)
-        return self.async_abort(reason=reason or "source_changed", description_placeholders=placeholders)
 
     async def async_step_reset_to_defaults(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Reset all settings to factory defaults."""

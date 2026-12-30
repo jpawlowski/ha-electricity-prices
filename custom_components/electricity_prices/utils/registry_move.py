@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
-from custom_components.electricity_prices.const import DOMAIN, LOGGER, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.const import (
+    CONF_CREATED_FOR_MOVE,
+    CONF_REPLACED,
+    CONF_REPLACING,
+    DOMAIN,
+    LOGGER,
+    SUBENTRY_TYPE_HOME,
+)
 from custom_components.electricity_prices.time_travel import entry_log, iter_time_travel_subentries
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -19,6 +26,7 @@ from .home_config import ElectricityPricesHomeConfig, home_config_of_view
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    import logging
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -63,13 +71,26 @@ def move_registry_entries(
         _move(hass, source, target, subentry_ids, prefixes, undo)
     except Exception:
         log = entry_log(source, LOGGER)
-        for step in (*undo.entities, *undo.devices):
-            try:
-                step()
-            except Exception:
-                log.exception("A step of taking the move back failed")
+        take_back(undo, log)
         raise
     return undo
+
+
+@callback
+def take_back(undo: ElectricityPricesUndoSteps, log: logging.LoggerAdapter) -> None:
+    """Move the entities back and then the devices, unless an entity stays: moving its device would remove it."""
+    complete = True
+    for step in undo.entities:
+        try:
+            step()
+        except Exception:
+            log.exception("A step of taking the move back failed")
+            complete = False
+    for step in undo.devices if complete else ():
+        try:
+            step()
+        except Exception:
+            log.exception("A step of taking the move back failed")
 
 
 def _move(
@@ -137,6 +158,9 @@ def finish_interrupted_moves(hass: HomeAssistant) -> None:
     back, either may be the newer. A home keeps the ID of its subentry when it moves, which shows what belongs together:
     registry entries in an entry that lacks their subentry, and a home that is in two entries. Call before the entries are
     set up.
+
+    A home that was about to replace another one has not been confirmed to work at its new source while it says so, so it
+    goes back, and the other one stays. Once it says that it has replaced one, what is left of that one is removed.
     """
     holders: dict[str, list[ConfigEntry]] = {}
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -145,11 +169,78 @@ def finish_interrupted_moves(hass: HomeAssistant) -> None:
                 holders.setdefault(subentry.subentry_id, []).append(entry)
 
     for subentry_id, entries in holders.items():
-        keeper = min(entries, key=partial(_first_registered, hass, subentry_id))
+        confirmed = [entry for entry in entries if CONF_REPLACING not in entry.subentries[subentry_id].data]
+        keeper = min(confirmed or entries, key=partial(_first_registered, hass, subentry_id))
         _gather(hass, keeper, subentry_id)
         for other in entries:
             if other is not keeper:
                 _remove_copy(hass, other, subentry_id)
+
+    _finish_abandoned(hass)
+    _finish_replacements(hass)
+    _finish_new_entries(hass)
+
+
+def _finish_abandoned(hass: HomeAssistant) -> None:
+    """
+    Settle a home that still says it is replacing one although no other account has it any more.
+
+    The config entries lose that note in the same step as the old subentry, so the old home, or its account, was removed
+    while it moved. The home at the target stays, and what came along goes; without one, what moved is all there is.
+    """
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for subentry_id, subentry in list(entry.subentries.items()):
+            if (replaced := subentry.data.get(CONF_REPLACING)) is None:
+                continue
+            if replaced in entry.subentries:
+                _remove_copy(hass, entry, subentry_id)
+            else:
+                data = {name: value for name, value in subentry.data.items() if name != CONF_REPLACING}
+                hass.config_entries.async_update_subentry(entry, subentry, data=data)
+
+
+def _finish_replacements(hass: HomeAssistant) -> None:
+    """Remove what a home that gave way left in the registries, which are saved later than the config entries."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for subentry in list(entry.subentries.values()):
+            if (replaced := subentry.data.get(CONF_REPLACED)) is None:
+                continue
+            if replaced not in entry.subentries:
+                # Its views are gone from the entry too, so their IDs are no longer known: every orphan goes
+                _remove_orphans(hass, entry)
+            data = {name: value for name, value in subentry.data.items() if name != CONF_REPLACED}
+            hass.config_entries.async_update_subentry(entry, subentry, data=data)
+
+
+def _finish_new_entries(hass: HomeAssistant) -> None:
+    """Remove an entry that was created for a home which did not arrive, and keep the one where it did."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if CONF_CREATED_FOR_MOVE not in entry.data:
+            continue
+        if any(subentry.subentry_type == SUBENTRY_TYPE_HOME for subentry in entry.subentries.values()):
+            data = {name: value for name, value in entry.data.items() if name != CONF_CREATED_FOR_MOVE}
+            hass.config_entries.async_update_entry(entry, data=data)
+        else:
+            entry_log(entry, LOGGER).info("Removing the entry of an account that no home arrived at")
+            # Not awaited: this runs during the setup of the integration, which removing an entry waits for
+            hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
+
+
+def _remove_orphans(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove the registry entries of an entry whose subentry it no longer has."""
+    entity_registry = er.async_get(hass)
+    device_registry = dr.async_get(hass)
+    gone = {
+        item.config_subentry_id
+        for item in (
+            *er.async_entries_for_config_entry(entity_registry, entry.entry_id),
+            *dr.async_entries_for_config_entry(device_registry, entry.entry_id),
+        )
+        if item.config_subentry_id and item.config_subentry_id not in entry.subentries
+    }
+    for subentry_id in gone:
+        entity_registry.async_clear_config_subentry(entry.entry_id, subentry_id)
+        device_registry.async_clear_config_subentry(entry.entry_id, subentry_id)
 
 
 def _first_registered(hass: HomeAssistant, subentry_id: str, entry: ConfigEntry) -> tuple[datetime, datetime]:

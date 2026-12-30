@@ -41,7 +41,7 @@
       },
       "homes": {
         "title": "Zuhause auswählen",
-        "description": "{provider} kennt diese Zuhause in deinem Konto. Jedes bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.{move_hint}",
+        "description": "{provider} kennt diese Zuhause in deinem Konto. Jedes bekommt ein eigenes Gerät, eigene Entitäten und eigene Einstellungen.",
         "data": {
           "homes": "Zuhause"
         },
@@ -102,7 +102,7 @@
       },
       "zones": {
         "title": "Preiszone auswählen",
-        "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.{move_hint}",
+        "description": "In einer Preiszone gilt für alle derselbe Börsenpreis. Für Zonen außerhalb des Euro werden die Preise mit dem Kurs der Europäischen Zentralbank umgerechnet.",
         "data": {
           "homes": "Preiszonen"
         },
@@ -655,19 +655,22 @@
         },
         "change_source": {
           "title": "🔁 Preisquelle wechseln",
-          "description": "Wähle, zu welchem Zuhause einer anderen Preisquelle dieses Zuhause wechselt. Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.{note}",
+          "description": "Wohin wechselt dieses Zuhause von {provider}? Einstellungen, Preisbestandteile, Entitäts-IDs, Namen und Verlauf bleiben erhalten.{note}",
           "data": {
-            "source_home": "Neue Preisquelle"
+            "source_target": "Neue Preisquelle"
           },
           "data_description": {
-            "source_home": "Preiszonen deiner eingerichteten Preisquellen und deren noch nicht genutzte Zuhause. In einer Preiszone können mehrere Zuhause liegen."
+            "source_target": "Ein eingerichtetes Konto oder eine Preisquelle, bei der du dich anmeldest. Bevor du den Wechsel bestätigst, wird nichts geändert oder gespeichert."
           },
           "submit": "Weiter"
         },
         "change_source_confirm": {
           "title": "🔁 Preisquelle wechseln",
           "description": "**{home}** wechselt von {provider} zu {new_provider}.\n\nEinstellungen, Preisbestandteile, Entitäts-IDs, Namen, Bereiche und Verlauf bleiben erhalten, ebenso die Zeitreise-Ansichten.\n\nEine Aktion, die den Account mit `entry_id` benennt, braucht danach die ID von {new_provider}. Solange beide Accounts eingerichtet sind, braucht auch `electricity_prices.refresh_user_data` die `entry_id`, wo sie bisher entfallen konnte.\n\n{changes}",
-          "submit": "Preisquelle wechseln"
+          "submit": "Preisquelle wechseln",
+          "data": {
+            "confirm_replace": "Ja, das dort bereits eingerichtete Zuhause entfernen"
+          }
         },
         "price_forecast": {
           "title": "🔮 Preisprognose",
@@ -719,6 +722,91 @@
             "hourly_billing": "Für Verträge, die den Durchschnitt jeder Uhrstunde berechnen statt des Preises jeder Viertelstunde. Alle Preise sind dann Stundenmittel. Entgelte, die sich innerhalb einer Stunde ändern, tun das weiterhin."
           },
           "submit": "Weiter"
+        },
+        "tibber": {
+          "title": "API-Token eingeben",
+          "description": "Richte Electricity Prices & Planning ein.\n\nUm einen API-Zugriffstoken zu generieren, besuche [{tibber_url}]({tibber_url}).\n\nAußerhalb Deutschlands und der Niederlande kann in Tibbers Preis das Netzentgelt und mancher Steueranteil fehlen; das trägst du nach der Einrichtung unter **Preisbestandteile** ein.",
+          "data": {
+            "access_token": "API-Zugriffstoken"
+          },
+          "data_description": {
+            "access_token": "Dein persönlicher Zugriffstoken von der oben verlinkten Tibber-Entwicklerseite."
+          },
+          "submit": "Token validieren"
+        },
+        "octopus_germany": {
+          "title": "Bei Octopus Energy Germany anmelden",
+          "description": "Für Kunden von Octopus Energy in Deutschland mit festem, zeitabhängigem oder dynamischem Stromtarif. Gib die Zugangsdaten der Octopus-App oder -Website ein.\n\nZeitabhängige und dynamische Tarife wurden noch nicht mit einem echten Konto ausprobiert. Octopus hat angekündigt, diese Art der Anmeldung irgendwann abzuschalten.",
+          "data": {
+            "email": "E-Mail",
+            "password": "Passwort"
+          },
+          "data_description": {
+            "email": "Die E-Mail-Adresse deines Octopus-Kontos.",
+            "password": "Home Assistant speichert das Passwort, weil Octopus es regelmäßig erneut verlangt."
+          },
+          "submit": "Anmelden"
+        },
+        "exchange": {
+          "title": "Börsenpreise",
+          "description": "{note}\n\n{services}{lacking}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Der letzte Schritt der Einrichtung fragt danach. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
+          "data": {
+            "service_1": "Erster Dienst",
+            "service_2": "Zweiter Dienst (optional)",
+            "service_3": "Dritter Dienst (optional)"
+          },
+          "data_description": {
+            "service_1": "Wird für jeden Preis gefragt.",
+            "service_2": "Wird gefragt, wenn der erste ausfällt oder Preise fehlen.",
+            "service_3": "Wird gefragt, wenn auch der zweite nicht liefert."
+          },
+          "submit": "Weiter"
+        },
+        "service_entsoe": {
+          "title": "Börsenpreise von ENTSO-E",
+          "description": "Für Verträge, die sich nach der Strombörse richten, in fast ganz Europa. Die Preise für den Folgetag kommen von der Transparenzplattform der europäischen Netzbetreiber, mit einem eigenen kostenlosen Token.\n\n1. Registriere dich unter [{entsoe_url}]({entsoe_url}).\n2. Schreibe eine E-Mail an {entsoe_mail} mit dem Betreff „Restful API access“ und deiner registrierten E-Mail-Adresse im Text. Die Antwort kann drei Arbeitstage dauern.\n3. Erstelle den Token auf der Website unter **My Account**.",
+          "data": {
+            "security_token": "Sicherheitstoken"
+          },
+          "data_description": {
+            "security_token": "Der Sicherheitstoken aus deinem Konto bei ENTSO-E."
+          },
+          "submit": "Weiter"
+        },
+        "service_nord_pool": {
+          "title": "Börsenpreise von Nord Pool",
+          "description": "**Die Nutzungsbedingungen der Website von Nord Pool erlauben keinen automatischen Abruf.** Der Zugriff kann jederzeit gesperrt werden, und du nutzt diesen Dienst auf eigenes Risiko. Für die meisten Preiszonen sind SMARD oder ENTSO-E die Alternative.",
+          "data": {
+            "confirm": "Ich trage dieses Risiko"
+          },
+          "data_description": {
+            "confirm": "Ohne diese Bestätigung geht die Einrichtung nicht weiter."
+          },
+          "submit": "Weiter"
+        },
+        "change_source_zone": {
+          "title": "🔁 Preisquelle wechseln",
+          "data": {
+            "home_id": "Preiszone"
+          },
+          "data_description": {
+            "home_id": "Die Preiszone, in der dieses Zuhause liegt."
+          },
+          "submit": "Weiter"
+        },
+        "change_source_home": {
+          "title": "🔁 Preisquelle wechseln",
+          "description": "Wähle das Zuhause bei {new_provider}, zu dem dieses Zuhause wechselt.{note}",
+          "data": {
+            "source_home": "Zuhause"
+          },
+          "data_description": {
+            "source_home": "Auch ein dort schon eingerichtetes Zuhause kannst du wählen: Es wird nach deiner Bestätigung entfernt. In einer Preiszone können mehrere Zuhause liegen."
+          },
+          "submit": "Weiter"
+        },
+        "change_source_progress": {
+          "title": "🔁 Preisquelle wechseln"
         }
       },
       "error": {
@@ -751,11 +839,23 @@
         "missing_fixed_price": "{provider} nennt keinen Börsenpreis. Füge eine feste Vergütung mit einem Wert hinzu oder schalte den Einspeisepreis aus.",
         "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst.",
         "no_prices": "{new_provider} hat keinen Preis für den aktuellen Zeitpunkt. Versuche es später noch einmal.",
-        "connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal.",
+        "connection": "Verbindung zu {provider} nicht möglich. Bitte überprüfe deine Internetverbindung.",
         "invalid_server_url": "Gib eine Adresse ein, die mit http oder https beginnt, ohne Benutzername, Passwort oder Abfrage.",
-        "auth": "{new_provider} nimmt die Anmeldung nicht mehr an. Erneuere sie dort zuerst.",
-        "rate_limited": "{new_provider} begrenzt gerade die Anfragen. Versuche es später noch einmal.",
-        "service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal."
+        "auth": "{provider} akzeptiert diese Zugangsdaten nicht.",
+        "rate_limited": "{provider} begrenzt gerade die Anzahl der Anfragen. Deine Verbindung ist in Ordnung; warte ein paar Minuten und versuche es dann erneut.",
+        "service_error": "{provider} ist erreichbar, hat aber mit einem Fehler geantwortet. Das ist meist ein vorübergehendes Problem bei {provider}; versuche es in ein paar Minuten erneut.",
+        "confirm_replace_required": "Setze den Haken, um fortzufahren: Das dort bereits eingerichtete Zuhause würde entfernt.",
+        "source_replaced_changed": "Das Zuhause bei der neuen Quelle hat sich inzwischen geändert. Lies noch einmal, was entfernt würde.",
+        "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details.",
+        "not_confirmed": "Setze den Haken, um fortzufahren, oder schließe den Dialog und beginne ohne Nord Pool.",
+        "duplicate_service": "Wähle jeden Dienst nur einmal.",
+        "zone_not_covered": "Keiner der gewählten Dienste hat die Preiszone von: {homes}.",
+        "same_account": "Aus diesem Konto bezieht das Zuhause seine Preise schon.",
+        "new_auth": "{new_provider} nimmt die Anmeldung nicht mehr an. Erneuere sie dort zuerst.",
+        "new_connection": "{new_provider} ist nicht erreichbar. Versuche es später noch einmal.",
+        "new_rate_limited": "{new_provider} begrenzt gerade die Anfragen. Versuche es später noch einmal.",
+        "new_service_error": "{new_provider} hat mit einem Fehler geantwortet. Versuche es später noch einmal.",
+        "new_unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte überprüfe die Logs für Details."
       },
       "abort": {
         "already_configured": "Alle Zuhause aus deinem {provider}-Konto sind bereits hinzugefügt.",
@@ -767,13 +867,22 @@
         "reset_cancelled": "Zurücksetzen abgebrochen. Es wurden keine Änderungen an deiner Konfiguration vorgenommen.",
         "reset_successful": "✅ Alle Einstellungen wurden auf Werkseinstellungen zurückgesetzt. Deine Konfiguration ist jetzt wie bei einer frischen Installation.",
         "finished": "Konfiguration abgeschlossen.",
-        "no_other_source": "Es gibt kein freies Zuhause und keine Preiszone, zu der du wechseln kannst.\n\n{details}",
         "source_changed": "✅ Das Zuhause bezieht seine Preise jetzt von {new_provider}.",
         "source_change_failed": "Die Preisquelle konnte nicht gewechselt werden. Das Zuhause nutzt weiterhin {provider}; der Grund steht im Protokoll.",
         "source_change_not_now": "Der Wechsel kann gerade nicht beginnen: Eine der beiden Preisquellen ist nicht geladen. Prüfe beide unter Geräte & Dienste und versuche es dann erneut. Es wurde nichts geändert.",
-        "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert.",
+        "source_home_taken": "Dieses Zuhause wurde inzwischen bei {new_provider} hinzugefügt. Es wurde nichts geändert. Öffne diese Seite erneut, um es zu ersetzen.",
         "source_change_interrupted": "{new_provider} enthält von einem unterbrochenen Wechsel schon eine Kopie dieses Zuhauses. Starte Home Assistant neu, was ihn abschließt, und versuche es dann erneut.",
-        "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu."
+        "source_gone": "Dieser Eintrag nutzt eine Preisquelle, die es in dieser Version nicht mehr gibt. Entferne ihn und füge die Integration mit **Börsenpreise** neu hinzu.",
+        "source_replaced_changed": "Das Zuhause bei {new_provider}, das ersetzt werden sollte, hat sich inzwischen geändert. Es wurde nichts geändert. Öffne diese Seite erneut.",
+        "no_homes": "In diesem {provider}-Konto gibt es kein Zuhause.",
+        "source_account_added": "Das Konto bei {new_provider} wurde inzwischen eingerichtet. Es wurde nichts geändert. Öffne diese Seite erneut und wähle es in der Liste.",
+        "source_change_running": "Gerade wechselt ein anderes Zuhause aus oder in eines dieser Konten. Es wurde nichts geändert. Versuche es gleich noch einmal.",
+        "source_change_stopped": "Der Wechsel wurde abgebrochen: Während das Zuhause wechselte, hat sich etwas geändert, oder es ließ sich nicht alles zurücknehmen. Nichts, was du nicht bestätigt hast, wurde gelöscht. Starte Home Assistant neu und sieh dir dann beide Konten unter Geräte & Dienste an; was passiert ist, steht im Protokoll.",
+        "source_home_removed": "Das Zuhause wurde entfernt, während es wechselte, deshalb wurde der Wechsel abgebrochen. Am Zuhause bei {new_provider} wurde nichts geändert."
+      },
+      "progress": {
+        "check_token": "{provider} prüft dein Token. Das kann bis zu einer Minute dauern.",
+        "change_source": "Das Zuhause wechselt. Das dauert einen Moment. Schließt du dieses Fenster, läuft der Wechsel weiter."
       }
     },
     "time_travel": {
@@ -6176,6 +6285,10 @@
           }
         }
       }
+    },
+    "source_change_failed": {
+      "title": "Die Preisquelle von „{home}“ wurde nicht gewechselt",
+      "description": "Der Wechsel von „{home}“ von {provider} zu {new_provider} hat nicht geklappt. Sieh dir beide Konten unter Geräte & Dienste an; der Grund steht im Protokoll. Starte den Wechsel in den Einstellungen des Zuhauses erneut."
     }
   },
   "exceptions": {
@@ -7850,12 +7963,13 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} bei {new_provider} wird entfernt.** Seine Entitäten, deren Verlauf und seine Einstellungen werden endgültig gelöscht. Entitäten: {replaced_entities}. Zeitreise-Ansichten: {replaced_views}. Automationen und Dashboards, die seine Entitäten verwenden, funktionieren dann nicht mehr. Das wechselnde Zuhause übernimmt seine Preise und behält die eigenen Entitäten und Einstellungen.",
+        "replace_used_by": "**Verwendet von:** {used_by}. Dashboards werden nicht durchsucht.",
         "missing_entities": "**Entitäten ohne Daten:** {new_provider} liefert keine Daten für diese Entitäten. Sie bleiben mit ihrem Verlauf erhalten, sind aber nicht verfügbar: {entities}.",
         "price_parts": "**Prüfe deine Preisbestandteile.** Der Preis von {new_provider} enthält: {new_parts}. Der von {provider} enthält: {old_parts}.",
         "no_exchange_price": "**Kein Börsenpreis mehr.** {new_provider} nennt den Börsenpreis nicht. Prozentsätze davon, Aufschläge, die staatliche Förderung und ein fester Energiepreis zählen nicht mehr, und eine Einspeisevergütung ohne festen Betrag hat keinen Wert.",
         "currency": "**Die Währung wechselt von {old_currency} zu {new_currency}.** Eingegebene Beträge behalten ihre Zahl und gelten nun in {new_currency}, die Anzeigeeinheit wird auf die übliche zurückgesetzt, und Home Assistant fragt eventuell, was mit den bisherigen Statistiken geschehen soll.",
-        "empty_entry": "{entry} bleibt ohne Zuhause eingerichtet. Lösche den Eintrag unter Geräte & Dienste, wenn du ihn nicht mehr brauchst.",
-        "move_hint": "Um ein vorhandenes Zuhause hierher zu übernehmen, wähle nichts aus und dann in den Einstellungen dieses Zuhauses **Preisquelle wechseln**."
+        "empty_entry": "{entry} bleibt ohne Zuhause eingerichtet. Lösche den Eintrag unter Geräte & Dienste, wenn du ihn nicht mehr brauchst."
       }
     },
     "exchange_service": {
@@ -7888,9 +8002,6 @@
     },
     "move_source": {
       "options": {
-        "none_set_up": "Es ist keine andere Preisquelle eingerichtet.",
-        "taken": "{source}: Alle Zuhause des Kontos sind dort schon eingerichtet.",
-        "no_homes": "{source}: Das Konto hat kein Zuhause.",
         "failed": "{source}: konnte nicht gefragt werden ({reason}).",
         "reason_auth": "die Anmeldung wird nicht mehr akzeptiert",
         "reason_connection": "keine Verbindung",
@@ -7898,9 +8009,8 @@
         "reason_service_error": "hat mit einem Fehler geantwortet",
         "reason_unknown": "unerwarteter Fehler",
         "reason_source_unavailable": "gerade nicht verfügbar, siehe Geräte & Dienste",
-        "help_taken": "Ein Zuhause, das bei der anderen Quelle schon eingerichtet ist, musst du dort zuerst entfernen.",
-        "help_add": "Eine weitere Quelle fügst du über **Integration hinzufügen** hinzu und wählst dort kein Zuhause aus. Öffne danach diese Seite erneut.",
-        "stale": "{source}: konnte nicht gefragt werden ({reason}), daher ist dies der letzte bekannte Stand."
+        "stale": "{source}: konnte nicht gefragt werden ({reason}), daher ist dies der letzte bekannte Stand.",
+        "set_up": "– schon als „{title}“ eingerichtet, würde ersetzt"
       }
     },
     "fees": {
@@ -7946,6 +8056,11 @@
         "account_to_choose": "bei `{new}` wählst du dein Tibber-Konto hier",
         "maybe_renamed_attribute": "`{entity}`: Falls das Attribut `{found}` von hier stammt, heißt es jetzt `{use}`",
         "maybe_minutes": "`{entity}`: Falls das Attribut `{found}` von hier stammt, enthält es jetzt Minuten, vorher waren es Sekunden"
+      }
+    },
+    "move_target": {
+      "options": {
+        "another": "{source}, anderes Konto"
       }
     }
   }

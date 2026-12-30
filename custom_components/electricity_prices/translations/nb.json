@@ -41,7 +41,7 @@
       },
       "homes": {
         "title": "Velg hjem",
-        "description": "{provider} har disse hjemmene på kontoen din. Hvert hjem får sin egen enhet, egne entiteter og egne innstillinger.{move_hint}",
+        "description": "{provider} har disse hjemmene på kontoen din. Hvert hjem får sin egen enhet, egne entiteter og egne innstillinger.",
         "data": {
           "homes": "Hjem"
         },
@@ -102,7 +102,7 @@
       },
       "zones": {
         "title": "Velg prisområdet ditt",
-        "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.{move_hint}",
+        "description": "Alle i et prisområde har samme børspris. For områder utenfor euroen regnes prisene om med kursen til Den europeiske sentralbanken.",
         "data": {
           "homes": "Prisområder"
         },
@@ -655,19 +655,22 @@
         },
         "change_source": {
           "title": "🔁 Bytt priskilde",
-          "description": "Velg hvilket hjem hos en annen priskilde dette hjemmet skal flytte til. Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.{note}",
+          "description": "Hvor skal dette hjemmet flytte fra {provider}? Innstillinger, priskomponenter, entitets-ID-er, navn og historikk beholdes.{note}",
           "data": {
-            "source_home": "Ny priskilde"
+            "source_target": "Ny priskilde"
           },
           "data_description": {
-            "source_home": "Prisområder hos priskildene du har lagt til, og hjemmene deres som du ikke bruker ennå. Et område kan ha flere hjem."
+            "source_target": "En konto du har satt opp, eller en priskilde du logger inn hos. Ingenting endres eller lagres før du bekrefter byttet."
           },
-          "submit": "Neste"
+          "submit": "Fortsett"
         },
         "change_source_confirm": {
           "title": "🔁 Bytt priskilde",
           "description": "**{home}** flytter fra {provider} til {new_provider}.\n\nInnstillinger, priskomponenter, entitets-ID-er, navn, områder og historikk beholdes, og tidsreisevisningene også.\n\nEn handling som angir kontoen med `entry_id`, trenger deretter ID-en til {new_provider}. Så lenge begge kontoene er satt opp, trenger også `electricity_prices.refresh_user_data` `entry_id` der den før kunne utelates.\n\n{changes}",
-          "submit": "Bytt priskilde"
+          "submit": "Bytt priskilde",
+          "data": {
+            "confirm_replace": "Ja, fjern hjemmet som allerede er satt opp der"
+          }
         },
         "price_forecast": {
           "title": "🔮 Prisprognose",
@@ -719,6 +722,91 @@
             "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
           },
           "submit": "Fortsett"
+        },
+        "tibber": {
+          "title": "Skriv inn API-token",
+          "description": "Sett opp Electricity Prices & Planning.\n\nFor å generere et API-tilgangstoken, besøk [{tibber_url}]({tibber_url}).\n\nUtenfor Tyskland og Nederland kan Tibbers pris mangle nettleien og noen avgifter; legg dem inn under **Priskomponenter** etter oppsettet.",
+          "data": {
+            "access_token": "API-tilgangstoken"
+          },
+          "data_description": {
+            "access_token": "Ditt personlige tilgangstoken fra Tibbers utviklerside som er lenket ovenfor."
+          },
+          "submit": "Valider token"
+        },
+        "octopus_germany": {
+          "title": "Logg inn hos Octopus Energy Germany",
+          "description": "For kunder hos Octopus Energy i Tyskland med fast, tidsavhengig eller dynamisk strømavtale. Skriv inn innloggingen til Octopus-appen eller -nettstedet.\n\nTidsavhengige og dynamiske avtaler er ikke prøvd med en ekte konto ennå. Octopus har varslet at denne typen innlogging forsvinner på et tidspunkt.",
+          "data": {
+            "email": "E-post",
+            "password": "Passord"
+          },
+          "data_description": {
+            "email": "E-postadressen til Octopus-kontoen din.",
+            "password": "Home Assistant lagrer passordet, fordi Octopus ber om det igjen med jevne mellomrom."
+          },
+          "submit": "Logg inn"
+        },
+        "exchange": {
+          "title": "Børspriser",
+          "description": "{note}\n\n{services}{lacking}\n\nDette er **børspriser uten avgifter og nettleie**. Det siste trinnet i oppsettet spør om dem. Med fast pris og uten innmatingsbetaling til børspris sparer du ingen penger på å planlegge, men du ser når det er mye strøm.",
+          "data": {
+            "service_1": "Første tjeneste",
+            "service_2": "Andre tjeneste (valgfritt)",
+            "service_3": "Tredje tjeneste (valgfritt)"
+          },
+          "data_description": {
+            "service_1": "Spørres om hver pris.",
+            "service_2": "Spørres når den første svikter eller mangler priser.",
+            "service_3": "Spørres når heller ikke den andre leverer."
+          },
+          "submit": "Fortsett"
+        },
+        "service_entsoe": {
+          "title": "Børspriser fra ENTSO-E",
+          "description": "For avtaler som følger strømbørsen, i nesten hele Europa. Prisene for neste dag kommer fra transparensplattformen til de europeiske nettoperatørene, med ditt eget gratis token.\n\n1. Registrer deg på [{entsoe_url}]({entsoe_url}).\n2. Send en e-post til {entsoe_mail} med emnet «Restful API access» og den registrerte e-postadressen din i teksten. Svaret kan ta tre virkedager.\n3. Opprett tokenet på nettstedet under **My Account**.",
+          "data": {
+            "security_token": "Sikkerhetstoken"
+          },
+          "data_description": {
+            "security_token": "Sikkerhetstokenet fra kontoen din hos ENTSO-E."
+          },
+          "submit": "Fortsett"
+        },
+        "service_nord_pool": {
+          "title": "Børspriser fra Nord Pool",
+          "description": "**Vilkårene for Nord Pools nettsted tillater ikke automatisk henting av data.** Tilgangen kan bli sperret når som helst, og du bruker denne tjenesten på egen risiko. For de fleste prisområder er SMARD eller ENTSO-E alternativet.",
+          "data": {
+            "confirm": "Jeg tar denne risikoen"
+          },
+          "data_description": {
+            "confirm": "Uten denne bekreftelsen går ikke oppsettet videre."
+          },
+          "submit": "Fortsett"
+        },
+        "change_source_zone": {
+          "title": "🔁 Bytt priskilde",
+          "data": {
+            "home_id": "Prisområde"
+          },
+          "data_description": {
+            "home_id": "Prisområdet hjemmet ligger i."
+          },
+          "submit": "Fortsett"
+        },
+        "change_source_home": {
+          "title": "🔁 Bytt priskilde",
+          "description": "Velg hjemmet hos {new_provider} som dette hjemmet skal flytte til.{note}",
+          "data": {
+            "source_home": "Hjem"
+          },
+          "data_description": {
+            "source_home": "Du kan også velge et hjem som allerede er satt opp der: Det fjernes etter at du har bekreftet. Flere hjem kan ligge i samme prisområde."
+          },
+          "submit": "Fortsett"
+        },
+        "change_source_progress": {
+          "title": "🔁 Bytt priskilde"
         }
       },
       "error": {
@@ -751,11 +839,23 @@
         "missing_fixed_price": "{provider} oppgir ikke børsprisen. Legg til en fast betaling med en verdi, eller slå av innmatingsprisen.",
         "empty_fixed_price": "Skriv inn verdien av den faste betalingen, eller slett oppføringen hvis du får børsprisen.",
         "no_prices": "{new_provider} har ingen pris for nåværende tidspunkt. Prøv igjen senere.",
-        "connection": "{new_provider} kan ikke nås. Prøv igjen senere.",
+        "connection": "Kunne ikke koble til {provider}. Vennligst sjekk internettforbindelsen din.",
         "invalid_server_url": "Skriv inn en adresse som begynner med http eller https, uten brukernavn, passord eller spørrestreng.",
-        "auth": "{new_provider} godtar ikke lenger innloggingen. Forny den der først.",
-        "rate_limited": "{new_provider} begrenser forespørslene akkurat nå. Prøv igjen senere.",
-        "service_error": "{new_provider} svarte med en feil. Prøv igjen senere."
+        "auth": "{provider} godtar ikke disse tilgangsdataene.",
+        "rate_limited": "{provider} begrenser antall forespørsler akkurat nå. Tilkoblingen din fungerer; vent noen minutter og prøv igjen.",
+        "service_error": "{provider} ble nådd, men svarte med en feil. Dette er som regel et midlertidig problem hos {provider}; prøv igjen om noen minutter.",
+        "confirm_replace_required": "Kryss av for å fortsette: Hjemmet som allerede er satt opp der, blir fjernet.",
+        "source_replaced_changed": "Hjemmet hos den nye kilden har endret seg i mellomtiden. Les igjen hva som blir fjernet.",
+        "unknown": "Uventet feil",
+        "not_confirmed": "Kryss av for å gå videre, eller lukk dialogen og start uten Nord Pool.",
+        "duplicate_service": "Velg hver tjeneste bare én gang.",
+        "zone_not_covered": "Ingen av de valgte tjenestene har prisområdet til: {homes}.",
+        "same_account": "Hjemmet henter allerede prisene fra denne kontoen.",
+        "new_auth": "{new_provider} godtar ikke lenger innloggingen. Forny den der først.",
+        "new_connection": "{new_provider} kan ikke nås. Prøv igjen senere.",
+        "new_rate_limited": "{new_provider} begrenser forespørslene akkurat nå. Prøv igjen senere.",
+        "new_service_error": "{new_provider} svarte med en feil. Prøv igjen senere.",
+        "new_unknown": "Uventet feil"
       },
       "abort": {
         "already_configured": "Alle hjemmene på {provider}-kontoen din er allerede lagt til.",
@@ -767,13 +867,22 @@
         "reset_cancelled": "Tilbakestilling avbrutt. Ingen endringer ble gjort i konfigurasjonen din.",
         "reset_successful": "✅ Alle innstillinger har blitt tilbakestilt til fabrikkstandard. Konfigurasjonen din er nå som en ny installasjon.",
         "finished": "Konfigurasjon fullført.",
-        "no_other_source": "Det finnes ingen ledig bolig og ikke noe prisområde å flytte til.\n\n{details}",
         "source_changed": "✅ Hjemmet henter nå prisene fra {new_provider}.",
         "source_change_failed": "Priskilden kunne ikke byttes. Hjemmet bruker fortsatt {provider}; loggen forklarer hvorfor.",
         "source_change_not_now": "Byttet kan ikke starte akkurat nå: en av de to priskildene er ikke lastet inn. Sjekk begge under Enheter og tjenester, og prøv deretter igjen. Ingenting er endret.",
-        "source_home_taken": "Dette hjemmet er i mellomtiden lagt til hos {new_provider}. Ingenting ble endret.",
+        "source_home_taken": "Dette hjemmet er lagt til hos {new_provider} i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt for å erstatte det.",
         "source_change_interrupted": "{new_provider} har allerede en kopi av dette hjemmet fra et bytte som ble avbrutt. Start Home Assistant på nytt, det fullfører byttet, og prøv deretter igjen.",
-        "source_gone": "Denne oppføringen bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern den og legg til integrasjonen på nytt med **Børspriser**."
+        "source_gone": "Denne oppføringen bruker en priskilde som ikke finnes i denne versjonen lenger. Fjern den og legg til integrasjonen på nytt med **Børspriser**.",
+        "source_replaced_changed": "Hjemmet hos {new_provider} som skulle erstattes, har endret seg i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt.",
+        "no_homes": "Denne {provider}-kontoen har ingen hjem.",
+        "source_account_added": "Kontoen hos {new_provider} er satt opp i mellomtiden. Ingenting ble endret. Åpne denne siden på nytt og velg den i listen.",
+        "source_change_running": "Et annet hjem flytter akkurat nå fra eller til en av disse kontoene. Ingenting ble endret. Prøv igjen om litt.",
+        "source_change_stopped": "Byttet ble avbrutt: Noe endret seg mens hjemmet flyttet, eller ikke alt kunne tas tilbake. Ingenting du ikke har bekreftet, ble slettet. Start Home Assistant på nytt og se deretter på begge kontoene under Enheter og tjenester; loggen sier hva som skjedde.",
+        "source_home_removed": "Hjemmet ble fjernet mens det flyttet, så byttet ble avbrutt. Ingenting ved hjemmet hos {new_provider} ble endret."
+      },
+      "progress": {
+        "check_token": "{provider} kontrollerer tokenet ditt. Det kan ta opptil ett minutt.",
+        "change_source": "Hjemmet flyttes. Det tar et øyeblikk. Lukker du dette vinduet, fortsetter byttet."
       }
     },
     "time_travel": {
@@ -6176,6 +6285,10 @@
           }
         }
       }
+    },
+    "source_change_failed": {
+      "title": "Priskilden til «{home}» ble ikke byttet",
+      "description": "Byttet av «{home}» fra {provider} til {new_provider} virket ikke. Se på begge kontoene under Enheter og tjenester; loggen sier hvorfor. Start byttet på nytt i innstillingene for hjemmet."
     }
   },
   "exceptions": {
@@ -7850,12 +7963,13 @@
     },
     "source_change": {
       "options": {
+        "replace": "⚠️ **{replaced} hos {new_provider} blir fjernet.** Entitetene, historikken deres og innstillingene slettes for godt. Entiteter: {replaced_entities}. Tidsreisevisninger: {replaced_views}. Automasjoner og dashbord som bruker entitetene, slutter å virke. Hjemmet som flytter, overtar prisene og beholder sine egne entiteter og innstillinger.",
+        "replace_used_by": "**Brukes av:** {used_by}. Dashbord blir ikke gjennomsøkt.",
         "missing_entities": "**Entiteter uten data:** {new_provider} har ingen data for disse entitetene. De beholdes med historikken, men er utilgjengelige: {entities}.",
         "price_parts": "**Kontroller priskomponentene dine.** Prisen fra {new_provider} inneholder: {new_parts}. Prisen fra {provider} inneholder: {old_parts}.",
         "no_exchange_price": "**Ingen børspris lenger.** {new_provider} oppgir ikke børsprisen. Prosenter av den, påslag, strømstøtte og fast energipris teller ikke lenger, og en innmatingspris uten fast betaling har ingen verdi.",
         "currency": "**Valutaen endres fra {old_currency} til {new_currency}.** Beløpene du har angitt beholder tallene sine og gjelder nå i {new_currency}, visningsenheten tilbakestilles til den vanlige, og Home Assistant kan spørre hva som skal skje med statistikken så langt.",
-        "empty_entry": "{entry} forblir satt opp uten hjem. Slett oppføringen under Enheter og tjenester hvis du ikke trenger den lenger.",
-        "move_hint": "For å flytte et hjem du allerede har hit, velg ingenting og deretter **Bytt priskilde** i innstillingene for det hjemmet."
+        "empty_entry": "{entry} forblir satt opp uten hjem. Slett oppføringen under Enheter og tjenester hvis du ikke trenger den lenger."
       }
     },
     "exchange_service": {
@@ -7888,9 +8002,6 @@
     },
     "move_source": {
       "options": {
-        "none_set_up": "Ingen annen priskilde er satt opp.",
-        "taken": "{source}: alle boligene på kontoen er allerede satt opp.",
-        "no_homes": "{source}: kontoen har ingen bolig.",
         "failed": "{source}: kunne ikke spørres ({reason}).",
         "reason_auth": "innloggingen godtas ikke lenger",
         "reason_connection": "ingen forbindelse",
@@ -7898,9 +8009,8 @@
         "reason_service_error": "svarte med en feil",
         "reason_unknown": "uventet feil",
         "reason_source_unavailable": "ikke tilgjengelig nå, se Enheter og tjenester",
-        "help_taken": "Vil du flytte til en bolig som allerede er satt opp hos den andre kilden, må du fjerne den der først.",
-        "help_add": "En ny kilde legger du til med **Legg til integrasjon** uten å velge en bolig der. Åpne så denne siden igjen.",
-        "stale": "{source}: kunne ikke spørres ({reason}), så dette er det sist kjente."
+        "stale": "{source}: kunne ikke spørres ({reason}), så dette er det sist kjente.",
+        "set_up": "– allerede satt opp som «{title}», blir erstattet"
       }
     },
     "fees": {
@@ -7946,6 +8056,11 @@
         "account_to_choose": "i `{new}` velger du Tibber-kontoen din her",
         "maybe_renamed_attribute": "`{entity}`: hvis attributtet `{found}` leses herfra, heter det nå `{use}`",
         "maybe_minutes": "`{entity}`: hvis attributtet `{found}` leses herfra, er det nå i minutter, før var det sekunder"
+      }
+    },
+    "move_target": {
+      "options": {
+        "another": "{source}, en annen konto"
       }
     }
   }

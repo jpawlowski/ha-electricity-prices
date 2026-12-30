@@ -36,7 +36,15 @@ paths:
 - Callers import from the `schemas` and `validators` packages, so export a new function in their `__init__.py`.
 - **A home changes its price source through `config_flow_handler/source_change.py`**, and `utils/registry_move.py`
   moves its devices and registry entries; whatever else belongs to a home or a view has to move there too.
-  Source: docs/development/decisions/20261229-move-home-between-sources.md
+  Source: docs/development/decisions/20261230-replace-home-by-moving-beside-it.md
+- **A home that replaces a set-up one moves beside it**, under a new key; the other is removed only after the new source
+  has set up the moved one. Nothing of it may be removed earlier, and nothing the user did not confirm.
+  Source: docs/development/decisions/20261230-replace-home-by-moving-beside-it.md
+- **A move holds both accounts while it runs** (`is_moving()`), and taking one back never removes a subentry that still
+  has registry entries, nor moves a device while an entity of it could not go back.
+  Source: docs/development/decisions/20261230-replace-home-by-moving-beside-it.md
+- **A step both the setup and a home's dialog show is a mixin** (`credential_steps.py`, `exchange_flow.py`, `fees.py`);
+  its texts stand under `config` and `config_subentries.home` alike, which `tests/test_translation_placeholders.py` checks.
 - **`home_id` is not unique: several homes can be in one price zone.** Whatever must differ between homes (unique IDs,
   device identifiers, the link of a view) comes from `home_config.key`; a home is added with `new_home_key()`.
   Source: docs/development/decisions/20261229-several-homes-per-price-zone.md

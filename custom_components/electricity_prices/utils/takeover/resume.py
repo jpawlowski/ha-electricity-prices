@@ -60,7 +60,10 @@ def _offer_to_delete(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[
 
     The old integration itself may only go once it has no home left that is not here.
     """
-    left = [old for old_id in old_ids if (old := hass.config_entries.async_get_entry(old_id))]
+    offered = ir.async_get(hass).async_get_issue(DOMAIN, f"takeover_old_entries_{entry.entry_id}")
+    earlier = str((offered.data or {}).get("old_entries", "")).split(",") if offered else []
+    ids = dict.fromkeys([*earlier, *old_ids])
+    left = [old for old_id in ids if (old := hass.config_entries.async_get_entry(old_id))]
     if not left:
         return
     ir.async_create_issue(
@@ -75,6 +78,24 @@ def _offer_to_delete(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[
         translation_placeholders={"homes": ", ".join(old.title for old in left)},
         data={"old_entries": ",".join(old.entry_id for old in left)},
     )
+
+
+@callback
+def settle_replaced_takeover(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[str]) -> None:
+    """
+    Conclude the takeover of old entries whose home leaves the entry before a start could.
+
+    It moved to another account or was replaced, so there is nothing left to bring back. The offer to delete the old
+    entries comes now.
+    """
+    takeover = read_note(entry)
+    moved = [
+        old_id for old_id in old_ids if takeover.get(old_id, {}).get("phase") == ElectricityPricesTakeoverPhase.MOVED
+    ]
+    if not moved:
+        return
+    _offer_to_delete(hass, entry, moved)
+    write_note(hass, entry, {old_id: noted for old_id, noted in takeover.items() if old_id not in moved})
 
 
 async def async_delete_old_entries(hass: HomeAssistant, old_ids: Iterable[str]) -> None:

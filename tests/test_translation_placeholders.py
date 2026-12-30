@@ -74,3 +74,28 @@ def test_every_locale_uses_the_same_placeholders() -> None:
     ]
 
     assert not mismatches, f"placeholders differ from en.json: {mismatches}"
+
+
+# The steps of the setup that the dialog of a home shows again when the home moves to an account that is new
+SHARED_STEPS = (
+    "tibber",
+    "octopus_germany",
+    "exchange",
+    "service_entsoe",
+    "service_nord_pool",
+    "fees",
+    "fees_components",
+)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("path", _locale_files(), ids=lambda p: p.stem)
+def test_the_dialog_of_a_home_has_the_texts_of_the_setup(path: Path) -> None:
+    """Home Assistant keeps the texts of the two flows apart, and they must not drift."""
+    texts = json.loads(path.read_text(encoding="utf-8"))
+    setup, home = texts["config"], texts["config_subentries"]["home"]
+
+    assert {step: home["step"][step] for step in SHARED_STEPS} == {step: setup["step"][step] for step in SHARED_STEPS}
+    shared_errors = home["error"].keys() & setup["error"].keys()
+    assert {key: home["error"][key] for key in shared_errors} == {key: setup["error"][key] for key in shared_errors}
+    assert home["progress"]["check_token"] == setup["progress"]["check_token"]

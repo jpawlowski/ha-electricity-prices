@@ -41,15 +41,22 @@ Open the **⋮** menu of the account and select **Reconfigure**. The new token o
 
 A home can move to another price source, for example when you change your supplier or want to be independent of it. Changing the [services of exchange prices](exchange-prices.md#setup) is no such move: select **Reconfigure** on the entry, and nothing about your homes changes. Its settings, price components, entity IDs, names, areas and history stay, and so do its [time-travel views](time-travel.md). Automations and dashboards keep working with it, with two exceptions: an action that names the account with `entry_id` needs the new one, and entities the new source has no data for are unavailable. As long as the old account stays set up, `electricity_prices.refresh_user_data` needs `entry_id`, which it can do without while there is only one account.
 
-1. Add the new source: **Settings → Devices & Services → + Add Integration → Electricity Prices & Planning**. When you are asked for homes or price zones, select **none**. Skip this step if the source is already added.
-2. Open the settings of the home that shall move and choose **🔁 Change Price Source**
-3. Select the home or price zone of the new source. A price zone that a home is in already can be chosen too
+1. Open the settings of the home that shall move and choose **🔁 Change Price Source**
+2. Say where to: an account you have set up, or a price source to sign in to. **Tibber, another account** also moves a home between two Tibber accounts
+3. For a new account, sign in as in the setup. For [exchange prices](exchange-prices.md) without an entry, choose the price zone and the services
+4. Choose the home of the account; with only one, this page is skipped. A price zone that a home is in already can be chosen too, and so can a home that is [set up there already](#replace-a-home-that-is-set-up-already)
+5. Read what changes, then select **Change price source**
+6. When you move to exchange prices and no fees and taxes are entered, say whether to enter them now or later, or to use the bare price
 
-A home of an account can be chosen only while it is not set up: remove it there first. Opening the page asks each account for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where a source does not answer, the page shows what was last known and says so. Where nothing is free, it names each other source with the reason.
-4. Read what changes, then select **Change price source**
-5. When you move to [exchange prices](exchange-prices.md) and no fees and taxes are entered, say whether to enter them now or later, or to use the bare price. The home moves after this step; if you close the window before, nothing changes
+The home moves after the last of these pages. Closing the window before changes and saves nothing; a new account gets its entry only then, and loses it again if the move fails. Closing it while the home moves does not stop the move; a failed one then appears under **Settings → Repairs**.
 
-If Home Assistant restarts in the middle of a change, it finishes it at the next start.
+Opening the page of an account that is set up asks it for its homes, so a new one is offered; open it again after a few minutes if you have just added one there. Where it does not answer, the page shows what was last known and says so.
+
+If Home Assistant restarts in the middle of a change, it finishes it at the next start. A change that [replaces a home](#replace-a-home-that-is-set-up-already) is the exception: until the new source has delivered prices, the restart takes it back, so repeat it.
+
+While a home moves, no other home can move from or to the two accounts. Adding a time-travel view to one of the homes meanwhile stops the move, and nothing you did not confirm is removed.
+
+If you remove the home that is moving while it moves, the move stops: that home is gone, and the one at the new source stays as it is.
 
 The last page tells you what to check:
 
@@ -58,7 +65,15 @@ The last page tells you what to check:
 - **Exchange price.** Not every source tells it. Without it, percentages of it and markups no longer count, and a [feed-in price](feed-in-price.md) without a fixed payment has no value.
 - **Currency.** Amounts you entered keep their numbers, so enter them again in the new currency.
 
-The old account stays set up without a home; delete it if you no longer need it.
+An old account that is left without a home stays set up; delete it if you no longer need it.
+
+### Replace a Home That Is Set Up Already
+
+You may have set up your home when you added the new source. Choose it all the same: the home that moves takes over its prices and keeps its own entities, IDs, names, areas, settings, views and history. The other one is removed with its time-travel views, device and entities, and **their history and settings are deleted for good**. Automations and dashboards that use its entities stop working.
+
+The last page says how many entities and views that are, and names the automations, scripts and scenes that use them; dashboards are not searched. Tick the box to go on.
+
+Nothing of the other home is removed before the new source has delivered prices for the home that moves. If that fails, or Home Assistant restarts before, both homes are as they were.
 
 ## Settings of a Home
 
