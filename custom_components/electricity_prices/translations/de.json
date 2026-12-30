@@ -7543,7 +7543,7 @@
         },
         "expected_discharge_price": {
           "name": "Erwarteter Entladepreis",
-          "description": "Erwarteter Wert jeder entladenen kWh. Intervalle über dem Break-even-Preis können gefiltert werden, wenn Für Entladung reservieren aktiviert ist."
+          "description": "Erwarteter Wert jeder entladenen kWh. Intervalle über dem Break-even-Preis können gefiltert werden, wenn Für Entladung reservieren aktiviert ist. Verwendet die gewählte Preiseinheit."
         },
         "reserve_for_discharge": {
           "name": "Für Entladung reservieren",

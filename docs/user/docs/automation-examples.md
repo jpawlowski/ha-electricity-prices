@@ -1183,7 +1183,7 @@ automation:
                 # Flat day → charge if price is below absolute threshold
                 - condition: numeric_state
                   entity_id: sensor.<home_name>_current_electricity_price
-                  below: 0.18
+                  below: 18
       action:
           - service: switch.turn_on
             target:

@@ -18,7 +18,7 @@ If you already know the duration in minutes and just need the cheapest time wind
 | EV with 3-phase charger: "Use 1/2/3 phases as needed" | `charge_power_steps_w: [1380, 4140, 11000]` |
 | Battery with modulation: "30 W – 1200 W continuous" | `min_charge_power_w: 30`, `max_charge_power_w: 1200` |
 | Deadline-aware: "At least 50% before next peak" | `must_reach_soc_percent: 50`, `must_reach_by_event: next_peak_period` |
-| Arbitrage: "Only charge if later discharge is profitable" | `expected_discharge_price: 0.28`, `reserve_for_discharge: true` |
+| Arbitrage: "Only charge if later discharge is profitable" | `expected_discharge_price: 28` (ct/kWh), `reserve_for_discharge: true` |
 
 ## Required Inputs
 
@@ -120,7 +120,7 @@ data:
   target_soc_percent: 100
   charging_efficiency: 0.92
   discharging_efficiency: 0.92
-  expected_discharge_price: 0.28   # ct/kWh value expected when discharging
+  expected_discharge_price: 28   # ct/kWh expected when discharging, in the price unit of your home
   reserve_for_discharge: true
   max_charge_power_w: 3000
   search_scope: next_48h

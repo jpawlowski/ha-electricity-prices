@@ -7543,7 +7543,7 @@
         },
         "expected_discharge_price": {
           "name": "Verwachte ontladingsprijs",
-          "description": "Verwachte waarde van elke ontladen kWh. Intervallen boven de break-evenprijs kunnen worden gefilterd wanneer Reserveren voor ontladen is ingeschakeld."
+          "description": "Verwachte waarde van elke ontladen kWh. Intervallen boven de break-evenprijs kunnen worden gefilterd wanneer Reserveren voor ontladen is ingeschakeld. Gebruikt de geselecteerde prijseenheid."
         },
         "reserve_for_discharge": {
           "name": "Reserveren voor ontladen",

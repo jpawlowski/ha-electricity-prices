@@ -7543,7 +7543,7 @@
         },
         "expected_discharge_price": {
           "name": "Expected Discharge Price",
-          "description": "Expected value of each discharged kWh. Intervals above the break-even price can be filtered when Reserve For Discharge is enabled."
+          "description": "Expected value of each discharged kWh. Intervals above the break-even price can be filtered when Reserve For Discharge is enabled. Uses the selected price unit."
         },
         "reserve_for_discharge": {
           "name": "Reserve For Discharge",

@@ -7543,7 +7543,7 @@
         },
         "expected_discharge_price": {
           "name": "Förväntat urladdningspris",
-          "description": "Förväntat värde av varje urladdad kWh. Intervall över balanspriset kan filtreras när Reservera för urladdning är aktiverat."
+          "description": "Förväntat värde av varje urladdad kWh. Intervall över balanspriset kan filtreras när Reservera för urladdning är aktiverat. Använder den valda prisenheten."
         },
         "reserve_for_discharge": {
           "name": "Reservera för urladdning",

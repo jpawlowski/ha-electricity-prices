@@ -7543,7 +7543,7 @@
         },
         "expected_discharge_price": {
           "name": "Forventet utladingspris",
-          "description": "Forventet verdi av hver utladede kWh. Intervaller over balansprisen kan filtreres når Reserver for utlading er aktivert."
+          "description": "Forventet verdi av hver utladede kWh. Intervaller over balansprisen kan filtreres når Reserver for utlading er aktivert. Bruker den valgte prisenheten."
         },
         "reserve_for_discharge": {
           "name": "Reserver for utlading",
