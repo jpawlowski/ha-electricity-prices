@@ -54,6 +54,7 @@ custom_components/electricity_prices/
 ├── logic/                   # Computation without Home Assistant, called by coordinator/ and service_actions/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
 │   ├── charging/            # The plan_charging and plan_battery planners
+│   ├── battery/             # Plans a battery from prices, consumption and sun; its docstring gives the shape of a plan
 │   ├── price/               # Price components, levels, volatility, ratings, gap tolerance, aggregation, price trend
 │   ├── stats.py, trend.py, price_window.py, subscription.py
 │   ├── const.py             # The constants it needs; const.py re-exports them
