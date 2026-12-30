@@ -68,6 +68,8 @@ import {
   entityPriceDecimals,
   homePeriods,
   priceState,
+  withPredicted,
+  predictedPrices,
   priceUnit,
   quarterSeries,
   quarterSlots,
@@ -75,11 +77,11 @@ import {
 } from "./data.js";
 import { dayBounds, homeCalendar, localFloor, sameClockDayBefore, zoneOffset } from "./time.js";
 import { ACTION_BUTTON_STYLE, BASE_STYLE, LIVE_DOT_STYLE, NO_CONTAINER_QUERIES } from "./styles.js";
-import { ElectricityPricesCardBase, loadEditors, validateWindowCards } from "./base.js";
+import { ElectricityPricesCardBase, editorElement, validateWindowCards } from "./base.js";
 
 // The views a card can offer; yesterday only where asked for (in `views`, or in tomorrow's place
 // until its prices are in: `tomorrow_pending: yesterday`)
-const CHART_VIEWS = ["outlook", "yesterday", "today", "tomorrow", "two_days"];
+const CHART_VIEWS = ["outlook", "yesterday", "today", "tomorrow", "two_days", "later"];
 export const CHART_DEFAULT_VIEWS = ["outlook", "today", "tomorrow", "two_days"];
 // Until tomorrow's prices are in, its tab says when they usually come, is left out, or makes way
 // for yesterday's (so the tabs stay as many and where they are)
@@ -176,6 +178,7 @@ export const CHART_VIEW_ICONS = {
   today: "mdi:calendar-today",
   tomorrow: "mdi:calendar-arrow-right",
   two_days: "mdi:calendar-range",
+  later: "mdi:calendar-question",
 };
 // Own colors per state and mode, for the line (`line_colors`) and the area (`fill_colors`), e.g.
 // `line_colors: { cheap_dark: "#2ecc71" }`. The line's: its one color, below and above the
@@ -210,6 +213,7 @@ const CHART_DEFAULTS = {
   price_unit: "auto",
   price_source: "total",
   price_source_switch: false,
+  price_forecast: true,
   // What a fed-in kilowatt hour brings, as a second line beside the price to pay
   feed_in_line: false,
   time_zone: DEFAULTS.time_zone,
@@ -774,6 +778,11 @@ const CHART_STYLE = `
   .plot .reference { stroke: var(--secondary-text-color); stroke-width: 1.25; stroke-dasharray: 4 4; opacity: 0.7; fill: none; }
   .plot .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
   /* The day before, to compare with: behind the curve, quiet */
+  /* Predicted prices: dashed and pale, so that they never pass for published ones */
+  .plot path.line.predicted { stroke: var(--secondary-text-color, #727272); stroke-dasharray: 5 4; opacity: 0.85; }
+  .plot path.feed-in-line.predicted { stroke-dasharray: 2 4; opacity: 0.6; }
+  .plot .predicted-divider { stroke: var(--secondary-text-color, #727272); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.55; }
+  .plot text.predicted-label { font-style: italic; fill: var(--secondary-text-color, #727272); }
   .plot .feed-in-line { fill: none; stroke: var(--electricity-prices-feed-in-color, #1e88e5); stroke-width: 1.75;
                         stroke-linejoin: round; }
   .chip.feed-in { color: var(--electricity-prices-feed-in-color, #1e88e5); }
@@ -931,15 +940,17 @@ export function chartViewName(t, view) {
  * yesterday has a tab of its own), in time's order: before today, else where tomorrow was. With
  * `all`, everything the card can show (tomorrow and its stand-in: the editor's panels)
  */
-export function chartViews(config, { tomorrowKnown = false, all = false }) {
+export function chartViews(config, { tomorrowKnown = false, laterKnown = false, all = false }) {
   const listed = Array.isArray(config.views) && config.views.length ? config.views : CHART_DEFAULT_VIEWS;
   const pending = config.tomorrow_pending;
   const waiting = listed.includes("tomorrow") && !tomorrowKnown && Boolean(pending) && pending !== "placeholder";
-  const views = waiting && !all ? listed.filter((view) => view !== "tomorrow") : [...listed];
+  // The days after tomorrow (only where listed) are there as long as predicted prices reach them
+  const views = listed.filter((view) => all || ((view !== "tomorrow" || !waiting) && (view !== "later" || laterKnown)));
   if (waiting && pending === "yesterday" && !listed.includes("yesterday")) {
     views.splice(views.includes("today") ? views.indexOf("today") : listed.indexOf("tomorrow"), 0, "yesterday");
   }
-  return views;
+  // Nothing left to show: a card of the days after tomorrow alone, without a forecast, says so
+  return views.length || !listed.includes("later") ? views : ["later"];
 }
 
 // A style's name: "Line price level · area below/above ⌀ of the view · ⌀ line"
@@ -1375,7 +1386,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       root.querySelector(".styles").hidden = true;
       return;
     }
-    const views = chartViews(this._config, { tomorrowKnown: this._tomorrowShown() });
+    const views = chartViews(this._config, this._viewsKnown());
     this._views = views;
     if (!views.includes(this._view)) this._view = views[0];
     const resolution = this._resolution();
@@ -1494,6 +1505,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const yesterday = dateOf(todayStart - 1);
     const yesterdayStart = dayBounds(yesterday, zone)[0];
     const end = start + (last + 1) * step;
+    const forecast = this._config.price_forecast !== false && entities.forecast && this._hass.states[entities.forecast];
+    const predicted = predictedPrices(forecast, stateObj, this._config.price_unit, this._priceSource(), end);
     const tomorrowState = entities.tomorrow && this._hass.states[entities.tomorrow];
     const days = scalePrices(stateObj.attributes.outlook_days || [], factor);
     const averageKind = averageKindOf(this._config, days);
@@ -1509,6 +1522,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       // The base currency's unit rate (€/kWh), for sums in the subunit that grow large
       baseUnit: units ? units.base : undefined,
       end,
+      predicted,
       yesterday,
       today,
       tomorrow,
@@ -1548,10 +1562,13 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // Both days: today and tomorrow, until tomorrow's prices are in yesterday and today
     if (view === "two_days")
       return this._tomorrowShown() ? [d.todayStart, d.dayAfter] : [d.yesterdayStart, d.tomorrowStart];
-    // Outlook: from shortly before now to the last price known (at least the end of today)
+    // The days after tomorrow: predicted only
+    if (view === "later") return [d.dayAfter, Math.max(d.predicted?.end ?? 0, d.dayAfter)];
+    // Outlook: from shortly before now to the last price known (at least the end of today), with
+    // predicted prices to the end of tomorrow at most
     const size = resolution === "hour" ? HOUR_MS : d.step;
     const from = Math.max(localFloor(now, size, d.zone) - CHART_BEFORE_NOW_MS, d.start);
-    return [from, Math.max(d.end, d.tomorrowStart)];
+    return [from, Math.max(d.end, d.tomorrowStart, Math.min(d.predicted?.end ?? 0, d.dayAfter))];
   }
 
   // A day's cheapest and dearest clock hour (their quarters' average), of the whole day
@@ -1566,19 +1583,27 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     ];
   }
 
-  // The quarter hours of a stretch, or its clock hours (whole) with their quarters' average and level
+  // The quarter hours of a stretch, or its clock hours (whole) with their quarters' average and
+  // level; after the published prices the predicted ones
   _slots(from, to, resolution, prices) {
     const d = prices ? { ...this._data, prices } : this._data;
-    if (resolution !== "hour") return quarterSlots(d, from, to, d.step, d.averageKind);
-    const start = localFloor(from, HOUR_MS, d.zone);
-    return quarterSlots(d, start, localFloor(to - 1, HOUR_MS, d.zone) + HOUR_MS, HOUR_MS, d.averageKind);
+    const hourly = resolution === "hour";
+    const slots = quarterSlots(
+      d,
+      hourly ? localFloor(from, HOUR_MS, d.zone) : from,
+      hourly ? localFloor(to - 1, HOUR_MS, d.zone) + HOUR_MS : to,
+      hourly ? HOUR_MS : d.step,
+      d.averageKind
+    );
+    return prices ? slots : withPredicted(slots, d.predicted?.prices, d.step, d.averageKind);
   }
 
   // The slots of the feed-in price, where the card draws it beside the price to pay
   _feedInSlots(from, to, resolution) {
     const d = this._data;
     if (!this._config.feed_in_line || !d.feedIn || this._priceSource() === "feed_in") return [];
-    return this._slots(from, to, resolution, d.feedIn);
+    const slots = this._slots(from, to, resolution, d.feedIn);
+    return withPredicted(slots, d.predicted?.feedIn, d.step, d.averageKind);
   }
 
   // The day before's price at each slot's clock time (null: not known) where the view compares;
@@ -1624,12 +1649,19 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     return capitalize(d.weekday.format(new Date(time)));
   }
 
+  // What decides which views are offered
+  _viewsKnown() {
+    const d = this._data;
+    return { tomorrowKnown: this._tomorrowShown(), laterKnown: d.predicted?.end > d.dayAfter };
+  }
+
   // Hooks for cards that add curves to this one (the energy card): whether tomorrow has something
   // to show (its prices, else the added curves), whether a stretch without prices is drawn (for the
   // added curves), room kept at the right for a second axis, whether the price curve is filled
   // below, and the SVG of the added curves
   _tomorrowShown() {
-    return this._data.tomorrowKnown;
+    const d = this._data;
+    return d.tomorrowKnown || d.predicted?.end > d.tomorrowStart;
   }
 
   _drawsWithoutPrices() {
@@ -1677,31 +1709,42 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const now = Date.now();
     const view = this._view;
     const resolution = this._resolution();
-    if (view === "tomorrow" && !this._tomorrowShown()) {
+    const noForecast = view === "later" && !(d.predicted?.end > d.dayAfter);
+    if (noForecast || (view === "tomorrow" && !this._tomorrowShown())) {
       this._geo = undefined;
-      plot.innerHTML = `<div class="placeholder">${t.tomorrow_pending}</div>`;
+      const [text, title] = noForecast
+        ? [t.predicted.none, t.predicted.none]
+        : [t.tomorrow_pending, t.detail.pending.title];
+      plot.innerHTML = `<div class="placeholder">${text}</div>`;
+      plot.setAttribute("aria-label", t.chart.label);
       plot.removeAttribute("aria-valuetext");
       if (this._config.header === "dial") {
         // (The tab says it's tomorrow)
-        this._setReadout("", "–", [this._chip(t.detail.pending.title)]);
+        this._setReadout("", "–", [this._chip(title)]);
       } else {
-        this._els.main.innerHTML = `<div class="when-line"></div><div class="value-line"><span class="pending">${t.detail.pending.title}</span></div>`;
+        this._els.main.innerHTML = `<div class="when-line"></div><div class="value-line"><span class="pending">${title}</span></div>`;
       }
       this._els.toNow.hidden = true;
       return;
     }
     const [from, to] = this._span(view, resolution, now);
     const slots = this._slots(from, to, resolution);
-    const known = slots.filter((slot) => slot.price !== null);
+    // The published prices count for averages and the like; predicted ones are only drawn
+    const priced = slots.filter((slot) => slot.price !== null);
+    const known = priced.filter((slot) => !slot.predicted);
+    plot.setAttribute(
+      "aria-label",
+      priced.length > known.length ? `${t.chart.label}, ${t.predicted.included}` : t.chart.label
+    );
     // What's over is paled where the view reaches from the past to now; a view all past
     // (yesterday) stays as clear as the others
     const isPast = (end) => from <= now && now < to && end <= now;
-    if (!known.length && !this._drawsWithoutPrices()) {
+    if (!priced.length && !this._drawsWithoutPrices()) {
       this._geo = undefined;
       plot.innerHTML = `<div class="placeholder">${t.no_data}</div>`;
       return;
     }
-    const values = known.map((slot) => slot.price);
+    const values = priced.map((slot) => slot.price);
     // The scale of the quarter hours in both resolutions (an hour's average lies within its
     // quarter hours'), over the stretch either shows (the outlook starts at the hour in hours):
     // switching between them leaves the axis where it is. A view without prices (only added
@@ -1710,9 +1753,12 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const scaleSlots = this._slots(scaleFrom, to, "quarter_hour");
     let scaleValues = scaleSlots.filter((slot) => slot.price !== null).map((slot) => slot.price);
     if (!scaleValues.length) scaleValues = d.prices.filter((price) => typeof price === "number");
-    // The ring measures against the view's own prices; the day before only widens the axis
-    const ownMin = Math.min(...scaleValues);
-    const ownMax = Math.max(...scaleValues);
+    // The ring measures against the view's own published prices (all known where the view has
+    // none); predicted ones and the day before only widen the axis
+    const published = scaleSlots.filter((slot) => slot.price !== null && !slot.predicted).map((slot) => slot.price);
+    const measure = published.length ? published : d.prices.filter((price) => typeof price === "number");
+    const ownMin = Math.min(...measure);
+    const ownMax = Math.max(...measure);
     const previous = this._previousOf(slots);
     if (previous) {
       for (const price of this._previousOf(scaleSlots)) {
@@ -1757,11 +1803,11 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     );
     const axisFormat = fixedPriceFormat(this._hass, decimals);
     // (A view without prices keeps the lines as a backdrop, without the numbers of a price axis)
-    const tickLabels = scale.ticks.map((v) => (known.length ? axisFormat(v) : ""));
+    const tickLabels = scale.ticks.map((v) => (priced.length ? axisFormat(v) : ""));
     // Up the price axis, left of its numbers and read from the bottom up: its title and unit,
     // "Price (ct/kWh)", or either alone (where asked for)
     const axisUnit = this._unitShown("axis");
-    const yLabel = !known.length
+    const yLabel = !priced.length
       ? ""
       : yTitle && axisUnit
         ? `${t.chart.axis_price} (${axisUnit})`
@@ -1841,7 +1887,12 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // of the prices shown (one level across the view) or each day's
     const style = this._style(view);
     const shownBasis = style.fill === "average_shown";
-    const shownAverage = values.length ? aggregate(values, d.averageKind) : undefined;
+    const shownAverage = known.length
+      ? aggregate(
+          known.map((slot) => slot.price),
+          d.averageKind
+        )
+      : undefined;
     const referenceShown = style.reference !== false;
     // A soft shade off each day's line, away from today (right into tomorrow, left into
     // yesterday): half an ellipse on the line, fading out every way (no edge anywhere), about two
@@ -1931,7 +1982,17 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     });
     // The dashed line: over each day's part at that day's average (with its number on it, see
     // below), in the styles that show it
-    const averageSpans = dayParts.map((day) => ({ start: day.start, end: day.end, reference: d.references[day.date] }));
+    // (Over the published part of a day only, and saying so where the rest is predicted)
+    const predictedFrom = slots.find((slot) => slot.predicted)?.start;
+    const averageSpans = dayParts.map((day) => {
+      const partly = predictedFrom !== undefined && predictedFrom < day.end && predictedFrom > day.start;
+      return {
+        start: day.start,
+        end: partly ? predictedFrom : day.end,
+        partly,
+        reference: d.references[day.date],
+      };
+    });
     if (referenceShown) {
       for (const span of averageSpans) {
         if (typeof span.reference !== "number") continue;
@@ -1964,7 +2025,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       const runs = [];
       let run;
       slots.forEach((slot, i) => {
-        if (slot.price === null) {
+        if (slot.price === null || slot.predicted) {
           run = undefined;
           return;
         }
@@ -1977,7 +2038,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
             paint: paint(slot),
             past,
             items: [],
-            from: before && before.price !== null ? before.price : undefined,
+            from: before && before.price !== null && !before.predicted ? before.price : undefined,
           };
           runs.push(run);
         }
@@ -2053,12 +2114,39 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       }
       parts.push(`<path class="line${r.past ? " past" : ""}" d="${line}" style="stroke:${r.paint}"></path>`);
     });
+    // The predicted prices after it: dashed and pale, without area, level or mark, stepping on
+    // from the last published one
+    const predictedPath = (list) => {
+      let path = "";
+      let drawing = false;
+      list.forEach((slot, i) => {
+        if (!slot.predicted) {
+          drawing = false;
+          return;
+        }
+        const before = list[i - 1];
+        const from = before && before.price !== null ? `M${x(slot.start)},${y(before.price)}V${y(slot.price)}` : "";
+        path += drawing
+          ? `V${y(slot.price)}H${x(slot.end)}`
+          : `${from || `M${x(slot.start)},${y(slot.price)}`}H${x(slot.end)}`;
+        drawing = true;
+      });
+      return path;
+    };
+    const predictedLine = predictedPath(slots);
+    if (predictedLine) {
+      // A line between it and the published prices (its name follows, see below)
+      const px = x(Math.max(predictedFrom, from));
+      parts.push(
+        `<line class="predicted-divider" x1="${px}" x2="${px}" y1="${top + 4}" y2="${bottom}"></line><path class="line predicted" d="${predictedLine}"></path>`
+      );
+    }
     // The feed-in price over it, broken where it is unknown
     if (feedIn.length) {
       let path = "";
       let drawing = false;
       for (const slot of feedIn) {
-        if (slot.price === null) {
+        if (slot.price === null || slot.predicted) {
           drawing = false;
           continue;
         }
@@ -2066,10 +2154,14 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         drawing = true;
       }
       if (path) parts.push(`<path class="feed-in-line" d="${path}"></path>`);
+      const later = predictedPath(feedIn);
+      if (later) parts.push(`<path class="feed-in-line predicted" d="${later}"></path>`);
     }
     // The area's color at a slot (the ring above the curve takes it: it stays the level's or the
     // average's also with a line of one color)
+    const predictedColor = "var(--secondary-text-color, #727272)";
     const fillColorAt = (slot) => {
+      if (slot.predicted) return predictedColor;
       if (fillMode === "level") return colors.fill[level(slot)];
       const day = dayParts[dayOf(slot)];
       return day && day.reference !== undefined && slot.price > day.reference ? colors.fill.above : colors.fill.below;
@@ -2077,6 +2169,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // The color a point of the line has (its marks take it): its level's, the average style's
     // above or below the day's average, or the one color
     const colorAt = (slot) => {
+      if (slot.predicted) return predictedColor;
       if (lineMode === "level") return colors.line[level(slot)];
       if (lineMode === "single") return colors.line.single;
       const day = dayParts[dayOf(slot)];
@@ -2118,6 +2211,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
             kind,
             slot: { ...quarterSlots(d, at, at + d.step, d.step, d.averageKind)[0], price },
           }));
+    const pills = [];
     for (const { kind, slot } of extremes) {
       if (this._hide.includes(kind) || slot.start < from || slot.start >= to) continue;
       const cx = (x(slot.start) + x(slot.end)) / 2;
@@ -2129,9 +2223,24 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       const w = 4 + 10 + 3 + text.length * 6.2 + 6;
       const lx = Math.min(Math.max(cx - w / 2, left), right - w);
       const ly = kind === "low" ? Math.min(cy + 8, bottom - 16) : Math.max(cy - 8 - 16, top - 4);
+      pills.push({ x: lx, y: ly, w });
       parts.push(
         `<g${isPast(slot.end) ? ' class="past"' : ""}><circle class="extreme-dot" cx="${cx}" cy="${cy}" r="3.5" style="fill:${colorAt(slot)}"></circle><g class="extreme-label ${kind}"><rect x="${lx}" y="${ly}" width="${w}" height="16" rx="8"></rect><path d="${EXTREME_PATHS[kind]}" transform="translate(${lx + 4} ${ly + 3}) scale(${10 / 12})"></path><text x="${lx + 17}" y="${ly + 11.5}">${text}</text></g></g>`
       );
+    }
+    // The name of the predicted stretch where it begins (the legend), at the bottom of the plot,
+    // past a low's pill that reaches there
+    if (predictedLine) {
+      const word = t.predicted.word;
+      let start = x(Math.max(predictedFrom, from)) + 5;
+      for (const pill of pills) {
+        if (pill.y + 16 > bottom - 18 && pill.x < start + word.length * 6.5 && pill.x + pill.w > start) {
+          start = pill.x + pill.w + 5;
+        }
+      }
+      if (start + word.length * 6.5 <= right) {
+        parts.push(`<text class="predicted-label" x="${start}" y="${bottom - 6}">${word}</text>`);
+      }
     }
     // The day's average in numbers at the right end of its dashed line, always in view; below
     // the line where it runs close to the top. Kept with their room, so they make way for the
@@ -2142,7 +2251,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       for (const span of averageSpans) {
         const { reference } = span;
         if (typeof reference !== "number") continue;
-        const label = `${d.averageLabel} ${format(reference)}`;
+        const label = `${d.averageLabel} ${format(reference)}${span.partly ? ` · ${t.predicted.without}` : ""}`;
         const w = label.length * 6.2 + 10;
         const end = x(span.end) - 4;
         if (end - w < x(span.start) + 2) continue;
@@ -2217,6 +2326,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       labels,
       // The average of the prices shown, where the view is measured against it
       viewAverage: shownBasis ? shownAverage : undefined,
+      predictedFrom,
       referenceShown,
       rowMiddle,
       clearOf: switchWidth ? clearOf : right,
@@ -2383,7 +2493,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const g = this._geo;
     const d = this._data;
     // The time first, as in the top line, then the day, set apart by a dot (it's no pill here)
-    const when = `${timeRange(d.clockLong, slot.start, slot.end)}<tspan class="cursor-day"> · ${this._dayWord(d.dateOf(slot.start), slot.start)}</tspan>`;
+    const predicted = slot.predicted ? ` · ${this._t.predicted.word}` : "";
+    const when = `${timeRange(d.clockLong, slot.start, slot.end)}<tspan class="cursor-day"> · ${this._dayWord(d.dateOf(slot.start), slot.start)}${predicted}</tspan>`;
     const priced = slot.price !== null;
     // Price and time change at once (they belong to the slot under the finger); the swatch's
     // color eases over from the last slot's, a period's badge fades in where it comes up
@@ -2514,11 +2625,17 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // outlook, both days), else the day's
     const viewWide = g.viewAverage !== undefined && t.chart.vs_view[this._view];
     const reference = viewWide ? g.viewAverage : d.references[date];
+    // A predicted price is compared with nothing; a partly predicted day says what its average lacks
     const change =
-      typeof reference === "number" && !this._feedIn() ? shownChange(slot.price, reference, g.format) : undefined;
+      typeof reference === "number" && !this._feedIn() && !slot.predicted
+        ? shownChange(slot.price, reference, g.format)
+        : undefined;
+    const lacks = !viewWide && g.predictedFrom !== undefined && d.dateOf(g.predictedFrom) === date;
     const percent = change !== undefined ? formatPercent(this._hass.language, change, "always") : "";
     const delta = percent
-      ? fill((viewWide ? t.chart.vs_view[this._view] : t.detail.pick.vs_day)[d.averageKind], { percent })
+      ? `${fill((viewWide ? t.chart.vs_view[this._view] : t.detail.pick.vs_day)[d.averageKind], { percent })}${
+          lacks ? ` (${t.predicted.without})` : ""
+        }`
       : "";
     // Over part of the slot only (an hour): when exactly
     const periodName =
@@ -2539,6 +2656,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // The average itself where the chart doesn't show it as its dashed line (unless left out)
     const averageChip =
       typeof reference === "number" &&
+      !slot.predicted &&
       !g.referenceShown &&
       !view.hide.includes("header_average") &&
       this._chip(`${d.averageLabel} ${g.format(reference)}`, {
@@ -2550,7 +2668,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // which shows where the price lies already
     const dial = this._config.header === "dial";
     // (The rank's colors run from cheap to dear, the wrong way round for what you are paid)
-    const rank = shows(view.header_rank) && !this._feedIn() ? this._rankInDay(slot, date) : undefined;
+    const rank = shows(view.header_rank) && !this._feedIn() && !slot.predicted ? this._rankInDay(slot, date) : undefined;
     const rankSentence = rank && rankText(t.detail.pick.rank, this._hass.language, rank);
     // The mark amid the prices as high as this one (several quarter hours often share a price)
     const meter =
@@ -2587,7 +2705,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     };
     const changeColor = (value) => (value > 0 ? colors.line.above : colors.line.below);
     // Against the day before at the same time, where the view draws it
-    const previous = g.previous ? g.previous[index] : null;
+    const previous = g.previous && !slot.predicted ? g.previous[index] : null;
     // (The same clock time a day earlier lies on the day before this slot's)
     const previousKind =
       previous === null ? undefined : date === d.today ? "yesterday" : date === d.tomorrow ? "today" : undefined;
@@ -2614,7 +2732,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const feedInText = typeof paid === "number" && `${t.feed_in_price} ${g.format(paid)}`;
     const feedInChip =
       feedInText && this._chip(`<span class="chip-text">${feedInText}</span>`, { title: `${feedInText} ${d.unit}`, cls: "feed-in plain" });
-    const chips = [compareChip, averageChip, levelChip, periodChip, feedInChip, ...this._extraChips(slot)];
+    const predictedChip = slot.predicted && this._predictedChip();
+    const chips = [predictedChip, compareChip, averageChip, levelChip, periodChip, feedInChip, ...this._extraChips(slot)];
     // The ring: the price where it lies between the view's lowest and highest, in the area's
     // color; below it the day (or now), the average it's measured against, how far off, a period
     const span = g.valueMax - g.valueMin;
@@ -2622,9 +2741,9 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       day: pill,
       range,
       steadyRange,
-      share: span > 0 ? (slot.price - g.valueMin) / span : 0.5,
+      share: span > 0 ? Math.min(1, Math.max(0, (slot.price - g.valueMin) / span)) : 0.5,
       color: g.fillColorAt(slot),
-      title: [level, rankSentence, periodName].filter(Boolean).join(", "),
+      title: [slot.predicted && t.predicted.title, level, rankSentence, periodName].filter(Boolean).join(", "),
     };
     this._setReadout(whenHtml, slot.price, chips, g.averaged ? d.averageLabel : "", ring);
     plot.setAttribute("aria-valuenow", String(index));
@@ -2632,6 +2751,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       "aria-valuetext",
       [
         when,
+        slot.predicted && t.predicted.title,
         `${g.averaged ? `${d.averageLabel} ` : ""}${g.format(slot.price)} ${d.unit}`,
         nowPrice !== null && `${t.now} ${g.format(nowPrice)} ${d.unit}`,
         level,
@@ -2673,6 +2793,11 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
       date === d.today ? "today" : date === d.tomorrow ? "tomorrow" : date === d.yesterday ? "yesterday" : "today";
     const colors = this._geo ? this._geo.colors : this._colors();
     return `<span class="day-pill" style="--pill:${colors.days[kind]}">${this._dayWord(date, time)}</span>`;
+  }
+
+  // The word that a price is predicted, with the sentence as its tooltip
+  _predictedChip(text = this._t.predicted.word) {
+    return this._chip(`<span class="chip-text">${text}</span>`, { title: this._t.predicted.title, cls: "predicted plain" });
   }
 
   // A chip of the line above the curve: tinted in its color, with a dot or a sign in front
@@ -2843,15 +2968,21 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     const d = this._data;
     const t = this._t;
     const g = this._geo;
-    const known = g.slots.filter((slot) => slot.price !== null);
+    const priced = g.slots.filter((slot) => slot.price !== null);
+    const known = priced.filter((slot) => !slot.predicted);
+    // The published prices make the average, low and high; only a view without any shows those of
+    // the predicted ones, saying so, and no low or high
+    const predictedOnly = !known.length && priced.length > 0;
     const date = d.dateOf(g.from);
-    const reference = d.references[date];
-    const values = known.map((slot) => slot.price);
+    // Over several days (the days after tomorrow) no one day's average or name counts
+    const severalDays = date !== d.dateOf(g.to - 1);
+    const reference = severalDays ? undefined : d.references[date];
+    const values = (predictedOnly ? priced : known).map((slot) => slot.price);
     const average = typeof reference === "number" ? reference : aggregate(values, d.averageKind);
-    const name = `${this._dayWord(date, g.from)} · ${t.day_reference[d.averageKind]}`;
+    const name = `${severalDays ? this._viewName(this._view) : this._dayWord(date, g.from)} · ${t.day_reference[d.averageKind]}`;
     // Shown as the price with ⌀ before it, the day named by the view's tab: the line above stays
     // empty (no "daily average" label, which nothing else has)
-    const label = CHART_SINGLE_DAY_VIEWS.includes(this._view) ? "" : this._dayPill(date, g.from);
+    const label = CHART_SINGLE_DAY_VIEWS.includes(this._view) || severalDays ? "" : this._dayPill(date, g.from);
     const low = Math.min(...values);
     const high = Math.max(...values);
     const extreme = (kind, value) =>
@@ -2860,14 +2991,22 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         cls: `extreme-${kind}`,
       });
     const span = g.valueMax - g.valueMin;
-    this._setReadout(label, average, [extreme("low", low), extreme("high", high)], d.averageLabel, {
+    const lacks = priced.length > known.length;
+    const chips = predictedOnly
+      ? [this._predictedChip()]
+      : [extreme("low", low), extreme("high", high), lacks && this._predictedChip(t.predicted.without)];
+    this._setReadout(label, average, chips, d.averageLabel, {
       day: label,
-      share: span > 0 ? (average - g.valueMin) / span : 0.5,
+      share: span > 0 ? Math.min(1, Math.max(0, (average - g.valueMin) / span)) : 0.5,
       color: "var(--secondary-text-color)",
     });
     this._els.plot.setAttribute(
       "aria-valuetext",
-      `${name}, ${g.format(average)} ${d.unit}, ${t.day_low} ${g.format(low)}, ${t.day_high} ${g.format(high)}`
+      predictedOnly
+        ? `${name}, ${t.predicted.title}, ${g.format(average)} ${d.unit}`
+        : `${name}, ${g.format(average)} ${d.unit}, ${t.day_low} ${g.format(low)}, ${t.day_high} ${g.format(high)}${
+            lacks ? `, ${t.predicted.without}` : ""
+          }`
     );
   }
 
@@ -3054,6 +3193,8 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
             EDITOR_FIELDS.timeZone(e),
             // The tick box "Energy price only" beside the views, to switch while looking
             { name: "price_source_switch", selector: { boolean: {} } },
+            // Predicted prices after the published ones, where the home has the forecast on
+            { name: "price_forecast", selector: { boolean: {} } },
             { name: "feed_in_line", selector: { boolean: {} } },
             // Where the unit shows, and how much of it (nested under units)
             {
@@ -3255,8 +3396,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
   // The form above plus a table of own colors (HA's color selector shows an empty color as black
   // with its label on top of it)
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-chart-card-editor");
+    return editorElement("electricity-prices-chart-card-editor");
   }
 
   static getStubConfig(hass) {

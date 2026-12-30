@@ -188,6 +188,9 @@ class FakeElement {
   get offsetHeight() {
     return 0;
   }
+  getComputedTextLength() {
+    return 0;
+  }
   get offsetLeft() {
     return 0;
   }
@@ -267,6 +270,13 @@ const SERIES = {
   // A fixed tariff: one price, always normal, and the entities that would say nothing are disabled
   fixed: { total: () => 30, energy: () => 12, feed_in: () => 8, level: () => "normal", fixed: true },
   normal: { total: (i) => 30 + 10 * wave(i), energy: (i) => 12 + 8 * wave(i), feed_in: (i) => 8 + 6 * wave(i) },
+  // The morning with the price forecast on: nothing of tomorrow published, six days predicted
+  forecast: {
+    total: (i) => (day(i) === 2 ? null : 30 + 10 * wave(i)),
+    energy: (i) => (day(i) === 2 ? null : 12 + 8 * wave(i)),
+    feed_in: (i) => (day(i) === 2 ? null : 8 + 6 * wave(i)),
+    predicted: true,
+  },
   negative: { total: (i) => -5 + 3 * wave(i), energy: (i) => -12 + 8 * wave(i), feed_in: (i) => -8 + 6 * wave(i) },
   constant: { total: () => 30, energy: () => 12, feed_in: () => 7.78 },
   zero: { total: () => 0, energy: () => 0, feed_in: () => 0 },
@@ -297,7 +307,7 @@ function makeHass(series) {
   const list = (value) => Array.from({ length: count }, (_, i) => value(i));
   const prices = list(series.total);
   const block = (from, to, extra = {}) => {
-    const values = prices.slice((from - start) / QUARTER, (to - start) / QUARTER);
+    const values = prices.slice((from - start) / QUARTER, (to - start) / QUARTER).filter((v) => v !== null);
     const sorted = [...values].sort((a, b) => a - b);
     const mean = values.reduce((a, b) => a + b, 0) / values.length;
     return {
@@ -327,6 +337,7 @@ function makeHass(series) {
     [NOW - HOUR, NOW + HOUR],
     [midnight + 42 * HOUR, midnight + 44 * HOUR],
   ].map(([a, b]) => ({ start: iso(a), end: iso(b) }));
+  const published = (entry) => !series.predicted || Date.parse(entry.start) < midnight + 24 * HOUR;
   const entities = {};
   const states = {};
   const add = (key, id, state, attributes) => {
@@ -337,9 +348,9 @@ function makeHass(series) {
     unit_of_measurement: "ct/kWh",
     home_time_zone: "Europe/Berlin",
     outlook_units: { display: "subunit", base: "€/kWh", subunit: "ct/kWh" },
-    outlook_hours: hours,
-    outlook_day_parts: parts,
-    outlook_days: [daily(1), daily(2)],
+    outlook_hours: hours.filter(published),
+    outlook_day_parts: parts.filter(published),
+    outlook_days: series.predicted ? [daily(1)] : [daily(1), daily(2)],
     outlook_yesterday: daily(0),
     outlook_day_part_hours: {},
     outlook_past_periods: {},
@@ -355,7 +366,17 @@ function makeHass(series) {
   add("best_price_period", "binary_sensor.best", "on", { periods: spans });
   add("peak_price_period", "binary_sensor.peak", "off", { periods: [] });
   add("best_feed_in_period", "binary_sensor.feed_in", "on", { periods: spans });
-  add("tomorrow_data_available", "binary_sensor.tomorrow", "on", {});
+  add("tomorrow_data_available", "binary_sensor.tomorrow", series.predicted ? "off" : "on", {});
+  if (series.predicted) {
+    const forecast = Array.from({ length: 6 * 96 }, (_, i) => ({
+      start_time: iso(midnight + 24 * HOUR + i * QUARTER),
+      // In the base currency, as the sensor lists them
+      price_per_kwh: (60 + 20 * wave(i)) / 100,
+      feed_in_price_per_kwh: (9 + 6 * wave(i)) / 100,
+      forecast: true,
+    }));
+    add("price_forecast", "sensor.forecast", forecast[forecast.length - 1].start_time, { forecast });
+  }
   add("current_price_trend", "sensor.trend", "rising", { icon: "mdi:trending-up" });
   if (series.fixed) {
     for (const id of ["binary_sensor.best", "binary_sensor.peak", "binary_sensor.feed_in", "sensor.trend"]) {
@@ -384,6 +405,7 @@ function makeHass(series) {
 
 const CARDS = [
   ["electricity-prices-chart-card", {}],
+  ["electricity-prices-chart-card", { views: ["later", "tomorrow"], feed_in_line: true }],
   ["electricity-prices-chart-card", { feed_in_line: true, header: "dial" }],
   ["electricity-prices-forecast-card", {}],
   ["electricity-prices-now-card", {}],
@@ -468,6 +490,145 @@ for (const source of ["total", "energy", "feed_in"]) {
     feature.stateObj = hass.states["sensor.price"];
   });
   search(label);
+}
+
+// The energy card with its curves names predicted prices too
+if (caseName === "forecast") {
+  attempt("energy card, predicted prices", () => {
+    const element = new (registry.get("electricity-prices-energy-card"))();
+    element.setConfig({ device_id: "home", views: ["tomorrow"] });
+    element.hass = makeHass(SERIES.forecast);
+    flush();
+    const tomorrow = midnight + 24 * HOUR;
+    element._solar = {
+      forecast: new Map([[tomorrow + 12 * HOUR, 2]]),
+      actual: new Map(),
+      charge: new Map(),
+      discharge: new Map(),
+      grid_import: new Map(),
+      grid_export: new Map(),
+      hasSources: true,
+    };
+    element._loadSolar = () => {};
+    written.length = 0;
+    element._render();
+    const head = written.join(" ");
+    expect("the head says the prices are predicted", /Price[^<]*· Forecast/.test(head));
+    written.length = 0;
+    element._drawCursorTag(new FakeElement("g"), element._geo.slots[12], 100);
+    expect("the cursor's balloon too", written.some((text) => /ct\/kWh · Forecast/.test(text)));
+  });
+  written.length = 0;
+}
+
+// Predicted prices: drawn and named where the published ones end, and never part of today
+if (caseName === "forecast") {
+  const chart = (config, series = SERIES.forecast) => {
+    const element = new (registry.get("electricity-prices-chart-card"))();
+    element.setConfig({ device_id: "home", ...config });
+    element.hass = makeHass(series);
+    flush();
+    return element;
+  };
+  const plot = (element) => element.shadowRoot.querySelector(".plot").innerHTML;
+  attempt("predicted prices", () => {
+    const tomorrow = chart({ views: ["tomorrow"] });
+    expect("tomorrow is drawn", plot(tomorrow).includes('class="line predicted"'));
+    expect("and named", plot(tomorrow).includes(">Forecast</text>"));
+    expect("without a level", !/class="line"[ ]/.test(plot(tomorrow)));
+    expect("without cheapest or dearest marks", !plot(tomorrow).includes("extreme-label"));
+    expect("said to screen readers", tomorrow.shadowRoot.querySelector(".plot").getAttribute("aria-label").includes("predicted"));
+    // (The fake DOM can't lay out the cursor's tag: the line above the curve alone)
+    tomorrow._readout(tomorrow._geo.slots[40], 40, { live: false, reading: true });
+    const said = tomorrow.shadowRoot.querySelector(".plot").getAttribute("aria-valuetext");
+    expect("said at the point", said.includes("Predicted price") && said.includes("ct/kWh"));
+    expect("off per card", !plot(chart({ views: ["today", "tomorrow"], price_forecast: false })).includes("predicted"));
+    const today = plot(chart({ views: ["today"] }));
+    expect("today is as without a forecast", today === plot(chart({ views: ["today"], price_forecast: false })));
+    expect("an outlook to the end of tomorrow", plot(chart({ views: ["outlook"] })).includes('class="line predicted"'));
+    expect("the days after on request", chart({ views: ["today", "later"] })._views.includes("later"));
+    expect("but not by default", !chart({})._views.includes("later"));
+    const published = chart({ views: ["today", "later", "tomorrow"] }, SERIES.normal);
+    expect("no such view without a forecast", !published._views.includes("later"));
+    const row = (config) => {
+      const element = new (registry.get("electricity-prices-forecast-card"))();
+      element.setConfig({ device_id: "home", ...config });
+      element.hass = makeHass(SERIES.forecast);
+      flush();
+      return element.shadowRoot.querySelector("ha-card").innerHTML;
+    };
+    expect("tomorrow's row says what is predicted", row({}).includes('class="predicted-note">Forecast: '));
+    expect("also where the card would hide it", row({ days: { tomorrow_pending: "hide" } }).includes("predicted-note"));
+    expect("off per forecast card", !row({ price_forecast: false }).includes("predicted-note"));
+    const later = chart({ views: ["later"] });
+    const summed = later.shadowRoot.querySelector(".plot").getAttribute("aria-valuetext");
+    expect("the days after are not named after their first day", summed.startsWith("Later · "));
+    for (const pending of ["yesterday", "hide"]) {
+      const views = chart({ views: ["today", "tomorrow"], tomorrow_pending: pending })._views;
+      expect(`a predicted tomorrow counts as there (${pending})`, views.join() === "today,tomorrow");
+    }
+    const ring = chart({ views: ["outlook"], header: "dial" });
+    expect("the ring measures published prices only", ring._geo.valueMax <= 40);
+    const nothing = chart({ views: ["later"] }, SERIES.normal);
+    expect("says that there is no forecast", plot(nothing).includes("No price forecast"));
+    const label = (element) => element.shadowRoot.querySelector(".plot").getAttribute("aria-label");
+    expect("no predicted prices said where a view has none", !label(chart({ views: ["today"] })).includes("predicted"));
+    expect("nothing predicted of the energy price", !plot(chart({ views: ["outlook"], price_source: "energy" })).includes("predicted"));
+  });
+  search("predicted prices");
+}
+
+// The energy card says where the Energy dashboard has nothing it adds, and shows made-up curves in
+// the card picker only
+const energy = async ({ sources, fail, picker, preview, admin = true }) => {
+  const hass = makeHass(SERIES[caseName]);
+  hass.user = { is_admin: admin };
+  hass.callWS = ({ type }) => {
+    if (type !== "energy/get_prefs") return Promise.resolve({});
+    return fail ? Promise.reject({ code: fail }) : Promise.resolve({ energy_sources: sources || [] });
+  };
+  // Each run asks anew: the answer is shared by time zone for a while
+  hass.states["sensor.price"].attributes.home_time_zone = energy.zones.shift();
+  const element = new (registry.get("electricity-prices-energy-card"))();
+  element.setConfig({ device_id: "home" });
+  if (picker) element.parent = { localName: "hui-card-picker" };
+  if (preview) element.preview = true;
+  element.hass = hass;
+  for (let round = 0; round < 5; round += 1) {
+    flush();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const note = element.shadowRoot.querySelector(".energy-note");
+  return { note: note.hidden ? "" : note.innerHTML, element };
+};
+energy.zones = ["Europe/Stockholm", "Europe/Paris", "Europe/Madrid", "Europe/Rome", "Europe/Vienna", "Europe/Prague"];
+if (caseName === "normal") {
+  try {
+    const none = await energy({ sources: [] });
+    expect("says what is missing, with the way there", none.note.includes("no solar panels") && none.note.includes('href="/config/energy"'));
+    expect("no setup at all counts too", (await energy({ fail: "not_found" })).note.includes("no solar panels"));
+    expect("a failed request says nothing", (await energy({ fail: "timeout" })).note === "");
+    expect("nothing to say with a battery", (await energy({ sources: [{ type: "battery" }] })).note === "");
+    // (The picker hands the card its config and `hass`, and never sets `preview`)
+    const picked = await energy({ sources: [], picker: true });
+    expect("the picker shows an example and says so", picked.note.includes("Example") && picked.element._availableSeries().includes("charge"));
+    expect("beside the editor the home's own data", !(await energy({ sources: [], preview: true })).note.includes("Example"));
+  } catch (error) {
+    failures.push(`energy card sources: ${error.stack}`);
+  }
+  search("energy card sources");
+}
+
+// Home Assistant sets the page's language after this module has loaded, and the picker reads the
+// names when it opens
+if (caseName === "normal") {
+  document.documentElement.lang = "de";
+  const card = window.customCards.find((each) => each.type === "electricity-prices-energy-card");
+  expect("the picker reads the card's name in the page's language", card.name === "Strompreise mit Solar & Batterie");
+  expect("and its description", card.description.startsWith("Das Preisdiagramm"));
+  expect("and the feature's name", window.customCardFeatures[0].name === "Preisvorschau");
+  document.documentElement.lang = "en";
+  written.length = 0;
 }
 
 // The now card's extra value: any sensor beside the price, nothing for one without a value

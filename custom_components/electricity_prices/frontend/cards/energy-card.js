@@ -20,7 +20,7 @@ import {
 } from "./util.js";
 import { STRINGS, languageStrings } from "./strings.js";
 import { dayBounds, localFloor } from "./time.js";
-import { loadEditors } from "./base.js";
+import { editorElement } from "./base.js";
 import { NO_CONTAINER_QUERIES } from "./styles.js";
 import {
   CHART_DEFAULT_VIEWS,
@@ -100,6 +100,9 @@ const NARROW_ENERGY_STYLE = `
     .energy-hero b { font-size: 15px; }
 `;
 const SOLAR_BAR_STYLE = `
+  .energy-note { flex: none; margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
+  .energy-note[hidden] { display: none; }
+  .energy-note a { color: var(--primary-color, #03a9f4); }
   .plot text.balloon-text { font-size: 12px; }
   .plot .balloon-line { stroke-width: 1.5; stroke-dasharray: 2 3; stroke-linecap: round; }
   .plot.has-solar path.line { stroke-width: 1.75; }
@@ -273,8 +276,15 @@ function solarActualHours(statistics, ids, zone) {
 // The Energy dashboard's data from `from` to `to` (ms): the solar forecast, and per measured curve
 // its hours. Throws where it can't be had (no energy setup)
 async function fetchSolar(hass, zone, from, to) {
-  // Without an energy setup the call fails: no solar curves then, the card stays a price chart
-  const prefs = await hass.callWS({ type: "energy/get_prefs" });
+  // Without an energy setup the call says so: no curves then, the card stays a price chart. Any
+  // other failure is thrown, so the card keeps what it had and says nothing about the setup
+  let prefs;
+  try {
+    prefs = await hass.callWS({ type: "energy/get_prefs" });
+  } catch (error) {
+    if (error?.code !== "not_found") throw error;
+    prefs = {};
+  }
   const all = prefs.energy_sources || [];
   const sources = all.filter((source) => source.type === "solar");
   const batteries = all.filter((source) => source.type === "battery");
@@ -309,7 +319,11 @@ async function fetchSolar(hass, zone, from, to) {
         })
       : {},
   ]);
-  const solar = { forecast: solarForecastHours(forecasts, zone) };
+  const solar = {
+    forecast: solarForecastHours(forecasts, zone),
+    // Whether the dashboard has what this card adds
+    hasSources: sources.length > 0 || batteries.length > 0,
+  };
   for (const kind of SOLAR_MEASURED) solar[kind] = solarActualHours(statistics, ids[kind], zone);
   return solar;
 }
@@ -348,7 +362,36 @@ function solarData(hass, zone, from, to) {
   return pending;
 }
 
+// Made-up curves for the card picker, where the card shows what it can add before there is a card:
+// a sunny day today and tomorrow, the battery filled at night and at noon and used morning and
+// evening, measured up to now
+function sampleSolar(from, to, now) {
+  const solar = Object.fromEntries(SOLAR_KINDS.map((kind) => [kind, new Map()]));
+  for (let at = from; at < to; at += HOUR_MS) {
+    const hour = Math.round((at - from) / HOUR_MS) % 24;
+    const sun = Math.max(0, Math.sin(((hour - 6) / 14) * Math.PI)) * 3.2;
+    if (sun > 0.05) solar.forecast.set(at, sun);
+    if (at + HOUR_MS > now) continue;
+    if (sun > 0.05) solar.actual.set(at, sun * (hour % 3 ? 0.92 : 1.06));
+    if ((hour >= 1 && hour < 5) || (hour >= 11 && hour < 15)) solar.charge.set(at, 0.8);
+    if ((hour >= 6 && hour < 9) || (hour >= 18 && hour < 23)) solar.discharge.set(at, 0.5);
+  }
+  return { ...solar, hasSources: true };
+}
+
 export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
+  // Whether this is the card picker's preview, not the one beside a card's editor or on a
+  // dashboard, which show the home's own data: the picker's element surrounds it (the picker sets
+  // no `preview` on the card)
+  _inCardPicker() {
+    let node = this;
+    for (let depth = 0; node && depth < 40; depth += 1) {
+      if (node.localName === "hui-card-picker") return true;
+      node = node.parentNode || node.host;
+    }
+    return false;
+  }
+
   setConfig(config) {
     // The defaults where a key is unset (an explicit undefined or null is unset too)
     const merged = { ...config };
@@ -500,6 +543,17 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     const hass = this._hass;
     const d = this._data;
     if (!hass || !d || this._solarLoading) return;
+    if (this._inCardPicker()) {
+      if (this._solarAt === "sample") return;
+      this._solarAt = "sample";
+      this._solar = sampleSolar(d.todayStart, d.dayAfter, Date.now());
+      // Every curve of the example, whatever a card shows at first, on a full day
+      this._visible = new Set(SOLAR_CURVES.filter((curve) => curve !== "grid_import" && curve !== "grid_export"));
+      this._view = "today";
+      // (After the draw under way)
+      requestAnimationFrame(() => this._render());
+      return;
+    }
     // Mostly the answer this card already has: nothing to wait for (this runs at every redraw)
     const cached = solarCached(d.zone, d.yesterdayStart, d.dayAfter);
     if (cached && cached.at === this._solarAt) return;
@@ -518,7 +572,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     const views = this._views;
     if (solar) this._solar = solar;
     // The forecast may bring tomorrow's tab (before its prices): the tabs anew, else the chart
-    if (views && chartViews(this._config, { tomorrowKnown: this._tomorrowShown() }).join() !== views.join()) {
+    if (views && chartViews(this._config, this._viewsKnown()).join() !== views.join()) {
       this._render();
     } else {
       this._refreshSolar();
@@ -529,6 +583,30 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
   _refreshSolar() {
     if (this._data) this._draw();
     this._renderHead();
+    this._renderNote();
+  }
+
+  // A short line where the Energy dashboard has neither solar panels nor a battery (the card is
+  // then a price chart), or that the picker's curves are made up
+  _renderNote() {
+    const root = this.shadowRoot;
+    const t = this._t;
+    if (!root || !t) return;
+    let note = root.querySelector(".energy-note");
+    if (!note || !this._noteAdded) {
+      this._noteAdded = true;
+      root
+        .querySelector(".controls")
+        .insertAdjacentHTML("beforebegin", `<div class="energy-note" hidden></div>`);
+      note = root.querySelector(".energy-note");
+    }
+    const sample = this._solarAt === "sample";
+    const missing = !sample && this._solar && !this._solar.hasSources;
+    note.hidden = !sample && !missing;
+    // Only administrators can set the Energy dashboard up
+    const link =
+      this._hass.user?.is_admin === false ? "" : ` <a href="/config/energy">${t.energy.set_up}</a>`;
+    note.innerHTML = sample ? t.energy.example : missing ? `${t.energy.no_sources}${link}` : "";
   }
 
   // Sunrise and sunset (ms) of the day a moment falls in, from the home's location: the curves have
@@ -903,7 +981,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         kind: "price",
         color: "var(--primary-text-color, #212121)",
         ink: "var(--ha-card-background, var(--card-background-color, #fff))",
-        text: `${g.format(slot.price)}${unit ? ` ${unit}` : ""}`,
+        text: `${g.format(slot.price)}${unit ? ` ${unit}` : ""}${slot.predicted ? ` · ${this._t.predicted.word}` : ""}`,
         y: g.y(slot.price),
       });
     }
@@ -1196,6 +1274,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         .insertAdjacentHTML("beforebegin", `<style class="energy">${SOLAR_BAR_STYLE}</style>`);
     }
     this._renderHead();
+    this._renderNote();
   }
 
   // With energy data the head is the energy's, whatever the cursor reads (its values are in the
@@ -1344,7 +1423,11 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     const pressed = (kind) => (kind === "previous" ? !this._previousOff : on.has(kind));
     const curve = (kind, label = s[kind]) =>
       `<button type="button" data-curve="${kind}" aria-pressed="${pressed(kind)}" title="${s[kind]}"><i class="${kind}" style="--swatch:${this._legendColor(kind)}"></i><span class="curve-name">${label}</span></button>`;
-    const hero = [curve("price", b.mean !== undefined ? `${s.price} <b>⌀ ${priceText(b.mean)}</b>` : s.price)];
+    // Predicted prices are in the view but in no average, which the head says
+    const predicted = g.slots.some((slot) => slot.predicted);
+    const average = b.mean !== undefined ? ` <b>⌀ ${priceText(b.mean)}</b>` : "";
+    const word = predicted ? ` · ${b.mean !== undefined ? this._t.predicted.without : this._t.predicted.word}` : "";
+    const hero = [curve("price", `${s.price}${average}${word}`)];
     if (g.previous && g.previous.some((price) => price !== null)) hero.push(curve("previous"));
     if (ahead !== undefined) {
       hero.push(...this._aheadKpis(ahead, g.to));
@@ -1546,8 +1629,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
   }
 
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-energy-card-editor");
+    return editorElement("electricity-prices-energy-card-editor");
   }
 
   static getStubConfig(hass) {

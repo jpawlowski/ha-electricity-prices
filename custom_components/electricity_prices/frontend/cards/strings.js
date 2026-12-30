@@ -10,6 +10,40 @@ export const FEATURE_NAMES = {
   sv: "Prisutsikt",
 };
 
+// The cards as the card picker names and describes them
+export const CARD_TEXTS = {
+  en: {
+    forecast: ["Electricity Prices Forecast", "The coming hours and parts of the day with price level and average price, like a weather forecast."],
+    now: ["Electricity Prices Now", "The current price on the day's scale and what to make of it: as a tile, a gauge or a clock of the coming twelve hours."],
+    chart: ["Electricity Prices Chart", "The price curve of the outlook, today, tomorrow or both days, in quarter hours or hours: drag across it to read every price."],
+    energy: ["Electricity Prices with Solar & Battery", "The price chart with your solar forecast and production, the home battery and the grid from the Energy dashboard on top, to see where cheap hours and your own energy meet."],
+  },
+  de: {
+    forecast: ["Strompreise: Vorschau", "Die nächsten Stunden und Tageszeiten mit Preisstufe und Durchschnitt, wie eine Wettervorhersage."],
+    now: ["Strompreise: Jetzt", "Der aktuelle Preis auf der Skala des Tages und was davon zu halten ist: als Kachel, Anzeige oder Uhr der nächsten zwölf Stunden."],
+    chart: ["Strompreise: Diagramm", "Die Preiskurve für Ausblick, heute, morgen oder beide Tage, in Viertelstunden oder Stunden: mit dem Finger jeden Preis ablesen."],
+    energy: ["Strompreise mit Solar & Batterie", "Das Preisdiagramm mit Solarprognose und -erzeugung, Heimspeicher und Netz aus dem Energie-Dashboard darüber, um zu sehen, wo günstige Stunden und deine Energie zusammentreffen."],
+  },
+  nb: {
+    forecast: ["Strømpriser: Utsikt", "De neste timene og delene av døgnet med prisnivå og snittpris, som et værvarsel."],
+    now: ["Strømpriser: Nå", "Prisen nå på dagens skala og hva du kan mene om den: som flis, måler eller klokke for de neste tolv timene."],
+    chart: ["Strømpriser: Diagram", "Priskurven for utsikten, i dag, i morgen eller begge dagene, i kvarter eller timer: dra over den for å lese hver pris."],
+    energy: ["Strømpriser med sol og batteri", "Prisdiagrammet med solprognose og produksjon, hjemmebatteriet og nettet fra energi-dashbordet oppå, så du ser hvor billige timer møter din egen strøm."],
+  },
+  nl: {
+    forecast: ["Stroomprijzen: Vooruitblik", "De komende uren en dagdelen met prijsniveau en gemiddelde prijs, als een weerbericht."],
+    now: ["Stroomprijzen: Nu", "De huidige prijs op de schaal van de dag en wat je ervan moet denken: als tegel, meter of klok van de komende twaalf uur."],
+    chart: ["Stroomprijzen: Grafiek", "De prijscurve van de vooruitblik, vandaag, morgen of beide dagen, in kwartieren of uren: veeg erover om elke prijs te lezen."],
+    energy: ["Stroomprijzen met zon en batterij", "De prijsgrafiek met je zonneprognose en opbrengst, de thuisbatterij en het net uit het energiedashboard erbovenop, om te zien waar goedkope uren en je eigen energie samenkomen."],
+  },
+  sv: {
+    forecast: ["Elpriser: Utsikt", "De kommande timmarna och delarna av dygnet med prisnivå och snittpris, som en väderprognos."],
+    now: ["Elpriser: Nu", "Priset just nu på dagens skala och vad du ska tycka om det: som bricka, mätare eller klocka för de kommande tolv timmarna."],
+    chart: ["Elpriser: Diagram", "Priskurvan för utsikten, i dag, i morgon eller båda dagarna, i kvartar eller timmar: dra över den för att läsa varje pris."],
+    energy: ["Elpriser med sol och batteri", "Prisdiagrammet med din solprognos och produktion, hembatteriet och nätet från energipanelen ovanpå, för att se var billiga timmar och din egen energi möts."],
+  },
+};
+
 export const STRINGS = {
   en: {
     // A part of the day on a weekday, as the language says it; a night by the day it leads into
@@ -24,7 +58,7 @@ export const STRINGS = {
     part_in_sentence: {},
     action_button: { "more-info": "More info", open: "Open", run: "Run" },
     // The notice that the cards on an open page are outdated (reload.js)
-    update: { message: "Electricity Prices & Planning was updated. Reload to get the new cards.", reload: "Reload" },
+    update: { editor: "The editor could not be loaded. After an update, restart Home Assistant, then reload this page.", message: "Electricity Prices & Planning was updated. Reload to get the new cards.", reload: "Reload" },
     day_details: {
       cheapest_hour: { today: "Cheapest hour still to come today", other: "Cheapest hour" },
       cheapest_part: { today: "Cheapest part of the day still to come today", other: "Cheapest part of the day" },
@@ -200,6 +234,13 @@ export const STRINGS = {
     today: "Today",
     yesterday: "Yesterday",
     days: "Days",
+    predicted: {
+      none: "No price forecast to show",
+      word: "Forecast",
+      title: "Predicted price, not published yet",
+      without: "without forecast",
+      included: "with predicted prices",
+    },
     tomorrow_pending: "Prices usually arrive in the early afternoon",
     volatility: {
       low: "low volatility",
@@ -257,6 +298,9 @@ export const STRINGS = {
     card_title: "Electricity prices",
     // The solar card: its curves and the switch between power and energy
     energy: {
+      no_sources: "Your Energy dashboard has no solar panels and no battery yet.",
+      set_up: "Set up the Energy dashboard",
+      example: "Example with made-up solar and battery data",
       price: "Price",
       previous: "The day before",
       forecast: "Forecast",
@@ -290,6 +334,7 @@ export const STRINGS = {
       open: "Price chart",
       outlook: "Outlook",
       two_days: "2 days",
+      later: "Later",
       quarter_hour: "15 min",
       hour: "60 min",
       resolution: "Resolution",
@@ -324,6 +369,7 @@ export const STRINGS = {
     action_button: { "more-info": "Mehr Infos", open: "Öffnen", run: "Ausführen" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "Der Editor konnte nicht geladen werden. Starte Home Assistant nach einem Update neu und lade dann diese Seite neu.",
       message: "Electricity Prices & Planning wurde aktualisiert. Lade neu, um die neuen Karten zu bekommen.",
       reload: "Neu laden",
     },
@@ -515,6 +561,13 @@ export const STRINGS = {
     today: "Heute",
     yesterday: "Gestern",
     days: "Tage",
+    predicted: {
+      none: "Keine Preisprognose vorhanden",
+      word: "Prognose",
+      title: "Vorhergesagter Preis, noch nicht veröffentlicht",
+      without: "ohne Prognose",
+      included: "mit vorhergesagten Preisen",
+    },
     tomorrow_pending: "Preise kommen meist am frühen Nachmittag",
     volatility: {
       low: "geringe Schwankung",
@@ -570,6 +623,9 @@ export const STRINGS = {
     card_title: "Strompreise",
     // The solar card: its curves and the switch between power and energy
     energy: {
+      no_sources: "Dein Energie-Dashboard hat noch weder Solaranlage noch Batterie.",
+      set_up: "Energie-Dashboard einrichten",
+      example: "Beispiel mit ausgedachten Solar- und Batteriedaten",
       price: "Preis",
       previous: "Vortag",
       forecast: "Prognose",
@@ -603,6 +659,7 @@ export const STRINGS = {
       open: "Preisverlauf",
       outlook: "Ausblick",
       two_days: "2 Tage",
+      later: "Später",
       quarter_hour: "15 min",
       hour: "60 min",
       resolution: "Auflösung",
@@ -635,6 +692,7 @@ export const STRINGS = {
     action_button: { "more-info": "Mer info", open: "Åpne", run: "Kjør" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "Redigeringen kunne ikke lastes inn. Start Home Assistant på nytt etter en oppdatering, og last deretter inn denne siden på nytt.",
       message: "Electricity Prices & Planning er oppdatert. Last inn på nytt for å få de nye kortene.",
       reload: "Last inn på nytt",
     },
@@ -823,6 +881,13 @@ export const STRINGS = {
     today: "I dag",
     yesterday: "I går",
     days: "Dager",
+    predicted: {
+      none: "Ingen prisprognose å vise",
+      word: "Prognose",
+      title: "Spådd pris, ikke publisert ennå",
+      without: "uten prognose",
+      included: "med spådde priser",
+    },
     tomorrow_pending: "Prisene kommer vanligvis tidlig på ettermiddagen",
     volatility: {
       low: "lav variasjon",
@@ -878,6 +943,9 @@ export const STRINGS = {
     card_title: "Strømpriser",
     // The solar card: its curves and the switch between power and energy
     energy: {
+      no_sources: "Energi-dashbordet ditt har verken solceller eller batteri ennå.",
+      set_up: "Sett opp energi-dashbordet",
+      example: "Eksempel med oppdiktede sol- og batteridata",
       price: "Pris",
       previous: "Dagen før",
       forecast: "Prognose",
@@ -911,6 +979,7 @@ export const STRINGS = {
       open: "Prisforløp",
       outlook: "Fremover",
       two_days: "2 dager",
+      later: "Senere",
       quarter_hour: "15 min",
       hour: "60 min",
       resolution: "Oppløsning",
@@ -943,6 +1012,7 @@ export const STRINGS = {
     action_button: { "more-info": "Meer info", open: "Openen", run: "Uitvoeren" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "De editor kon niet worden geladen. Herstart Home Assistant na een update en laad daarna deze pagina opnieuw.",
       message: "Electricity Prices & Planning is bijgewerkt. Laad opnieuw voor de nieuwe kaarten.",
       reload: "Opnieuw laden",
     },
@@ -1132,6 +1202,13 @@ export const STRINGS = {
     today: "Vandaag",
     yesterday: "Gisteren",
     days: "Dagen",
+    predicted: {
+      none: "Geen prijsvoorspelling om te tonen",
+      word: "Voorspelling",
+      title: "Voorspelde prijs, nog niet gepubliceerd",
+      without: "zonder voorspelling",
+      included: "met voorspelde prijzen",
+    },
     tomorrow_pending: "Prijzen komen meestal in de vroege middag",
     volatility: {
       low: "weinig schommeling",
@@ -1187,6 +1264,9 @@ export const STRINGS = {
     card_title: "Stroomprijzen",
     // The solar card: its curves and the switch between power and energy
     energy: {
+      no_sources: "Je energiedashboard heeft nog geen zonnepanelen en geen batterij.",
+      set_up: "Energiedashboard instellen",
+      example: "Voorbeeld met verzonnen zonne- en batterijgegevens",
       price: "Prijs",
       previous: "Dag ervoor",
       forecast: "Voorspelling",
@@ -1220,6 +1300,7 @@ export const STRINGS = {
       open: "Prijsverloop",
       outlook: "Vooruitblik",
       two_days: "2 dagen",
+      later: "Later",
       quarter_hour: "15 min",
       hour: "60 min",
       resolution: "Resolutie",
@@ -1258,6 +1339,7 @@ export const STRINGS = {
     action_button: { "more-info": "Mer info", open: "Öppna", run: "Kör" },
     // The notice that the cards on an open page are outdated (reload.js)
     update: {
+      editor: "Redigeraren kunde inte läsas in. Starta om Home Assistant efter en uppdatering och ladda sedan om den här sidan.",
       message: "Electricity Prices & Planning har uppdaterats. Ladda om för att få de nya korten.",
       reload: "Ladda om",
     },
@@ -1440,6 +1522,13 @@ export const STRINGS = {
     today: "Idag",
     yesterday: "Igår",
     days: "Dagar",
+    predicted: {
+      none: "Ingen prisprognos att visa",
+      word: "Prognos",
+      title: "Förutsagt pris, inte publicerat ännu",
+      without: "utan prognos",
+      included: "med förutsagda priser",
+    },
     tomorrow_pending: "Priserna kommer oftast tidigt på eftermiddagen",
     volatility: {
       low: "låg variation",
@@ -1495,6 +1584,9 @@ export const STRINGS = {
     card_title: "Elpriser",
     // The solar card: its curves and the switch between power and energy
     energy: {
+      no_sources: "Din energipanel har ännu varken solceller eller batteri.",
+      set_up: "Ställ in energipanelen",
+      example: "Exempel med påhittade sol- och batteridata",
       price: "Pris",
       previous: "Dagen före",
       forecast: "Prognos",
@@ -1528,6 +1620,7 @@ export const STRINGS = {
       open: "Prisförlopp",
       outlook: "Framåt",
       two_days: "2 dagar",
+      later: "Senare",
       quarter_hour: "15 min",
       hour: "60 min",
       resolution: "Upplösning",
@@ -1646,6 +1739,8 @@ export const EDITOR_STRINGS = {
     price_source_help: "Levels and colors follow the total price; the feed-in price has none",
     price_source_switch: "Tick box in the card",
     price_source_switch_help: "“Energy price only” beside the views, to switch while looking",
+    price_forecast: "Price forecast",
+    price_forecast_help: "Predicted prices after the published ones, dashed and pale. Only for a home with the price forecast on",
     interactions: "Interactions",
     average: "Average shown",
     average_help:
@@ -1901,6 +1996,8 @@ export const EDITOR_STRINGS = {
     price_source_help: "Preisniveaus und Farben folgen dem Gesamtpreis; der Einspeisepreis hat keine",
     price_source_switch: "Haken in der Karte",
     price_source_switch_help: "„Nur Energiepreis“ neben den Ansichten, zum Umschalten beim Anschauen",
+    price_forecast: "Preisprognose",
+    price_forecast_help: "Vorhergesagte Preise nach den veröffentlichten, gestrichelt und blass. Nur für ein Zuhause mit eingeschalteter Preisprognose",
     interactions: "Interaktionen",
     average: "Angezeigter Durchschnitt",
     average_help:
@@ -2159,6 +2256,8 @@ export const EDITOR_STRINGS = {
     price_source_help: "Prisnivåer og farger følger totalprisen; innmatingsprisen har ingen",
     price_source_switch: "Avkrysning i kortet",
     price_source_switch_help: "«Kun energipris» ved siden av visningene, for å bytte mens du ser",
+    price_forecast: "Prisprognose",
+    price_forecast_help: "Spådde priser etter de publiserte, stiplet og svake. Bare for et hjem med prisprognosen slått på",
     interactions: "Interaksjoner",
     average: "Gjennomsnitt som vises",
     average_help:
@@ -2415,6 +2514,8 @@ export const EDITOR_STRINGS = {
     price_source_help: "Prijsniveaus en kleuren volgen de totaalprijs; de terugleverprijs heeft geen",
     price_source_switch: "Vinkje in de kaart",
     price_source_switch_help: "“Alleen energieprijs” naast de weergaven, om te wisselen terwijl je kijkt",
+    price_forecast: "Prijsvoorspelling",
+    price_forecast_help: "Voorspelde prijzen na de gepubliceerde, gestreept en vaag. Alleen voor een woning met de prijsvoorspelling aan",
     interactions: "Interacties",
     average: "Getoond gemiddelde",
     average_help:
@@ -2670,6 +2771,8 @@ export const EDITOR_STRINGS = {
     price_source_help: "Prisnivåer och färger följer totalpriset; inmatningspriset har inga",
     price_source_switch: "Kryssruta i kortet",
     price_source_switch_help: "”Enbart energipris” bredvid vyerna, för att växla medan du tittar",
+    price_forecast: "Prisprognos",
+    price_forecast_help: "Förutsagda priser efter de publicerade, streckade och bleka. Bara för ett hem med prisprognosen påslagen",
     interactions: "Interaktioner",
     average: "Visat medelvärde",
     average_help:

@@ -27,6 +27,7 @@ The server learns nothing about you but your price zone, the address your reques
 
 ## What you get
 
+- The [dashboard cards](dashboard-cards.md#predicted-prices) draw the predicted prices after the published ones, dashed and pale.
 - The sensor **Price Forecast** shows up to when prices are predicted. Its `forecast` attribute lists the predicted prices per kWh in the base currency. The recorder does not keep it.
 - The actions `get_price`, `get_chartdata`, `find_cheapest_block`, `find_cheapest_hours`, `find_most_expensive_block`, `find_most_expensive_hours` and `find_cheapest_schedule` have the option **Include forecast** (`include_forecast`). Each interval then says `forecast: true` or `false`, and `based_on_forecast` says whether the result contains predicted prices.
 
@@ -62,7 +63,7 @@ A fee can also differ between working days and weekends, and the last days alone
 
 - A forecast can be far off, most of all for unusual days: little wind and sun, holidays, outages of power plants. The further ahead, the less it is worth.
 - Predicted prices never get a price level or rating, never form best or peak price periods, and never change another sensor.
-- Time-travel views have no forecast, and the dashboard cards do not draw it yet.
+- Time-travel views have no forecast.
 - If the server does not answer, the last forecast is kept for up to 12 hours.
 - Swedish and Danish prices are converted from euro with the last known rate of the European Central Bank.
 

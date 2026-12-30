@@ -76,6 +76,7 @@ import {
   decimalsSetting,
   entityPriceDecimals,
   homePeriods,
+  predictedPrices,
   priceState,
   priceUnit,
   quarterSeries,
@@ -84,7 +85,7 @@ import {
 } from "./data.js";
 import { REPEAT_MARKS, dayBounds, homeCalendar } from "./time.js";
 import { STYLE } from "./styles.js";
-import { ElectricityPricesCardBase, inCardWindow, loadEditors, validateWindowCards } from "./base.js";
+import { ElectricityPricesCardBase, inCardWindow, editorElement, validateWindowCards } from "./base.js";
 
 function periodBadge(kind, title = "", style = "") {
   return `<span class="period-badge ${kind}"${title ? ` title="${title}"` : ""}${style ? ` style="${style}"` : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PERIOD_PATHS[kind]}"${
@@ -459,6 +460,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
             },
             EDITOR_FIELDS.priceUnit(e),
             EDITOR_FIELDS.priceSource(e),
+            // Tomorrow's row from the price forecast until its prices are published
+            { name: "price_forecast", selector: { boolean: {} } },
             EDITOR_FIELDS.timeZone(e),
             EDITOR_FIELDS.average(e),
             EDITOR_FIELDS.appearance(e),
@@ -568,14 +571,14 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
 
   // HA's form for the options, showing what applies where nothing is set (see the editor)
   static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("electricity-prices-forecast-card-editor");
+    return editorElement("electricity-prices-forecast-card-editor");
   }
 
   // What applies where the config sets nothing, as the editor shows it
   static configDefaults() {
     return {
       ...DEFAULTS,
+      price_forecast: true,
       show: [...SECTIONS],
       ...Object.fromEntries(SECTIONS.map((section) => [section, { hide: [], ...SECTION_DEFAULTS[section] }])),
     };
@@ -764,6 +767,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       priceParts: { energy: inUnit(stateObj.attributes.energy_price), tax: inUnit(stateObj.attributes.tax) },
     };
     this._dayPartHours = stateObj.attributes.outlook_day_part_hours || {};
+    this._renderInfo.predictedTomorrow = this._predictedTomorrow(entities, stateObj, quarters, calendar, today);
     // A best or peak price period running right now (best first, should both overlap)
     const running = PERIOD_KINDS
       .map((kind) => ({ kind, span: periodAt(periods[kind], now) }))
@@ -1745,6 +1749,19 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     }">${columns.join("")}${dayNames.join("")}</div>${button("forward", t.later, CHEVRON_RIGHT)}</div>`;
   }
 
+  // Tomorrow's predicted prices in the unit shown (none where its published ones are in, the home
+  // has no forecast or the card leaves it out)
+  _predictedTomorrow(entities, stateObj, quarters, { zone, dateOf }, today) {
+    const forecast = this._config.price_forecast !== false && entities.forecast && this._hass.states[entities.forecast];
+    if (!forecast || !quarters) return [];
+    let last = quarters.prices.length - 1;
+    while (last >= 0 && quarters.prices[last] === null) last -= 1;
+    const end = quarters.start + (last + 1) * quarters.step;
+    const predicted = predictedPrices(forecast, stateObj, this._config.price_unit, this._priceSource(), end);
+    const [from, to] = dayBounds(dateOf(dayBounds(today, zone)[1]), zone);
+    return [...(predicted?.prices ?? [])].filter(([at]) => at >= from && at < to).map(([, price]) => price);
+  }
+
   /**
    * Today and tomorrow as rows, like the daily list of a weather forecast: lowest and highest
    * price at the ends of a span on one scale for the days shown, a pointer under it at the day's median,
@@ -1765,7 +1782,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       shown !== "today" &&
       allDays.length > 0 &&
       !allDays.some((d) => d.date > today) &&
-      (pendingMode !== "hide" || this.preview);
+      (pendingMode !== "hide" || this.preview || this._renderInfo.predictedTomorrow.length > 0);
     if (!days.length && !pending) return "";
     const { key } = average;
     const isMedian = key === "price_median";
@@ -1900,13 +1917,24 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const { calendar } = this._renderInfo;
       const detail = this._dayDetails.length;
       this._dayDetails.push({ day: { date: calendar.dateOf(dayBounds(today, calendar.zone)[1]) }, name: t.tomorrow, pending: true });
+      // With a forecast, what it predicts, in words: not on today's scale, without level, low or high
+      const predicted = this._renderInfo.predictedTomorrow;
+      let note = t.tomorrow_pending;
+      if (predicted.length) {
+        const format = priceFormatter(this._hass, predicted);
+        const mean = format(aggregate(predicted, average.key === "price_median" ? "median" : "mean"));
+        note = `<span class="predicted-note">${t.predicted.word}: ${format(Math.min(...predicted))}–${format(Math.max(...predicted))} ${unit} · ${average.label} ${mean}</span>`;
+      }
+      const spoken = predicted.length
+        ? `${t.tomorrow}, ${t.predicted.title}, ${note.replace(/<[^>]*>/g, "")}`
+        : `${t.tomorrow}, ${t.tomorrow_pending}`;
       rows.push(`<div class="day-row pending"${
         tappable
-          ? ` role="button" tabindex="0" aria-haspopup="dialog" aria-label="${t.tomorrow}, ${t.tomorrow_pending}" data-day="${detail}"`
-          : ' role="listitem"'
+          ? ` role="button" tabindex="0" aria-haspopup="dialog" aria-label="${spoken}" data-day="${detail}"`
+          : ` role="listitem" aria-label="${spoken}"`
       }>
         <div class="day-name">${t.tomorrow}</div>
-        <div class="day-info">${t.tomorrow_pending}</div>
+        <div class="day-info">${note}</div>
       </div>`);
     }
     return `<div class="days" role="${tappable ? "group" : "list"}" aria-label="${t.days}">${rows.join("")}</div>`;

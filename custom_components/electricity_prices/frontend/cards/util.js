@@ -39,6 +39,8 @@ const HOME_ENTITIES = {
   feedIn: "best_feed_in_period",
   // Whether tomorrow's prices are complete
   tomorrow: "tomorrow_data_available",
+  // Predicted prices after the published ones (only for a home with the price forecast on)
+  forecast: "price_forecast",
 };
 
 // The first home with a price outlook (its device), for a card added from the card picker
