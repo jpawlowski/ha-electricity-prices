@@ -6470,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Grafiekdata Ophalen",
-      "description": "Geeft prijsgegevens terug in een eenvoudig grafiekvriendelijk formaat compatibel met de Tibber Core-integratie outputstructuur. Perfect voor gebruik met populaire grafiekkaarten zoals ha-price-timeline-card, Plotly Graph Card, Mini Graph Card of de ingebouwde History Graph Card. Veldnamen en gegevensstructuur kunnen worden aangepast aan de vereisten van je grafiek.",
+      "description": "Geeft prijsgegevens terug in een eenvoudig grafiekvriendelijk formaat compatibel met de Tibber Core-integratie outputstructuur. Gebruik deze in automatiseringen, scripts en template-sensoren, of met een grafiekkaart die een actie kan aanroepen, zoals ApexCharts Card. Een kaart die alleen attributen van een entiteit leest, kan de actie niet aanroepen. Veldnamen en gegevensstructuur kunnen worden aangepast aan de vereisten van je grafiek.",
       "sections": {
         "general": {
           "name": "Algemeen",

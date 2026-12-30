@@ -6470,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Diagrammdaten abrufen",
-      "description": "Gibt Preisdaten in einem einfachen, diagrammfreundlichen Format kompatibel mit der Tibber Core Integration zurück. Perfekt für beliebte Diagramm-Karten wie ha-price-timeline-card, Plotly Graph Card, Mini Graph Card oder die eingebaute History Graph Card. Feldnamen und Datenstruktur können an die Anforderungen deines Diagramms angepasst werden.",
+      "description": "Gibt Preisdaten in einem einfachen, diagrammfreundlichen Format kompatibel mit der Tibber Core Integration zurück. Nutze sie in Automationen, Skripten und Template-Sensoren oder mit einer Diagramm-Karte, die eine Aktion aufrufen kann, etwa ApexCharts Card. Eine Karte, die nur Attribute einer Entität liest, kann sie nicht aufrufen. Feldnamen und Datenstruktur können an die Anforderungen deines Diagramms angepasst werden.",
       "sections": {
         "general": {
           "name": "Allgemein",

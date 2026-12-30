@@ -6470,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Get Chart Data",
-      "description": "Returns price data in a simple chart-friendly format compatible with the Tibber Core integration output structure. Perfect for use with popular chart cards like ha-price-timeline-card, Plotly Graph Card, Mini Graph Card, or the built-in History Graph Card. Field names and data structure can be customized to match your specific chart requirements.",
+      "description": "Returns price data in a simple chart-friendly format compatible with the Tibber Core integration output structure. Use it in automations, scripts and template sensors, or with a chart card that can call an action, such as ApexCharts Card. A card that only reads attributes of an entity cannot call it. Field names and data structure can be customized to match your specific chart requirements.",
       "sections": {
         "general": {
           "name": "General",

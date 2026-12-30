@@ -6470,7 +6470,7 @@
     },
     "get_chartdata": {
       "name": "Hent diagramdata",
-      "description": "Returnerer prisdata i et enkelt diagramvennlig format kompatibelt med Tibber Core-integrasjonens utdatastruktur. Perfekt for bruk med populære diagramkort som ha-price-timeline-card, Plotly Graph Card, Mini Graph Card eller den innebygde History Graph Card. Feltnavn og datastruktur kan tilpasses for å matche diagrammets krav.",
+      "description": "Returnerer prisdata i et enkelt diagramvennlig format kompatibelt med Tibber Core-integrasjonens utdatastruktur. Bruk den i automasjoner, skript og malsensorer, eller med et diagramkort som kan kalle en handling, for eksempel ApexCharts Card. Et kort som bare leser attributtene til en entitet, kan ikke kalle den. Feltnavn og datastruktur kan tilpasses for å matche diagrammets krav.",
       "sections": {
         "general": {
           "name": "Generelt",
