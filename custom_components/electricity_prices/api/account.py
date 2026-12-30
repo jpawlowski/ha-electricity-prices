@@ -55,6 +55,8 @@ class ElectricityPricesContract:
         state: What the source says about it.
         varies: Whether its price can differ within the days it knows, by the time of day or from one day to the next
             as the exchange does. None if the source cannot say.
+        set_ahead: Whether the tariff alone says the price of any day to come, so that asking past what an auction can
+            have published makes sense.
 
     """
 
@@ -62,6 +64,7 @@ class ElectricityPricesContract:
     end: datetime | None = None
     state: ElectricityPricesContractState = ElectricityPricesContractState.UNKNOWN
     varies: bool | None = None
+    set_ahead: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -102,6 +105,7 @@ class ElectricityPricesHome:
                 "end": self.contract.end.isoformat() if self.contract.end else None,
                 "state": self.contract.state.value,
                 "varies": self.contract.varies,
+                "set_ahead": self.contract.set_ahead,
             }
         if not include_raw:
             del data["raw"]
@@ -123,6 +127,7 @@ class ElectricityPricesHome:
                 end=parse_moment(contract.get("end")),
                 state=ElectricityPricesContractState(contract["state"]),
                 varies=contract.get("varies"),
+                set_ahead=contract.get("set_ahead", False),
             )
             if contract
             else None,

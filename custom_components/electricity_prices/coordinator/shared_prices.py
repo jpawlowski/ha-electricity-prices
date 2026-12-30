@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from zoneinfo import ZoneInfo
 
 from custom_components.electricity_prices.api import ElectricityPricesApiClientError, with_delivered
+from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
@@ -213,6 +214,21 @@ def _is_auctioned(now: datetime) -> bool:
     """Return whether today's auction has closed, so that tomorrow's prices may be there."""
     local = now.astimezone(MARKET_TIMEZONE)
     return local >= datetime.combine(local.date(), AUCTION_CLOSES, MARKET_TIMEZONE)
+
+
+def publishable_end(zone: ZoneInfo, now: datetime) -> datetime:
+    """
+    Return the last moment there can be prices for: the end of tomorrow once today's auction has closed, else of today.
+
+    Args:
+        zone: The time zone of the home.
+        now: The real time, not that of a time-travel view.
+
+    """
+    market = now.astimezone(MARKET_TIMEZONE).date() + timedelta(days=1 if _is_auctioned(now) else 0)
+    # A home east of the market has its next day before that of the market begins
+    last = max(market, now.astimezone(zone).date())
+    return get_market_day_end(_midnight(last + timedelta(days=1), zone))
 
 
 def _midnight(day: date, zone: ZoneInfo) -> datetime:
