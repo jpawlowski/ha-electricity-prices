@@ -453,7 +453,7 @@ INTRO = """\
 1. **Search above** — Type the entity name in your language to filter the tables below
 2. **Device page** — Go to **Settings → Devices & Services → Electricity Prices & Planning** →
    click your home device → all entities are listed
-3. **Developer Tools** — Go to **Developer Tools → States** →
+3. **States** — Go to **Settings** > **Tools** > **States** →
    type the name of your home in the filter
 
 :::tip

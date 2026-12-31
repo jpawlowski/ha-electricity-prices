@@ -53,7 +53,7 @@ Each override entity has a `description` attribute explaining what the setting d
 
 **Note for Number entities:** Home Assistant shows a history graph by default in the entity detail view, which hides the attributes panel. To see the description:
 
-1. Go to **Developer Tools → States**
+1. Go to **Settings** > **Tools** > **States**
 2. Search for the entity (e.g., `number.<home_name>_best_price_flexibility`)
 3. Expand the attributes section
 

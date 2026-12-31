@@ -21,7 +21,7 @@ The icons change automatically - no configuration needed!
 
 To see which icon a sensor currently uses:
 
-1. Go to **Developer Tools** → **States** in Home Assistant
+1. Go to **Settings** > **Tools** > **States** in Home Assistant
 2. Search for your sensor (e.g., `sensor.<home_name>_current_price_level`)
 3. Look at the icon displayed in the entity row
 4. Change conditions (wait for price changes) and check if the icon updates
@@ -197,12 +197,12 @@ The exact icons are chosen to be intuitive and meaningful in the Home Assistant 
 **Icon not changing:**
 
 -   Wait for the sensor state to actually change (prices update every 15 minutes)
--   Check in Developer Tools → States that the sensor state is changing
+-   Check in **Settings** > **Tools** > **States** that the sensor state is changing
 -   If you've set a custom icon in your card, it will override the dynamic icon
 
 **Want to see the icon code:**
 
--   Look at the entity in Developer Tools → States
+-   Look at the entity in **Settings** > **Tools** > **States**
 -   The `icon` attribute shows the current Material Design icon code (e.g., `mdi:cash-plus`)
 
 **Want different icons:**

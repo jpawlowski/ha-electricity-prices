@@ -52,12 +52,27 @@ from .find_wind_and_sun_block import (
     FIND_WIND_AND_SUN_BLOCK_SERVICE_SCHEMA,
     handle_find_wind_and_sun_block,
 )
+from .forget_appliance_runs import (
+    FORGET_APPLIANCE_RUNS_SERVICE_NAME,
+    FORGET_APPLIANCE_RUNS_SERVICE_SCHEMA,
+    handle_forget_appliance_runs,
+)
 from .get_apexcharts_yaml import APEXCHARTS_SERVICE_SCHEMA, APEXCHARTS_YAML_SERVICE_NAME, handle_apexcharts_yaml
+from .get_appliance_estimate import (
+    GET_APPLIANCE_ESTIMATE_SERVICE_NAME,
+    GET_APPLIANCE_ESTIMATE_SERVICE_SCHEMA,
+    handle_get_appliance_estimate,
+)
 from .get_chartdata import CHARTDATA_SERVICE_NAME, handle_chartdata
 from .get_dashboard_yaml import DASHBOARD_SERVICE_SCHEMA, DASHBOARD_YAML_SERVICE_NAME, handle_dashboard_yaml
 from .get_price import GET_PRICE_SERVICE_NAME, GET_PRICE_SERVICE_SCHEMA, handle_get_price
 from .plan_battery import PLAN_BATTERY_SERVICE_NAME, PLAN_BATTERY_SERVICE_SCHEMA, handle_plan_battery
 from .plan_charging import PLAN_CHARGING_SERVICE_NAME, PLAN_CHARGING_SERVICE_SCHEMA, handle_plan_charging
+from .record_appliance_run import (
+    RECORD_APPLIANCE_RUN_SERVICE_NAME,
+    RECORD_APPLIANCE_RUN_SERVICE_SCHEMA,
+    handle_record_appliance_run,
+)
 from .refresh_user_data import (
     REFRESH_USER_DATA_SERVICE_NAME,
     REFRESH_USER_DATA_SERVICE_SCHEMA,
@@ -182,6 +197,28 @@ def async_setup_services(hass: HomeAssistant) -> None:
         handle_refresh_user_data,
         schema=REFRESH_USER_DATA_SERVICE_SCHEMA,
         supports_response=SupportsResponse.ONLY,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        RECORD_APPLIANCE_RUN_SERVICE_NAME,
+        handle_record_appliance_run,
+        schema=RECORD_APPLIANCE_RUN_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        GET_APPLIANCE_ESTIMATE_SERVICE_NAME,
+        handle_get_appliance_estimate,
+        schema=GET_APPLIANCE_ESTIMATE_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        FORGET_APPLIANCE_RUNS_SERVICE_NAME,
+        handle_forget_appliance_runs,
+        schema=FORGET_APPLIANCE_RUNS_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
 
     # Debug services - only available in DevContainer (ELECTRICITY_PRICES_DEV=1)

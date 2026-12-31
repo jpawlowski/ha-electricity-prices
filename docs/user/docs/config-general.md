@@ -17,7 +17,7 @@ Controls whether sensor attributes include detailed explanations and usage tips.
 | **Disabled** (default) | `description` only — brief one-liner |
 | **Enabled** | `description` + `long_description` + `usage_tips` |
 
-Enable this while getting familiar with the integration. Once you know what each sensor does, disabling it reduces attribute clutter in your Developer Tools / history views.
+Enable this while getting familiar with the integration. Once you know what each sensor does, disabling it reduces attribute clutter in the states and history views.
 
 ## Average Sensor Display
 

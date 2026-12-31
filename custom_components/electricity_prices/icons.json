@@ -266,6 +266,15 @@
     "refresh_user_data": {
       "service": "mdi:refresh"
     },
+    "record_appliance_run": {
+      "service": "mdi:playlist-plus"
+    },
+    "get_appliance_estimate": {
+      "service": "mdi:lightning-bolt-circle"
+    },
+    "forget_appliance_runs": {
+      "service": "mdi:playlist-remove"
+    },
     "find_wind_and_sun_block": {
       "service": "mdi:wind-power"
     },

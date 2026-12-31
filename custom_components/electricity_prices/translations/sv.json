@@ -6555,9 +6555,6 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w är lägre än den minsta laddeffekt som krävs."
     },
-    "no_power_step_fits": {
-      "message": "Inget av stegen i charge_power_steps_w ligger inom max_charge_power_w och grid_import_limit_w."
-    },
     "deadline_conflict": {
       "message": "Använd antingen must_reach_by eller must_reach_by_event, inte båda samtidigt."
     },
@@ -6627,8 +6624,11 @@
     "min_advantage_needs_discharge_price": {
       "message": "En minsta fördel per kWh kräver förväntat urladdningspris, som vinsten mäts mot."
     },
-    "efficiency_conflict": {
-      "message": "Ange antingen den sammanlagda verkningsgraden eller verkningsgraden för laddning och urladdning, inte båda."
+    "appliance_device_not_found": {
+      "message": "Den valda enheten finns inte."
+    },
+    "appliance_runs_unreadable": {
+      "message": "De registrerade körningarna för apparaterna kan inte läsas. Se loggen."
     },
     "own_sun_without_energy": {
       "message": "För att räkna med din egen sol behöver åtgärden energy_kwh eller power_profile: utan förbrukningen går det inte att säga hur mycket av den solen täcker."
@@ -6662,6 +6662,12 @@
     },
     "battery_instead_of_home": {
       "message": "Det här är batteriet {battery}. Välj enheten för hemmet det hör till, {home}."
+    },
+    "no_power_step_fits": {
+      "message": "Inget av stegen i charge_power_steps_w ligger inom max_charge_power_w och grid_import_limit_w."
+    },
+    "efficiency_conflict": {
+      "message": "Ange antingen den sammanlagda verkningsgraden eller verkningsgraden för laddning och urladdning, inte båda."
     }
   },
   "services": {
@@ -7731,10 +7737,6 @@
           "name": "Mål-SoC (kWh)",
           "description": "Önskad laddningsnivå för batteriet i kWh. Kan inte kombineras med Mål-SoC (%)."
         },
-        "round_trip_efficiency": {
-          "name": "Verkningsgrad tur och retur",
-          "description": "Energi som tas ut ur batteriet delat med energi som läggs in, laddning och urladdning tillsammans. Utan någon verkningsgrad antas 0,75. Inte tillsammans med laddnings- eller urladdningsverkningsgrad."
-        },
         "charging_efficiency": {
           "name": "Laddeffektivitet",
           "description": "Andel av nätenergin som lagras i batteriet. Exempel: 0,92 betyder 8 % laddförluster. Utan värde ungefär 0,87. Ange den för en elbil, där bara laddförlusten räknas: ungefär 0,93 vid en laddbox och 0,85 i ett vanligt vägguttag."
@@ -7746,10 +7748,6 @@
         "include_current_interval": {
           "name": "Inkludera nuvarande intervall",
           "description": "Inkludera det 15-minutersintervall som körs nu i sökningen. När det är aktiverat kan laddning börja i det nuvarande intervallet om det är en del av det billigaste resultatet."
-        },
-        "include_forecast": {
-          "name": "Ta med prognos",
-          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         },
         "search_start": {
           "name": "Sökstart",
@@ -7874,6 +7872,14 @@
         "max_cycles_per_day": {
           "name": "Maximalt antal laddcykler per dag",
           "description": "Begränsa hur många separata laddsegment som får användas per dag. Planeraren behåller de billigaste segmenten inom denna gräns. Ett segment räknas på den dag det börjar, även när det pågår över midnatt."
+        },
+        "round_trip_efficiency": {
+          "name": "Verkningsgrad tur och retur",
+          "description": "Energi som tas ut ur batteriet delat med energi som läggs in, laddning och urladdning tillsammans. Utan någon verkningsgrad antas 0,75. Inte tillsammans med laddnings- eller urladdningsverkningsgrad."
+        },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
         }
       }
     },
@@ -7884,6 +7890,76 @@
         "device_id": {
           "name": "Hem eller tidsresevy",
           "description": "Enheten som svaret gäller: ett hem, eller en av dess tidsresevyer med vyns klocka och priser. Behövs bara om du har mer än ett hem, eller för en vy."
+        }
+      }
+    },
+    "record_appliance_run": {
+      "name": "Registrera apparatkörning",
+      "description": "Kommer ihåg energi och varaktighet för en avslutad körning av en hushållsapparat.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Apparat",
+          "description": "Hushållsapparaten som enhet i Home Assistant. Ange denna eller ett namn."
+        },
+        "appliance_name": {
+          "name": "Apparatens namn",
+          "description": "Ett valfritt namn för en apparat bakom en smart kontakt. Ange detta eller en enhet."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Programmet som gick eller ska gå, om det är känt."
+        },
+        "appliance_type": {
+          "name": "Typ av apparat",
+          "description": "Bestämmer det vanliga värdet så länge inget är registrerat."
+        },
+        "energy_kwh": {
+          "name": "Energi",
+          "description": "Vad körningen förbrukade."
+        },
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Hur länge körningen varade."
+        }
+      }
+    },
+    "get_appliance_estimate": {
+      "name": "Hämta apparatuppskattning",
+      "description": "Säger hur mycket energi och tid nästa körning av en hushållsapparat väntas ta.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Apparat",
+          "description": "Hushållsapparaten som enhet i Home Assistant. Ange denna eller ett namn."
+        },
+        "appliance_name": {
+          "name": "Apparatens namn",
+          "description": "Ett valfritt namn för en apparat bakom en smart kontakt. Ange detta eller en enhet."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Programmet som gick eller ska gå, om det är känt."
+        },
+        "appliance_type": {
+          "name": "Typ av apparat",
+          "description": "Bestämmer det vanliga värdet så länge inget är registrerat."
+        }
+      }
+    },
+    "forget_appliance_runs": {
+      "name": "Glöm apparatkörningar",
+      "description": "Glömmer det som registrerats om en hushållsapparat eller om ett av dess program.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Apparat",
+          "description": "Hushållsapparaten som enhet i Home Assistant. Ange denna eller ett namn."
+        },
+        "appliance_name": {
+          "name": "Apparatens namn",
+          "description": "Ett valfritt namn för en apparat bakom en smart kontakt. Ange detta eller en enhet."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Programmet som gick eller ska gå, om det är känt."
         }
       }
     },
@@ -8288,6 +8364,13 @@
     "move_target": {
       "options": {
         "another": "{source}, ett annat konto"
+      }
+    },
+    "appliance_type": {
+      "options": {
+        "washing_machine": "Tvättmaskin",
+        "dryer": "Torktumlare",
+        "dishwasher": "Diskmaskin"
       }
     }
   }

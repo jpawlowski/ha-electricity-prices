@@ -1,6 +1,6 @@
 # Actions Overview
 
-Electricity Prices provides **actions** (formerly called "services") that you can use in automations, scripts, and dashboards. Home Assistant surfaces them in **Developer Tools → Actions** and in the automation/script editor.
+Electricity Prices provides **actions** (formerly called "services") that you can use in automations, scripts, and dashboards. Home Assistant surfaces them in **Settings** > **Tools** > **Actions** and in the automation/script editor.
 
 Behind the scenes, YAML still uses the `service:` key — but the UI calls them "actions".
 
@@ -10,7 +10,7 @@ Behind the scenes, YAML still uses the `service:` key — but the UI calls them 
 
 ### In the action UI — no lookup needed
 
-In **Developer Tools → Actions** and in the automation and script editor, the field **Home or time-travel view** is a device picker. Select your home, and Home Assistant fills in the ID.
+In **Settings** > **Tools** > **Actions** and in the automation and script editor, the field **Home or time-travel view** is a device picker. Select your home, and Home Assistant fills in the ID.
 
 ### In YAML — let Home Assistant fill it in
 
@@ -75,6 +75,16 @@ With solar panels, `find_cheapest_block` and `find_cheapest_hours` can also [cou
 | `expect` | Change only if these fields hold these values (`null`: not there). |
 
 Both answer with `values` and `revision`, `change_automation_memory` also with `changed`. `get_automation_memory` also answers with `empty_inputs`: the blueprint inputs of the automation that hold an empty list, such as actions that were added and removed again. An automation can keep 32 fields and 4 KiB of numbers, texts, true or false and lists of these. A field whose name starts with `wake_` holds a Unix time in seconds, and anything else is refused there: once it has passed, the event `electricity_prices_automation_wake` with `automation` and `name` is fired, and every five minutes again until you remove the field or set it later. The values stay when you rename the automation and are removed with it. Anything that can call actions can read and change the values of any automation, so do not keep secrets there.
+
+### Appliance Actions
+
+What your household appliances use per run, remembered per program.
+
+| Action | Description |
+|--------|-------------|
+| [`record_appliance_run`](appliance-runs-actions.md#record-a-run) | Remember energy and duration of a finished run |
+| [`get_appliance_estimate`](appliance-runs-actions.md#ask-what-to-expect) | What to expect of the next run |
+| [`forget_appliance_runs`](appliance-runs-actions.md#forget) | Forget an appliance or one of its programs |
 
 ### Chart & Visualization Actions
 

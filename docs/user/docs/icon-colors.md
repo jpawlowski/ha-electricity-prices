@@ -36,7 +36,7 @@ You can use the `icon_color` attribute directly in your card templates, or inter
 
 Many sensors provide the `icon_color` attribute for dynamic styling. To see if a sensor has this attribute:
 
-1. Go to **Developer Tools** → **States** in Home Assistant
+1. Go to **Settings** > **Tools** > **States** in Home Assistant
 2. Search for your sensor (e.g., `sensor.<home_name>_current_price_level`)
 3. Look for `icon_color` in the attributes section
 
@@ -496,7 +496,7 @@ styles:
 **Icons not changing color:**
 
 -   Make sure you're using a card that supports custom styling (like custom:button-card or card_mod)
--   Check that the entity actually has the `icon_color` attribute (inspect in Developer Tools → States)
+-   Check that the entity actually has the `icon_color` attribute (inspect in **Settings** > **Tools** > **States**)
 -   Verify your Home Assistant theme supports the CSS variables
 
 **Colors look wrong:**

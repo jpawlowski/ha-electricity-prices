@@ -81,7 +81,7 @@ The table lists projects whose documented data format matches what the sensor pr
 | [Energy Flow & Price Card](https://github.com/dennisbest85/energy-flow-price-card) | Live energy flow plus price chart | Set `price_entity` to the sensor. It looks for a list attribute such as `data` with `start_time` and `price_per_kwh`, in EUR/kWh. Leave `price_use_tibber_service` off, that option is for the official Tibber integration. |
 
 :::note
-We list these projects based on their documentation and have not tested every combination. If a project does not show data, check **Developer Tools → States** for the attribute names of the sensor and compare them with the project's documentation.
+We list these projects based on their documentation and have not tested every combination. If a project does not show data, check **Settings** > **Tools** > **States** for the attribute names of the sensor and compare them with the project's documentation.
 :::
 
 Use another project that works well? Share it in the [community examples](community-examples.md).

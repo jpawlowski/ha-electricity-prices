@@ -24,6 +24,7 @@ Deleting the account also removes, for every home in it:
 - The home's [time-travel views](time-travel.md), with their devices and entities.
 - The repair issues about the home, such as missing tomorrow prices, rate limiting or an outage of the price source.
 - The price data the integration stored for the home and for each of its views.
+- With the last account, the [recorded appliance runs](appliance-runs-actions.md).
 
 With the last account, what the integration remembered for your automations is removed too.
 

@@ -6555,9 +6555,6 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w is lower than the minimum required charging power."
     },
-    "no_power_step_fits": {
-      "message": "None of the charge_power_steps_w is within max_charge_power_w and grid_import_limit_w."
-    },
     "deadline_conflict": {
       "message": "Use either must_reach_by or must_reach_by_event, not both at the same time."
     },
@@ -6627,8 +6624,11 @@
     "min_advantage_needs_discharge_price": {
       "message": "A minimum advantage per kWh needs the expected discharge price, which the gain is measured against."
     },
-    "efficiency_conflict": {
-      "message": "Give either the round-trip efficiency, or the charging and discharging efficiency, not both."
+    "appliance_device_not_found": {
+      "message": "The selected appliance device does not exist."
+    },
+    "appliance_runs_unreadable": {
+      "message": "The recorded appliance runs cannot be read. See the log."
     },
     "own_sun_without_energy": {
       "message": "To count your own sun, the action needs energy_kwh or power_profile: without the consumption it cannot tell how much of it the sun covers."
@@ -6662,6 +6662,12 @@
     },
     "battery_instead_of_home": {
       "message": "This is the battery {battery}. Select the device of its home, {home}."
+    },
+    "no_power_step_fits": {
+      "message": "None of the charge_power_steps_w is within max_charge_power_w and grid_import_limit_w."
+    },
+    "efficiency_conflict": {
+      "message": "Give either the round-trip efficiency, or the charging and discharging efficiency, not both."
     }
   },
   "services": {
@@ -7731,10 +7737,6 @@
           "name": "Target SoC (kWh)",
           "description": "Desired battery state of charge in kWh. Cannot be combined with Target SoC (%)."
         },
-        "round_trip_efficiency": {
-          "name": "Round-trip efficiency",
-          "description": "Energy taken out of the battery divided by energy put in, charging and discharging together. Without any efficiency, 0.75 is assumed. Not together with Charging or Discharging Efficiency."
-        },
         "charging_efficiency": {
           "name": "Charging Efficiency",
           "description": "Fraction of grid energy that is stored in the battery. Example: 0.92 means 8% charging losses. Without a value, about 0.87. For an electric car set it, as only the charging loss counts: about 0.93 at a wallbox, 0.85 at a household socket."
@@ -7746,10 +7748,6 @@
         "include_current_interval": {
           "name": "Include Current Interval",
           "description": "Include the currently running 15-minute interval in the search. When enabled, charging may begin in the current interval if it is part of the cheapest result."
-        },
-        "include_forecast": {
-          "name": "Include forecast",
-          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         },
         "search_start": {
           "name": "Search Start",
@@ -7874,6 +7872,14 @@
         "max_cycles_per_day": {
           "name": "Maximum Charge Cycles Per Day",
           "description": "Limit how many separate charging segments may be used per day. The planner keeps the cheapest segments within this limit. A segment counts on the day it begins, also when it runs past midnight."
+        },
+        "round_trip_efficiency": {
+          "name": "Round-trip efficiency",
+          "description": "Energy taken out of the battery divided by energy put in, charging and discharging together. Without any efficiency, 0.75 is assumed. Not together with Charging or Discharging Efficiency."
+        },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
         }
       }
     },
@@ -7884,6 +7890,76 @@
         "device_id": {
           "name": "Home or time-travel view",
           "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
+        }
+      }
+    },
+    "record_appliance_run": {
+      "name": "Record appliance run",
+      "description": "Remembers the energy and duration of a finished run of a household appliance.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Appliance device",
+          "description": "The appliance as a device in Home Assistant. Give this or a name."
+        },
+        "appliance_name": {
+          "name": "Appliance name",
+          "description": "A name of your choice, for an appliance behind a smart plug. Give this or a device."
+        },
+        "program": {
+          "name": "Program",
+          "description": "The program that ran, or is going to run, if known."
+        },
+        "appliance_type": {
+          "name": "Kind of appliance",
+          "description": "Used for the usual value while nothing is recorded."
+        },
+        "energy_kwh": {
+          "name": "Energy",
+          "description": "What the run used."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the run took."
+        }
+      }
+    },
+    "get_appliance_estimate": {
+      "name": "Get appliance estimate",
+      "description": "Says how much energy and time the next run of a household appliance is expected to take.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Appliance device",
+          "description": "The appliance as a device in Home Assistant. Give this or a name."
+        },
+        "appliance_name": {
+          "name": "Appliance name",
+          "description": "A name of your choice, for an appliance behind a smart plug. Give this or a device."
+        },
+        "program": {
+          "name": "Program",
+          "description": "The program that ran, or is going to run, if known."
+        },
+        "appliance_type": {
+          "name": "Kind of appliance",
+          "description": "Used for the usual value while nothing is recorded."
+        }
+      }
+    },
+    "forget_appliance_runs": {
+      "name": "Forget appliance runs",
+      "description": "Forgets what was recorded about a household appliance, or about one of its programs.",
+      "fields": {
+        "appliance_device_id": {
+          "name": "Appliance device",
+          "description": "The appliance as a device in Home Assistant. Give this or a name."
+        },
+        "appliance_name": {
+          "name": "Appliance name",
+          "description": "A name of your choice, for an appliance behind a smart plug. Give this or a device."
+        },
+        "program": {
+          "name": "Program",
+          "description": "The program that ran, or is going to run, if known."
         }
       }
     },
@@ -8288,6 +8364,13 @@
     "move_target": {
       "options": {
         "another": "{source}, another account"
+      }
+    },
+    "appliance_type": {
+      "options": {
+        "washing_machine": "Washing machine",
+        "dryer": "Tumble dryer",
+        "dishwasher": "Dishwasher"
       }
     }
   }

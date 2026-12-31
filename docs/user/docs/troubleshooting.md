@@ -139,7 +139,7 @@ logger:
 
 You can also enable debug logging temporarily from the HA UI:
 
-1. Go to **Developer Tools → Actions**
+1. Go to **Settings** > **Tools** > **Actions**
 2. Call the action `logger.set_level`
 3. Data:
    <details>

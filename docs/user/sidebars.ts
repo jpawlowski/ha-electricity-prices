@@ -132,6 +132,7 @@ const sidebars: SidebarsConfig = {
         'scheduling-actions',
         'plan-charging-action',
         'plan-battery-action',
+        'appliance-runs-actions',
         'chart-actions',
         'data-actions',
       ],

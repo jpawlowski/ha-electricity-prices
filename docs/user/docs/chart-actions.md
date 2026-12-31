@@ -134,7 +134,7 @@ data:
 
 **Complete Documentation:**
 
-For detailed parameter descriptions, open **Developer Tools → Actions** and select `electricity_prices.get_chartdata`. The inline documentation is stored in `services.yaml` because actions are backed by services.
+For detailed parameter descriptions, open **Settings** > **Tools** > **Actions** and select `electricity_prices.get_chartdata`. The inline documentation is stored in `services.yaml` because actions are backed by services.
 
 ### Price Source (`price_source`)
 
@@ -278,7 +278,7 @@ The rolling views follow `binary_sensor.<home_name>_tomorrow_s_data_available` a
 
 Like `get_chartdata`, this action accepts a `price_source` parameter (`total`, `energy`, or `tax`) to choose which price component the generated chart plots. Defaults to `total`. See [Price Source](#price-source-price_source) above for details.
 
-**Documentation:** Refer to **Developer Tools → Actions** for descriptions of the fields exposed by this action.
+**Documentation:** Refer to **Settings** > **Tools** > **Actions** for descriptions of the fields exposed by this action.
 
 ---
 

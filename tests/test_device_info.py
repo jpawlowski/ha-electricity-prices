@@ -175,8 +175,9 @@ def test_actions_offer_homes_and_views_alike() -> None:
 
     offered = {name: [field["selector"] for field in device_fields(service)] for name, service in services.items()}
 
-    # Refreshing the user data concerns the account, not one home
-    assert offered.pop("refresh_user_data") == []
+    # Refreshing the user data concerns the account, not one home; an appliance belongs to no home either
+    for name in ("refresh_user_data", "record_appliance_run", "get_appliance_estimate", "forget_appliance_runs"):
+        assert offered.pop(name) == [], name
     # What an automation remembers concerns no home
     assert offered.pop("get_automation_memory") == offered.pop("change_automation_memory") == []
     assert offered.pop("plan_battery") == [{"device": {"filter": [{"integration": DOMAIN}]}}]

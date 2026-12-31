@@ -303,12 +303,16 @@ class TestStorageCleanup:
         # Patch Store creation
         from unittest.mock import patch  # noqa: PLC0415
 
-        with patch(
-            "custom_components.electricity_prices.Store",
-            return_value=mock_store,
+        with (
+            patch(
+                "custom_components.electricity_prices.Store",
+                return_value=mock_store,
+            ),
+            patch("custom_components.electricity_prices.async_forget_appliance_runs") as forget_runs,
         ):
             # Call removal
             await async_remove_entry(hass, config_entry)
 
             # Verify storage was removed
             mock_store.async_remove.assert_called_once()
+            forget_runs.assert_awaited_once_with(hass)
