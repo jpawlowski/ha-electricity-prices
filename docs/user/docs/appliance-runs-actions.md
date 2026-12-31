@@ -2,7 +2,7 @@
 
 The integration can remember how much energy and time the runs of your household appliances took, per program, and say what to expect of the next one. There is nothing to set up, and it adds no entities.
 
-Today you report runs yourself, from an automation or under **Settings** > **Tools** > **Actions**.
+The [appliance blueprints](automation-examples.md#appliance-blueprints-dishwasher-washing-machine-dryer) report their runs themselves when you give them an energy meter. You can also report runs from your own automation or under **Settings** > **Tools** > **Actions**.
 
 ## Name the appliance
 

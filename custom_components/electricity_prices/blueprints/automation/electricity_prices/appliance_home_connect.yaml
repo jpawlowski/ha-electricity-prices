@@ -1031,6 +1031,7 @@ variables:
   loads_helper: !input loads_helper
   fallback_minutes: !input fallback_minutes
   duration_override: !input duration_override
+  energy_sensor: !input energy_sensor
   start_grace_seconds: !input start_grace_seconds
   price_sensor: !input price_sensor
   unload_reminders: !input unload_reminders
@@ -1629,7 +1630,8 @@ actions:
             v.owner | default(0),
             v.claimed | default(0),
             v.dropped | default(0),
-            v.dryer | default(0)] }}
+            v.dryer | default(0),
+            v.began | default(0)] }}
   - variables:
       m_pinned: "{{ memory[0] }}"
       m_shown: "{{ memory[1] }}"
@@ -1646,6 +1648,8 @@ actions:
       m_claimed: "{{ memory[12] }}"
       m_dropped: "{{ memory[13] }}"
       m_dry: "{{ memory[14] }}"
+      # When the running program started.
+      m_began: "{{ memory[15] }}"
       # Whoever took the load over gets the reminders, for three hours while at home.
       reminder_phones: >-
         {% set owner = phones_later[m_owner | int - 1]
@@ -1715,8 +1719,7 @@ actions:
               - pause
           - condition: template
             value_template: >-
-              {{ has_memory and price_sensor | length > 0 and has_value(price_sensor)
-                 and trigger.from_state is not none and is_number(trigger.from_state.state)
+              {{ has_memory and trigger.from_state is not none and is_number(trigger.from_state.state)
                  and is_number(trigger.to_state.state) }}
         sequence:
           - variables:
@@ -1729,7 +1732,9 @@ actions:
             value_template: "{{ 0 < delta < 3 }}"
           - variables:
               m_kwh: "{{ m_kwh + delta }}"
-              m_cost: "{{ (m_cost if m_cost > -999999 else 0) + delta * states(price_sensor) | float }}"
+              m_cost: >-
+                {{ (m_cost if m_cost > -999999 else 0) + delta * states(price_sensor) | float
+                   if price_sensor | length > 0 and has_value(price_sensor) else m_cost }}
           - &remember
             if:
               - condition: template
@@ -1743,7 +1748,7 @@ actions:
                   automation: "{{ this.entity_id }}"
                   set: >-
                     {%- set ns = namespace(out={}) -%}
-                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry}.items() -%}
+                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry, 'began': m_began}.items() -%}
                     {%- set v = value | float(0) -%}
                     {#- The half second marks the shown door hint. -#}
                     {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
@@ -1886,6 +1891,24 @@ actions:
               {{ trigger.id != 'missed'
                  or (m_sent == 1 and (states(operation_state_sensor).split('.') | last | lower) == 'finished') }}
         sequence:
+          # Forgotten before it is reported, so that no run is counted twice.
+          - variables:
+              run_minutes: "{{ ((as_timestamp(now()) - m_began) / 60) | round(1) if m_began > 0 else 0 }}"
+              run_kwh: "{{ m_kwh | float | round(3) }}"
+              m_began: 0
+          - *remember
+          - if:
+              - condition: template
+                value_template: "{{ energy_sensor | length > 0 and run_minutes | float > 0 and run_kwh | float > 0 }}"
+            then:
+              - action: electricity_prices.record_appliance_run
+                continue_on_error: true
+                data:
+                  appliance_device_id: "{{ appliance_device }}"
+                  appliance_type: "{{ appliance_type }}"
+                  energy_kwh: "{{ run_kwh }}"
+                  duration:
+                    seconds: "{{ (run_minutes | float * 60) | round(0) | int }}"
           - *drop_hint
           - variables:
               cost_text: >-
@@ -2362,6 +2385,21 @@ actions:
           - *remember
 
       # A sent program that was cancelled never reports its end.
+      - alias: A program starts to run
+        conditions:
+          - condition: trigger
+            id: ended
+          - condition: template
+            value_template: >-
+              {{ has_memory and trigger.from_state is not none
+                 and (trigger.from_state.state.split('.') | last | lower)
+                     in ['ready', 'delayedstart', 'finished', 'inactive']
+                 and (trigger.to_state.state.split('.') | last | lower) == 'run' }}
+        sequence:
+          - variables:
+              m_began: "{{ as_timestamp(now()) | int }}"
+          - *remember
+
       - alias: Sent program given up
         conditions:
           - condition: trigger
@@ -2768,13 +2806,27 @@ actions:
                       slot: 5
                   - *to_phones_5
           - variables:
+              appliance_estimate: {}
+          - if:
+              - condition: template
+                value_template: "{{ not (duration_override and has_value(duration_override)) }}"
+            then:
+              - action: electricity_prices.get_appliance_estimate
+                continue_on_error: true
+                data:
+                  appliance_device_id: "{{ appliance_device }}"
+                  appliance_type: "{{ appliance_type }}"
+                response_variable: appliance_estimate
+          - variables:
               known_seconds: >-
                 {% set factor = {'d': 86400, 'h': 3600, 'min': 60, 's': 1}.get(
                      state_attr(runtime_sensor, 'unit_of_measurement') if runtime_sensor else none, 0) %}
                 {% set seconds = (states(runtime_sensor) | float(0) * factor) | int if runtime_sensor else 0 %}
                 {% set minutes = states(duration_override) | float(0)
                      if duration_override and has_value(duration_override) else 0 %}
-                {{ seconds if seconds > 0 else minutes | int * 60 or m_duration | int }}
+                {{ seconds if seconds > 0 else minutes | int * 60
+                   or (appliance_estimate.duration_minutes | int if appliance_estimate is defined and appliance_estimate.get('source') in ['program', 'appliance'] else 0) * 60
+                   or m_duration | int }}
               duration_seconds: "{{ known_seconds | int or fallback_minutes | int * 60 }}"
               assumed_note: >-
                 {{ texts[language].assumed.format(duration='%d:%02d' | format(duration_seconds // 3600, (duration_seconds % 3600) // 60))

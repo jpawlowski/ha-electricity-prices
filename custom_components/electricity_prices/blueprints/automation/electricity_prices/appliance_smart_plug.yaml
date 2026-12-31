@@ -857,6 +857,7 @@ variables:
   appliance_label: !input appliance_label
   program_minutes: !input program_minutes
   duration_override: !input duration_override
+  energy_sensor: !input energy_sensor
   earliest_start: !input earliest_start
   must_finish_by: !input must_finish_by
   must_finish_by_override: !input must_finish_by_override
@@ -1380,6 +1381,18 @@ actions:
               value: 0
       - stop: The series of loads has ended.
   - variables:
+      appliance_estimate: {}
+  - if:
+      - condition: template
+        value_template: "{{ not (duration_override and has_value(duration_override)) }}"
+    then:
+      - action: electricity_prices.get_appliance_estimate
+        continue_on_error: true
+        data:
+          appliance_name: "{{ appliance_switch }}"
+          appliance_type: "{{ appliance_type }}"
+        response_variable: appliance_estimate
+  - variables:
       tag: "electricity_prices_{{ appliance_switch }}"
       appliance_name: "{{ appliance_label or texts[language][appliance_type] }}"
       has_door: "{{ door_sensor | length > 0 }}"
@@ -1391,7 +1404,8 @@ actions:
       duration_seconds: >-
         {% set minutes = states(duration_override) | float(0)
              if duration_override and has_value(duration_override) else 0 %}
-        {{ (minutes or program_minutes) | int * 60 }}
+        {{ (minutes or (appliance_estimate.duration_minutes | int if appliance_estimate is defined and appliance_estimate.get('source') in ['program', 'appliance'] else 0)
+            or program_minutes) | int * 60 }}
   # The integration remembers for this automation between two runs: planned start; expected end; kWh; cost;
   # comparison price; finished since; next due time.
   - variables:
@@ -1435,7 +1449,8 @@ actions:
             v.owner | default(0),
             v.claimed | default(0),
             v.dryer | default(0),
-            v.pinned | default(0)] }}
+            v.pinned | default(0),
+            v.began | default(0)] }}
   - variables:
       m_start: "{{ memory[0] }}"
       m_end: "{{ memory[1] }}"
@@ -1451,6 +1466,8 @@ actions:
       m_dry: "{{ memory[11] }}"
       # The end chosen with a button, 0 for a plan that was announced.
       m_pinned: "{{ memory[12] }}"
+      # When the plug was switched on for the running program.
+      m_began: "{{ memory[13] }}"
       # Whoever took the load over gets the reminders, for three hours while at home.
       reminder_phones: >-
         {% set owner = phones_later[m_owner | int - 1]
@@ -1490,8 +1507,7 @@ actions:
             id: energy
           - condition: template
             value_template: >-
-              {{ m_start == 0 and m_end > 0 and price_sensor | length > 0 and has_value(price_sensor)
-                 and trigger.from_state is not none and is_number(trigger.from_state.state)
+              {{ m_start == 0 and m_end > 0 and trigger.from_state is not none and is_number(trigger.from_state.state)
                  and is_number(trigger.to_state.state) }}
         sequence:
           - variables:
@@ -1504,7 +1520,9 @@ actions:
             value_template: "{{ 0 < delta < 3 }}"
           - variables:
               m_kwh: "{{ m_kwh + delta }}"
-              m_cost: "{{ m_cost + delta * states(price_sensor) | float }}"
+              m_cost: >-
+                {{ m_cost + delta * states(price_sensor) | float
+                   if price_sensor | length > 0 and has_value(price_sensor) else m_cost }}
           - &remember
             if:
               - condition: template
@@ -1518,7 +1536,7 @@ actions:
                   automation: "{{ this.entity_id }}"
                   set: >-
                     {%- set ns = namespace(out={}) -%}
-                    {%- for name, value in {'start': m_start, 'end': m_end, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dryer': m_dry, 'pinned': m_pinned}.items() -%}
+                    {%- for name, value in {'start': m_start, 'end': m_end, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dryer': m_dry, 'pinned': m_pinned, 'began': m_began}.items() -%}
                     {%- set v = value | float(0) -%}
                     {#- The half second marks the shown door hint. -#}
                     {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
@@ -1657,6 +1675,7 @@ actions:
           - sequence: &switch_on
               - variables:
                   m_start: 0
+                  m_began: "{{ as_timestamp(now()) | int }}"
                   m_end: "{{ as_timestamp(now()) + duration_seconds }}"
                   m_kwh: 0
                   m_cost: 0
@@ -1749,6 +1768,25 @@ actions:
               ended: >-
                 {{ as_timestamp(now())
                    - (idle_minutes | int * 60 if trigger.id == 'idle' else 0) }}
+          # Forgotten before it is reported, so that no run is counted twice.
+          - variables:
+              run_minutes: >-
+                {{ ((ended | float - m_began) / 60) | round(1) if m_began > 0 and trigger.id == 'idle' else 0 }}
+              run_kwh: "{{ m_kwh | float | round(3) }}"
+              m_began: 0
+          - *remember
+          - if:
+              - condition: template
+                value_template: "{{ energy_sensor | length > 0 and run_minutes | float > 0 and run_kwh | float > 0 }}"
+            then:
+              - action: electricity_prices.record_appliance_run
+                continue_on_error: true
+                data:
+                  appliance_name: "{{ appliance_switch }}"
+                  appliance_type: "{{ appliance_type }}"
+                  energy_kwh: "{{ run_kwh }}"
+                  duration:
+                    seconds: "{{ (run_minutes | float * 60) | round(0) | int }}"
           - variables:
               emptied_already: >-
                 {{ trigger.id == 'idle' and m_wet < 0 and 0 - m_wet > ended }}
