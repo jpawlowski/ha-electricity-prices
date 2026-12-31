@@ -142,6 +142,11 @@ async def test_an_aborted_run_leaves_the_next_one_alone(
     await appliance.set(OPERATION, "aborting")
     await appliance.set(OPERATION, "ready")
     await appliance.wait(600)
+    # Hours later, after the appliance was off: what counts is when the program left, not the last change.
+    await appliance.set(OPERATION, "inactive")
+    await appliance.wait(6 * 3600)
+    await appliance.set(OPERATION, "ready")
+    await appliance.wait(60)
     await appliance.set(OPERATION, "run")
     await appliance.wait(3600)
     await appliance.set(ENERGY, "11.2", KWH)

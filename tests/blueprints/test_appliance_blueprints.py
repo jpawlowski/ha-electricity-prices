@@ -73,8 +73,8 @@ class Home:
         self.messages: list[ServiceCall] = []
         self.window_in: timedelta | None = timedelta(hours=4, minutes=30)
         self.late_price: float | None = None
-        # Whether the sun of the house can be counted, where the search asks for it
-        self.sun = False
+        # What the sun of the house gives in a quarter hour in kWh, none where it cannot be counted
+        self.sun: Callable[[datetime], float] | None = None
         # The price of a quarter hour, for tests that need a shape.
         self.price_at: Callable[[datetime], float] | None = None
         self.device_id = ""
@@ -104,6 +104,32 @@ class Home:
     def title(self) -> str:
         """Return the title of the latest notification."""
         return self.messages[-1].data["title"]
+
+
+def _own_sun(
+    sun: Callable[[datetime], float], data: dict[str, Any], quarters: list[datetime], costs: list[float]
+) -> dict[str, Any]:
+    """Return what a window costs where the sun covers part of it, and what starting now would."""
+    profile = data.get("power_profile") or [1] * len(quarters)
+    loads = [watts / 4000 for watts in profile] if "power_profile" in data else None
+    loads = loads or [float(data["energy_kwh"]) / len(quarters)] * len(quarters)
+
+    def cost(times: list[datetime], prices: list[float]) -> tuple[float, float]:
+        from_sun = [min(load, sun(dt_util.as_local(time))) for load, time in zip(loads, times, strict=True)]
+        paid = sum((load - own) * price for load, own, price in zip(loads, from_sun, prices, strict=True))
+        return paid / 100, sum(from_sun)
+
+    window, from_sun = cost(quarters, costs)
+    now = dt_util.now()
+    right_away = [now + timedelta(minutes=15 * index) for index in range(len(quarters))]
+    at_once, _ = cost(right_away, [24.25] * len(quarters))
+    return {
+        "counted": True,
+        "price_mean": window * 100 / sum(loads),
+        "energy_from_sun_kwh": from_sun,
+        "energy_from_grid_kwh": sum(loads) - from_sun,
+        "start_now": {"savings": at_once - window},
+    }
 
 
 def _device(hass: HomeAssistant, domain: str, name: str) -> str:
@@ -147,14 +173,9 @@ async def _setup(
         costs = [home.price_at(quarter) if home.price_at else price for quarter in quarters]
         if home.price_at:
             price = sum(costs) / count
-        counted = home.sun and bool(call.data.get("include_own_sun"))
-        own_sun = {
-            "counted": counted,
-            "price_mean": price / 2,
-            "energy_from_sun_kwh": 0.4 if counted else None,
-            "energy_from_grid_kwh": 0.4 if counted else None,
-            "start_now": {"savings": 0.05} if counted else None,
-        }
+        own_sun: dict[str, Any] = {"counted": False}
+        if home.sun and call.data.get("include_own_sun"):
+            own_sun = _own_sun(home.sun, call.data, quarters, costs)
         return {
             "own_sun": own_sun,
             "success": True,

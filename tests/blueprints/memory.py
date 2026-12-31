@@ -32,6 +32,7 @@ HOME_CONNECT = (
     "began",
     "priced",
     "sun",
+    "gone",
 )
 SMART_PLUG = (
     "start",

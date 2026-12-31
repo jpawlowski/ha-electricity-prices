@@ -166,13 +166,15 @@ async def test_smart_plug_keeps_a_chosen_time_when_the_dryer_changes(
 async def test_own_sun_is_counted_with_what_both_machines_use(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
-    """The search of washing and drying gets real watts, and the preview names the sun and what a kWh then costs."""
+    """The night is a little cheaper from the grid, the sun makes the day the better one, and it is judged so."""
     home = await _washer(hass, tmp_path, freezer, followup_minutes=150)
-    home.sun = True
+    home.late_price = 13.0
+    home.sun = lambda time: 1.0 if time.hour >= 22 else 0.0
 
     await home.set(REMOTE, "on")
 
     joint = next(search for search in home.searches if "power_profile" in search)
     # 0.6 kWh of washing over ten quarter hours, 1.4 kWh of drying over ten
     assert (joint["power_profile"], joint["include_own_sun"]) == ([240] * 10 + [1] + [560] * 10, True)
+    assert "starts about 22:30" in home.message
     assert "of it from your own sun" in home.message
