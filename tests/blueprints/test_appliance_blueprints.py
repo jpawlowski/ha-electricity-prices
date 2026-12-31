@@ -1045,9 +1045,11 @@ async def test_a_cancelled_program_is_forgotten(
     await home.set(REMOTE, "on")
     await home.set(door, "off" if door == DOOR else "closed")
     await home.wait(4)
+    await home.wait(60)
     assert remembered(hass)[7] == 1
 
     await home.set(OPERATION, ready)
+    await home.wait(130)
 
     assert remembered(hass)[7] == 0
 
