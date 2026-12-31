@@ -603,12 +603,14 @@ if (caseName === "forecast") {
 
 // The energy card says where the Energy dashboard has nothing it adds, and shows made-up curves in
 // the card picker only
-const energy = async ({ sources, fail, picker, preview, admin = true }) => {
+const energy = async ({ sources, resources, fail, picker, preview, admin = true }) => {
   const hass = makeHass(SERIES[caseName]);
   hass.user = { is_admin: admin };
   hass.callWS = ({ type }) => {
     if (type !== "energy/get_prefs") return Promise.resolve({});
-    return fail ? Promise.reject({ code: fail }) : Promise.resolve({ energy_sources: sources || [] });
+    // Home Assistant 2027.1 answers with `sources` beside the old `energy_sources`
+    const answer = { energy_sources: sources || [], ...(resources && { sources: resources }) };
+    return fail ? Promise.reject({ code: fail }) : Promise.resolve(answer);
   };
   // Each run asks anew: the answer is shared by time zone for a while
   hass.states["sensor.price"].attributes.home_time_zone = energy.zones.shift();
@@ -624,7 +626,7 @@ const energy = async ({ sources, fail, picker, preview, admin = true }) => {
   const note = element.shadowRoot.querySelector(".energy-note");
   return { note: note.hidden ? "" : note.innerHTML, element };
 };
-energy.zones = ["Europe/Stockholm", "Europe/Paris", "Europe/Madrid", "Europe/Rome", "Europe/Vienna", "Europe/Prague"];
+energy.zones = ["Europe/Stockholm", "Europe/Paris", "Europe/Madrid", "Europe/Rome", "Europe/Vienna", "Europe/Prague", "Europe/Warsaw"];
 if (caseName === "normal") {
   try {
     const none = await energy({ sources: [] });
@@ -632,6 +634,8 @@ if (caseName === "normal") {
     expect("no setup at all counts too", (await energy({ fail: "not_found" })).note.includes("no solar panels"));
     expect("a failed request says nothing", (await energy({ fail: "timeout" })).note === "");
     expect("nothing to say with a battery", (await energy({ sources: [{ type: "battery" }] })).note === "");
+    const stored = await energy({ resources: [{ resource: "electricity", type: "storage" }] });
+    expect("nor with a battery as 2027.1 names it", stored.note === "");
     // (The picker hands the card its config and `hass`, and never sets `preview`)
     const picked = await energy({ sources: [], picker: true });
     expect("the picker shows an example and says so", picked.note.includes("Example") && picked.element._availableSeries().includes("charge"));

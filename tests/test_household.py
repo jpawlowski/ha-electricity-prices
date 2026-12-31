@@ -286,18 +286,21 @@ def test_every_form_of_a_source_is_read() -> None:
     found = read_dashboard(
         [
             GRID,
-            {"type": "grid", "stat_energy_from": None, "stat_energy_to": "sensor.export_2"},
+            # From here on partly in the form of Home Assistant 2027.1, where a resource says what flows
+            {"resource": "electricity", "type": "meter", "stat_energy_from": None, "stat_energy_to": "sensor.export_2"},
             solar("roof", "roof"),
-            solar(meter="sensor.balcony"),
+            {"resource": "electricity", "type": "production", "stat_energy_from": "sensor.balcony"},
             BATTERY,
             {
-                "type": "battery",
+                "resource": "electricity",
+                "type": "storage",
                 "stat_energy_from_grid": "sensor.b_grid",
                 "stat_energy_from_solar": "sensor.b_sun",
                 "stat_energy_to_home": "sensor.b_home",
             },
             {"type": "home", "stat_energy_to": "sensor.house"},
             {"type": "water", "stat_energy_from": "sensor.water"},
+            {"resource": "gas", "type": "meter", "stat_energy_from": "sensor.gas"},
             {"type": "something new"},
             "nonsense",
         ]
@@ -310,6 +313,6 @@ def test_every_form_of_a_source_is_read() -> None:
     assert meters.battery_charge == ("sensor.in", "sensor.b_grid", "sensor.b_sun")
     assert meters.battery_discharge == ("sensor.out", "sensor.b_home")
     assert meters.house == "sensor.house"
-    assert "sensor.water" not in meters.all
+    assert not {"sensor.water", "sensor.gas"} & meters.all
     assert found.forecasts == ("roof",)
     assert found.problems == (Problem(Kind.SUN_WITHOUT_FORECAST, "sensor.balcony"),)

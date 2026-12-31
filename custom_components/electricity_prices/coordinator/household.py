@@ -8,7 +8,8 @@ their fixed consumption, because the meters of one house say nothing about anoth
 What of Home Assistant this stands on:
 
 - `energy.async_get_manager()`, which the component offers to others. The form of the preferences is its own matter, so
-  whatever is not as expected counts as missing.
+  whatever is not as expected counts as missing. Home Assistant 2027.1 changed it, and both forms are read (see
+  `_sources_by_kind`).
 - `async_get_solar_forecast()` in the `energy` platform of an integration, the documented way to offer a forecast. The
   function that collects these platforms belongs to the websocket API of the dashboard and is not used.
 - `statistics_during_period()` of the recorder, which many integrations use though it is not documented for them. The
@@ -63,6 +64,8 @@ FORECAST_OUTDATED = timedelta(hours=6)
 
 _ENERGY = "energy"
 _RECORDER = "recorder"
+# What the sources of electricity are called from Home Assistant 2027.1 on, and what they were called before
+_KINDS = {"meter": "grid", "production": "solar", "storage": "battery", "home": "home"}
 _CHARGE = ("stat_energy_from_grid", "stat_energy_from_solar")
 _DISCHARGE = ("stat_energy_to_home", "stat_energy_to_grid")
 
@@ -176,7 +179,10 @@ class ElectricityPricesHousehold:
         from homeassistant.components.energy import async_get_manager  # noqa: PLC0415 - See above
 
         preferences = (await async_get_manager(self._hass)).data
-        sources = preferences.get("energy_sources") if isinstance(preferences, Mapping) else None
+        sources = None
+        if isinstance(preferences, Mapping):
+            # `sources` from 2027.1 on, `energy_sources` before
+            sources = preferences.get("sources", preferences.get("energy_sources"))
         return read_dashboard(sources) if sources else None
 
     async def _async_get_profile(self, meters: Meters, *, has_battery: bool) -> ConsumptionProfile:
@@ -267,13 +273,29 @@ def async_get_household(hass: HomeAssistant) -> ElectricityPricesHousehold:
     return hass.data[_HOUSEHOLD]
 
 
+def _sources_by_kind(sources: list[Any]) -> dict[str, list[Mapping[str, Any]]]:
+    """
+    Return the sources of electricity as grid, solar, battery and home, from either form of the preferences.
+
+    Before Home Assistant 2027.1 the type alone says which it is. Since then a resource says what flows, and the type
+    only how it is measured: a gas, water or heat meter is a `meter` as the grid is, so the resource decides first.
+    """
+    of_kind: dict[str, list[Mapping[str, Any]]] = {kind: [] for kind in _KINDS.values()}
+    for source in sources:
+        if not isinstance(source, Mapping):
+            continue
+        kind = str(source.get("type"))
+        if "resource" in source:
+            kind = _KINDS.get(kind, "") if source["resource"] == "electricity" else ""
+        if kind in of_kind:
+            of_kind[kind].append(source)
+    return of_kind
+
+
 def read_dashboard(sources: list[Any]) -> ElectricityPricesDashboard:
     """Return the meters and forecasts that the sources of the Energy dashboard name."""
-    of_type: dict[str, list[Mapping[str, Any]]] = {}
-    for source in sources:
-        if isinstance(source, Mapping):
-            of_type.setdefault(str(source.get("type")), []).append(source)
-    grid, solar, battery = (of_type.get(kind, []) for kind in ("grid", "solar", "battery"))
+    of_kind = _sources_by_kind(sources)
+    grid, solar, battery = (of_kind[kind] for kind in ("grid", "solar", "battery"))
 
     def named(origin: list[Mapping[str, Any]], *keys: str) -> tuple[str, ...]:
         return tuple(dict.fromkeys(meter for source in origin for key in keys if (meter := source.get(key))))
@@ -283,7 +305,7 @@ def read_dashboard(sources: list[Any]) -> ElectricityPricesDashboard:
         flows = (named([source], total) or named([source], *directions) for source in battery)
         return tuple(dict.fromkeys(meter for flow in flows for meter in flow))
 
-    houses = named(of_type.get("home", []), "stat_energy_to")
+    houses = named(of_kind["home"], "stat_energy_to")
     forecasts = dict.fromkeys(
         entry_id for source in solar for entry_id in source.get("config_entry_solar_forecast") or ()
     )
