@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.electricity_prices.const import DOMAIN
+from custom_components.electricity_prices.const import CONF_BEST_PRICE_FLEX, DOMAIN, get_default_options
 from custom_components.electricity_prices.logic.period_handlers.day_pattern import detect_day_patterns
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
 from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY
@@ -47,12 +47,15 @@ async def entry(
         title="Yesterday",
         data={"home_id": TEST_HOME_ID, "virtual_time_offset_mode": "days", "virtual_time_offset_days": -1},
     )
+    # So little flex finds only a part of the night, unless the relaxation widens it, which one of the settings turns off
+    options = get_default_options("EUR")
+    options["flexibility_settings"][CONF_BEST_PRICE_FLEX] = 2
     entry = MockConfigEntry(
         domain=DOMAIN,
         title=config_entry.title,
         unique_id=config_entry.unique_id,
         data=dict(config_entry.data),
-        subentries_data=[home_subentry(), view],
+        subentries_data=[home_subentry(options=options), view],
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

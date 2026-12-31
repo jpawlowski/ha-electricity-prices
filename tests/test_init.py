@@ -85,10 +85,10 @@ async def test_setup_creates_the_home_device_and_its_entities(
     assert enabled
     assert [entity_id for entity_id in enabled if hass.states.get(entity_id) is None] == []
 
-    # 12:00 in Berlin is interval 48 of the day: 0.20 + 0.10 * 48 / 96 = 0.25 EUR, shown in ct.
+    # 12:00 in Berlin is quarter hour 48 of the day, where the valley at noon begins: 0.205 EUR, shown in ct.
     price = hass.states.get(CURRENT_PRICE)
     assert price is not None
-    assert price.state == "25.0"
+    assert price.state == "20.5"
     connection = hass.states.get(CONNECTION)
     assert connection is not None
     assert connection.state == STATE_ON
