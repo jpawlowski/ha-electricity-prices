@@ -62,6 +62,8 @@ class Prices:
         # The level of every quarter hour, and whether the action fails
         self.level: str | None = None
         self.fail = False
+        # The mean price of the best predicted window, where the home has a forecast
+        self.predicted: float | None = None
         self.calls: list[dict[str, Any]] = []
         hass.services.async_register(
             "electricity_prices", "find_cheapest_block", self._find, supports_response=SupportsResponse.OPTIONAL
@@ -83,8 +85,11 @@ class Prices:
         if "search_start" in call.data:
             start = max(start, dt_util.parse_datetime(str(call.data["search_start"])))  # type: ignore[type-var]
         quarters = [start + timedelta(minutes=15 * index) for index in range(int(duration / timedelta(minutes=15)))]
+        ahead = self.predicted is not None and bool(call.data.get("include_forecast"))
         return {
             "success": True,
+            "forecast_covers_range": self.predicted is not None,
+            "based_on_forecast": ahead,
             "window_found": True,
             "price_unit": "ct/kWh",
             "currency": "EUR",
@@ -93,7 +98,7 @@ class Prices:
             "latest_start": (end - duration).isoformat() if "must_finish_by" in call.data else None,
             "window": {
                 "start": start.isoformat(),
-                "price_mean": 14.25,
+                "price_mean": self.predicted if ahead else 14.25,
                 "intervals": [
                     {"starts_at": each.isoformat(), "price": 14.25, "level": self.level} for each in quarters
                 ],
@@ -373,3 +378,26 @@ async def test_home_connect_started_at_the_appliance_meanwhile(
     await _to(hass, freezer, _latest(prices) + timedelta(minutes=10))
 
     assert not appliance.starts
+
+
+@pytest.mark.parametrize(("predicted", "waits"), [(10.0, True), (14.0, False)], ids=["clearly-cheaper", "a-hair"])
+async def test_a_predicted_price_only_decides_whether_to_wait(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, predicted: float, waits: bool
+) -> None:
+    """A program is held for a clearly cheaper prediction, and never started for one."""
+    appliance = Appliance(hass, freezer, "home_connect_local")
+    made = await local._setup(hass, tmp_path, freezer)  # noqa: SLF001
+    appliance.starts, appliance.messages = made.starts, made.messages
+    prices = Prices(hass)
+    prices.predicted = predicted
+    freezer.move_to(MORNING)
+
+    await appliance.load()
+    await tick_through(hass, freezer, 60)
+
+    if waits:
+        assert not appliance.starts
+        assert "Probably cheaper later" in appliance.messages[-1].data["message"]
+    else:
+        # The published window is as good as it gets: its time is sent, the predicted one never.
+        assert len(appliance.starts) == 1

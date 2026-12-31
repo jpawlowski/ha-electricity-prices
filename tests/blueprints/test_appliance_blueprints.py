@@ -73,6 +73,8 @@ class Home:
         self.messages: list[ServiceCall] = []
         self.window_in: timedelta | None = timedelta(hours=4, minutes=30)
         self.late_price: float | None = None
+        # Whether the sun of the house can be counted, where the search asks for it
+        self.sun = False
         # The price of a quarter hour, for tests that need a shape.
         self.price_at: Callable[[datetime], float] | None = None
         self.device_id = ""
@@ -145,7 +147,16 @@ async def _setup(
         costs = [home.price_at(quarter) if home.price_at else price for quarter in quarters]
         if home.price_at:
             price = sum(costs) / count
+        counted = home.sun and bool(call.data.get("include_own_sun"))
+        own_sun = {
+            "counted": counted,
+            "price_mean": price / 2,
+            "energy_from_sun_kwh": 0.4 if counted else None,
+            "energy_from_grid_kwh": 0.4 if counted else None,
+            "start_now": {"savings": 0.05} if counted else None,
+        }
         return {
+            "own_sun": own_sun,
             "success": True,
             "window_found": True,
             "price_unit": "ct/kWh",

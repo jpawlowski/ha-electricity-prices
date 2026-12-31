@@ -31,6 +31,7 @@ HOME_CONNECT = (
     "dryer",
     "began",
     "priced",
+    "sun",
 )
 SMART_PLUG = (
     "start",
@@ -48,6 +49,7 @@ SMART_PLUG = (
     "pinned",
     "began",
     "priced",
+    "sun",
 )
 
 
