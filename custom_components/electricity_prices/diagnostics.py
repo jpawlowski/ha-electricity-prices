@@ -12,13 +12,23 @@ from homeassistant.util import dt as dt_util
 
 from .api import CONF_SERVICES, ElectricityPricesExchangeProvider
 from .api.redaction import REDACT_KEYS, REDACTED
-from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_FORECAST_SERVER, CONF_HOME_ID
+from .const import (
+    CONF_ACCOUNT_ID,
+    CONF_ACCOUNT_NAME,
+    CONF_FORECAST_SERVER,
+    CONF_HOME_ID,
+    CONF_HOME_KEY,
+    SUBENTRY_TYPE_BATTERY,
+)
+from .coordinator.battery import read_soc
+from .entity_utils.battery import describe_plan
 from .time_travel import tomorrow_arrival_hour, uses_realistic_tomorrow
 from .utils.providers import get_provider
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from .coordinator.battery import ElectricityPricesBatteryCoordinator
     from .data import ElectricityPricesConfigEntry, ElectricityPricesHomeData
 
 
@@ -90,7 +100,9 @@ async def async_get_config_entry_diagnostics(
     # Key-based redaction can't see a home id or an address inside a message (e.g. an exception text)
     secrets = {entry.title, entry.data[CONF_ACCOUNT_ID], entry.data[CONF_ACCOUNT_NAME]}
     for subentry in entry.subentries.values():
-        secrets |= {subentry.title, subentry.data[CONF_HOME_ID]}
+        # A battery's name is left out of its part; as a word it would be taken out of every text
+        title = None if subentry.subentry_type == SUBENTRY_TYPE_BATTERY else subentry.title
+        secrets |= {title, subentry.data[CONF_HOME_ID]}
     return _scrub_strings(
         async_redact_data(data, REDACT_KEYS | {CONF_FORECAST_SERVER} | get_provider(entry).redact_keys),
         {value for value in secrets if value},
@@ -123,6 +135,7 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
         },
         # As the source reads them, which knows what a service was called before
         "services": ElectricityPricesExchangeProvider.chosen(entry.data) if CONF_SERVICES in entry.data else None,
+        "batteries": [_battery_diagnostics(battery) for battery in entry.runtime_data.batteries.values()],
         "homes": [
             _home_diagnostics(
                 home,
@@ -134,6 +147,32 @@ def _collect_entry_diagnostics(entry: ElectricityPricesConfigEntry) -> dict[str,
             )
             for home in entry.runtime_data.homes.values()
         ],
+    }
+
+
+def _battery_diagnostics(battery: ElectricityPricesBatteryCoordinator) -> dict[str, Any]:
+    """Describe one battery and its plan."""
+    data = battery.data
+    return {
+        "subentry_id": battery.subentry_id,
+        "home_subentry_id": battery.home.subentry_id,
+        "settings": {
+            name: value for name, value in battery.settings.items() if name not in (CONF_HOME_ID, CONF_HOME_KEY)
+        },
+        "state_of_charge": read_soc(battery.hass, battery.soc_entity),
+        "last_update_success": battery.last_update_success,
+        "plan": None
+        if data is None
+        else {
+            "updated_at": data.updated_at.isoformat(),
+            "saving": data.plan.saving,
+            "inputs": {
+                "consumption": data.household.consumption.origin.value,
+                "sun": data.household.sun.origin.value,
+                "problems": [{"kind": p.kind.value, "subject": p.subject} for p in data.household.problems],
+            },
+            **describe_plan(data.plan, 1, dt_util.UTC),
+        },
     }
 
 

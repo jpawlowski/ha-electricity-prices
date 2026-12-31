@@ -35,6 +35,8 @@ custom_components/electricity_prices/
 ├── coordinator/             # Data update coordinator
 │   ├── core.py              # ElectricityPricesDataUpdateCoordinator
 │   ├── price_forecast.py    # Price forecast, apart from the published prices
+│   ├── battery.py           # The plan of each battery, made again when prices, time or charge move
+│   ├── household.py         # Consumption and sun of the house, from the Energy dashboard of Home Assistant
 │   ├── price_data_manager.py# User data and the subscription phase; prices through the interval pool
 │   ├── interval_pool/       # Persistent store of every fetched price interval
 │   ├── data_transformation.py # Enrichment, day patterns, periods -> coordinator.data
@@ -53,13 +55,16 @@ custom_components/electricity_prices/
 ├── entity_utils/            # device.py (the one DeviceInfo of a home or view), attribute, icon, colour and window helpers
 ├── logic/                   # Computation without Home Assistant, called by coordinator/ and service_actions/
 │   ├── period_handlers/     # The period algorithm (see PERIODS.md)
-│   ├── charging/            # The plan_charging and plan_battery planners
+│   ├── charging/            # The plan_charging planners
+│   ├── battery/             # Plans a battery from prices, consumption and sun; its docstring gives the shape of a plan
+│   ├── household/           # What the house will consume and its sun bring, per quarter hour
+│   ├── own_sun.py           # What a run costs with the sun left over, for the search actions
 │   ├── price/               # Price components, levels, volatility, ratings, gap tolerance, aggregation, price trend
 │   ├── stats.py, trend.py, price_window.py, subscription.py
 │   ├── const.py             # The constants it needs; const.py re-exports them
 │   └── time.py              # TimeSource, the clock methods it may call
 ├── utils/                   # Helpers that read coordinator data or the home timezone: average.py, price_lookup.py, day_outlook.py, translations.py, …
-├── service_actions/         # One module per action; the planners of plan_charging and plan_battery live in logic/charging/
+├── service_actions/         # One module per action; plan_charging plans with logic/charging/, plan_battery with logic/battery/
 ├── frontend/                # The bundled dashboard cards (frontend/cards/)
 ├── blueprints/              # Automation and script blueprints shipped with the integration
 ├── translations/            # Home Assistant translations (de, en, nb, nl, sv)
@@ -211,7 +216,19 @@ charts group by clock hour (`aggregate_to_hourly()` in `utils/chart_formatters.p
 
 `service_actions/` has one module per action — price lookup, cheapest and most expensive blocks and hours,
 scheduling, chart data, ApexCharts and dashboard YAML, user data refresh — registered by `async_setup_services()`
-from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging` and `plan_battery`.
+from `async_setup()`. `logic/charging/` holds the planners behind `plan_charging`.
+
+## Batteries
+
+A battery is a subentry of type `battery` with a device under that of its home. `coordinator/battery.py` hands the
+prices of the home, the outlook of `coordinator/household.py` and the state of charge to `logic/battery/`, in a thread,
+and `sensor/battery.py` shows the result. `plan_battery` uses the same planner.
+
+## Automation memory
+
+`utils/automation_memory.py` keeps a few values per automation for the blueprints, in a store of its own that is loaded
+in `async_setup()`, apart from config entries. It is changed through actions, one step at a time, and fires a wake-up
+event for times a blueprint waits for.
 
 ## Dashboard cards
 
@@ -226,7 +243,8 @@ into every frontend with `add_extra_js_url`. They are plain web components as na
   other card's real editor one level down (`nestedCards`).
 - The energy card extends the chart card through hooks and adds the Energy dashboard's solar forecast, production,
   battery and grid. Its data comes from `energy/get_prefs`, `energy/solar_forecast` and
-  `recorder/statistics_during_period`, cached once per page (`solarData()`).
+  `recorder/statistics_during_period`, cached once per page (`solarData()`). The plan of a home battery (`battery.js`)
+  comes from the attributes of its recommendation sensor, found through the battery device's `via_device_id`.
 - All cards read the price sensor through `priceState()` (`data.js`), which applies the `price_source` option. With
   `feed_in`, it takes the prices from `outlook_quarters.feed_in`, without levels, and `homePeriods()` returns the best
   feed-in periods instead of the best and peak price periods.

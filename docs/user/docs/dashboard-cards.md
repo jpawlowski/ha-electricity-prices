@@ -271,7 +271,7 @@ tap_action: # Optional, on the card's top line (the curve is the cursor's)
 
 ## Energy Card
 
-**Electricity Prices with Solar & Battery** (`custom:electricity-prices-energy-card`) is the chart card with your energy added: the solar forecast and the production so far, the charging and discharging of a home battery and what you buy from and feed into the grid are drawn on top of the price curve, so you can see at a glance when cheap hours and your own energy line up, and when they don't. It takes everything the chart card does (views, resolution, styles, colors, tap actions) and adds those curves. The integration still doesn't predict consumption or plan around your yield; the card only shows them side by side. Tools like [EMHASS](https://github.com/davidusb-geek/emhass), [evcc](https://evcc.io/) and [Predbat](https://github.com/springfall2008/batpred) do the planning, and they can use the price sensors of this integration.
+**Electricity Prices with Solar & Battery** (`custom:electricity-prices-energy-card`) is the chart card with your energy added: the solar forecast and the production so far, the charging and discharging of a home battery and what you buy from and feed into the grid are drawn on top of the price curve, so you can see at a glance when cheap hours and your own energy line up, and when they don't. It takes everything the chart card does (views, resolution, styles, colors, tap actions) and adds those curves. Where you set up a battery in the integration, the card also shows [its plan](#the-batterys-plan). The card itself only shows: it switches nothing. Energy managers like [EMHASS](https://github.com/davidusb-geek/emhass), [evcc](https://evcc.io/) and [Predbat](https://github.com/springfall2008/batpred) can use the price sensors of this integration too.
 
 ```yaml
 type: custom:electricity-prices-energy-card
@@ -279,6 +279,7 @@ device_id: YOUR_HOME_DEVICE_ID
 energy_curves: [price, forecast, actual, grid_import] # Optional: the curves shown at first (default as here); the others wait in the tiles above the chart
 energy_mode: power # Optional: what is shown first: power (kW per hour, default) or energy (kWh summed up over the day)
 energy_mode_switch: true # Optional: a small switch at the top right changes between the modes
+battery_plan: true # Optional: false leaves out the plan of your battery
 views: [outlook, today, tomorrow, two_days]
 all_views:
   resolution: hour # Optional: the energy card draws hours (default, no switch); switch, quarter_hour and the others as in the chart card
@@ -286,11 +287,21 @@ all_views:
 
 **The home battery:** a battery you added to the Energy dashboard shows what went into it (**Battery charge**, indigo) and what came out of it (**Battery discharge**, cyan), hour by hour. Unlike the solar curves they are not tied to the sun: they run at night too, and there is no forecast for them. In the energy mode they sum up over the day like the others, and a number at the end of each line says what the day came to. 
 
+### The battery's plan
+
+Where your home has a battery set up in the integration, the card shows its plan by itself, in three quiet parts:
+
+- **A thin band under the chart** with what the battery will do: **Charge** (from the grid, blue), **Hold** (grey, hatched) and **Feed in** (orange). The stretches where it simply covers your home stay empty. A stretch wide enough names itself.
+- **A dotted line** with the state of charge expected, from empty at the bottom of the chart to full at its top. It has no axis of its own.
+- **One sentence** below: what the battery does now and until when, why (the reason the battery's sensor gives, in the language of Home Assistant), and what comes next.
+
+The balloon at the cursor names the state and the expected charge of that moment. The band reaches as far as the prices are known. `battery_plan: false` leaves all of it out, and a home without a battery sees the card as before. In the card picker the preview shows a made-up plan.
+
 **The grid connection:** the grid source of the Energy dashboard shows what you buy (**Grid import**, brown) and what you feed in (**Grid export**, magenta), also hour by hour and without a forecast. With several grid connections or meters, their hours add up. The balloon adds what the energy bought cost: in the power mode the hour's (kWh × the hour's price), in the energy mode the day's so far. The export has no such number: what you feed in earns a different price than the one you pay. Costs and what you **paid** are always worked out from the total price, also while the card shows the energy price alone: that's what the energy you bought cost.
 
 **All curves on one chart:** every curve can be laid over every other, so you see how they hang together: the sun charging the battery at noon, the battery carrying the expensive evening, the grid only at night when it's cheap. At first the prices, the solar curves and the grid import are on; the battery and the export wait in their tiles (`energy_curves` sets this).
 
-**The head looking ahead: when the sun and the low prices come.** In the **Outlook** and **Tomorrow** tabs the head answers “when do I run the dishwasher?”: **Most sun** names the next stretch of strong sun (the hour the forecast peaks and the hours around it with at least half as much, “Most sun tomorrow 09:00–15:00 · ≈ 4.67 kWh”), **Cheapest** the next best price period (the one marked under the hours; without one the cheapest three hours in a row), and where the two meet, **Sun and low price** says when, in green. The card only shows this, it plans nothing and switches nothing; for that, see energy managers like EMHASS, evcc or Predbat. The tiles show what is expected from the hour running on (“≈ 5.28 kWh”); nothing is measured there yet.
+**The head looking ahead: when the sun and the low prices come.** In the **Outlook** and **Tomorrow** tabs the head answers “when do I run the dishwasher?”: **Most sun** names the next stretch of strong sun (the hour the forecast peaks and the hours around it with at least half as much, “Most sun tomorrow 09:00–15:00 · ≈ 4.67 kWh”), **Cheapest** the next best price period (the one marked under the hours; without one the cheapest three hours in a row), and where the two meet, **Sun and low price** says when, in green. The card only shows this and switches nothing. The tiles show what is expected from the hour running on (“≈ 5.28 kWh”); nothing is measured there yet.
 
 **The head looking back: what your day came to.** In the other tabs (today, yesterday, both days) the values at a moment are in the balloons, so the line above the chart shows the balance of what is in view instead of a price. Top left the prices' switch with their mean (“⌀ 2.31 kr/kWh”); next to it, where you bought from the grid, what you **paid** on average for it, against the mean price of the same hours (“Paid ⌀ 2.14 kr/kWh −8 % vs. ⌀”, green when you bought cheaper than buying evenly would have cost, orange when dearer), and with solar and grid data the share of your use you covered yourself (“64 % self-sufficient”: all you used minus what you bought). Below, a tile per section with its sums: **Solar** what was produced and what was expected, **Battery** what went in and came out, **Grid** what you bought, what it cost and what you fed in. A day still to come shows what is expected (“≈ 18 kWh”).
 
@@ -314,7 +325,7 @@ all_views:
 
 **Only by day:** the curves are drawn between sunrise and sunset only, in both modes: before it nothing is produced, after it nothing is expected, so the energy curve begins at sunrise at zero and ends at sunset at the day's total instead of running flat through the night. The cursor shows no values at night either.
 
-**Sunrise and sunset:** a row under the hours marks them with a small sun and an arrow up or down and their time (calculated for your home's location from Home Assistant's settings), so it is clear why the curves stop and begin there.
+**Sunrise and sunset:** a row under the hours marks them with a small sun and an arrow up or down and their time (calculated for your home's location from Home Assistant's settings), so it is clear why the curves stop and begin there. Where a narrow card has no room for every time, a sun stands alone; point at it for the time.
 
 **Colors, two axes, no area:** the prices are one neutral line (their level is in the balloon's price and the bars under the chart), the forecast is violet and dashed, the production orange (as the Energy dashboard draws solar), the battery indigo and cyan, the grid brown and magenta. Green and red are left out on purpose: they are the best and peak price periods' colors under the chart. The solar curves have their own axis at the right (kW or kWh) and both axes always name their unit. With more than one curve the area below the prices would hide the others, so the card leaves it out and offers no style switch.
 

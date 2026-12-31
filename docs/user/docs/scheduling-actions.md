@@ -180,7 +180,8 @@ These parameters are available across all scheduling actions:
 | `duration_flexibility_minutes` | Max minutes the duration may be shortened during relaxation (see [below](#relaxation)) | Auto |
 | `power_profile` | Watt values per 15-min interval. Affects **window selection** for block/schedule services and cost reporting for all services (see note below). | — |
 | `use_base_unit` | Use base currency (EUR, NOK) instead of subunit (ct, øre) | `false` |
-| `energy_kwh` | Only for the two block actions: consumption of one run in kWh. Adds [cost and savings](#compared-with-starting-now). Not together with `power_profile`. | — |
+| `energy_kwh` | Only for the two block actions and `find_cheapest_hours`: consumption of one run in kWh. Adds the cost, and for blocks [the savings](#compared-with-starting-now). Not together with `power_profile`. | — |
+| `include_own_sun` | Only for `find_cheapest_block` and `find_cheapest_hours`: also count [your own sun](#count-your-own-sun). Needs `energy_kwh` or `power_profile`. | `false` |
 
 :::note `min_distance_from_avg` availability
 `min_distance_from_avg` is available in `find_cheapest_block`, `find_most_expensive_block`, `find_cheapest_hours`, `find_most_expensive_hours`, and `plan_charging`. It is **not** available in `find_cheapest_schedule` (multi-task semantics make a single threshold ambiguous).
@@ -291,6 +292,70 @@ data:
 :::tip When to use `min_distance_from_avg`
 On days with flat prices (all intervals nearly the same), the "cheapest" window may only be marginally cheaper than any other. Use `min_distance_from_avg` to avoid scheduling an appliance for negligible savings — and instead run it whenever convenient.
 :::
+
+With [`include_own_sun`](#count-your-own-sun), what a kWh of the run costs you takes the place of the mean of the result. The average stays that of the grid prices.
+
+### Count Your Own Sun
+
+With solar panels, the cheapest time is often not the time with the lowest price. What your panels leave over at noon would only earn the [feed-in price](feed-in-price.md), or nothing. Set `include_own_sun: true`, and `find_cheapest_block` and `find_cheapest_hours` choose by what the run really costs you:
+
+- **What the sun covers** costs what feeding it in would have paid. That is nothing without a feed-in price, and less than nothing while feeding in costs money.
+- **The rest** comes from the grid at your price.
+
+The sun left over is the solar forecast less what your house usually uses at that time, as measured in the last four weeks.
+
+**Example:** the dishwasher needs 1 kWh in two hours. The feed-in price is 8 ct.
+
+| Start | Grid price | From the sun | From the grid | Cost |
+|---|---|---|---|---|
+| 02:00, a cheap night | 22 ct | — | 1 kWh | 22 ct |
+| 12:00, clouds: 0.4 kWh left over | 28 ct | 0.4 kWh | 0.6 kWh | 0.4 × 8 + 0.6 × 28 = 20 ct |
+| 12:00, sunny: 1.5 kWh left over | 28 ct | 1 kWh | — | **8 ct** |
+
+By price alone, the dishwasher would run at night. With your own sun it runs at noon, even under clouds.
+
+```yaml
+action: electricity_prices.find_cheapest_block
+data:
+  duration: "02:00:00"
+  energy_kwh: 1
+  include_own_sun: true
+response_variable: result
+```
+
+**What it needs:** your [Energy dashboard](https://www.home-assistant.io/docs/energy/) with the grid, your solar panels and a **solar forecast** for them, and a few days of measurements. With several homes, also say which one the dashboard shows: **Settings → Devices & Services → Electricity Prices**, the gear icon next to that home → **⚙️ General Settings** → **The Energy dashboard describes this home**.
+
+If something is missing, the call does not fail. The search goes by price alone, and `own_sun` in the response says why:
+
+| Field in `own_sun` | Description |
+|---|---|
+| `counted` | `true` if your own sun was counted, `false` if the result goes by price alone |
+| `reason` | Why it was not counted, else `null`: see below |
+| `energy_from_sun_kwh` / `energy_from_grid_kwh` | Where the energy of the run is expected to come from |
+| `cost` | What the run costs you, in your currency: `grid_cost` plus `missed_feed_in` |
+| `grid_cost` | What you pay for the part from the grid |
+| `missed_feed_in` | What feeding in the part from the sun would have paid |
+| `price_mean` | `cost` per kWh, in `price_unit` |
+| `start_now` | For blocks: `energy_from_sun_kwh` and `cost` if you start now, and what the found time saves (`savings`). `null` if there are no prices for the whole run |
+| `sun_known_until` | Up to when the solar forecast reaches. Later times count by their grid price |
+| `sun_source`, `consumption_source` | Where the numbers come from: `forecast` and `measured`, or `nothing` |
+| `problems` | What makes the numbers less certain, for example `few_days`, `meter_stopped`, `forecast_outdated`, `forecast_ends_early` or `battery_not_counted` |
+
+| `reason` | Meaning |
+|---|---|
+| `no_dashboard` | The Energy dashboard is not set up |
+| `no_solar_forecast` | The solar panels in the dashboard have no forecast, or it gives no answer |
+| `consumption_unknown` | Too few measurements to tell what your house uses |
+| `other_home` | You have several homes, and this one is not set as the one the dashboard describes |
+| `time_travel` | The action was called for a [time-travel view](time-travel.md) |
+
+All other fields keep their meaning: `window.price_mean`, `window.cost` and `price_comparison` are about the grid price, and so is a [price level filter](#price-level-filtering).
+
+:::note With a home battery
+The battery is not counted yet. It could keep the sun left over for the evening, where it may be worth more than the feed-in price. The time found can therefore look cheaper than it is. The response then has `battery_not_counted` in `problems`.
+:::
+
+`find_cheapest_hours` spreads the energy evenly when it chooses. With a `power_profile`, it chooses by the mean power.
 
 ### Coefficient of Variation
 
@@ -690,6 +755,7 @@ response_variable: result
 | Field | Description |
 |-------|-------------|
 | `intervals_found` | `true` if enough cheap intervals were found |
+| `schedule.cost` | Cost at the grid price in your currency, with `energy_kwh` |
 | `schedule.segment_count` | How many separate contiguous runs the schedule has |
 | `schedule.segments[]` | Each continuous "on" period with its own start/end and price stats |
 | `schedule.intervals[]` | All selected intervals in chronological order |

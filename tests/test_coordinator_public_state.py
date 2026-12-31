@@ -106,7 +106,7 @@ async def test_diagnostics_lifecycle_and_cache_sections_keep_their_shape() -> No
         data={"provider": "tibber", "account_id": "account-1", "account_name": "login"},
         subentries={},
         runtime_data=SimpleNamespace(
-            homes={"home1": SimpleNamespace(coordinator=coordinator, subentry_id="home1")}, views={}
+            homes={"home1": SimpleNamespace(coordinator=coordinator, subentry_id="home1")}, views={}, batteries={}
         ),
     )
 

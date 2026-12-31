@@ -55,11 +55,26 @@ Find the cheapest (or most expensive) time windows for your appliances. Ideal fo
 | [`find_most_expensive_block`](scheduling-actions.md#find-most-expensive-block) | Most expensive contiguous window | Peak avoidance, battery discharge |
 | [`find_most_expensive_hours`](scheduling-actions.md#find-most-expensive-hours) | Most expensive N hours | Demand response, consumption shifting |
 | [`plan_charging`](plan-charging-action.md) | Battery/EV schedule from SoC + power | Home battery, EV, deadline-aware charging |
-| [`plan_battery`](plan-battery-action.md) | How dear the coming quarter hours are, and one charging block | Balcony battery |
+| [`plan_battery`](plan-battery-action.md) | What a battery should do over the known prices | Home or balcony battery |
 | [`find_wind_and_sun_block`](wind-and-sun.md#find-the-best-time) | The stretch with the most wind and sun, not by price | A fixed price, in Germany and Austria |
+
+With solar panels, `find_cheapest_block` and `find_cheapest_hours` can also [count your own sun](scheduling-actions.md#count-your-own-sun).
 
 **→ [Scheduling Actions — Full Guide](scheduling-actions.md)** with parameters, response formats, decision flowchart, and automation examples.
 **→ [Plan Charging Action — Guide](plan-charging-action.md)** for battery/EV charging scheduled from SoC and power (not duration).
+
+### Automation memory
+
+`get_automation_memory` and `change_automation_memory` keep a few values of an automation from one run to the next, across restarts. The [battery blueprint](automation-examples.md#home-and-balcony-battery-follow-the-recommendation) uses them, so that it needs no helpers.
+
+| Field | Description |
+|-------|-------------|
+| `automation` | The automation the values belong to, usually `"{{ this.entity_id }}"`. |
+| `set` | Fields to set; `null` removes one. |
+| `add` | Numbers to add to fields. |
+| `expect` | Change only if these fields hold these values (`null`: not there). |
+
+Both answer with `values` and `revision`, `change_automation_memory` also with `changed`. `get_automation_memory` also answers with `empty_inputs`: the blueprint inputs of the automation that hold an empty list, such as actions that were added and removed again. An automation can keep 32 fields and 4 KiB of numbers, texts, true or false and lists of these. A field whose name starts with `wake_` holds a Unix time in seconds, and anything else is refused there: once it has passed, the event `electricity_prices_automation_wake` with `automation` and `name` is fired, and every five minutes again until you remove the field or set it later. The values stay when you rename the automation and are removed with it. Anything that can call actions can read and change the values of any automation, so do not keep secrets there.
 
 ### Chart & Visualization Actions
 

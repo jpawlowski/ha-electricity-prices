@@ -80,7 +80,7 @@
     },
     "average_price_today": {
       "description": "Typiskt elpris för idag per kWh (konfigurerbart visningsformat)",
-      "long_description": "Visar priset per kWh för nuvarande dag från ditt {provider}-abonnemang. **Som standard visar statusen medianen** (motståndskraftig mot extrema prispikar, visar typisk prisnåvå). Du kan ändra detta i inställningarna för hemmet för att visa det aritmetiska medelvärdet istället. Det alternativa värdet är tillgängligt som attribut.",
+      "long_description": "Visar det typiska priset per kWh för i dag. **Som standard visar statusen medianen** (motståndskraftig mot extrema pristoppar, visar vad du normalt kan vänta dig). Du kan ändra detta i hemmets inställningar för att visa det aritmetiska medelvärdet i stället. Det andra värdet finns alltid som attributet `price_mean` eller `price_median` för automatiseringar.",
       "usage_tips": "Använd detta som baslinje för att jämföra nuvarande priser. För beräkningar använd: {{ state_attr('sensor.average_price_today', 'price_mean') }}"
     },
     "lowest_price_tomorrow": {
@@ -870,5 +870,40 @@
   "attribution": "Data tillhandahålls av {provider}",
   "sources": {
     "exchange": "Börspriser"
+  },
+  "battery": {
+    "device_name": "Batteri",
+    "reasons": {
+      "cheap_charge": "Elen kostar {price} nu, {price_with_losses} med förluster. Den används senare när den kostar {later_price}.",
+      "cheap_charge_beyond": "Elen kostar {price} nu, {price_with_losses} med förluster. Den sparas till efter de kända priserna.",
+      "kept_for_later": "Sparas till senare: nu {price}, då {later_price}.",
+      "at_reserve": "Bara reserven är kvar ({soc_percent} %).",
+      "not_worth_it": "Vid {price} lönar det sig inte att använda batteriet.",
+      "covers_house": "Batteriet försörjer huset; elen kostar {price}.",
+      "stores_sun": "Överskottssol går in i batteriet ({surplus_kwh} kWh denna kvart).",
+      "sells_high": "Inmatning ger {price} nu, mer än energin är värd senare ({later_price}).",
+      "sells_high_beyond": "Inmatning ger {price} nu.",
+      "no_consumption": "Husets förbrukning är okänd, så inget köps från nätet; elen kostar {price}."
+    },
+    "dashboard": {
+      "found": "Från Energipanelen: {parts}.",
+      "nothing": "Energipanelen ger ingenting ännu; en fast förbrukning utan sol används.",
+      "consumption": "husets förbrukning",
+      "sun": "solprognos",
+      "no_dashboard": "Energipanelen är inte konfigurerad.",
+      "no_grid_meter": "Ingen nätmätare är inställd, så förbrukningen kan inte räknas ut.",
+      "meter_without_data": "En mätare har ingen statistik ännu.",
+      "too_few_days": "För få dagar har mätts.",
+      "few_days": "Bara några få dagar har mätts hittills.",
+      "negative_consumption": "Mätarna ger negativ förbrukning; en saknas eller är omvänd.",
+      "no_consumption_at_times": "Huset verkar inte förbruka något på flera timmar; ett batteri kan saknas i panelen.",
+      "battery_not_measured": "Panelen saknar batteriet, så laddningen räknas som förbrukning.",
+      "sun_without_forecast": "En solcellsanläggning har ingen prognos.",
+      "forecast_unavailable": "En solprognos svarar inte.",
+      "forecast_ends_early": "Solprognosen slutar före priserna.",
+      "meter_stopped": "En mätare har inte gett värden på flera dagar.",
+      "meter_counts_both_ways": "En mätare för en riktning räknar även bakåt, så något kan räknas två gånger.",
+      "forecast_outdated": "En solprognos har inte svarat på flera timmar; den senaste används."
+    }
   }
 }

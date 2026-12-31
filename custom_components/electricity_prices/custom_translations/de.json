@@ -870,5 +870,40 @@
   "attribution": "Daten bereitgestellt von {provider}",
   "sources": {
     "exchange": "Börsenpreise"
+  },
+  "battery": {
+    "device_name": "Batterie",
+    "reasons": {
+      "cheap_charge": "Strom kostet jetzt {price}, mit Verlusten {price_with_losses}. Genutzt wird er später bei {later_price}.",
+      "cheap_charge_beyond": "Strom kostet jetzt {price}, mit Verlusten {price_with_losses}. Er bleibt für die Zeit nach den bekannten Preisen.",
+      "kept_for_later": "Aufgehoben für später: jetzt {price}, dann {later_price}.",
+      "at_reserve": "Nur noch die Reserve ist übrig ({soc_percent} %).",
+      "not_worth_it": "Bei {price} lohnt es sich nicht, die Batterie zu nutzen.",
+      "covers_house": "Die Batterie versorgt das Haus; Strom kostet {price}.",
+      "stores_sun": "Überschüssige Sonne geht in die Batterie ({surplus_kwh} kWh in dieser Viertelstunde).",
+      "sells_high": "Einspeisen bringt jetzt {price}, mehr als die Energie später wert ist ({later_price}).",
+      "sells_high_beyond": "Einspeisen bringt jetzt {price}.",
+      "no_consumption": "Der Hausverbrauch ist unbekannt, deshalb wird nichts aus dem Netz gekauft; Strom kostet {price}."
+    },
+    "dashboard": {
+      "found": "Aus dem Energie-Dashboard: {parts}.",
+      "nothing": "Das Energie-Dashboard liefert noch nichts; es wird ein fester Verbrauch ohne Sonne angenommen.",
+      "consumption": "Hausverbrauch",
+      "sun": "Solarprognose",
+      "no_dashboard": "Das Energie-Dashboard ist nicht eingerichtet.",
+      "no_grid_meter": "Kein Netzzähler eingerichtet, deshalb lässt sich der Verbrauch nicht berechnen.",
+      "meter_without_data": "Ein Zähler hat noch keine Statistik.",
+      "too_few_days": "Es sind noch zu wenige Tage gemessen.",
+      "few_days": "Bisher sind erst wenige Tage gemessen.",
+      "negative_consumption": "Die Zähler ergeben negativen Verbrauch; einer fehlt oder ist verkehrt herum.",
+      "no_consumption_at_times": "Das Haus scheint stundenlang nichts zu verbrauchen; vielleicht fehlt eine Batterie im Dashboard.",
+      "battery_not_measured": "Im Dashboard fehlt die Batterie, deshalb zählt ihr Laden als Verbrauch.",
+      "sun_without_forecast": "Eine Solaranlage hat keine Prognose.",
+      "forecast_unavailable": "Eine Solarprognose antwortet nicht.",
+      "forecast_ends_early": "Die Solarprognose endet vor den Preisen.",
+      "meter_stopped": "Ein Zähler liefert seit Tagen keine Werte.",
+      "meter_counts_both_ways": "Ein Zähler für eine Richtung zählt auch rückwärts, deshalb wird vielleicht etwas doppelt gezählt.",
+      "forecast_outdated": "Eine Solarprognose antwortet seit Stunden nicht; die letzte wird verwendet."
+    }
   }
 }

@@ -229,6 +229,9 @@ explanations of each sensor's purpose, attributes, and automation examples.
 
 | Entity ID suffix | 🇬🇧 English | 🇩🇪 Deutsch | 🇳🇴 Norsk | 🇳🇱 Nederlands | 🇸🇪 Svenska | Default |
 |---|---|---|---|---|---|---|
+| <span id="ref-battery_expected_saving" class="entity-anchor"></span>`battery_expected_saving` | Expected saving | Erwartete Ersparnis | Forventet besparelse | Verwachte besparing | Förväntad besparing | ✅ |
+| <span id="ref-battery_next_change" class="entity-anchor"></span>`battery_next_change` | Next change | Nächster Wechsel | Neste endring | Volgende wijziging | Nästa ändring | ✅ |
+| <span id="ref-battery_recommendation" class="entity-anchor"></span>`battery_recommendation` | Recommendation | Empfehlung | Anbefaling | Advies | Rekommendation | ✅ |
 | <span id="ref-best_feed_in_end_time" class="entity-anchor"></span>`best_feed_in_end_time` | Best Feed-In End | Beste Einspeisung endet | Beste innmating slutter | Beste Teruglevering Einde | Bästa inmatning slutar | ✅ |
 | <span id="ref-best_feed_in_next_start_time" class="entity-anchor"></span>`best_feed_in_next_start_time` | Best Feed-In Start | Beste Einspeisung startet | Beste innmating starter | Beste Teruglevering Start | Bästa inmatning startar | ✅ |
 | <span id="ref-best_feed_in_remaining_minutes" class="entity-anchor"></span>`best_feed_in_remaining_minutes` | Best Feed-In Remaining Time | Beste Einspeisung verbleibend | Beste innmating gjenværende tid | Beste Teruglevering Resterende Tijd | Bästa inmatning återstående tid | ✅ |

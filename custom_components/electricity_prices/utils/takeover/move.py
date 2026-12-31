@@ -26,7 +26,8 @@ from custom_components.electricity_prices.const import (
     LOGGER,
 )
 from custom_components.electricity_prices.time_travel import entry_log
-from custom_components.electricity_prices.utils.home_config import iter_home_configs
+from custom_components.electricity_prices.utils.battery_config import iter_batteries
+from custom_components.electricity_prices.utils.home_config import home_config_of_view, iter_home_configs
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState, ConfigSubentryDataWithId
 from homeassistant.const import ATTR_RESTORED, CONF_ACCESS_TOKEN
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
@@ -149,13 +150,19 @@ def _remove_homes(hass: HomeAssistant, entry: ConfigEntry, old_ids: Iterable[str
     """
     homes = [old_id for old_id in old_ids if old_id in entry.subentries]
     subentries = {view for home in homes for view in views_of_home(entry, home)} | set(homes)
+    # Not part of what moved, so what it has registered does not keep its home here
+    batteries = {
+        battery.subentry_id
+        for battery in iter_batteries(entry)
+        if (of := home_config_of_view(entry, battery)) and of.subentry_id in homes
+    }
     registered = [
         *er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id),
         *dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id),
     ]
     if any(item.config_subentry_id in subentries for item in registered):
         return False
-    for subentry_id in subentries:
+    for subentry_id in subentries | batteries:
         hass.config_entries.async_remove_subentry(entry, subentry_id)
     write_note(hass, entry, {old_id: noted for old_id, noted in read_note(entry).items() if old_id not in homes})
     return True

@@ -26,8 +26,8 @@ def filter_intervals_by_profitability(
     """
     Filter candidate intervals by hard ceiling and optional profitability.
 
-    A minimum advantage above zero is what a kWh has to gain on the expected discharge price after the losses, as in
-    the plan for a balcony battery. It filters also without ``reserve_for_discharge``.
+    A minimum advantage above zero is what a kWh has to gain on the expected discharge price after the losses.
+    It filters also without ``reserve_for_discharge``.
     """
     filtered = list(intervals)
     metadata: dict[str, Any] = {

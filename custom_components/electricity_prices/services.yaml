@@ -6,6 +6,11 @@ get_price:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     start_time:
       required: true
       example: "2025-11-01T00:00:00+01:00"
@@ -29,6 +34,11 @@ get_apexcharts_yaml:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     day:
       required: false
       example: today
@@ -104,6 +114,11 @@ get_dashboard_yaml:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     charts:
       required: false
       default:
@@ -162,6 +177,11 @@ get_chartdata:
             device:
               filter:
                 - integration: electricity_prices
+                  model_id: Live
+                - integration: electricity_prices
+                  model_id: Time-Travel View
+                - integration: electricity_prices
+                  model_id: Time-Travel View [headless]
     selection:
       collapsed: true
       fields:
@@ -381,6 +401,11 @@ find_cheapest_block:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -411,6 +436,11 @@ find_cheapest_block:
       selector:
         boolean:
     include_forecast:
+      required: false
+      default: false
+      selector:
+        boolean:
+    include_own_sun:
       required: false
       default: false
       selector:
@@ -573,6 +603,11 @@ find_most_expensive_block:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -765,6 +800,11 @@ find_cheapest_hours:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -799,6 +839,11 @@ find_cheapest_hours:
       selector:
         boolean:
     include_forecast:
+      required: false
+      default: false
+      selector:
+        boolean:
+    include_own_sun:
       required: false
       default: false
       selector:
@@ -927,6 +972,16 @@ find_cheapest_hours:
     cost_estimation:
       collapsed: true
       fields:
+        energy_kwh:
+          required: false
+          example: 1.2
+          selector:
+            number:
+              min: 0.001
+              max: 1000
+              step: any
+              unit_of_measurement: kWh
+              mode: box
         power_profile:
           required: false
           selector:
@@ -951,6 +1006,11 @@ find_most_expensive_hours:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -1137,6 +1197,11 @@ find_cheapest_schedule:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     tasks:
       required: true
       example: '[{"name": "dishwasher", "duration": "02:00:00"}, {"name": "washing_machine", "duration": "01:30:00"}]'
@@ -1310,7 +1375,7 @@ plan_battery:
           filter:
             - integration: electricity_prices
     battery_capacity_kwh:
-      required: true
+      required: false
       example: 2
       selector:
         number:
@@ -1330,7 +1395,7 @@ plan_battery:
           unit_of_measurement: "%"
           mode: box
     average_consumption_w:
-      required: true
+      required: false
       example: 200
       selector:
         number:
@@ -1374,6 +1439,21 @@ plan_battery:
           step: 1
           unit_of_measurement: "W"
           mode: box
+    max_discharge_power_w:
+      required: false
+      example: 800
+      selector:
+        number:
+          min: 50
+          max: 100000
+          step: 1
+          unit_of_measurement: "W"
+          mode: box
+    allow_feed_in:
+      required: false
+      default: false
+      selector:
+        boolean:
     round_trip_efficiency:
       required: false
       default: 0.75
@@ -1392,11 +1472,6 @@ plan_battery:
           max: 100000
           step: 0.1
           mode: box
-    charge_not_before:
-      required: false
-      example: "2026-06-02T00:00:00+02:00"
-      selector:
-        datetime:
     use_base_unit:
       required: false
       default: false
@@ -1411,6 +1486,11 @@ find_wind_and_sun_block:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     duration:
       required: true
       selector:
@@ -1438,6 +1518,11 @@ plan_charging:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
     battery:
       collapsed: false
       fields:
@@ -1795,3 +1880,36 @@ debug_clear_tomorrow:
         device:
           filter:
             - integration: electricity_prices
+              model_id: Live
+            - integration: electricity_prices
+              model_id: Time-Travel View
+            - integration: electricity_prices
+              model_id: Time-Travel View [headless]
+get_automation_memory:
+  fields:
+    automation:
+      required: true
+      selector:
+        entity:
+          filter:
+            domain: automation
+change_automation_memory:
+  fields:
+    automation:
+      required: true
+      selector:
+        entity:
+          filter:
+            domain: automation
+    expect:
+      required: false
+      selector:
+        object:
+    set:
+      required: false
+      selector:
+        object:
+    add:
+      required: false
+      selector:
+        object:

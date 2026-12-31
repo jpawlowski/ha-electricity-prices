@@ -378,6 +378,29 @@ function makeHass(series) {
     add("price_forecast", "sensor.forecast", forecast[forecast.length - 1].start_time, { forecast });
   }
   add("current_price_trend", "sensor.trend", "rising", { icon: "mdi:trending-up" });
+  // A battery on a device of its own, reached through the home's
+  entities["sensor.battery"] = {
+    entity_id: "sensor.battery",
+    platform: "electricity_prices",
+    device_id: "battery",
+    translation_key: "battery_recommendation",
+  };
+  const blocks = ["charge", "hold", "normal", "feed"].map((state, i) => ({
+    start: iso(midnight + (12 + 3 * i) * HOUR),
+    end: iso(midnight + (15 + 3 * i) * HOUR),
+    state,
+    reason: "cheap_charge",
+    numbers: {},
+  }));
+  states["sensor.battery"] = {
+    entity_id: "sensor.battery",
+    state: "charge",
+    attributes: {
+      reason: "Because it is <cheap>.",
+      plan: blocks,
+      soc_forecast: Array.from({ length: 48 }, (_, i) => [iso(midnight + 12 * HOUR + i * QUARTER), 20 + i]),
+    },
+  };
   if (series.fixed) {
     for (const id of ["binary_sensor.best", "binary_sensor.peak", "binary_sensor.feed_in", "sensor.trend"]) {
       delete entities[id];
@@ -391,7 +414,7 @@ function makeHass(series) {
     themes: {},
     entities,
     states,
-    devices: { home: { name: "Home" } },
+    devices: { home: { name: "Home" }, battery: { name: "Battery", via_device_id: "home" } },
     callWS: () => new Promise(() => {}),
     connection: {
       subscribeMessage: () => Promise.resolve(() => {}),

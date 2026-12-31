@@ -14,6 +14,14 @@ from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.utils.chart_data import CHARTDATA_SERVICE_SCHEMA
 from homeassistant.core import SupportsResponse, callback
 
+from .automation_memory import (
+    CHANGE_AUTOMATION_MEMORY_SERVICE_NAME,
+    CHANGE_AUTOMATION_MEMORY_SERVICE_SCHEMA,
+    GET_AUTOMATION_MEMORY_SERVICE_NAME,
+    GET_AUTOMATION_MEMORY_SERVICE_SCHEMA,
+    handle_change_automation_memory,
+    handle_get_automation_memory,
+)
 from .find_cheapest_block import (
     FIND_CHEAPEST_BLOCK_SERVICE_NAME,
     FIND_CHEAPEST_BLOCK_SERVICE_SCHEMA,
@@ -146,6 +154,20 @@ def async_setup_services(hass: HomeAssistant) -> None:
         handle_plan_charging,
         schema=PLAN_CHARGING_SERVICE_SCHEMA,
         supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        GET_AUTOMATION_MEMORY_SERVICE_NAME,
+        handle_get_automation_memory,
+        schema=GET_AUTOMATION_MEMORY_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        CHANGE_AUTOMATION_MEMORY_SERVICE_NAME,
+        handle_change_automation_memory,
+        schema=CHANGE_AUTOMATION_MEMORY_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN,

@@ -29,28 +29,18 @@ async def _plan(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.integration
-async def test_bands_and_block_cover_the_known_prices(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
-    """One band per quarter hour from the running one on, today and tomorrow."""
+async def test_the_plan_covers_the_known_prices(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """One charge per quarter hour from the running one on, today and tomorrow."""
     plan = await _plan(hass, REQUEST)
 
-    start, end = dt_util.parse_datetime(plan["plan_start"]), dt_util.parse_datetime(plan["plan_end"])
+    start = dt_util.parse_datetime(plan["soc_forecast"][0][0])
+    end = dt_util.parse_datetime(plan["plan"][-1]["end"])
     assert start and end
     assert plan["success"] is True
-    assert plan["includes_tomorrow"] is True
     assert plan["price_unit"] == "ct/kWh"
     assert dt_util.utcnow() - start < timedelta(minutes=15)
-    assert len(plan["bands"]) == (end - start) // timedelta(minutes=15)
-    assert (plan["charging"] is None) == (plan["reason"] is not None)
-
-
-@pytest.mark.integration
-async def test_without_charging_there_are_only_bands(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
-    """The state of charge is not needed then."""
-    plan = await _plan(hass, {"battery_capacity_kwh": 2, "average_consumption_w": 200})
-
-    assert plan["bands"]
-    assert plan["charging"] is None
-    assert plan["reason"] == "charging_not_allowed"
+    assert len(plan["soc_forecast"]) == (end - start) // timedelta(minutes=15)
+    assert end.date() == (dt_util.now().date() + timedelta(days=2))
 
 
 @pytest.mark.integration
@@ -60,8 +50,9 @@ async def test_without_charging_there_are_only_bands(hass: HomeAssistant, init_i
         pytest.param(
             {"reserve_soc_percent": 30, "target_soc_percent": 25}, "battery_target_below_reserve", id="below-reserve"
         ),
-        pytest.param({"current_soc_percent": None}, "battery_charging_needs", id="no-state-of-charge"),
-        pytest.param({"max_charge_power_w": None}, "battery_charging_needs", id="no-power"),
+        pytest.param({"current_soc_percent": None}, "battery_value_missing", id="no-state-of-charge"),
+        pytest.param({"max_charge_power_w": None}, "battery_value_missing", id="no-power"),
+        pytest.param({"battery_capacity_kwh": None}, "battery_value_missing", id="no-capacity"),
     ],
 )
 async def test_settings_that_cannot_work_are_named(
@@ -132,4 +123,4 @@ async def test_the_night_the_clocks_go_back_is_planned_whole(
         plan = await _plan(hass, REQUEST)
 
         await hass.config_entries.async_unload(config_entry.entry_id)
-    assert len(plan["bands"]) == 100 + 96
+    assert len(plan["soc_forecast"]) == 100 + 96

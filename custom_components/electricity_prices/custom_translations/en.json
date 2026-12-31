@@ -870,5 +870,40 @@
   "attribution": "Data provided by {provider}",
   "sources": {
     "exchange": "Exchange prices"
+  },
+  "battery": {
+    "device_name": "Battery",
+    "reasons": {
+      "cheap_charge": "Electricity costs {price} now, {price_with_losses} with losses. It is used later at {later_price}.",
+      "cheap_charge_beyond": "Electricity costs {price} now, {price_with_losses} with losses. It is kept for after the known prices.",
+      "kept_for_later": "Kept for later: now {price}, then {later_price}.",
+      "at_reserve": "Only the reserve is left ({soc_percent} %).",
+      "not_worth_it": "At {price}, using the battery is not worth it.",
+      "covers_house": "The battery covers the house; electricity costs {price}.",
+      "stores_sun": "Spare sun goes into the battery ({surplus_kwh} kWh in this quarter hour).",
+      "sells_high": "Feeding in pays {price} now, more than the energy brings later ({later_price}).",
+      "sells_high_beyond": "Feeding in pays {price} now.",
+      "no_consumption": "Nothing is known of what the house uses, so nothing is bought from the grid; electricity costs {price}."
+    },
+    "dashboard": {
+      "found": "From the Energy dashboard: {parts}.",
+      "nothing": "The Energy dashboard adds nothing yet; a fixed consumption is used and no sun.",
+      "consumption": "consumption of the house",
+      "sun": "solar forecast",
+      "no_dashboard": "The Energy dashboard is not set up.",
+      "no_grid_meter": "No grid meter is set up, so the consumption cannot be worked out.",
+      "meter_without_data": "A meter has no statistics yet.",
+      "too_few_days": "Too few days have been measured.",
+      "few_days": "Only a few days have been measured so far.",
+      "negative_consumption": "The meters give a negative consumption; one is missing or the wrong way round.",
+      "no_consumption_at_times": "The house seems to use nothing for hours; a battery may be missing in the dashboard.",
+      "battery_not_measured": "The dashboard has no battery, so its charging counts as consumption.",
+      "sun_without_forecast": "A solar system has no forecast.",
+      "forecast_unavailable": "A solar forecast gives no answer.",
+      "forecast_ends_early": "The solar forecast ends before the prices do.",
+      "meter_stopped": "A meter has given no value for days.",
+      "meter_counts_both_ways": "A meter for one direction also counts backwards, so something may be counted twice.",
+      "forecast_outdated": "A solar forecast has not answered for hours; the last one is used."
+    }
   }
 }

@@ -19,6 +19,19 @@ import {
   timeRange,
 } from "./util.js";
 import { STRINGS, languageStrings } from "./strings.js";
+import {
+  BATTERY_BAND_ROOM,
+  batteryPlan,
+  findBattery,
+  percentText,
+  planAt,
+  planBand,
+  planColor,
+  planSentence,
+  samplePlan,
+  socLine,
+  socY,
+} from "./battery.js";
 import { dayBounds, localFloor } from "./time.js";
 import { editorElement } from "./base.js";
 import { NO_CONTAINER_QUERIES } from "./styles.js";
@@ -81,6 +94,8 @@ const SOLAR_DEFAULTS = {
   energy_curves: ["price", "forecast", "actual", "grid_import"],
   energy_mode: "power",
   energy_mode_switch: true,
+  // The plan of the home's battery, where it has one
+  battery_plan: true,
   tomorrow_pending: "yesterday",
 };
 
@@ -103,6 +118,12 @@ const SOLAR_BAR_STYLE = `
   .energy-note { flex: none; margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
   .energy-note[hidden] { display: none; }
   .energy-note a { color: var(--primary-color, #03a9f4); }
+  .energy-plan { flex: none; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--primary-text-color); }
+  .energy-plan[hidden] { display: none; }
+  .energy-plan-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The battery's band gets room of its own: the curves stay as tall as without it */
+  ha-card.has-battery .chart { flex-basis: calc(clamp(150px, 46cqw, 320px) + ${BATTERY_BAND_ROOM}px);
+    min-height: ${96 + BATTERY_BAND_ROOM}px; }
   .plot text.balloon-text { font-size: 12px; }
   .plot .balloon-line { stroke-width: 1.5; stroke-dasharray: 2 3; stroke-linecap: round; }
   .plot.has-solar path.line { stroke-width: 1.75; }
@@ -399,6 +420,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     if (!SOLAR_MODES.includes(merged.energy_mode)) {
       throw new Error("`energy_mode` is `power` (kW per hour) or `energy` (kWh summed up over the day)");
     }
+    if (typeof merged.battery_plan !== "boolean") throw new Error("`battery_plan` is `true` or `false`");
     const curves = merged.energy_curves;
     if (!(Array.isArray(curves) && curves.every((c) => SOLAR_CURVES.includes(c)))) {
       throw new Error(`\`energy_curves\` lists the curves shown at first: ${SOLAR_CURVES.join(", ")}`);
@@ -430,6 +452,31 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     this._solarAt = undefined;
     this._solarLoading = false;
     this._loadToken = undefined;
+    this._battery = undefined;
+    this._samplePlan = undefined;
+  }
+
+  // The recommendation sensor of the home's battery, looked up again when the registry changes
+  _batteryId() {
+    const hass = this._hass;
+    if (!hass || this._config.battery_plan === false) return undefined;
+    if (this._battery?.registry !== hass.entities) {
+      this._battery = { registry: hass.entities, id: findBattery(hass, this._config.device_id) };
+    }
+    return this._battery.id;
+  }
+
+  _watched(hass) {
+    const id = this._batteryId();
+    return [...super._watched(hass), id && hass.states[id]];
+  }
+
+  // The battery's plan from now on, the made-up one in the card picker; undefined without one
+  _plan() {
+    if (this._config.battery_plan === false) return undefined;
+    if (this._solarAt === "sample") return this._samplePlan;
+    const id = this._batteryId();
+    return id ? batteryPlan(this._hass.states[id], Date.now()) : undefined;
   }
 
   // Hours: the forecast and the production are hourly, so are the prices next to them (15 minutes
@@ -508,6 +555,10 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
 
   // A row under the hours for sunrise and sunset: why the curves stop and begin
   _footRoom() {
+    return this._sunRoom() + (this._plan() ? BATTERY_BAND_ROOM : 0);
+  }
+
+  _sunRoom() {
     return this._availableSeries().some((kind) => SOLAR_SUN_KINDS.includes(kind)) ? SOLAR_SUN_ROOM : 0;
   }
 
@@ -547,6 +598,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
       if (this._solarAt === "sample") return;
       this._solarAt = "sample";
       this._solar = sampleSolar(d.todayStart, d.dayAfter, Date.now());
+      this._samplePlan = samplePlan(d.todayStart, Date.now());
       // Every curve of the example, whatever a card shows at first, on a full day
       this._visible = new Set(SOLAR_CURVES.filter((curve) => curve !== "grid_import" && curve !== "grid_export"));
       this._view = "today";
@@ -584,6 +636,38 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     if (this._data) this._draw();
     this._renderHead();
     this._renderNote();
+    this._renderPlan();
+  }
+
+  // One sentence on the battery under the chart
+  _renderPlan() {
+    const root = this.shadowRoot;
+    if (!root || !this._t || !this._data) return;
+    const plan = this._plan();
+    root.querySelector("ha-card")?.classList.toggle("has-battery", Boolean(plan));
+    let line = root.querySelector(".energy-plan");
+    if (!line || !this._planAdded) {
+      if (!plan) return;
+      this._planAdded = true;
+      root.querySelector(".controls").insertAdjacentHTML("beforebegin", `<div class="energy-plan" hidden></div>`);
+      line = root.querySelector(".energy-plan");
+    }
+    line.hidden = !plan;
+    if (!plan) return;
+    const d = this._data;
+    const s = this._t.energy;
+    const when = (time) => {
+      const day = d.dateOf(time);
+      const prefix = day === d.today ? "" : `${day === d.tomorrow ? lowerFirst(this._t.tomorrow) : this._dayWord(day, time)} `;
+      return `${prefix}${d.clock.format(new Date(time))}`;
+    };
+    // The sentence, and for screen readers the whole plan the band draws
+    const list = plan.blocks
+      .filter((block) => block.state !== "normal")
+      .map((block) => `${s.battery_word[block.state]} ${when(block.start)}–${when(block.end)}`);
+    line.innerHTML =
+      planSentence(plan, { now: s.battery_now, next: s.battery_next }, when) +
+      (list.length ? `<span class="energy-plan-list">${s.battery_plan}: ${list.join(", ")}</span>` : "");
   }
 
   // A short line where the Energy dashboard has neither solar panels nor a battery (the card is
@@ -738,12 +822,14 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
   }
 
   // Sunrise and sunset of the days in view, in the row under the hours: a sunrise's time to the left
-  // of its icon, a sunset's to the right (away from midday, so the two don't meet)
+  // of its icon, a sunset's to the right (away from midday, so the two don't meet), else on the
+  // other side. A narrow chart of two days has no room for every time: then the icon stands alone
+  // and names it when pointed at
   _sunParts({ x, from, to, left, right, footY }) {
-    if (!this._footRoom()) return [];
+    if (!this._sunRoom()) return [];
     const d = this._data;
     const color = SOLAR_SUN_COLORS[this._darkIndex()];
-    const parts = [];
+    const marks = [];
     for (let start = from; start < to;) {
       start = dayBounds(d.dateOf(start), d.zone)[1];
       const sun = this._sunWindow(start - 1);
@@ -752,25 +838,52 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         ["rise", sun[0]],
         ["set", sun[1]],
       ]) {
-        if (time < from || time >= to) continue;
-        const cx = x(time);
-        const label = d.clock.format(new Date(time));
-        const room = label.length * 6.4 + 4;
-        let side = kind === "rise" ? -1 : 1;
-        if (side < 0 && cx - 10 - room < left) side = 1;
-        if (side > 0 && cx + 10 + room > right) side = -1;
-        parts.push(
-          `<g class="sun ${kind}"><title>${label}</title><path d="${SOLAR_SUN_ICONS[kind]}" transform="translate(${cx - 8} ${footY - 8})" style="fill:none;stroke:${color};stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"></path><text x="${cx + side * 10}" y="${footY}" text-anchor="${side < 0 ? "end" : "start"}" dominant-baseline="central">${label}</text></g>`
-        );
+        if (time >= from && time < to) marks.push({ kind, cx: x(time), label: d.clock.format(new Date(time)) });
       }
     }
-    return parts;
+    // The stretches of the row already taken: the icons, then each time as it is placed
+    const taken = marks.map(({ cx }) => [cx - 9, cx + 9]);
+    return marks.map(({ kind, cx, label }) => {
+      const room = label.length * 6.4 + 4;
+      const span = (side) => (side < 0 ? [cx - 10 - room, cx - 9] : [cx + 9, cx + 10 + room]);
+      const preferred = kind === "rise" ? -1 : 1;
+      const side = [preferred, -preferred].find((s) => {
+        const [a, b] = span(s);
+        return a >= left && b <= right && taken.every(([from, to]) => b <= from || a >= to);
+      });
+      let text = "";
+      if (side) {
+        taken.push(span(side));
+        text = `<text x="${cx + side * 10}" y="${footY}" text-anchor="${side < 0 ? "end" : "start"}" dominant-baseline="central">${label}</text>`;
+      }
+      return `<g class="sun ${kind}"><title>${label}</title><path d="${SOLAR_SUN_ICONS[kind]}" transform="translate(${cx - 8} ${footY - 8})" style="fill:none;stroke:${color};stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"></path>${text}</g>`;
+    });
   }
 
   _extraParts({ x, from, to, left, right, top, bottom, now, defs, footY }) {
     this._loadSolar();
     this._frame = undefined;
-    const sun = this._sunParts({ x, from, to, left, right, footY });
+    // The foot: the sun's row, under it the battery's band
+    const plan = this._plan();
+    const footTop = footY - this._footRoom() / 2;
+    const sun = this._sunParts({ x, from, to, left, right, footY: footTop + this._sunRoom() / 2 });
+    if (plan) {
+      const dark = this._dark();
+      sun.push(
+        socLine(plan, { x, from, to, top, bottom }),
+        ...planBand(plan, {
+          x,
+          from,
+          to,
+          top: footTop + this._sunRoom() + 2,
+          dark,
+          words: this._t.energy.battery_word,
+          clock: this._data.clock,
+          defs,
+        })
+      );
+    }
+    this._renderPlan();
     const available = this._availableSeries();
     const plot = this._els.plot;
     plot.classList.toggle("has-solar", available.length > 0);
@@ -945,6 +1058,10 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
       const under = Math.min(points[0].y + 1.5, g.bottom);
       marks += `<rect class="cursor-band energy-band" x="${a}" y="${under}" width="${Math.max(b - a, 1)}" height="${g.bottom - under}"></rect>`;
     }
+    const plan = this._planPoint(slot);
+    if (plan) {
+      marks += `<circle class="cursor-dot energy-dot battery_plan" cx="${cx}" cy="${plan.y}" r="3.5" style="fill:${plan.color}"></circle>`;
+    }
     return (
       marks +
       points
@@ -954,6 +1071,22 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         )
         .join("")
     );
+  }
+
+  // The battery's state and expected charge at the cursor, on the line of the charge
+  _planPoint(slot) {
+    const g = this._geo;
+    const at = planAt(this._plan(), (slot.start + slot.end) / 2);
+    if (!at || !g) return undefined;
+    const percent = percentText(this._hass.language, at.percent);
+    const word = this._t.energy.battery_word[at.state];
+    return {
+      kind: "battery_plan",
+      color: planColor(at.state, this._dark()),
+      ink: this._dark() ? "#1b1b1b" : "#fff",
+      text: percent ? `${word} · ${percent}` : word,
+      y: at.percent === undefined ? g.bottom - 8 : socY(at.percent, g.top, g.bottom),
+    };
   }
 
   /**
@@ -968,13 +1101,15 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
    */
   _drawCursorTag(layer, slot, cx, inPeriod) {
     // Without solar data this is the chart card, with its tag in the top row
-    if (!this._availableSeries().length) return super._drawCursorTag(layer, slot, cx, inPeriod);
+    const planned = this._planPoint(slot);
+    if (!this._availableSeries().length && !planned) return super._drawCursorTag(layer, slot, cx, inPeriod);
     const g = this._geo;
     this._yieldSwitch(false);
     this._tagShown = undefined;
     this._drawTimeMark(layer, slot, cx);
     // (A copy: the solar points are kept for the slot, see _cursorPoints)
     const points = [...this._cursorPoints(slot)];
+    if (planned) points.push(planned);
     if (slot.price !== null && this._visible.has("price")) {
       const unit = this._unitShown("tag");
       points.push({
@@ -1621,6 +1756,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
         },
       },
       { name: "energy_mode_switch", selector: { boolean: {} } },
+      { name: "battery_plan", selector: { boolean: {} } },
     ];
     // Right under the views
     const at = form.schema.findIndex((field) => field.name === "views") + 1;

@@ -24,6 +24,7 @@ from custom_components.electricity_prices.entity_utils.forecast import (
 from custom_components.electricity_prices.utils.providers import unavailable_home_details
 from homeassistant.const import EntityCategory, Platform
 
+from .battery import BATTERY_SENSORS, ElectricityPricesBatterySensor
 from .core import ElectricityPricesSensor
 from .definitions import (
     ENTITY_DESCRIPTIONS,
@@ -91,5 +92,10 @@ async def async_setup_entry(
         entities = [ElectricityPricesSensor(coordinator, description) for description in descriptions]
         async_add_entities(entities, config_subentry_id=home.subentry_id)
         offered |= {str(entity.unique_id) for entity in entities}
+
+    for battery in entry.runtime_data.batteries.values():
+        sensors = [ElectricityPricesBatterySensor(hass, battery, description) for description in BATTERY_SENSORS]
+        async_add_entities(sensors, config_subentry_id=battery.subentry_id)
+        offered |= {str(sensor.unique_id) for sensor in sensors}
 
     entry.runtime_data.offered[Platform.SENSOR] = offered

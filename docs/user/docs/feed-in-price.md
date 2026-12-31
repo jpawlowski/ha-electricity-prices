@@ -10,7 +10,7 @@ Open the settings at **Settings → Devices & Services → Electricity Prices**,
 
 ## Feeding in without payment
 
-If you get nothing for what you feed in, as is common with a balcony power plant, there is no feed-in price to enter and you can leave it turned off. The integration does not put an amount on energy given away. Every kilowatt hour you use at home instead saves the price you would pay for it.
+If you get nothing for what you feed in, as is common with a balcony power plant, there is no feed-in price to enter and you can leave it turned off. The integration does not put an amount on energy given away. Every kilowatt hour you use at home instead saves the price you would pay for it. The scheduling actions can [count your own sun](scheduling-actions.md#count-your-own-sun) that way.
 
 ## What you get
 

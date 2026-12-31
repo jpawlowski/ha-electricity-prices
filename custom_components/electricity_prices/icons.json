@@ -180,6 +180,21 @@
           "normal": "mdi:thumbs-up-down",
           "high": "mdi:thumb-down"
         }
+      },
+      "battery_recommendation": {
+        "default": "mdi:home-battery-outline",
+        "state": {
+          "charge": "mdi:battery-charging",
+          "hold": "mdi:battery-lock",
+          "normal": "mdi:home-battery-outline",
+          "feed": "mdi:transmission-tower-export"
+        }
+      },
+      "battery_next_change": {
+        "default": "mdi:clock-fast"
+      },
+      "battery_expected_saving": {
+        "default": "mdi:piggy-bank-outline"
       }
     },
     "number": {
@@ -324,6 +339,12 @@
         "economics": "mdi:cash-multiple",
         "output": "mdi:tune-variant"
       }
+    },
+    "get_automation_memory": {
+      "service": "mdi:memory"
+    },
+    "change_automation_memory": {
+      "service": "mdi:memory"
     }
   }
 }

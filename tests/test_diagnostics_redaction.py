@@ -62,11 +62,12 @@ async def test_diagnostics_redact_address_title_and_home_id() -> None:
             "access_token": "secret-token",
         },
         subentries={
-            "home1": SimpleNamespace(title=ADDRESS, data={"home_id": HOME_ID}),
-            "home2": SimpleNamespace(title=CABIN, data={"home_id": CABIN_ID}),
-            "sub1": SimpleNamespace(title=f"{ADDRESS} (+1 day)", data={"home_id": HOME_ID}),
+            "home1": SimpleNamespace(subentry_type="home", title=ADDRESS, data={"home_id": HOME_ID}),
+            "home2": SimpleNamespace(subentry_type="home", title=CABIN, data={"home_id": CABIN_ID}),
+            "sub1": SimpleNamespace(subentry_type="home", title=f"{ADDRESS} (+1 day)", data={"home_id": HOME_ID}),
         },
         runtime_data=SimpleNamespace(
+            batteries={},
             homes={
                 "home1": SimpleNamespace(coordinator=coordinator, subentry_id="home1"),
                 "home2": SimpleNamespace(coordinator=cabin_coordinator, subentry_id="home2"),

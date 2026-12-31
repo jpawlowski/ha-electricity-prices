@@ -28,6 +28,7 @@ from .const import (
     LOGGER,
 )
 from .coordinator import STORAGE_VERSION, ElectricityPricesDataUpdateCoordinator
+from .coordinator.battery import ElectricityPricesBatteryCoordinator
 from .coordinator.interval_pool import (
     ElectricityPricesIntervalPool,
     async_load_pool_state,
@@ -49,6 +50,8 @@ from .time_travel import (
     iter_time_travel_subentries,
     subentry_storage_id,
 )
+from .utils.automation_memory import async_forget_automation_memory, async_setup_automation_memory
+from .utils.battery_config import iter_batteries
 from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
 from .utils.home_config import home_config_of_view, iter_home_configs
 from .utils.log_adapter import ElectricityPricesLogAdapter
@@ -84,6 +87,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the dashboard cards, the service actions and the selected blueprints."""
     await async_register_frontend(hass)
+    await async_setup_automation_memory(hass)
     async_setup_services(hass)
     # Before any entry is set up, which would create the entities of a copy a second time
     finish_interrupted_moves(hass)
@@ -170,7 +174,17 @@ async def async_setup_entry(
         if (home_config := home_config_of_view(entry, view))
     }
     entry.runtime_data = ElectricityPricesData(
-        provider=provider, price_source=price_source, integration=integration, homes=homes, views=views
+        provider=provider,
+        price_source=price_source,
+        integration=integration,
+        homes=homes,
+        views=views,
+        # As they were at setup: the batteries start later, and a change meanwhile has to be noticed
+        battery_configs={
+            battery.subentry_id: _view_setup_config(battery)
+            for battery in iter_batteries(entry)
+            if home_config_of_view(entry, battery)
+        },
     )
 
     # Reload when a home or view is added, removed or reconfigured - each one owns a
@@ -220,11 +234,13 @@ async def async_setup_entry(
         for home in entry.runtime_data.homes_and_views():
             if home.coordinator.get_active_overrides():
                 await home.coordinator.async_handle_config_override_update()
+        _create_batteries(hass, entry)
         begun = PLATFORMS
         await hass.config_entries.async_forward_entry_setups(
             entry, [platform for platform in PLATFORMS if platform not in SETTING_PLATFORMS]
         )
         takeover.check_entities(entry.runtime_data.offered)
+        _start_batteries(hass, entry)
     except BaseException as err:
         if takeover.has_moved:
             entry_log(entry, LOGGER).exception("Setting up the homes that were taken over failed, they go back")
@@ -245,6 +261,29 @@ async def async_setup_entry(
     async_enable_for_varying_price(hass, entry)
 
     return True
+
+
+def _create_batteries(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """Create every battery whose home runs, for the sensors to find."""
+    for subentry in iter_batteries(entry):
+        if (home_config := home_config_of_view(entry, subentry)) is None:
+            continue
+        if (home := entry.runtime_data.homes.get(home_config.subentry_id)) is None:
+            continue
+        battery = ElectricityPricesBatteryCoordinator(hass, entry, subentry, home.coordinator)
+        entry.runtime_data.batteries[subentry.subentry_id] = battery
+
+
+def _start_batteries(hass: HomeAssistant, entry: ElectricityPricesConfigEntry) -> None:
+    """
+    Plan every battery from here on.
+
+    The first plan reads weeks of statistics and may wait for a solar forecast, so the setup does not wait for it.
+    """
+    for battery in entry.runtime_data.batteries.values():
+        entry.async_on_unload(battery.async_stop)
+        battery.async_start()
+        entry.async_create_background_task(hass, battery.async_refresh(), f"{DOMAIN}_battery_first_plan")
 
 
 async def _async_first_refresh(homes: list[ElectricityPricesHomeData]) -> None:
@@ -282,9 +321,9 @@ async def _async_clean_up_removed_homes(hass: HomeAssistant, entry: ElectricityP
     Home Assistant knows no dependency between subentries, so the time-travel views of a home stay when it is
     removed. Doing this during setup also covers a home that was removed while the entry was not loaded.
     """
-    for view in list(iter_time_travel_subentries(entry)):
+    for view in (*iter_time_travel_subentries(entry), *iter_batteries(entry)):
         if home_config_of_view(entry, view) is None:
-            entry_log(entry, LOGGER).info("Removing time-travel view %s, its home is gone", view.subentry_id)
+            entry_log(entry, LOGGER).info("Removing %s %s, its home is gone", view.subentry_type, view.subentry_id)
             hass.config_entries.async_remove_subentry(entry, view.subentry_id)
 
     for subentry_id in await hass.async_add_executor_job(_stored_subentry_ids, hass, entry.entry_id):
@@ -460,7 +499,13 @@ async def _async_handle_subentry_change(
         for subentry_id, subentry in entry.subentries.items()
         if is_time_travel_subentry(subentry) and home_config_of_view(entry, subentry)
     }
+    current |= {
+        battery.subentry_id: _view_setup_config(battery)
+        for battery in iter_batteries(entry)
+        if home_config_of_view(entry, battery)
+    }
     active = {home.subentry_id: home.config for home in entry.runtime_data.homes_and_views()}
+    active |= entry.runtime_data.battery_configs
 
     if current == active:
         return
@@ -554,3 +599,4 @@ async def async_remove_entry(
 
     if not any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
         await async_forget_blueprints(hass)
+        await async_forget_automation_memory(hass)

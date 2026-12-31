@@ -10,6 +10,7 @@ from custom_components.electricity_prices.number.definitions import (
     BEST_PRICE_NUMBER_ENTITIES,
     PEAK_PRICE_NUMBER_ENTITIES,
 )
+from custom_components.electricity_prices.sensor.battery import BATTERY_SENSORS
 from custom_components.electricity_prices.sensor.definitions import ENTITY_DESCRIPTIONS
 from custom_components.electricity_prices.switch.definitions import (
     BEST_PRICE_SWITCH_ENTITY_DESCRIPTIONS,
@@ -19,7 +20,8 @@ from custom_components.electricity_prices.switch.definitions import (
 ICONS = json.loads(
     (Path(__file__).parent.parent / "custom_components/electricity_prices/icons.json").read_text(encoding="utf-8")
 )
-SENSORS = ICONS["entity"]["sensor"]
+# The battery sensors are not of the price sensors' class, which has the icon property; tested further down
+SENSORS = {key: value for key, value in ICONS["entity"]["sensor"].items() if not key.startswith("battery_")}
 BY_KEY = {description.key: description for description in ENTITY_DESCRIPTIONS}
 
 
@@ -55,6 +57,16 @@ def test_icon_property_logic_leaves_these_to_icons_json(key: str) -> None:
 def test_icon_property_skips_icons_json_sensors() -> None:
     """The icon property returns early for exactly the sensors icons.json serves."""
     assert {key for key in BY_KEY if uses_icons_json(key)} == set(SENSORS)
+
+
+@pytest.mark.unit
+def test_battery_sensors_take_their_icons_from_icons_json() -> None:
+    """Every sensor of a battery has one, and the recommendation one for each state."""
+    for description in BATTERY_SENSORS:
+        entry = ICONS["entity"]["sensor"][description.key]
+        assert description.icon is None
+        assert entry["default"].startswith("mdi:")
+        assert set(entry.get("state", {})) == set(description.options or [])
 
 
 STATIC_ICON_DESCRIPTIONS = {

@@ -362,11 +362,13 @@
           "description": "**Configureer algemene instellingen voor Electricity Prices & Planning.**\n\n---\n\n**Gebruiker:** {account_name}",
           "data": {
             "extended_descriptions": "Uitgebreide Beschrijvingen",
-            "average_sensor_display": "Gemiddelde Sensor Weergave"
+            "average_sensor_display": "Gemiddelde Sensor Weergave",
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
           },
           "data_description": {
             "extended_descriptions": "Bepaalt of entiteitsattributen gedetailleerde uitleg en gebruikstips bevatten.\n\n• Uitgeschakeld (standaard): Alleen korte beschrijving\n• Ingeschakeld: Gedetailleerde uitleg + praktische gebruiksvoorbeelden\n\nVoorbeeld:\nUitgeschakeld = 1 attribuut\nIngeschakeld = 2 extra attributen",
-            "average_sensor_display": "Kies welke statistische maat weergegeven moet worden in de sensorstatus voor gemiddelde prijssensoren. De andere waarde wordt als attribuut getoond.\n\n• **Mediaan (standaard)**: Toont de 'typische' prijs, resistent tegen extreme pieken - best voor weergave en menselijke interpretatie\n• **Rekenkundig gemiddelde**: Toont het echte wiskundige gemiddelde inclusief alle prijzen - best wanneer je exacte kostenberekeningen nodig hebt\n\nVoor automatiseringen, gebruik het attribuut `price_mean` of `price_median` om toegang te krijgen tot beide waarden ongeacht deze instelling."
+            "average_sensor_display": "Kies welke statistische maat weergegeven moet worden in de sensorstatus voor gemiddelde prijssensoren. De andere waarde wordt als attribuut getoond.\n\n• **Mediaan (standaard)**: Toont de 'typische' prijs, resistent tegen extreme pieken - best voor weergave en menselijke interpretatie\n• **Rekenkundig gemiddelde**: Toont het echte wiskundige gemiddelde inclusief alle prijzen - best wanneer je exacte kostenberekeningen nodig hebt\n\nVoor automatiseringen, gebruik het attribuut `price_mean` of `price_median` om toegang te krijgen tot beide waarden ongeacht deze instelling.",
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
           },
           "submit": "↩ Opslaan & Terug"
         },
@@ -960,6 +962,95 @@
         "already_configured": "**Een tijdreisweergave met exact deze tijdverschuiving bestaat al.**\n\nKies een andere verschuiving.",
         "reconfigure_successful": "Tijdreis-weergave bijgewerkt.",
         "no_home": "Een tijdreisweergave heeft een huis nodig. Voeg eerst het huis toe."
+      }
+    },
+    "battery": {
+      "entry_type": "Batterij",
+      "initiate_flow": {
+        "user": "Batterij toevoegen",
+        "reconfigure": "Batterij-instellingen"
+      },
+      "step": {
+        "user": {
+          "title": "Batterij",
+          "description": "In welke woning staat de batterij?",
+          "data": {
+            "home": "Woning"
+          }
+        },
+        "reconfigure": {
+          "title": "Batterij-instellingen",
+          "description": "{dashboard}",
+          "data": {
+            "soc_entity": "Laadniveau",
+            "capacity_kwh": "Bruikbare capaciteit",
+            "charge_power_w": "Laadvermogen",
+            "discharge_power_w": "Ontlaadvermogen",
+            "grid_charging": "Mag van het net laden",
+            "feed_in": "Mag aan het net terugleveren",
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
+          },
+          "data_description": {
+            "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
+            "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
+            "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
+            "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
+            "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
+            "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Geavanceerd",
+              "data": {
+                "reserve_percent": "Reserve",
+                "target_percent": "Van het net laden tot",
+                "efficiency_percent": "Rendement heen en terug",
+                "min_advantage": "Minimaal voordeel",
+                "consumption_w": "Vast verbruik"
+              },
+              "data_description": {
+                "reserve_percent": "Dit deel wordt nooit gebruikt.",
+                "target_percent": "De zon mag de batterij toch helemaal vullen.",
+                "efficiency_percent": "Hoeveel van de geladen energie er weer uitkomt.",
+                "min_advantage": "Wat elke kilowattuur uit de batterij moet opleveren, om de batterij te sparen.",
+                "consumption_w": "Wat het huis gemiddeld verbruikt, als het energiedashboard dat niet levert."
+              }
+            }
+          }
+        },
+        "battery": {
+          "title": "Batterij",
+          "description": "Plant wanneer je batterij moet laden, vasthouden of het huis voeden. Zelf schakelt het niets (experimenteel).\n\n{dashboard}",
+          "data": {
+            "soc_entity": "Laadniveau",
+            "capacity_kwh": "Bruikbare capaciteit",
+            "charge_power_w": "Laadvermogen",
+            "discharge_power_w": "Ontlaadvermogen",
+            "grid_charging": "Mag van het net laden",
+            "feed_in": "Mag aan het net terugleveren",
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
+          },
+          "data_description": {
+            "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
+            "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
+            "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
+            "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
+            "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
+            "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
+          }
+        }
+      },
+      "error": {
+        "battery_soc_missing": "Deze entiteit bestaat op dit moment niet.",
+        "battery_soc_not_percent": "Kies een entiteit die in procenten meet.",
+        "battery_target_below_reserve": "De laadgrens moet boven de reserve liggen."
+      },
+      "abort": {
+        "battery_no_home": "Een batterij hoort bij een woning. Voeg eerst een woning toe.",
+        "battery_exists": "Elke woning heeft al een batterij. Per woning kan één batterij worden gepland.",
+        "reconfigure_successful": "De instellingen zijn opgeslagen."
       }
     }
   },
@@ -5507,6 +5598,41 @@
             "name": "Gebruikstips"
           }
         }
+      },
+      "battery_recommendation": {
+        "name": "Advies",
+        "state": {
+          "charge": "Laden",
+          "hold": "Vasthouden",
+          "normal": "Normaal",
+          "feed": "Terugleveren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reden"
+          },
+          "plan": {
+            "name": "Plan"
+          },
+          "soc_forecast": {
+            "name": "Verwacht laadniveau"
+          },
+          "price_unit": {
+            "name": "Prijseenheid"
+          },
+          "updated_at": {
+            "name": "Gepland om"
+          },
+          "inputs": {
+            "name": "Gebaseerd op"
+          }
+        }
+      },
+      "battery_next_change": {
+        "name": "Volgende wijziging"
+      },
+      "battery_expected_saving": {
+        "name": "Verwachte besparing"
       }
     },
     "binary_sensor": {
@@ -6289,6 +6415,14 @@
     "source_change_failed": {
       "title": "De prijsbron van “{home}” is niet gewijzigd",
       "description": "De wissel van “{home}” van {provider} naar {new_provider} is niet gelukt. Bekijk beide accounts onder Apparaten en diensten; het logboek zegt waarom. Begin de wissel opnieuw in de instellingen van de woning."
+    },
+    "battery_soc_gone": {
+      "title": "Laadniveau van {battery} ontbreekt",
+      "description": "De entiteit `{entity}` bestaat niet meer, dus {battery} kan niet worden gepland. Open de instellingen van de batterij en kies een andere."
+    },
+    "battery_soc_frozen": {
+      "title": "Laadniveau van {battery} verandert niet",
+      "description": "`{entity}` heeft minstens twee uur niets gemeld, terwijl {battery} duidelijk zou moeten laden of ontladen. De waarde geldt daarom als onbekend, en {battery} wordt pas weer gepland als ze opnieuw wordt gemeld. Controleer de verbinding met de batterij, en of die de aanbeveling volgt."
     }
   },
   "exceptions": {
@@ -6478,9 +6612,6 @@
     "source_gone": {
       "message": "{title} gebruikt een prijsbron die deze versie niet meer heeft. Verwijder het item en voeg de integratie opnieuw toe met Beursprijzen."
     },
-    "battery_charging_needs": {
-      "message": "Laden van het net heeft {field} nodig."
-    },
     "battery_target_below_reserve": {
       "message": "Het niveau tot waar wordt geladen ({target} %) moet boven de reserve ({reserve} %) liggen."
     },
@@ -6492,6 +6623,39 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "Een minimaal voordeel per kWh vereist de verwachte ontlaadprijs, waartegen de winst wordt gemeten."
+    },
+    "own_sun_without_energy": {
+      "message": "Om je eigen zon mee te rekenen heeft de actie energy_kwh of power_profile nodig: zonder het verbruik is niet te zeggen hoeveel daarvan de zon dekt."
+    },
+    "own_sun_with_feed_in": {
+      "message": "Je eigen zon telt alleen mee bij de prijs die je betaalt. Laat include_own_sun weg als je op de terugleverprijs zoekt."
+    },
+    "battery_values_with_device": {
+      "message": "Bij het apparaat van een batterij gelden de instellingen daarvan. Verwijder: {fields}"
+    },
+    "battery_value_missing": {
+      "message": "Geef {field} op of kies het apparaat van een batterij."
+    },
+    "automation_memory_unknown": {
+      "message": "{entity} is geen automatisering."
+    },
+    "automation_memory_unreadable": {
+      "message": "Het geheugen van de automatiseringen kan niet worden gelezen. Zie het logboek."
+    },
+    "automation_memory_too_large": {
+      "message": "Een automatisering kan 32 velden en 4 KiB bewaren."
+    },
+    "automation_memory_not_a_number": {
+      "message": "{field} bevat geen getal."
+    },
+    "automation_memory_not_a_time": {
+      "message": "{field} verwacht een Unix-tijd in seconden."
+    },
+    "automation_memory_out_of_range": {
+      "message": "Het getal voor {field} valt buiten het toegestane bereik."
+    },
+    "battery_instead_of_home": {
+      "message": "Dit is de batterij {battery}. Selecteer het apparaat van de bijbehorende woning, {home}."
     }
   },
   "services": {
@@ -6876,6 +7040,10 @@
         "include_forecast": {
           "name": "Voorspelling meenemen",
           "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        },
+        "include_own_sun": {
+          "name": "Eigen zon meerekenen",
+          "description": "Ook de zon meerekenen die je zonnepanelen naar verwachting overhouden: dat deel van het programma kost alleen wat je voor het terugleveren had gekregen. Vereist de energie per programma of een vermogensprofiel, en een zonnevoorspelling in je energiedashboard. Zonder voorspelling telt alleen de prijs, en het antwoord zegt waarom."
         }
       }
     },
@@ -7140,6 +7308,14 @@
         "include_forecast": {
           "name": "Voorspelling meenemen",
           "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        },
+        "include_own_sun": {
+          "name": "Eigen zon meerekenen",
+          "description": "Ook de zon meerekenen die je zonnepanelen naar verwachting overhouden: dat deel van het programma kost alleen wat je voor het terugleveren had gekregen. Vereist de energie per programma of een vermogensprofiel, en een zonnevoorspelling in je energiedashboard. Zonder voorspelling telt alleen de prijs, en het antwoord zegt waarom."
+        },
+        "energy_kwh": {
+          "name": "Energie per programma",
+          "description": "Verbruik in kWh, gelijkmatig verdeeld over de duur. Voegt de kosten in jouw valuta toe. Niet combineren met het vermogensprofiel."
         }
       }
     },
@@ -7423,7 +7599,7 @@
     },
     "plan_battery": {
       "name": "Batterij plannen (experimenteel)",
-      "description": "Voor een kleine batterij die het verbruik van het huis dekt: zegt hoe duur elk komend kwartier is en, indien toegestaan, welk ene laadblok van het net het meest bespaart, met de besparing of de reden dat er geen is. Stuurt niets aan en kent geen verwachting van verbruik of zonneopwek.",
+      "description": "Plant een batterij over de bekende prijzen: wanneer laden, vasthouden of het huis voeden, en het verwachte laadniveau. Kies het apparaat van een batterij voor diens plan, of geef de waarden hier op, dan met vast verbruik en zonder zon. Stuurt niets aan.",
       "fields": {
         "device_id": {
           "name": "Woning of tijdreisweergave",
@@ -7465,13 +7641,17 @@
           "name": "Minimaal voordeel per kWh",
           "description": "Wat een kWh moet opleveren, in de prijseenheid van de woning. De prijzen worden vanaf de goedkoopste in banden van deze breedte verdeeld; één band telt als even duur."
         },
-        "charge_not_before": {
-          "name": "Niet vóór",
-          "description": "Vroegste begin van een laadblok."
-        },
         "use_base_unit": {
           "name": "Basisvaluta-eenheid gebruiken",
           "description": "Lees en geef bedragen in de basisvaluta (EUR, NOK) in plaats van de ingestelde weergave-eenheid (ct, øre)."
+        },
+        "max_discharge_power_w": {
+          "name": "Ontlaadvermogen",
+          "description": "Het maximale vermogen dat de batterij levert. Zonder waarde evenveel als bij het laden."
+        },
+        "allow_feed_in": {
+          "name": "Terugleveren toestaan",
+          "description": "Alleen met een terugleverprijs voor de woning. Contract en netbeheerder moeten het toestaan."
         }
       }
     },
@@ -7690,6 +7870,38 @@
         "device_id": {
           "name": "Huis of tijdreisweergave",
           "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
+        }
+      }
+    },
+    "get_automation_memory": {
+      "name": "Geheugen van automatisering lezen",
+      "description": "Geeft de waarden die een automatisering van de ene run op de volgende bewaart. Gebruikt door de blueprints.",
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Van wie de waarden zijn."
+        }
+      }
+    },
+    "change_automation_memory": {
+      "name": "Geheugen van automatisering wijzigen",
+      "description": "Wijzigt de waarden die een automatisering bewaart, in één stap. Gebruikt door de blueprints.",
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Van wie de waarden zijn."
+        },
+        "expect": {
+          "name": "Verwacht",
+          "description": "Alleen wijzigen als deze velden deze waarden hebben."
+        },
+        "set": {
+          "name": "Instellen",
+          "description": "In te stellen velden; null verwijdert er een."
+        },
+        "add": {
+          "name": "Optellen",
+          "description": "Getallen om bij velden op te tellen."
         }
       }
     }
@@ -7969,7 +8181,8 @@
         "price_parts": "**Controleer je prijsonderdelen.** De prijs van {new_provider} bevat: {new_parts}. Die van {provider} bevat: {old_parts}.",
         "no_exchange_price": "**Geen beursprijs meer.** {new_provider} geeft de beursprijs niet door. Percentages ervan, opslagen, staatssteun en een vaste energieprijs tellen niet meer, en een terugleverprijs zonder vaste vergoeding heeft geen waarde.",
         "currency": "**De valuta wijzigt van {old_currency} naar {new_currency}.** Ingevoerde bedragen houden hun getal en gelden nu in {new_currency}, de weergave-eenheid wordt teruggezet naar de gebruikelijke, en Home Assistant kan vragen wat er met de eerdere statistieken moet gebeuren.",
-        "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt."
+        "empty_entry": "{entry} blijft zonder woning ingesteld. Verwijder het onder Apparaten en diensten als je het niet meer nodig hebt.",
+        "replace_battery": "De batterij ervan wordt mee verwijderd: {batteries}."
       }
     },
     "exchange_service": {

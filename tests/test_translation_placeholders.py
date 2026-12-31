@@ -19,7 +19,8 @@ from typing import Any
 
 import pytest
 
-TRANSLATIONS = Path(__file__).parent.parent / "custom_components/electricity_prices/translations"
+INTEGRATION = Path(__file__).parent.parent / "custom_components/electricity_prices"
+TRANSLATIONS = INTEGRATION / "translations"
 
 # A quote that ICU would read as starting an escape sequence.
 ICU_ESCAPE = re.compile(r"'(?=[{}'])")
@@ -59,16 +60,19 @@ def test_no_icu_escape_before_a_brace(path: Path) -> None:
 
 
 @pytest.mark.unit
-def test_every_locale_uses_the_same_placeholders() -> None:
+@pytest.mark.parametrize("folder", ["translations", "custom_translations"])
+def test_every_locale_uses_the_same_placeholders(folder: str) -> None:
     """A translation must not invent or drop a placeholder the code does not supply.
 
     An unknown name raises at substitution time; a dropped one silently hides detail
     that the English message promises.
     """
-    english = dict(_strings(json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8"))))
+    files = sorted((INTEGRATION / folder).glob("*.json"))
+    assert len(files) == len(_locale_files())
+    english = dict(_strings(json.loads((INTEGRATION / folder / "en.json").read_text(encoding="utf-8"))))
     mismatches = [
         (path.stem, key, sorted(set(PLACEHOLDER.findall(value))), sorted(set(PLACEHOLDER.findall(english[key]))))
-        for path in _locale_files()
+        for path in files
         for key, value in _strings(json.loads(path.read_text(encoding="utf-8")))
         if key in english and set(PLACEHOLDER.findall(value)) != set(PLACEHOLDER.findall(english[key]))
     ]

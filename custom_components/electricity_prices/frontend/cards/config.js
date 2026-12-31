@@ -243,8 +243,18 @@ export const EDITOR_FIELDS = {
     name: "window_width",
     selector: dropdown(marked(e, WINDOW_WIDTHS, (value) => e[`window_width_${value}`], DEFAULTS.window_width)),
   }),
-  // Only Electricity Prices homes (and their time-travel views): no wrong entity to pick
-  device: () => ({ name: "device_id", selector: { device: { filter: { integration: "electricity_prices" } } } }),
+  // Only Electricity Prices homes and their time-travel views, not their batteries (see entity_utils/device.py)
+  device: () => ({
+    name: "device_id",
+    selector: {
+      device: {
+        filter: ["Live", "Time-Travel View", "Time-Travel View [headless]"].map((model_id) => ({
+          integration: "electricity_prices",
+          model_id,
+        })),
+      },
+    },
+  }),
   priceUnit: (e) => ({
     name: "price_unit",
     selector: dropdown(marked(e, PRICE_UNITS, (value) => e[`unit_${value}`], DEFAULTS.price_unit)),

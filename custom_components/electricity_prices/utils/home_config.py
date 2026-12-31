@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from custom_components.electricity_prices.api import FORECAST_SOURCE, WIND_SUN_REGIONS
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import (
+    CONF_ENERGY_DASHBOARD,
     CONF_FEED_IN,
     CONF_FORECAST_SERVER,
     CONF_HOME,
@@ -17,6 +18,7 @@ from custom_components.electricity_prices.const import (
     CONF_PRICE_FORECAST,
     CONF_WIND_SUN,
     COUNTRY_CURRENCY,
+    DOMAIN,
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.logic.feed_in_periods import DEFAULT_MIN_PERIOD_LENGTH, DEFAULT_SHARE
@@ -25,6 +27,7 @@ from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesFeedInModel,
     ElectricityPricesPriceModel,
 )
+from homeassistant.core import callback
 from homeassistant.util import dt as dt_util, ulid as ulid_util
 
 from .providers import get_provider, source_name
@@ -36,6 +39,7 @@ if TYPE_CHECKING:
     from custom_components.electricity_prices.api import ElectricityPricesPriceBasis, ElectricityPricesProvider
     from custom_components.electricity_prices.api.exchange_price import ElectricityPricesZone
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+    from homeassistant.core import HomeAssistant
 
 
 def country_of(home: Mapping[str, Any]) -> str | None:
@@ -223,6 +227,35 @@ def iter_home_configs(entry: ConfigEntry) -> Iterator[ElectricityPricesHomeConfi
     for subentry in sorted(entry.subentries.values(), key=lambda item: item.subentry_id):
         if subentry.subentry_type == SUBENTRY_TYPE_HOME:
             yield ElectricityPricesHomeConfig(entry, subentry)
+
+
+def several_homes(hass: HomeAssistant) -> bool:
+    """Return whether more than one home is set up, in all accounts together."""
+    homes = (home for entry in hass.config_entries.async_entries(DOMAIN) for home in iter_home_configs(entry))
+    return len(list(homes)) > 1
+
+
+def uses_energy_dashboard(hass: HomeAssistant, home: ElectricityPricesHomeConfig) -> bool:
+    """
+    Return whether the Energy dashboard of Home Assistant describes this home.
+
+    It describes one house. As long as nobody has said which, that is the only home, and none of several.
+    """
+    if (answer := home.options.get(CONF_ENERGY_DASHBOARD)) is not None:
+        return bool(answer)
+    return not several_homes(hass)
+
+
+@callback
+def release_energy_dashboard(hass: HomeAssistant, subentry_id: str) -> None:
+    """Take the Energy dashboard from every other home, once a home is said to be the one house it describes."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for home in list(iter_home_configs(entry)):
+            if home.subentry_id == subentry_id or not home.options.get(CONF_ENERGY_DASHBOARD):
+                continue
+            subentry = entry.subentries[home.subentry_id]
+            options = {**subentry.data[CONF_OPTIONS], CONF_ENERGY_DASHBOARD: False}
+            hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, CONF_OPTIONS: options})
 
 
 def home_config_of_view(entry: ConfigEntry, view: ConfigSubentry) -> ElectricityPricesHomeConfig | None:
