@@ -2939,8 +2939,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
    * The zoom chart: one bar per slot in its level color, from zero like the hour strip, the
    * day's average as the dashed line (the same line as in the strips), the slot running now
    * highlighted and past ones faded, the day's low and high as arrows, periods as lines
-   * underneath. Dense (a whole day): no values, a label every third hour, and below the parts
-   * of the day.
+   * underneath. The time is the axis below the bars in every one of them, unlike in the strips:
+   * tapping through the details, it stays in place. Dense (a whole day): no values, a label every
+   * third hour, and below the parts of the day.
    */
   _zoomChart(slots, { format, reference, label, dense = false, bands = "", drill, empty = false, pick }) {
     const { t, unit, clock, now, periods, extremes } = this._renderInfo;
@@ -3037,7 +3038,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // hours to pick): those would be hidden inside an image
     const interactive = Boolean(drill || pick) || bands.includes("data-drill");
     const image = interactive ? "" : ` role="img" aria-label="${spoken.join("; ")}"`;
-    const html = `<figure class="zoom${dense ? " dense" : slots.length > 8 ? " is-tight" : ""}${offDirection ? " ref-off" : ""}"${image}><div class="zplot">${columns.join(
+    const html = `<figure class="zoom${dense ? " dense" : ""}${offDirection ? " ref-off" : ""}"${image}><div class="zplot">${columns.join(
       ""
     )}</div>${bands}</figure>`;
     return { html, marks: [...marks] };

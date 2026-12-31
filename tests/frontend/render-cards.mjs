@@ -810,9 +810,9 @@ if (caseName === "normal") {
   }
 }
 
-// A time is "13:00", never two bare digits beside a price of two digits
+// The time never two bare digits beside a price of two digits; in the details it is the axis below
 if (caseName === "normal") {
-  attempt("times of day", () => {
+  attempt("times and prices", () => {
     const element = new (registry.get("electricity-prices-forecast-card"))();
     element.setConfig({ device_id: "home" });
     element.hass = makeHass(SERIES.normal);
@@ -827,12 +827,15 @@ if (caseName === "normal") {
       flush();
       const columns = written.splice(0).join("").split('<div class="zcol').slice(1);
       expect(`${kind}: ${time} in the details`, columns.some((column) => column.includes(`class="zlabel">${time}<`)));
+      expect(
+        `${kind}: price, bar, time from top to bottom`,
+        columns.length > 0 &&
+          columns.every((column) => {
+            const [label, graph, value] = ["zlabel", "zgraph", "zvalue"].map((name) => column.indexOf(`class="${name}"`));
+            return value >= 0 && value < graph && graph < label;
+          })
+      );
     }
-    // Nine hours, as in a night in which the clocks go back: the times a size down
-    const nine = Array.from({ length: 9 }, (_, i) => ({ start: midnight + i * HOUR, end: midnight + (i + 1) * HOUR, price: 20 + i }));
-    const chart = (slots) => element._zoomChart(slots, { format: (v) => String(v), label: () => "" }).html;
-    expect("nine hours are tight", chart(nine).includes('class="zoom is-tight'));
-    expect("eight are not", !chart(nine.slice(1)).includes("is-tight"));
   });
 }
 

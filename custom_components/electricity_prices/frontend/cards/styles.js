@@ -717,7 +717,7 @@ export const STYLE = `
   .facts dt { color: var(--secondary-text-color); }
   .facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   /* The zoom: bars as in the hour strip, on a quiet panel */
-  .zoom { min-width: 0; margin: 0; padding: 8px 8px 10px; border-radius: 12px; background: rgba(127, 127, 127, 0.07); }
+  .zoom { container: zoom / inline-size; margin: 0; padding: 8px 8px 10px; border-radius: 12px; background: rgba(127, 127, 127, 0.07); }
   .zplot { display: flex; gap: 6px; }
   .zcol { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; row-gap: 4px;
           grid-template: 16px 112px 14px 14px 3px / minmax(0, 1fr); padding: 6px 0; border-radius: 10px; }
@@ -763,9 +763,18 @@ export const STYLE = `
   .zmark .high { color: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .zlabel { font-size: var(--ha-font-size-s, 12px); line-height: 14px; white-space: nowrap; color: var(--secondary-text-color); }
   .zcol.current .zlabel { color: var(--primary-text-color); font-weight: var(--ha-font-weight-bold, 600); }
-  /* Nine hours: a night in which the clocks go back */
-  .zoom.is-tight { padding-left: 2px; padding-right: 2px; }
-  .zoom.is-tight .zlabel { font-size: var(--ha-font-size-xs, 10px); }
+  /* Too narrow for "13:00" under each of eight hours, or nine with marked ones (the night the
+     clocks go back): under every other bar, like the whole day's every third, counted so that the
+     one now keeps its time (only an hour's four quarter hours can be picked: they all keep theirs).
+     Unseen, not hidden: a screen reader still reads them */
+  @container zoom (max-width: 270px) {
+    .zoom:not(.dense) .zplot:not(:has(> .current:nth-child(even))) > .zcol:nth-child(even):is(:nth-child(n + 8), :has(~ :nth-child(8))) .zlabel,
+    .zoom:not(.dense) .zplot:has(> .current:nth-child(even)) > .zcol:nth-child(odd):is(:nth-child(n + 8), :has(~ :nth-child(8))) .zlabel { opacity: 0; }
+  }
+  @container zoom (max-width: 354px) {
+    .zoom:not(.dense) .zplot:not(:has(> .current:nth-child(even))) > .zcol:nth-child(even):is(:nth-child(n + 9), :has(~ :nth-child(9))) .zlabel,
+    .zoom:not(.dense) .zplot:has(> .current:nth-child(even)) > .zcol:nth-child(odd):is(:nth-child(n + 9), :has(~ :nth-child(9))) .zlabel { opacity: 0; }
+  }
   /* A whole day: narrow bars, a label every third hour, the parts of the day below */
   .dense .zplot { gap: 2px; }
   .dense .zcol { grid-template-rows: 96px 12px 12px 3px; padding: 4px 0; border-radius: 4px; }
