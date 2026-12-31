@@ -2840,6 +2840,7 @@ actions:
                 {% set levels = prices.window.intervals | map(attribute='level', default='') | list
                      if found else [] %}
                 {% set sunny = found and dearest_cheap is mapping and dearest_cheap.get('window_found', false)
+                     and (dearest_cheap.window.get('intervals') or [{}])[0].get('level') in ['cheap', 'very_cheap']
                      and prices.window.price_mean <= dearest_cheap.window.price_mean %}
                 {{ not forecast_waits if forecast_says
                    else sunny or levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count }}

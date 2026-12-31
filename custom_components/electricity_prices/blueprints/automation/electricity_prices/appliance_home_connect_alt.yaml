@@ -1975,8 +1975,9 @@ actions:
           - condition: template
             value_template: "{{ has_memory and m_began > 0 }}"
         sequence:
+          # Negative: the program still runs, its start is what is lost.
           - variables:
-              m_began: 0
+              m_began: -1
           - *remember
 
       - alias: Program finished
@@ -2468,7 +2469,7 @@ actions:
         sequence:
           - variables:
               anew: >-
-                {{ m_gone == 0 or as_timestamp(now()) - m_gone >= 120 }}
+                {{ m_began == 0 or m_gone == 0 or as_timestamp(now()) - m_gone >= 120 }}
           - variables:
               m_began: "{{ as_timestamp(now()) | int if anew else m_began }}"
               m_kwh: "{{ 0 if anew else m_kwh }}"
@@ -3348,6 +3349,7 @@ actions:
                 {% set levels = prices.window.intervals | map(attribute='level', default='') | list
                      if found else [] %}
                 {% set sunny = found and dearest_cheap is mapping and dearest_cheap.get('window_found', false)
+                     and (dearest_cheap.window.get('intervals') or [{}])[0].get('level') in ['cheap', 'very_cheap']
                      and prices.window.price_mean <= dearest_cheap.window.price_mean %}
                 {{ not forecast_waits if forecast_says
                    else sunny or levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count }}
