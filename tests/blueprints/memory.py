@@ -1,6 +1,11 @@
 """What the appliance automations remember, as their tests set it up, read it and set it."""
 
-from custom_components.electricity_prices.service_actions import automation_memory as actions
+from custom_components.electricity_prices.service_actions import (
+    automation_memory as actions,
+    get_appliance_estimate as estimate,
+    record_appliance_run as record,
+)
+from custom_components.electricity_prices.utils.appliance_runs import async_setup_appliance_runs
 from custom_components.electricity_prices.utils.automation_memory import (
     async_get_automation_memory,
     async_setup_automation_memory,
@@ -23,13 +28,43 @@ HOME_CONNECT = (
     "owner",
     "claimed",
     "dropped",
+    "dryer",
 )
-SMART_PLUG = ("start", "end", "kwh", "cost", "base", "finished", "due", "wet", "told", "owner", "claimed")
+SMART_PLUG = (
+    "start",
+    "end",
+    "kwh",
+    "cost",
+    "base",
+    "finished",
+    "due",
+    "wet",
+    "told",
+    "owner",
+    "claimed",
+    "dryer",
+    "pinned",
+)
 
 
 async def async_setup_memory(hass: HomeAssistant) -> None:
-    """Load the store and register the two actions, as the integration does."""
+    """Load the stores and register the actions the blueprints use, as the integration does."""
     await async_setup_automation_memory(hass)
+    await async_setup_appliance_runs(hass)
+    hass.services.async_register(
+        "electricity_prices",
+        estimate.GET_APPLIANCE_ESTIMATE_SERVICE_NAME,
+        estimate.handle_get_appliance_estimate,
+        schema=estimate.GET_APPLIANCE_ESTIMATE_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        "electricity_prices",
+        record.RECORD_APPLIANCE_RUN_SERVICE_NAME,
+        record.handle_record_appliance_run,
+        schema=record.RECORD_APPLIANCE_RUN_SERVICE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         "electricity_prices",
         actions.GET_AUTOMATION_MEMORY_SERVICE_NAME,
