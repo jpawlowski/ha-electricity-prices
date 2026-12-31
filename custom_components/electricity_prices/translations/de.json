@@ -6555,6 +6555,9 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w ist niedriger als die minimal erforderliche Ladeleistung."
     },
+    "no_power_step_fits": {
+      "message": "Keine der Stufen in charge_power_steps_w liegt innerhalb von max_charge_power_w und grid_import_limit_w."
+    },
     "deadline_conflict": {
       "message": "Verwende entweder must_reach_by oder must_reach_by_event, nicht beide gleichzeitig."
     },

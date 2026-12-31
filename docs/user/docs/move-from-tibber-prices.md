@@ -46,7 +46,7 @@ The setup searches your automations, scripts, dashboards and the helpers you mad
 
 | In Tibber Prices & Planning | Here |
 |---|---|
-| Actions `tibber_prices.*` | `electricity_prices.*`, with the same names |
+| Actions `tibber_prices.*` | `electricity_prices.*`, with the same names. `plan_charging` counts losses, see [Values that are different](#values-that-are-different) |
 | `entry_id` or `view_id` in an action | `device_id`, the device of the home or view |
 | `entry_id` in `refresh_user_data` | `entry_id` of the Tibber account |
 | Cards `custom:tibber-prices-*` | `custom:electricity-prices-*` |
@@ -59,11 +59,12 @@ The setup searches your automations, scripts, dashboards and the helpers you mad
 
 ### Values that are different
 
-| Entity | Before | Here |
+| Entity or action | Before | Here |
 |---|---|---|
 | Price ratings | Attributes `level_id`, `level_value` | `rating_id`, `rating_value` |
 | Remaining time, starts in, duration of periods and price phases | Attributes ending in `_minutes` held seconds, in version 1.1 | They hold minutes |
 | **Best Price Starts In** (`best_price_next_in_minutes`), **Peak Price Starts In** (`peak_price_next_in_minutes`) | 0 without a further period, in version 1.1 | Unknown |
+| Action `plan_charging` without an efficiency value | No losses | 0.75 for charging and discharging together: about 15 % more from the grid for the same charge level. For a car set `charging_efficiency: 0.93`. A later discharge pays only if the price you buy at is below 75 % of the price then. |
 
 ### Cards and tools of others
 

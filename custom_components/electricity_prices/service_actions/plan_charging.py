@@ -377,9 +377,9 @@ def _build_charging_interval(
 ) -> dict[str, Any]:
     response = build_response_interval(interval, unit_factor, rating_lookup)
     response["power_w"] = interval.get("power_w")
-    response["grid_energy_kwh"] = interval.get("grid_energy_kwh")
-    response["energy_kwh"] = interval.get("energy_kwh")
-    response["stored_energy_kwh"] = interval.get("stored_energy_kwh")
+    for key in ("grid_energy_kwh", "energy_kwh", "stored_energy_kwh"):
+        value = interval.get(key)
+        response[key] = None if value is None else round(value, 6)
     response["soc_after_kwh"] = interval.get("soc_after_kwh")
     if "soc_after_percent" in interval:
         response["soc_after_percent"] = interval["soc_after_percent"]

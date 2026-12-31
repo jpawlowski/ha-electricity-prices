@@ -6555,6 +6555,9 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w is lower than the minimum required charging power."
     },
+    "no_power_step_fits": {
+      "message": "None of the charge_power_steps_w is within max_charge_power_w and grid_import_limit_w."
+    },
     "deadline_conflict": {
       "message": "Use either must_reach_by or must_reach_by_event, not both at the same time."
     },

@@ -6555,6 +6555,9 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w är lägre än den minsta laddeffekt som krävs."
     },
+    "no_power_step_fits": {
+      "message": "Inget av stegen i charge_power_steps_w ligger inom max_charge_power_w och grid_import_limit_w."
+    },
     "deadline_conflict": {
       "message": "Använd antingen must_reach_by eller must_reach_by_event, inte båda samtidigt."
     },
