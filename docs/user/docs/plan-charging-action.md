@@ -67,7 +67,7 @@ Your car can differ: compare what your meter counts for a charge with what the c
 
 ## Charging over several days
 
-A car that is not needed before Sunday can wait for the cheapest night until then. With the [price forecast](price-forecast.md) of the home on, `include_forecast: true` adds predicted prices after the published ones. Set how far to look with `search_end` or `must_finish_by`; without either the search still ends tomorrow.
+A car that is not needed before Sunday can wait for the cheapest night until then. With the [price forecast](price-forecast.md) of the home on, `include_forecast: true` adds predicted prices after the published ones. Set how far to look with `search_end` or `must_finish_by`. A [deadline](#deadlines) given with `must_reach_by` also takes the search with it; without any of them the search still ends tomorrow.
 
 ```yaml
 service: electricity_prices.plan_charging

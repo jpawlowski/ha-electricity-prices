@@ -44,6 +44,8 @@ from .helpers import (
     async_fetch_service_intervals,
     build_rating_lookup,
     build_response_interval,
+    ceil_to_quarter_hour,
+    comparison_intervals,
     filter_intervals_by_price_level,
     forecast_response_fields,
     interval_end,
@@ -698,6 +700,22 @@ def _charging_coverage(
     return coverage
 
 
+def _end_for_deadline(
+    search_start: datetime, search_end: datetime, deadline: datetime | None, *, may_extend: bool
+) -> datetime:
+    """Return the end of the search, which has to hold the deadline."""
+    if deadline is None:
+        return search_end
+    if may_extend and dt_util.as_utc(deadline) > dt_util.as_utc(search_end):
+        search_end = ceil_to_quarter_hour(deadline)
+    if not dt_util.as_utc(search_start) < dt_util.as_utc(deadline) <= dt_util.as_utc(search_end):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="deadline_outside_search_range",
+        )
+    return search_end
+
+
 async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     """Handle the plan_charging service call."""
     hass: HomeAssistant = call.hass
@@ -829,13 +847,13 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     except ValueError as error:
         raise _translate_error_key(str(error)) from error
 
-    if deadline is not None and not (
-        dt_util.as_utc(search_start) < dt_util.as_utc(deadline) <= dt_util.as_utc(search_end)
-    ):
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="deadline_outside_search_range",
-        )
+    search_end = _end_for_deadline(
+        search_start,
+        search_end,
+        deadline,
+        # Only a forecast reaches further than the default end, and only where the caller named no end
+        may_extend=include_forecast and must_finish_by_dt is None and not any(key in data for key in _RANGE_END_PARAMS),
+    )
 
     price_info, fetch_ok = await async_fetch_service_intervals(
         coordinator,
@@ -1023,7 +1041,8 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         total_cost_base / schedule_data["total_grid_energy_kwh"] if schedule_data["total_grid_energy_kwh"] > 0 else 0.0
     )
 
-    comparison_result = find_cheapest_n_intervals(price_info, len(scheduled_intervals), 1, reverse=True)
+    compared = comparison_intervals(price_info, scheduled_intervals)
+    comparison_result = find_cheapest_n_intervals(compared, len(scheduled_intervals), 1, reverse=True)
     price_comparison: dict[str, Any] = {}
     if comparison_result is not None:
         comparison_stats = calculate_window_statistics(

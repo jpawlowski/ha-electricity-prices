@@ -278,6 +278,29 @@ async def test_charging_over_several_days(
     assert ahead["search_range_covered"] is False
 
 
+async def test_a_charging_deadline_behind_the_default_end_takes_the_search_with_it(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    await _turn_on(hass, entry, aioclient_mock)
+    deadline = datetime(2027, 1, 2, tzinfo=BERLIN)
+    car = {
+        "current_soc_kwh": 10,
+        "target_soc_kwh": 32,
+        "max_charge_power_w": 11000,
+        "must_reach_soc_kwh": 32,
+        "must_reach_by": deadline,
+    }
+
+    ahead = await _call(hass, "plan_charging", {**car, "include_forecast": True})
+    with pytest.raises(ServiceValidationError) as published_only:
+        await _call(hass, "plan_charging", car)
+
+    assert ahead["search_end"] == deadline.isoformat()
+    assert ahead["deadline"]["deadline_met"]
+    assert ahead["based_on_forecast"]
+    assert published_only.value.translation_key == "deadline_outside_search_range"
+
+
 async def test_charging_with_a_forecast_needs_the_setting_and_no_levels(
     hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
@@ -442,7 +465,9 @@ async def test_a_finished_price_is_derived_from_the_known_days(
     await hass.config_entries.async_unload(config_entry.entry_id)
 
 
-@pytest.mark.parametrize("action", ["find_cheapest_block", "find_cheapest_hours", "find_cheapest_schedule"])
+@pytest.mark.parametrize(
+    "action", ["find_cheapest_block", "find_cheapest_hours", "find_cheapest_schedule", "plan_charging"]
+)
 async def test_a_published_result_is_compared_with_published_prices(
     hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, action: str
 ) -> None:
@@ -453,6 +478,8 @@ async def test_a_published_result_is_compared_with_published_prices(
         if action == "find_cheapest_schedule"
         else {"duration": {"hours": 1}}
     )
+    if action == "plan_charging":
+        wanted = {"current_soc_kwh": 1, "target_soc_kwh": 2, "max_charge_power_w": 4000}
     search = {**wanted, "use_base_unit": True, "include_comparison_details": True}
 
     plain = await _call(hass, action, search)
