@@ -1,11 +1,13 @@
 ## What Electricity Prices & Planning does
 
-It brings Tibber's electricity prices into Home Assistant, so people can:
+It brings electricity prices into Home Assistant, from Tibber, from Octopus Energy Germany or from the electricity
+exchange with your own fees added, so people can:
 
 - see the current price and what comes next on their dashboard
 - run the dishwasher, washing machine, heat pump or EV charging in the cheapest hours
 - get told when prices are unusually high or low
 - find the best window in the day for a load that can wait
+- plan when a home battery charges, holds or covers the house (experimental)
 
 Write for someone who pays the bill, not for someone who reads the code.
 

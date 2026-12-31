@@ -20,7 +20,7 @@ Tibber limits the number of requests per token, and the free services of exchang
 
 ## Prices only
 
-The integration reads electricity prices and some details of your home. It does not read your consumption, live readings from a meter or your account balance, and it does not control chargers or cars. With Tibber, the **Realtime Consumption Enabled** (`realtime_consumption_enabled`) sensor only shows whether real-time consumption is turned on for your home.
+The integration reads electricity prices and some details of your home. It does not read your account balance or live readings from a meter, and it does not control chargers or cars. Consumption and solar production come from the Energy dashboard, and only to plan a [battery](battery.md) or to [count your own sun](scheduling-actions.md#count-your-own-sun). With Tibber, the **Realtime Consumption Enabled** (`realtime_consumption_enabled`) sensor only shows whether real-time consumption is turned on for your home.
 
 ## Prices and simple automations, no energy management
 
