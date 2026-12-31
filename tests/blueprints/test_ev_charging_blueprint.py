@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from tests.blueprints.memory import async_setup_memory, async_stop_memory, values
 
 from .test_appliance_blueprints import BLUEPRINTS, tick_through
 
@@ -27,7 +28,6 @@ CHEAP_NIGHT = datetime(2026, 12, 16, 2, 0, tzinfo=BERLIN)
 DEADLINE = datetime(2026, 12, 16, 7, 0, tzinfo=BERLIN)
 LATEST = DEADLINE - timedelta(hours=2)
 CHARGER = "switch.charger"
-WAITING = "input_boolean.ev_waiting"
 
 
 @pytest.fixture(autouse=True)
@@ -36,6 +36,7 @@ async def stop_automation(hass: HomeAssistant) -> AsyncGenerator[None]:
     yield
     if hass.services.has_service("automation", "turn_off"):
         await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    await async_stop_memory(hass)
 
 
 class Charger:
@@ -129,7 +130,7 @@ async def _setup(
 
     hass.services.async_register("notify", "phone", notify)
     hass.states.async_set(CHARGER, "off")
-    assert await async_setup_component(hass, "input_boolean", {"input_boolean": {"ev_waiting": {}}})
+    await async_setup_memory(hass)
     assert await async_setup_component(
         hass,
         "automation",
@@ -143,7 +144,6 @@ async def _setup(
                         "plan_time": "10:00:00",
                         "charge_duration": "02:00:00",
                         "search_start": "10:00:00",
-                        "waiting_helper": WAITING,
                         "notify_service": "notify.phone",
                         **inputs,
                     },
@@ -175,11 +175,11 @@ async def test_charging_waits_for_the_night(
     charger = await _setup(hass, tmp_path, freezer)
     await _to(hass, freezer, PLAN + timedelta(hours=3))
     assert not charger.on
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
 
     if publish:
         await _publish(hass, freezer, charger)
-        assert hass.states.get(WAITING).state == "off"
+        assert not values(hass).get("waiting")
         start = CHEAP_NIGHT
     else:
         start = LATEST
@@ -230,7 +230,7 @@ async def test_a_search_that_fails_while_waiting_changes_nothing(
     charger = await _setup(hass, tmp_path, freezer)
     charger.fail = True
     await _publish(hass, freezer, charger)
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
 
     charger.fail = False
     await _publish(hass, freezer, charger)
@@ -251,7 +251,7 @@ async def test_it_charges_in_time_when_the_action_keeps_failing(
     assert _told(charger, "could not be read")
     await _to(hass, freezer, DEADLINE + timedelta(minutes=5))
     assert hass.states.get(CHARGER).state == "off"
-    assert hass.states.get(WAITING).state == "off"
+    assert not values(hass).get("waiting")
 
 
 async def test_a_charger_on_for_a_moment_is_no_charge(
@@ -306,7 +306,7 @@ async def test_a_cheap_time_among_the_known_prices_is_charged_in(
 ) -> None:
     """A cheap hour before the publication is not passed over."""
     charger = await _setup(hass, tmp_path, freezer, level="cheap")
-    assert hass.states.get(WAITING).state == "off"
+    assert not values(hass).get("waiting")
     await _to(hass, freezer, PLAN + timedelta(hours=1, minutes=5))
 
     assert len(charger.on) == 1
@@ -367,7 +367,7 @@ async def test_a_shortened_charge_does_not_end_the_wait(
     """Cheap hours that leave a part out are not taken for the whole."""
     charger = await _setup(hass, tmp_path, freezer, level="cheap", shortened=True)
 
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
     assert not charger.on
 
 
@@ -398,7 +398,7 @@ async def test_a_lost_connection_is_no_charge_by_hand(
     hass.states.async_set(CHARGER, "on")
     await tick_through(hass, freezer, 900, step=60, fire_all=False)
 
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
 
 
 @pytest.mark.parametrize("found", [True, False], ids=["covered", "not_covered"])

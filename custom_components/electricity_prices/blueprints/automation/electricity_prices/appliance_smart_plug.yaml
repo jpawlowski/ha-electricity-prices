@@ -17,8 +17,8 @@ blueprint:
     start, finish and the price difference. The buttons "Finish earlier",
     "Finish later" and "No delay" change it.
 
-    3. At the start time the plug is switched on. The start time is kept in a
-    text helper, so restarts of Home Assistant do not matter. While the prices up to
+    3. At the start time the plug is switched on. The start time is kept by the
+    integration, so restarts of Home Assistant do not matter. While the prices up to
     your deadline are not published, it waits for them and plans again, unless
     the best time already known is cheap.
 
@@ -56,15 +56,6 @@ blueprint:
           default: ""
           selector:
             text:
-        memory_helper:
-          name: Memory
-          description: >
-            A **text** helper used only by this automation, with its maximum length
-            set to 255. It holds the planned start, so it is required.
-          selector:
-            entity:
-              filter:
-                domain: input_text
         program_minutes:
           name: Program duration
           description: How long your usual program runs.
@@ -499,7 +490,6 @@ max: 50
 
 trigger_variables:
   appliance_switch: !input appliance_switch
-  memory_helper: !input memory_helper
   power_sensor: !input power_sensor
   appliance_type: !input appliance_type
   door_hint_minutes: !input door_hint_minutes
@@ -535,19 +525,28 @@ triggers:
     not_to:
       - unavailable
       - unknown
-  # Planned start, expected end and due time are stored in the memory helper, so they survive restarts.
-  - trigger: template
+  # The times kept in the integration's memory wake the automation, again until they are moved
+  # or gone, and after a restart. Each wake reaches every automation: the condition picks ours.
+  - trigger: event
     id: start
-    value_template: >-
-      {% set m = states(memory_helper).split(';') %}
-      {{ m | length == 11 and 0 < m[0] | float(0) <= now().timestamp() }}
-  # Three hours of grace if a power sensor is there but never reports the end.
-  - trigger: template
+    event_type: electricity_prices_automation_wake
+    event_data:
+      name: start
+  - trigger: event
     id: finished
-    value_template: >-
-      {% set m = states(memory_helper).split(';') %}
-      {{ m | length == 11 and m[0] | float(0) == 0 and m[1] | float(0) > 0
-         and m[1] | float(0) + (10800 if power_sensor else 0) <= now().timestamp() }}
+    event_type: electricity_prices_automation_wake
+    event_data:
+      name: finished
+  - trigger: event
+    id: due
+    event_type: electricity_prices_automation_wake
+    event_data:
+      name: due
+  - trigger: event
+    id: replan
+    event_type: electricity_prices_automation_wake
+    event_data:
+      name: replan
   - trigger: numeric_state
     id: idle
     entity_id: !input power_sensor
@@ -583,29 +582,6 @@ triggers:
   - trigger: state
     id: energy
     entity_id: !input energy_sensor
-  - trigger: template
-    id: due
-    value_template: >-
-      {% set m = states(memory_helper).split(';') %}
-      {{ m | length == 11 and 0 < m[6] | float(0) <= now().timestamp() }}
-  # A template that is already true when the automation is switched on does not fire,
-  # so whatever is overdue is looked for again.
-  - trigger: template
-    id: start
-    value_template: >-
-      {% set m = states(memory_helper).split(';') %}
-      {{ now().minute % 5 == 0 and m | length == 11 and 0 < m[0] | float(0) <= now().timestamp() - 60 }}
-  - trigger: template
-    id: finished
-    value_template: >-
-      {% set m = states(memory_helper).split(';') %}
-      {{ now().minute % 5 == 0 and m | length == 11 and m[0] | float(0) == 0 and m[1] | float(0) > 0
-         and m[1] | float(0) + (10800 if power_sensor else 0) <= now().timestamp() - 60 }}
-  - trigger: template
-    id: due
-    value_template: >-
-      {% set m = states(memory_helper).split(';') %}
-      {{ now().minute % 5 == 0 and m | length == 11 and 0 < m[6] | float(0) <= now().timestamp() - 60 }}
   # A template trigger that is already true at startup does not fire.
   - trigger: homeassistant
     id: restart
@@ -620,12 +596,6 @@ triggers:
     event_type: state_changed
     event_data:
       entity_id: !input must_finish_by_override
-  - trigger: template
-    id: replan
-    value_template: >-
-      {% set m = states(memory_helper).split(';') if memory_helper else [] %}
-      {% set waiting = m | length == 11 and m[3] | float(0) <= -999999 %}
-      {{ waiting and now().hour >= 13 and now().minute % 15 == 0 }}
   # The program ran while a plan still waits for prices: somebody started it by hand. Switching the plug on
   # for a moment is no program; without a power sensor only a whole program's time counts.
   - trigger: numeric_state
@@ -816,7 +786,6 @@ variables:
   latest_start: !input latest_start
   followup_minutes: !input followup_minutes
   loads_helper: !input loads_helper
-  memory_helper: !input memory_helper
   power_sensor: !input power_sensor
   door_sensor: !input door_sensor
   price_sensor: !input price_sensor
@@ -880,7 +849,7 @@ variables:
   texts:
     en:
       decimal: "."
-      memory_small: "The memory helper {entity} holds only {max} characters. Set its maximum length to 255, or information gets lost."
+      memory_failed: "What this automation remembers could not be read or saved. See the log."
       quiet_channel: "Electricity Prices: quiet"
       door_title: "{name}: leave the door open"
       door_open: "Please open the door again so the drum can dry. Closed, it starts to smell and can grow mold."
@@ -962,7 +931,7 @@ variables:
     # codespell:ignore-begin (not English)
     de:
       decimal: ","
-      memory_small: "Der Speicher-Helfer {entity} fasst nur {max} Zeichen. Stell seine maximale Länge auf 255, sonst gehen Angaben verloren."
+      memory_failed: "Was sich diese Automation merkt, konnte nicht gelesen oder gespeichert werden. Sieh ins Protokoll."
       quiet_channel: "Electricity Prices: leise"
       door_title: "{name}: Tür offen lassen"
       door_open: "Bitte die Tür wieder öffnen, damit die Trommel trocknen kann. Sonst riecht es muffig und es kann schimmeln."
@@ -1043,7 +1012,7 @@ variables:
       taken: "{who} kümmert sich darum."
     nl:
       decimal: ","
-      memory_small: "De geheugenhelper {entity} bevat maar {max} tekens. Zet de maximale lengte op 255, anders gaan gegevens verloren."
+      memory_failed: "Wat deze automatisering onthoudt, kon niet worden gelezen of opgeslagen. Zie het logboek."
       quiet_channel: "Electricity Prices: stil"
       door_title: "{name}: deur open laten"
       door_open: "Zet de deur weer open, zodat de trommel kan drogen. Anders gaat het muf ruiken en kan er schimmel ontstaan."
@@ -1124,7 +1093,7 @@ variables:
       taken: "{who} regelt het."
     nb:
       decimal: ","
-      memory_small: "Minnehjelperen {entity} rommer bare {max} tegn. Sett maksimal lengde til 255, ellers går opplysninger tapt."
+      memory_failed: "Det denne automasjonen husker, kunne ikke leses eller lagres. Se loggen."
       quiet_channel: "Electricity Prices: stille"
       door_title: "{name}: la døren stå åpen"
       door_open: "Åpne døren igjen, så trommelen får tørke. Ellers lukter det innestengt, og det kan bli mugg."
@@ -1205,7 +1174,7 @@ variables:
       taken: "{who} tar seg av det."
     sv:
       decimal: ","
-      memory_small: "Minneshjälparen {entity} rymmer bara {max} tecken. Ställ in maxlängden på 255, annars går uppgifter förlorade."
+      memory_failed: "Det som den här automationen kommer ihåg kunde inte läsas eller sparas. Se loggen."
       quiet_channel: "Electricity Prices: tyst"
       door_title: "{name}: låt luckan stå öppen"
       door_open: "Öppna luckan igen, så att trumman kan torka. Annars börjar det lukta instängt och det kan mögla."
@@ -1286,6 +1255,13 @@ variables:
       taken: "{who} tar hand om det."
     # codespell:ignore-end
 
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.platform | default('') != 'event'
+         or trigger.event.event_type != 'electricity_prices_automation_wake'
+         or trigger.event.data.automation == this.entity_id }}
+
 actions:
   - if:
       - condition: trigger
@@ -1316,12 +1292,47 @@ actions:
         {% set minutes = states(duration_override) | float(0)
              if duration_override and has_value(duration_override) else 0 %}
         {{ (minutes or program_minutes) | int * 60 }}
-  # The memory helper holds: planned start; expected end; kWh; cost; comparison price;
-  # finished since; next due time.
+  # The integration remembers for this automation between two runs: planned start; expected end; kWh; cost;
+  # comparison price; finished since; next due time.
+  - variables:
+      memory_response: {}
+  - action: electricity_prices.get_automation_memory
+    continue_on_error: true
+    data:
+      automation: "{{ this.entity_id }}"
+    response_variable: memory_response
+  - variables:
+      has_memory: "{{ 'values' in memory_response }}"
+  # Planned again only once a quarter hour, whatever this run comes to.
+  - if:
+      - condition: template
+        value_template: >-
+          {{ has_memory and trigger.id == 'replan' and trigger.platform == 'event'
+             and trigger.event.event_type == 'electricity_prices_automation_wake' }}
+    then:
+      - action: electricity_prices.change_automation_memory
+        continue_on_error: true
+        data:
+          automation: "{{ this.entity_id }}"
+          set: >-
+            {% set t = now() %}
+            {% set n = t.replace(minute=t.minute - t.minute % 15, second=0, microsecond=0) + timedelta(minutes=15) %}
+            {{ {'wake_replan': as_timestamp(n if n.hour >= 13 else n.replace(hour=13, minute=0)) | int} }}
+
   - variables:
       memory: >-
-        {% set m = states(memory_helper).split(';') %}
-        {{ m | map('float', 0) | list if m | length == 11 else [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }}
+        {% set v = memory_response['values'] if has_memory else {} %}
+        {{ [v.start | default(0),
+            v.end | default(0),
+            v.kwh | default(0),
+            v.cost | default(0),
+            v.base | default(0),
+            v.finished | default(0),
+            v.due | default(0),
+            v.wet | default(0),
+            v.told | default(0),
+            v.owner | default(0),
+            v.claimed | default(0)] }}
   - variables:
       m_start: "{{ memory[0] }}"
       m_end: "{{ memory[1] }}"
@@ -1352,19 +1363,19 @@ actions:
 
   - if:
       - condition: template
-        value_template: "{{ state_attr(memory_helper, 'max') | int(255) < 255 }}"
+        value_template: "{{ not has_memory }}"
     then:
       - if:
           - condition: template
             value_template: "{{ trigger.id != 'energy' }}"
         then:
           - action: persistent_notification.create
+            continue_on_error: true
             data:
               notification_id: "electricity_prices_memory_{{ appliance_switch }}"
               title: "{{ appliance_name }}"
-              message: >-
-                {{ texts[language].memory_small.format(entity=memory_helper, max=state_attr(memory_helper, 'max')) }}
-      - stop: The memory helper is too small.
+              message: "{{ texts[language].memory_failed }}"
+      - stop: The memory cannot be read.
 
   - choose:
       - alias: Count consumption and cost
@@ -1389,20 +1400,47 @@ actions:
               m_kwh: "{{ m_kwh + delta }}"
               m_cost: "{{ m_cost + delta * states(price_sensor) | float }}"
           - &remember
-            action: input_text.set_value
-            target:
-              entity_id: !input memory_helper
-            data:
-              value: >-
-                {%- set ns = namespace(out=[]) -%}
-                {%- for v in [m_start, m_end, m_kwh, m_cost, m_base, m_finished, m_due, m_wet, m_told, m_owner, m_claimed]
-                           | map('float') -%}
-                {#- The half second marks the shown door hint. -#}
-                {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
-                                else v | int if v < -100000000 else v | round(4) -%}
-                {%- set ns.out = ns.out + [short] -%}
-                {%- endfor -%}
-                {{ ns.out | join(';') }}
+            if:
+              - condition: template
+                value_template: "{{ has_memory }}"
+            then:
+              - variables:
+                  memory_written: {}
+              - action: electricity_prices.change_automation_memory
+                continue_on_error: true
+                data:
+                  automation: "{{ this.entity_id }}"
+                  set: >-
+                    {%- set ns = namespace(out={}) -%}
+                    {%- for name, value in {'start': m_start, 'end': m_end, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed}.items() -%}
+                    {%- set v = value | float(0) -%}
+                    {#- The half second marks the shown door hint. -#}
+                    {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
+                                    else v | int if v < -100000000 else v | round(4) -%}
+                    {%- set ns.out = dict(ns.out, **{name: short if short != 0 else none}) -%}
+                    {%- endfor -%}
+                    {%- set waiting = m_cost | float(0) <= -999999 -%}
+                    {%- set kept = memory_response['values'] -%}
+                    {%- set t = now() -%}
+                    {%- set n = t.replace(minute=t.minute - t.minute % 15, second=0, microsecond=0) + timedelta(minutes=15) -%}
+                    {%- set replan = as_timestamp(n if n.hour >= 13 else n.replace(hour=13, minute=0)) | int -%}
+                    {{ dict(ns.out,
+                            wake_start=ns.out.start,
+                            wake_finished=ns.out.end + (10800 if power_sensor else 0)
+                                          if m_start | float(0) == 0 and m_end | float(0) > 0 else none,
+                            wake_due=ns.out.due,
+                            wake_replan=replan if waiting else none) }}
+                response_variable: memory_written
+              - if:
+                  - condition: template
+                    value_template: "{{ 'values' not in memory_written }}"
+                then:
+                  - action: persistent_notification.create
+                    continue_on_error: true
+                    data:
+                      notification_id: "electricity_prices_memory_{{ appliance_switch }}"
+                      title: "{{ appliance_name }}"
+                      message: "{{ texts[language].memory_failed }}"
 
       - alias: Switch on
         conditions:
@@ -1464,6 +1502,18 @@ actions:
                   m_end: 0
               - *remember
               - stop: The planned start is too old.
+          # On long after its time: it was switched on, though the memory may not have kept it.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ is_state(appliance_switch, 'on') and as_timestamp(now()) - m_start > 240 }}
+            then:
+              - variables:
+                  m_end: "{{ [m_start + duration_seconds, as_timestamp(now())] | max }}"
+                  m_start: 0
+                  m_cost: 0
+              - *remember
+              - stop: The plug is on already.
           - variables:
               report: >-
                 {% if m_cost <= -999999 and as_timestamp(now()) - m_start > 300 %}
@@ -1929,9 +1979,11 @@ actions:
             id: replan
           - condition: template
             value_template: >-
-              {% set data = trigger.event.data if trigger.event is defined else {} %}
+              {% set data = trigger.event.data if trigger.platform | default('') == 'event' else {} %}
               {% set old, new = data.get('old_state'), data.get('new_state') %}
-              {% if old and new and old.state != new.state and (m_start > as_timestamp(now()) and m_cost > -999999) and m_end > as_timestamp(now()) %}
+              {% set time = '[0-2][0-9]:[0-5][0-9]:[0-5][0-9]$' %}
+              {% if old and new and old.state != new.state
+                    and old.state is search(time) and new.state is search(time) and (m_start > as_timestamp(now()) and m_cost > -999999) and m_end > as_timestamp(now()) %}
                 {% set at = today_at(new.state[-8:]) %}
                 {{ m_end > as_timestamp(at if at > now() else at + timedelta(days=1)) + 300 }}
               {% else %}

@@ -17,6 +17,7 @@ import pytest
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
+from tests.blueprints.memory import async_stop_memory, remembered
 
 from . import test_appliance_home_connect_local as local
 from .test_appliance_blueprints import (
@@ -49,6 +50,7 @@ async def stop_automation(hass: HomeAssistant) -> AsyncGenerator[None]:
     yield
     if hass.services.has_service("automation", "turn_off"):
         await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    await async_stop_memory(hass)
 
 
 class Prices:
@@ -141,7 +143,7 @@ async def plug(
 
 
 def _planned_start(hass: HomeAssistant) -> datetime:
-    return dt_util.utc_from_timestamp(float(hass.states.get("input_text.memory").state.split(";")[0]))
+    return dt_util.utc_from_timestamp(remembered(hass)[0])
 
 
 def _latest(prices: Prices) -> datetime:
@@ -259,7 +261,7 @@ async def _appliance(
 ) -> tuple[Appliance, Prices]:
     appliance = Appliance(hass, freezer, kind)
     if kind == "home_connect_local":
-        made = await local._setup(hass, tmp_path, freezer, memory_helper=local.MEMORY)  # noqa: SLF001
+        made = await local._setup(hass, tmp_path, freezer)  # noqa: SLF001
         appliance.starts, appliance.messages = made.starts, made.messages
     else:
         hass.states.async_set(CONNECTION, "on")
@@ -269,7 +271,7 @@ async def _appliance(
         hass.states.async_set(OPERATION, appliance.ready)
         hass.states.async_set(PROGRAM, "Dishcare.Dishwasher.Program.Eco50")
         hass.states.async_set(RUNTIME, "0")
-        inputs = {**ALT_INPUTS, "door_sensor": appliance.door, "memory_helper": "input_text.memory"}
+        inputs = {**ALT_INPUTS, "door_sensor": appliance.door}
         if kind == "home_connect":
             del inputs["program_entity"]
         home = await _setup(hass, tmp_path, freezer, kind, inputs)

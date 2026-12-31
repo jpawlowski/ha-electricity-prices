@@ -154,27 +154,6 @@ blueprint:
                   - input_datetime
                   - time
 
-    waiting:
-      name: Before the prices are published
-      icon: mdi:clock-alert-outline
-      collapsed: true
-      description: >
-        Asked before the prices reach the end of the window, the automation
-        waits for them instead of settling for the best of what is known, unless
-        that is cheap, and starts in time without them.
-      input:
-        waiting_helper:
-          name: "Waiting marker (optional)"
-          description: >
-            An `input_boolean` used only by this automation. It is on while the
-            automation waits for prices, so that a restart of Home Assistant
-            takes the plan up again. Without it a restart drops the plan.
-          default: ""
-          selector:
-            entity:
-              filter:
-                domain: input_boolean
-
     notifications:
       name: Notifications
       icon: mdi:bell-outline
@@ -228,14 +207,31 @@ variables:
     {% set o = _search_end_override %}
     {{ states(o)[-8:] if o and has_value(o) else _search_end_default }}
   notify_service: !input notify_service
-  waiting_helper: !input waiting_helper
 
 actions:
   # A restart takes up only a plan that was still waiting: one that had started to charge is not started again.
+  - variables:
+      memory_response: {}
+  - action: electricity_prices.get_automation_memory
+    continue_on_error: true
+    data:
+      automation: "{{ this.entity_id }}"
+    response_variable: memory_response
+  - if:
+      - condition: template
+        value_template: "{{ 'values' not in memory_response }}"
+    then:
+      - action: persistent_notification.create
+        continue_on_error: true
+        data:
+          notification_id: "electricity_prices_ev_memory_{{ charger_switch }}"
+          title: "🔌 EV Charging"
+          message: >
+            What this automation remembers could not be read. See the log.
   - condition: template
     value_template: >-
       {{ trigger.id | default('plan') != 'restart'
-         or (waiting_helper != '' and is_state(waiting_helper, 'on')) }}
+         or ('values' in memory_response and memory_response['values'].get('waiting', 0) == 1) }}
   # Check: Electricity Prices integration installed?
   - variables:
       _tp_entities: "{{ integration_entities('electricity_prices') | list }}"
@@ -300,9 +296,12 @@ actions:
       - condition: template
         value_template: "{{ as_datetime(deadline) <= now() }}"
     then:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: "{{ waiting_helper }}"
+      - action: electricity_prices.change_automation_memory
+        continue_on_error: true
+        data:
+          automation: "{{ this.entity_id }}"
+          set:
+            waiting: null
       - if:
           - condition: template
             value_template: "{{ notify_service | length > 0 }}"
@@ -370,13 +369,12 @@ actions:
             - condition: template
               value_template: "{{ wait_seconds | int > 60 }}"
           then:
-            - if:
-                - condition: template
-                  value_template: "{{ waiting_helper != '' }}"
-              then:
-                - action: input_boolean.turn_on
-                  target:
-                    entity_id: "{{ waiting_helper }}"
+            - action: electricity_prices.change_automation_memory
+              continue_on_error: true
+              data:
+                automation: "{{ this.entity_id }}"
+                set:
+                  waiting: 1
             - if:
                 - condition: template
                   value_template: "{{ not told and not failed and notify_service | length > 0 }}"
@@ -451,13 +449,12 @@ actions:
                       {% set at = today_at(search_start) %}
                       {{ (at - timedelta(days=1) if at >= as_datetime(deadline) else at).isoformat() }}
       until: "{{ by_hand or wait_seconds | int <= 60 }}"
-  - if:
-      - condition: template
-        value_template: "{{ waiting_helper != '' }}"
-    then:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: "{{ waiting_helper }}"
+  - action: electricity_prices.change_automation_memory
+    continue_on_error: true
+    data:
+      automation: "{{ this.entity_id }}"
+      set:
+        waiting: null
   # Somebody charged while the plan waited: it is not charged a second time.
   - if:
       - condition: template
