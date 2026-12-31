@@ -58,7 +58,7 @@ def estimate_schema(fields: dict[Any, Any]) -> probatio.All:
     )
 
 
-def used_last(recorded: dict[str, Any], appliance_type: str) -> str | None:
+def used_last(recorded: dict[str, Any], appliance_type: str | None) -> str | None:
     """Return the key of the appliance of a kind whose run was recorded last."""
     return next((key for key in reversed(recorded) if recorded[key]["type"] == appliance_type), None)
 
