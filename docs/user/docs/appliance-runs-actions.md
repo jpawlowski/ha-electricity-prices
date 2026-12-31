@@ -11,7 +11,7 @@ Give exactly one of the two:
 | Field | When |
 |---|---|
 | `appliance_device_id` | The appliance is a device in Home Assistant, such as a Home Connect washer |
-| `appliance_name` | It is behind a smart plug; any name you choose. Upper and lower case do not matter |
+| `appliance_name` | It is behind a smart plug; any name you choose. Upper and lower case do not matter; 100 characters at most |
 
 ## Record a run
 
@@ -53,7 +53,9 @@ response_variable: estimate
 | `source` | `program`: runs of this program. `appliance`: runs of the appliance's other programs, or of all of them if you named none. `typical`: the usual value for the kind of appliance. `none`: nothing is known and no kind is given; energy and duration are `null` |
 | `runs` | How many runs the values come from |
 
-A run that lasted less than half as long as usual for its program was probably cancelled and does not count.
+A run that lasted less than half as long as usual for its program was probably cancelled and does not count. This needs something to compare with: with two runs far apart, the one nearer the usual duration of the kind of appliance counts, and without a kind both do. A single run counts as it is, also a cancelled one, and so do several cancelled runs once they are the majority; [forget](#forget) the program to start over. Runs without a program are not judged this way.
+
+Upper and lower case do not matter in program names either. A program name in another language, for example after you change the language of the appliance, starts anew.
 
 ### The usual values
 

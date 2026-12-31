@@ -6627,6 +6627,9 @@
     "appliance_device_not_found": {
       "message": "The selected appliance device does not exist."
     },
+    "appliance_runs_unreadable": {
+      "message": "The recorded appliance runs cannot be read. See the log."
+    },
     "own_sun_without_energy": {
       "message": "To count your own sun, the action needs energy_kwh or power_profile: without the consumption it cannot tell how much of it the sun covers."
     },

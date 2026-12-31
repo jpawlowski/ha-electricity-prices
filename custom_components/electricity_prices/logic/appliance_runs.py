@@ -39,12 +39,21 @@ def implausible(energy_kwh: float, minutes: float) -> str | None:
     return None
 
 
-def completed(runs: list[Run]) -> list[Run]:
-    """Return the runs that were not broken off, told by their duration against the usual one."""
-    if not runs:
-        return []
-    least = median(minutes for _, minutes in runs) * CANCELLED_SHARE
-    return [run for run in runs if run[1] >= least]
+def completed(runs: list[Run], typical_minutes: int | None = None) -> list[Run]:
+    """
+    Return the runs that were not broken off, told by their duration against the usual one.
+
+    The usual one is the median. Two runs have none: where one is far shorter than the other, the one nearer the
+    typical duration of the kind of appliance counts. A single run is taken as it is.
+    """
+    if len(runs) > 2:
+        least = median(minutes for _, minutes in runs) * CANCELLED_SHARE
+        return [run for run in runs if run[1] >= least]
+    if len(runs) == 2 and typical_minutes:
+        shorter, longer = sorted(minutes for _, minutes in runs)
+        if shorter < longer * CANCELLED_SHARE:
+            return [min(runs, key=lambda run: abs(run[1] - typical_minutes))]
+    return list(runs)
 
 
 def remember(appliances: dict[str, Any], key: str, program: str, run: Run, appliance_type: str | None) -> int:
@@ -69,11 +78,15 @@ def estimate(appliance: dict[str, Any] | None, program: str, appliance_type: str
     This program first, then the other programs of the appliance, then what is usual for its kind.
     """
     programs: dict[str, list[Run]] = appliance["programs"] if appliance else {}
+    kind = appliance_type or (appliance["type"] if appliance else None)
+    usual = TYPICAL.get(kind or "")
+    typical_minutes = usual[1] if usual else None
     source = "program"
-    runs = completed(programs.get(program, [])) if program else []
+    runs = completed(programs.get(program, []), typical_minutes) if program else []
     if not runs:
         source = "appliance"
-        runs = [run for each in programs.values() for run in completed(each)]
+        # Runs without a program may be of any: a quick one among them is not a broken one
+        runs = [run for name, each in programs.items() for run in (completed(each, typical_minutes) if name else each)]
     if runs:
         return {
             "energy_kwh": round(median(energy for energy, _ in runs), 3),
@@ -81,8 +94,6 @@ def estimate(appliance: dict[str, Any] | None, program: str, appliance_type: str
             "source": source,
             "runs": len(runs),
         }
-    kind = appliance_type or (appliance["type"] if appliance else None)
-    usual = TYPICAL.get(kind or "")
     return {
         "energy_kwh": usual[0] if usual else None,
         "duration_minutes": usual[1] if usual else None,

@@ -41,7 +41,26 @@ def test_implausible(energy: float, minutes: float, reason: str | None) -> None:
 )
 def test_a_run_broken_off_does_not_count(runs: list[list[float]]) -> None:
     """A run far shorter than the usual one was cancelled."""
-    assert all(minutes >= 120 for _, minutes in completed(runs))
+    assert completed(runs, TYPICAL["dishwasher"][1]) == [run for run in runs if run[1] >= 120]
+
+
+def test_one_overlong_run_does_not_push_out_the_good_one() -> None:
+    """Two runs have no usual duration between them: the kind of appliance says which to believe."""
+    appliances: dict[str, Any] = {}
+    remember(appliances, "a", "eco", [1.0, 120], "dishwasher")
+    remember(appliances, "a", "eco", [1.4, 500], None)
+
+    assert estimate(appliances["a"], "eco", None)["duration_minutes"] == 120
+    assert completed([[1.0, 120], [1.4, 500]]) == [[1.0, 120], [1.4, 500]]
+
+
+def test_runs_without_a_program_are_not_told_apart_by_duration() -> None:
+    """A quick wash among them is as real as the long ones."""
+    appliances: dict[str, Any] = {}
+    for minutes in (190, 200, 30):
+        remember(appliances, "a", "", [0.5, minutes], "washing_machine")
+
+    assert estimate(appliances["a"], "", None)["runs"] == 3
 
 
 def test_this_program_then_the_appliance_then_the_usual() -> None:

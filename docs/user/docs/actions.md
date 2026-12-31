@@ -1,6 +1,6 @@
 # Actions Overview
 
-Electricity Prices provides **actions** (formerly called "services") that you can use in automations, scripts, and dashboards. Home Assistant surfaces them in **Developer Tools → Actions** and in the automation/script editor.
+Electricity Prices provides **actions** (formerly called "services") that you can use in automations, scripts, and dashboards. Home Assistant surfaces them in **Settings** > **Tools** > **Actions** and in the automation/script editor.
 
 Behind the scenes, YAML still uses the `service:` key — but the UI calls them "actions".
 
@@ -10,7 +10,7 @@ Behind the scenes, YAML still uses the `service:` key — but the UI calls them 
 
 ### In the action UI — no lookup needed
 
-In **Developer Tools → Actions** and in the automation and script editor, the field **Home or time-travel view** is a device picker. Select your home, and Home Assistant fills in the ID.
+In **Settings** > **Tools** > **Actions** and in the automation and script editor, the field **Home or time-travel view** is a device picker. Select your home, and Home Assistant fills in the ID.
 
 ### In YAML — let Home Assistant fill it in
 

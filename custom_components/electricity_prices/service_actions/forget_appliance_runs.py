@@ -6,19 +6,19 @@ import probatio
 
 from custom_components.electricity_prices.utils.appliance_runs import (
     ATTR_PROGRAM,
+    PROGRAM,
     appliance_key,
     appliance_schema,
     appliances,
     async_save,
 )
-from homeassistant.helpers import config_validation as cv
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse
 
 FORGET_APPLIANCE_RUNS_SERVICE_NAME = "forget_appliance_runs"
 
-FORGET_APPLIANCE_RUNS_SERVICE_SCHEMA = appliance_schema({probatio.Optional(ATTR_PROGRAM): cv.string})
+FORGET_APPLIANCE_RUNS_SERVICE_SCHEMA = appliance_schema({probatio.Optional(ATTR_PROGRAM): PROGRAM})
 
 
 async def handle_forget_appliance_runs(call: ServiceCall) -> ServiceResponse:
@@ -28,7 +28,7 @@ async def handle_forget_appliance_runs(call: ServiceCall) -> ServiceResponse:
     forgotten = 0
     if stored := recorded.get(key):
         if ATTR_PROGRAM in call.data:
-            forgotten = len(stored["programs"].pop(call.data[ATTR_PROGRAM].strip(), []))
+            forgotten = len(stored["programs"].pop(call.data[ATTR_PROGRAM], []))
         else:
             forgotten = sum(len(runs) for runs in stored["programs"].values())
             stored["programs"].clear()

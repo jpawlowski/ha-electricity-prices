@@ -18,7 +18,7 @@ The `electricity_prices.get_dashboard_yaml` action builds a dashboard view for y
 
 **Add it to your dashboard:**
 
-1. Go to **Developer Tools → Actions**, pick **Get dashboard YAML**, select your home and click **Perform action**.
+1. Go to **Settings** > **Tools** > **Actions**, pick **Get dashboard YAML**, select your home and click **Perform action**.
 2. Open the dashboard you want the view in, click **✏️ Edit**, then **⋮ → Raw configuration editor**.
 3. Paste the views from the response under `views:`, after your existing views, and save. To put the compact cards on your main dashboard instead, copy them from the **Compact** view.
 

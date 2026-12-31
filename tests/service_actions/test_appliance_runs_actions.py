@@ -1,6 +1,7 @@
 """The actions that record appliance runs, answer what to expect and forget."""
 
 from typing import Any
+from unittest.mock import patch
 
 import probatio
 import pytest
@@ -8,9 +9,13 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
-from custom_components.electricity_prices.utils.appliance_runs import async_setup_appliance_runs
+from custom_components.electricity_prices.utils import appliance_runs
+from custom_components.electricity_prices.utils.appliance_runs import (
+    async_forget_appliance_runs,
+    async_setup_appliance_runs,
+)
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 
 pytestmark = pytest.mark.integration
@@ -118,3 +123,89 @@ async def test_the_last_entry_takes_the_runs_with_it(
     await hass.async_block_till_done()
 
     assert f"{DOMAIN}.appliance_runs" not in hass_storage
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        {"version": 2, "data": {"appliances": {}}},
+        {"version": 1, "data": {}},
+        {"version": 1, "data": {"appliances": {"name:washer": {"type": None}}}},
+    ],
+    ids=["newer", "no-appliances", "no-programs"],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_a_store_that_cannot_be_read_costs_only_its_actions(
+    hass: HomeAssistant, hass_storage: dict[str, Any], stored: dict[str, Any]
+) -> None:
+    """Setup goes on, the actions say why, and the file is left alone."""
+    hass_storage[f"{DOMAIN}.appliance_runs"] = {"minor_version": 1, "key": f"{DOMAIN}.appliance_runs", **stored}
+
+    await async_setup_appliance_runs(hass)
+
+    with pytest.raises(HomeAssistantError):
+        await _call(hass, "record_appliance_run", appliance_name="washer", **RUN)
+    assert hass_storage[f"{DOMAIN}.appliance_runs"]["data"] == stored["data"]
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_runs_are_still_there_after_a_restart(hass: HomeAssistant) -> None:
+    """What was written is what is read."""
+    await _call(hass, "record_appliance_run", appliance_name="washer", program="Cotton", **RUN)
+    hass.data.pop(appliance_runs._KEY)  # noqa: SLF001
+
+    await async_setup_appliance_runs(hass)
+
+    estimate = await _call(hass, "get_appliance_estimate", appliance_name="washer", program="cotton")
+    assert (estimate["source"], estimate["runs"], estimate["duration_minutes"]) == ("program", 1, 150)
+
+
+async def test_the_file_goes_even_if_nothing_was_loaded(
+    hass: HomeAssistant, init_integration: MockConfigEntry, hass_storage: dict[str, Any]
+) -> None:
+    """A disabled account is never set up and can still be deleted."""
+    await _call(hass, "record_appliance_run", appliance_name="washer", **RUN)
+    hass.data.pop(appliance_runs._KEY)  # noqa: SLF001
+
+    await async_forget_appliance_runs(hass)
+
+    assert f"{DOMAIN}.appliance_runs" not in hass_storage
+
+
+async def test_nothing_is_written_after_the_last_account(
+    hass: HomeAssistant, init_integration: MockConfigEntry, hass_storage: dict[str, Any]
+) -> None:
+    """The actions stay registered until the restart."""
+    await hass.config_entries.async_remove(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    await _call(hass, "record_appliance_run", appliance_name="washer", **RUN)
+
+    assert f"{DOMAIN}.appliance_runs" not in hass_storage
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_one_store_writes_for_all_calls(hass: HomeAssistant) -> None:
+    """A store of its own for each call would have a write lock of its own."""
+    with patch.object(appliance_runs, "_store", wraps=appliance_runs._store) as made:  # noqa: SLF001
+        await _call(hass, "record_appliance_run", appliance_name="washer", **RUN)
+        await _call(hass, "forget_appliance_runs", appliance_name="washer")
+
+    assert not made.called
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"appliance_device_id": ""},
+        {"appliance_name": "  "},
+        {"appliance_name": "a" * 101},
+        {"appliance_name": "a", "program": "p" * 101},
+    ],
+    ids=["empty-device", "blank-name", "long-name", "long-program"],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_names_that_name_nothing_are_turned_down(hass: HomeAssistant, data: dict[str, str]) -> None:
+    """With a message about the field, not a crash."""
+    with pytest.raises(probatio.Invalid):
+        await _call(hass, "record_appliance_run", **data, **RUN)

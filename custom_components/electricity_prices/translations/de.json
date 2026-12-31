@@ -6627,6 +6627,9 @@
     "appliance_device_not_found": {
       "message": "Das ausgewählte Gerät gibt es nicht."
     },
+    "appliance_runs_unreadable": {
+      "message": "Die aufgezeichneten Läufe der Geräte können nicht gelesen werden. Sieh ins Protokoll."
+    },
     "own_sun_without_energy": {
       "message": "Um deine eigene Sonne mitzurechnen, braucht die Aktion energy_kwh oder power_profile: Ohne den Verbrauch lässt sich nicht sagen, wie viel davon die Sonne deckt."
     },

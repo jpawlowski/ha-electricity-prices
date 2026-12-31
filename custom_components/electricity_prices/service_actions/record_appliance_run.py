@@ -11,6 +11,7 @@ from custom_components.electricity_prices.utils.appliance_runs import (
     ATTR_DEVICE,
     ATTR_PROGRAM,
     ATTR_TYPE,
+    PROGRAM,
     appliance_key,
     appliance_schema,
     appliances,
@@ -26,7 +27,7 @@ RECORD_APPLIANCE_RUN_SERVICE_NAME = "record_appliance_run"
 
 RECORD_APPLIANCE_RUN_SERVICE_SCHEMA = appliance_schema(
     {
-        probatio.Optional(ATTR_PROGRAM, default=""): cv.string,
+        probatio.Optional(ATTR_PROGRAM, default=""): PROGRAM,
         probatio.Optional(ATTR_TYPE): APPLIANCE_TYPES,
         probatio.Required("energy_kwh"): probatio.Coerce(float),
         probatio.Required("duration"): cv.positive_time_period,
@@ -44,7 +45,7 @@ async def handle_record_appliance_run(call: ServiceCall) -> ServiceResponse:
     minutes = call.data["duration"].total_seconds() / 60
     # A meter that reports nothing sensible must not fail the automation that ran the appliance
     reason = implausible(energy, minutes)
-    program = call.data[ATTR_PROGRAM].strip()
+    program = call.data[ATTR_PROGRAM]
     if reason:
         stored = appliances(call.hass).get(appliance_key(call.data))
         runs = len(stored["programs"].get(program, [])) if stored else 0

@@ -6627,6 +6627,9 @@
     "appliance_device_not_found": {
       "message": "Het gekozen apparaat bestaat niet."
     },
+    "appliance_runs_unreadable": {
+      "message": "De opgeslagen apparaatruns kunnen niet worden gelezen. Zie het logboek."
+    },
     "own_sun_without_energy": {
       "message": "Om je eigen zon mee te rekenen heeft de actie energy_kwh of power_profile nodig: zonder het verbruik is niet te zeggen hoeveel daarvan de zon dekt."
     },

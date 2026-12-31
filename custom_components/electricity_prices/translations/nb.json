@@ -6627,6 +6627,9 @@
     "appliance_device_not_found": {
       "message": "Den valgte enheten finnes ikke."
     },
+    "appliance_runs_unreadable": {
+      "message": "De registrerte kjøringene til apparatene kan ikke leses. Se loggen."
+    },
     "own_sun_without_energy": {
       "message": "For å regne med din egen sol trenger handlingen energy_kwh eller power_profile: Uten forbruket kan den ikke si hvor mye av det solen dekker."
     },
