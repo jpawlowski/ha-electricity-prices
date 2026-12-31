@@ -357,13 +357,13 @@ async def test_shown_without_any_prices(hass: HomeAssistant, home: MockConfigEnt
     assert state.attributes["best_share"] == 120
 
 
-@pytest.mark.parametrize("language", ["de", "en", "nb", "nl", "sv"])
 @pytest.mark.usefixtures("init_integration")
-async def test_the_action_offers_no_views(hass: HomeAssistant, language: str) -> None:
+async def test_the_action_offers_no_views(hass: HomeAssistant) -> None:
     """The text of the device field names homes only."""
-    texts = await async_get_translations(hass, language, "services", {DOMAIN})
     field = f"component.{DOMAIN}.services.{{}}.fields.device_id.name"
-    assert texts[field.format("find_wind_and_sun_block")] != texts[field.format("find_cheapest_block")]
+    for language in ("de", "en", "nb", "nl", "sv"):
+        texts = await async_get_translations(hass, language, "services", {DOMAIN})
+        assert texts[field.format("find_wind_and_sun_block")] != texts[field.format("find_cheapest_block")], language
 
 
 async def test_a_home_with_a_constant_price_keeps_the_sensor(
@@ -401,14 +401,14 @@ async def test_a_reset_to_defaults_keeps_the_switch(hass: HomeAssistant, home: M
     assert _sensor(hass) is not None
 
 
-@pytest.mark.parametrize("field", ["search_start", "search_end", "must_finish_by"])
 @pytest.mark.usefixtures("home")
-async def test_a_time_from_an_entity(hass: HomeAssistant, field: str) -> None:
+async def test_a_time_from_an_entity(hass: HomeAssistant) -> None:
     """A helper with a date and time can say when."""
-    moment = BEST if field == "search_start" else BEST + timedelta(hours=1)
-    hass.states.async_set("input_datetime.when", moment.isoformat())
-    answer = await _find(hass, duration={"hours": 1}, **{field: "input_datetime.when"})
-    assert answer["window_found"]
+    later = BEST + timedelta(hours=1)
+    for field, moment in (("search_start", BEST), ("search_end", later), ("must_finish_by", later)):
+        hass.states.async_set("input_datetime.when", moment.isoformat())
+        answer = await _find(hass, duration={"hours": 1}, **{field: "input_datetime.when"})
+        assert answer["window_found"], field
 
 
 async def test_the_block_says_how_far_it_could_look(hass: HomeAssistant, home: MockConfigEntry) -> None:

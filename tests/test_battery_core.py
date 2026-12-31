@@ -177,12 +177,20 @@ def test_what_holds_for_every_plan(seed: int) -> None:
 
 @pytest.mark.unit
 @pytest.mark.parametrize("seed", range(24))
-def test_no_plan_is_worse_than_normal_all_the_time(seed: int) -> None:
-    """By the money, the wear and the changes of state together, so `saving` can lack the wear spared."""
+def test_a_plan_pays_and_its_states_last(seed: int) -> None:
+    """No plan is worse than normal all the time, and a state lasts two quarter hours."""
     quarters, battery = _day(seed)
 
     plan = plan_battery(quarters, battery)
 
+    states = states_of(plan)
+    changes = [index for index in range(1, len(states)) if states[index] is not states[index - 1]]
+    # Except where the plan ends; charging and feeding in end where no more energy moves, however short that was
+    assert all(
+        later - earlier >= planner.MINIMUM_QUARTERS or states[earlier] in (State.CHARGE, State.FEED)
+        for earlier, later in pairwise(changes)
+    )
+    # The money, the wear and the changes of state count together, so `saving` can lack the wear spared
     wear = battery.min_advantage * (
         sum(step.from_battery_kwh for step in plan.steps) - _delivered_when_normal(quarters, battery)
     )
@@ -284,22 +292,6 @@ def test_where_two_states_do_the_same_the_battery_stays_in_its_own(current: Stat
     plan = plan_battery(quarters_of([0.3] * 8), Battery(2, 10, 800, 800), current_state=current)
 
     assert states_of(plan) == [current] * 8
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("seed", range(24))
-def test_a_state_lasts_two_quarter_hours(seed: int) -> None:
-    """Except where the plan ends, or is the plain one, which does not change at all."""
-    quarters, battery = _day(seed)
-
-    states = states_of(plan_battery(quarters, battery))
-
-    changes = [index for index in range(1, len(states)) if states[index] is not states[index - 1]]
-    # Charging and feeding in end where no more energy moves, however short that was
-    assert all(
-        later - earlier >= planner.MINIMUM_QUARTERS or states[earlier] in (State.CHARGE, State.FEED)
-        for earlier, later in pairwise(changes)
-    )
 
 
 @pytest.mark.unit

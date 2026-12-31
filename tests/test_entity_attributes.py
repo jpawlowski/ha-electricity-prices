@@ -146,39 +146,25 @@ def coordinator(monkeypatch: pytest.MonkeyPatch) -> ElectricityPricesDataUpdateC
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("description", SENSOR_DESCRIPTIONS, ids=lambda d: d.key)
-def test_sensors_expose_only_declared_attributes(
-    coordinator: ElectricityPricesDataUpdateCoordinator, description: Any
-) -> None:
-    """Every attribute a sensor shows is declared on its description."""
-    sensor = ElectricityPricesSensor(coordinator, description)
-    sensor.hass = coordinator.hass
-    _ = sensor.native_value  # fills what the attribute builders read
-    sensor.extra_state_attributes  # noqa: B018 - raises on an undeclared attribute (strict)
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("description", BINARY_DESCRIPTIONS, ids=lambda d: d.key)
-def test_binary_sensors_expose_only_declared_attributes(
-    coordinator: ElectricityPricesDataUpdateCoordinator, description: Any
-) -> None:
-    """Every attribute a binary sensor shows is declared on its description."""
-    sensor = ElectricityPricesBinarySensor(coordinator, description)
-    sensor.hass = coordinator.hass
-    sensor.extra_state_attributes  # noqa: B018 - raises on an undeclared attribute (strict)
-
-
-@pytest.mark.unit
-def test_the_sample_data_exercises_the_builders(coordinator: ElectricityPricesDataUpdateCoordinator) -> None:
-    """Guard against a vacuous test: most price sensors expose more than the timestamp on the sample data."""
+def test_sensors_expose_only_declared_attributes(coordinator: ElectricityPricesDataUpdateCoordinator) -> None:
+    """Every attribute is declared on the description, which the error names; most sensors have some on this data."""
     rich = 0
     for description in SENSOR_DESCRIPTIONS:
         sensor = ElectricityPricesSensor(coordinator, description)
         sensor.hass = coordinator.hass
-        _ = sensor.native_value
-        if len(sensor.extra_state_attributes or {}) > 1:
-            rich += 1
+        _ = sensor.native_value  # fills what the attribute builders read
+        # Raises on an undeclared attribute (strict)
+        rich += len(sensor.extra_state_attributes or {}) > 1
     assert rich >= 60
+
+
+@pytest.mark.unit
+def test_binary_sensors_expose_only_declared_attributes(coordinator: ElectricityPricesDataUpdateCoordinator) -> None:
+    """Every attribute a binary sensor shows is declared on its description, which the error names."""
+    for description in BINARY_DESCRIPTIONS:
+        sensor = ElectricityPricesBinarySensor(coordinator, description)
+        sensor.hass = coordinator.hass
+        sensor.extra_state_attributes  # noqa: B018 - raises on an undeclared attribute (strict)
 
 
 @pytest.mark.unit

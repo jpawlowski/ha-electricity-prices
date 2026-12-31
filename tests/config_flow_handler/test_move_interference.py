@@ -361,10 +361,7 @@ async def test_every_error_of_an_account_has_a_text(
     assert f"component.{DOMAIN}.config_subentries.home.error.{result['errors']['base']}" in translations
 
 
-@pytest.mark.parametrize("language", ["de", "en", "nb", "nl", "sv"])
-def test_every_way_out_of_the_change_has_a_text(language: str) -> None:
-    path = Path(__file__).parent.parent.parent / f"custom_components/electricity_prices/translations/{language}.json"
-    texts = json.loads(path.read_text(encoding="utf-8"))["config_subentries"]["home"]
+def test_every_way_out_of_the_change_has_a_text() -> None:
     account = ["auth", "rate_limited", "connection", "service_error", "unknown"]
     errors = [*account, *(f"new_{each}" for each in account), "no_prices", "no_active_subscription"]
     errors += ["subscription_expired", "same_account", "not_confirmed", "duplicate_service", "zone_not_covered"]
@@ -373,8 +370,10 @@ def test_every_way_out_of_the_change_has_a_text(language: str) -> None:
     aborts += ["source_change_running", "source_change_not_now", "source_change_interrupted", "source_home_taken"]
     aborts += ["source_replaced_changed", "source_account_added", "source_gone", "source_home_removed"]
 
-    assert not set(errors) - texts["error"].keys()
-    assert not set(aborts) - texts["abort"].keys()
+    for path in (Path(__file__).parents[2] / "custom_components/electricity_prices/translations").glob("*.json"):
+        texts = json.loads(path.read_text(encoding="utf-8"))["config_subentries"]["home"]
+        assert not set(errors) - texts["error"].keys(), path.stem
+        assert not set(aborts) - texts["abort"].keys(), path.stem
 
 
 async def test_the_offers_to_delete_old_entries_add_up(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:

@@ -1,6 +1,7 @@
 """The search actions count one's own sun, with an Energy dashboard, a solar forecast and a real recorder."""
 
 from datetime import datetime, timedelta
+from itertools import product
 from typing import Any
 from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
@@ -23,6 +24,7 @@ from tests.energy_dashboard import BATTERY, GRID, choose_sources, measure, offer
 BERLIN = ZoneInfo("Europe/Berlin")
 NOW = datetime(2026, 12, 7, 18, 5, tzinfo=BERLIN)
 CABIN = "01JTESTHOME2"
+ACTIONS = ("find_cheapest_block", "find_cheapest_hours")
 FEED_IN = {"enabled": True, "components": [{"kind": "fixed_energy", "value": 0.08, "vat": False}]}
 
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time(NOW)]
@@ -191,7 +193,6 @@ async def test_a_battery_of_this_integration_is_named_as_well(
     assert {"battery_not_counted", "battery_not_measured"} <= set(problems)
 
 
-@pytest.mark.parametrize("action", ["find_cheapest_block", "find_cheapest_hours"])
 @pytest.mark.parametrize(
     ("missing", "reason"),
     [("dashboard", "no_dashboard"), ("forecast", "no_solar_forecast"), ("statistics", "consumption_unknown")],
@@ -200,7 +201,6 @@ async def test_what_is_missing_leaves_the_price_and_a_reason(
     hass: HomeAssistant,
     sunny_house: AsyncMock,
     init_integration: MockConfigEntry,
-    action: str,
     missing: str,
     reason: str,
 ) -> None:
@@ -211,40 +211,38 @@ async def test_what_is_missing_leaves_the_price_and_a_reason(
     else:
         await choose_sources(hass, {**GRID, "stat_energy_from": "sensor.new", "stat_energy_to": None}, solar("roof"))
 
-    by_price = await _find(hass, action, energy_kwh=1.0)
-    found = await _find(hass, action, energy_kwh=1.0, include_own_sun=True)
+    for action in ACTIONS:
+        by_price = await _find(hass, action, energy_kwh=1.0)
+        found = await _find(hass, action, energy_kwh=1.0, include_own_sun=True)
 
-    sun = found.pop("own_sun")
-    assert found == by_price
-    assert (sun["counted"], sun["reason"]) == (False, reason)
-    assert sun["cost"] is sun["energy_from_sun_kwh"] is sun["start_now"] is None
+        sun = found.pop("own_sun")
+        assert found == by_price, action
+        assert (sun["counted"], sun["reason"]) == (False, reason), action
+        assert sun["cost"] is sun["energy_from_sun_kwh"] is sun["start_now"] is None, action
 
 
-@pytest.mark.parametrize("action", ["find_cheapest_block", "find_cheapest_hours"])
-@pytest.mark.parametrize(
-    ("data", "key"),
-    [
-        ({}, "own_sun_without_energy"),
-        ({"energy_kwh": 1.0, "price_type": "feed_in"}, "own_sun_with_feed_in"),
-        ({"energy_kwh": 1.0, "power_profile": [500] * 8}, "energy_kwh_conflicts_with_power_profile"),
-    ],
-)
+REFUSED: list[tuple[dict[str, Any], str]] = [
+    ({}, "own_sun_without_energy"),
+    ({"energy_kwh": 1.0, "price_type": "feed_in"}, "own_sun_with_feed_in"),
+    ({"energy_kwh": 1.0, "power_profile": [500] * 8}, "energy_kwh_conflicts_with_power_profile"),
+]
+
+
 async def test_a_call_that_cannot_be_answered_is_refused(
-    hass: HomeAssistant, init_integration: MockConfigEntry, action: str, data: dict[str, Any], key: str
+    hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
     _pay_for_feeding_in(hass, init_integration)
     await hass.async_block_till_done()
 
-    with pytest.raises(ServiceValidationError) as raised:
-        await hass.services.async_call(
-            DOMAIN,
-            action,
-            {"duration": "02:00:00", "include_own_sun": True, **data},
-            blocking=True,
-            return_response=True,
-        )
+    refused = {}
+    for action, (data, key) in product(ACTIONS, REFUSED):
+        call = {"duration": "02:00:00", "include_own_sun": True, **data}
+        try:
+            await hass.services.async_call(DOMAIN, action, call, blocking=True, return_response=True)
+        except ServiceValidationError as error:
+            refused[action, key] = error.translation_key
 
-    assert raised.value.translation_key == key
+    assert refused == {(action, key): key for action, (_, key) in product(ACTIONS, REFUSED)}
 
 
 @pytest.fixture

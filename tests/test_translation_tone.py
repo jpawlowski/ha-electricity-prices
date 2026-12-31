@@ -59,40 +59,29 @@ def _locale_files() -> list[Path]:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("path", _locale_files(), ids=lambda p: f"{p.parent.name}/{p.stem}")
-def test_locale_addresses_the_reader_informally(path: Path) -> None:
+def test_every_locale_addresses_the_reader_informally() -> None:
     """No string may use the polite form."""
-    pattern = POLITE.get(path.stem)
-    if pattern is None:
-        pytest.skip(f"no polite-form pattern defined for {path.stem}")
-
     offenders = [
-        (key, value) for key, value in _strings(json.loads(path.read_text(encoding="utf-8"))) if pattern.search(value)
+        (f"{path.parent.name}/{path.name}", key, value)
+        for path in _locale_files()
+        for key, value in _strings(json.loads(path.read_text(encoding="utf-8")))
+        if POLITE[path.stem].search(value)
     ]
 
-    assert not offenders, f"{path.parent.name}/{path.name} uses polite address: {offenders}"
+    assert not offenders
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    ("language", "polite"),
-    [
+def test_the_patterns_tell_polite_address_from_correct_strings() -> None:
+    """A pattern that never matches guards nothing, and one that fails on valid strings would be worse than none."""
+    polite = [
         ("de", "Wählen Sie eine Ansicht aus."),
         ("de", "Das ist Ihre Ansicht."),
         ("nl", "Kies uw weergave."),
         ("sv", "Välj Er vy."),
         ("nb", "Velg Deres visning."),
-    ],
-)
-def test_pattern_catches_polite_address(language: str, polite: str) -> None:
-    """The guard must actually fire - a pattern that never matches guards nothing."""
-    assert POLITE[language].search(polite), f"{language}: polite form not detected in {polite!r}"
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("language", "correct"),
-    [
+    ]
+    correct = [
         # Third person, not address - these are why the patterns are narrow.
         ("de", "Diese Ansicht ist nicht eingerichtet. Sie wurde möglicherweise entfernt."),
         ("de", "Die Ansicht benennt ihr Zuhause bereits."),
@@ -102,8 +91,7 @@ def test_pattern_catches_polite_address(language: str, polite: str) -> None:
         ("nl", "Kies je weergave."),
         ("sv", "Välj din vy."),
         ("nb", "Velg visningen din."),
-    ],
-)
-def test_pattern_leaves_correct_strings_alone(language: str, correct: str) -> None:
-    """A guard that fails on valid strings would be worse than none."""
-    assert not POLITE[language].search(correct), f"{language}: false positive on {correct!r}"
+    ]
+
+    assert [text for language, text in polite if not POLITE[language].search(text)] == []
+    assert [text for language, text in correct if POLITE[language].search(text)] == []

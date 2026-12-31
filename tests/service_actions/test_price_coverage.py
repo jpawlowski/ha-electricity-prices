@@ -69,29 +69,27 @@ RANGE_ACTIONS: dict[str, tuple[dict[str, Any], int]] = {
 }
 
 
-@pytest.mark.parametrize("action", RANGE_ACTIONS)
 @pytest.mark.usefixtures("init_integration")
-async def test_says_that_the_night_is_still_unknown(hass: HomeAssistant, action: str) -> None:
+async def test_says_that_the_night_is_still_unknown(hass: HomeAssistant) -> None:
     """Asked in the morning for tomorrow seven o'clock, the answer must not pretend to know the night."""
-    data, minutes = RANGE_ACTIONS[action]
-    response = await _call(hass, action, **data, must_finish_by=DEADLINE)
+    for action, (data, minutes) in RANGE_ACTIONS.items():
+        response = await _call(hass, action, **data, must_finish_by=DEADLINE)
 
-    assert response["prices_known_until"] == MIDNIGHT.isoformat()
-    assert response["search_range_covered"] is False
-    latest = datetime.fromisoformat(response["latest_start"])
-    assert latest == DEADLINE - timedelta(minutes=minutes)
+        assert response["prices_known_until"] == MIDNIGHT.isoformat(), action
+        assert response["search_range_covered"] is False, action
+        latest = datetime.fromisoformat(response["latest_start"])
+        assert latest == DEADLINE - timedelta(minutes=minutes), action
 
 
-@pytest.mark.parametrize("action", RANGE_ACTIONS)
 @pytest.mark.usefixtures("init_integration")
-async def test_covered_within_the_known_prices(hass: HomeAssistant, action: str) -> None:
+async def test_covered_within_the_known_prices(hass: HomeAssistant) -> None:
     """Up to midnight everything is known; without a deadline there is no latest start."""
-    data, _ = RANGE_ACTIONS[action]
-    response = await _call(hass, action, **data, search_end=MIDNIGHT)
+    for action, (data, _) in RANGE_ACTIONS.items():
+        response = await _call(hass, action, **data, search_end=MIDNIGHT)
 
-    assert response["prices_known_until"] == MIDNIGHT.isoformat()
-    assert response["search_range_covered"] is True
-    assert response["latest_start"] is None
+        assert response["prices_known_until"] == MIDNIGHT.isoformat(), action
+        assert response["search_range_covered"] is True, action
+        assert response["latest_start"] is None, action
 
 
 @pytest.mark.usefixtures("init_integration")
