@@ -416,3 +416,42 @@ async def test_a_charge_longer_than_the_window_waits_for_it(
     # With the night unknown the latest start is waited for; before the window that is its beginning
     await _to(hass, freezer, window + timedelta(minutes=5))
     assert len(charger.on) == 1
+
+
+async def test_the_missing_integration_is_named_before_the_memory(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Without it there is no memory either, and the run must not end without a word."""
+    charger = await _setup(hass, tmp_path, freezer)
+    for service in ("get_automation_memory", "change_automation_memory", "find_cheapest_hours"):
+        hass.services.async_remove("electricity_prices", service)
+    registry = er.async_get(hass)
+    for entity in list(registry.entities.values()):
+        if entity.platform == "electricity_prices":
+            registry.async_remove(entity.entity_id)
+    # The daily plan of the setup still waits, and a single automation takes no second run.
+    for service in ("turn_off", "turn_on"):
+        await hass.services.async_call("automation", service, {"entity_id": "all"}, blocking=True)
+
+    await hass.services.async_call("automation", "trigger", {"entity_id": "automation.ev"}, blocking=False)
+    await tick_through(hass, freezer, 60, fire_all=False)
+
+    assert _told(charger, "not installed")
+
+
+async def test_a_waiting_plan_that_cannot_be_saved_is_said(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A restart would drop it."""
+    notifications = async_mock_service(hass, "persistent_notification", "create")
+    charger = await _setup(hass, tmp_path, freezer)
+
+    async def unwritable(_call: ServiceCall) -> None:
+        raise HomeAssistantError("unwritable")
+
+    hass.services.async_register(
+        "electricity_prices", "change_automation_memory", unwritable, supports_response=SupportsResponse.OPTIONAL
+    )
+    await _replan(hass, freezer, charger, "07:00:00")
+
+    assert notifications

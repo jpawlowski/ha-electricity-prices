@@ -209,6 +209,26 @@ variables:
   notify_service: !input notify_service
 
 actions:
+  # Check: Electricity Prices integration installed?
+  - variables:
+      _tp_entities: "{{ integration_entities('electricity_prices') | list }}"
+  - if:
+      - condition: template
+        value_template: "{{ _tp_entities | length == 0 }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ notify_service | length > 0 }}"
+        then:
+          - repeat:
+              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
+              sequence:
+                - action: "{{ repeat.item }}"
+                  data:
+                    title: "🔌 EV Charging — Setup Required"
+                    message: The Electricity Prices integration is not installed.
+      - stop: "Electricity Prices integration not found"
+
   # A restart takes up only a plan that was still waiting: one that had started to charge is not started again.
   - variables:
       memory_response: {}
@@ -232,26 +252,6 @@ actions:
     value_template: >-
       {{ trigger.id | default('plan') != 'restart'
          or ('values' in memory_response and memory_response['values'].get('waiting', 0) == 1) }}
-  # Check: Electricity Prices integration installed?
-  - variables:
-      _tp_entities: "{{ integration_entities('electricity_prices') | list }}"
-  - if:
-      - condition: template
-        value_template: "{{ _tp_entities | length == 0 }}"
-    then:
-      - if:
-          - condition: template
-            value_template: "{{ notify_service | length > 0 }}"
-        then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  data:
-                    title: "🔌 EV Charging — Setup Required"
-                    message: The Electricity Prices integration is not installed.
-      - stop: "Electricity Prices integration not found"
-
   # ════════════════════════════════════════════════════════
   # BATTERY CHECK
   # ════════════════════════════════════════════════════════
@@ -369,12 +369,26 @@ actions:
             - condition: template
               value_template: "{{ wait_seconds | int > 60 }}"
           then:
+            - variables:
+                memory_written: {}
             - action: electricity_prices.change_automation_memory
               continue_on_error: true
               data:
                 automation: "{{ this.entity_id }}"
                 set:
                   waiting: 1
+              response_variable: memory_written
+            - if:
+                - condition: template
+                  value_template: "{{ 'values' not in memory_written }}"
+              then:
+                - action: persistent_notification.create
+                  continue_on_error: true
+                  data:
+                    notification_id: "electricity_prices_ev_memory_{{ charger_switch }}"
+                    title: "🔌 EV Charging"
+                    message: >
+                      The waiting plan could not be saved, so a restart would drop it. See the log.
             - if:
                 - condition: template
                   value_template: "{{ not told and not failed and notify_service | length > 0 }}"

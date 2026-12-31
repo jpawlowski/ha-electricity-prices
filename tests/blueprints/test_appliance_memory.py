@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from tests.blueprints.memory import async_setup_memory, break_memory, remembered
+from tests.blueprints.memory import async_setup_memory, break_memory, remember, remembered, values
 from tests.blueprints.test_appliance_blueprints import (
     BLUEPRINTS,
     PLUG,
@@ -22,8 +22,14 @@ from tests.blueprints.test_appliance_blueprints import (
     stop_automation,  # noqa: F401 - An autouse fixture for this module too
     tick_through,
 )
-from tests.blueprints.test_appliance_home_connect_local import REMOTE, _setup as _setup_local
-from tests.blueprints.test_waiting_for_a_day import DEADLINE_HELPER, _with_deadline_helper
+from tests.blueprints.test_appliance_home_connect_local import (
+    CONNECTION,
+    DOOR,
+    OPERATION,
+    REMOTE,
+    _setup as _setup_local,
+)
+from tests.blueprints.test_waiting_for_a_day import DEADLINE_HELPER, _press, _with_deadline_helper
 from tests.blueprints.test_waiting_for_prices import HOME_CONNECT, _appliance, _latest, _restart, _to
 
 
@@ -165,10 +171,132 @@ async def test_a_deadline_helper_without_a_time_says_nothing(
 ) -> None:
     """Neither going away nor coming back is a moved deadline."""
     appliance, _ = await _with_deadline_helper(hass, tmp_path, freezer, "home_connect")
+    await _press(hass, freezer, appliance, "EARLIER")
+    assert remembered(hass)[0] > 0
     told = len(appliance.messages)
+    caplog.clear()
 
     await appliance.set(DEADLINE_HELPER, state)
     await appliance.set(DEADLINE_HELPER, "07:00:00")
 
     assert not [each for each in appliance.messages[told:] if each.data["data"].get("tag", "").endswith("_deadline")]
-    assert "today_at" not in caplog.text
+    assert not [
+        record.message
+        for record in caplog.records
+        if record.levelname in ("WARNING", "ERROR") and record.name.startswith("homeassistant.components.automation")
+    ]
+
+
+@pytest.mark.parametrize("how", ["start", "connect"])
+async def test_a_held_program_lost_in_a_crash_is_said(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, how: str
+) -> None:
+    """The preview was saved, that the program is held was not."""
+    notifications = async_mock_service(hass, "persistent_notification", "create")
+    appliance = await _setup_local(hass, tmp_path, freezer)
+    await appliance.set(REMOTE, "on")
+    lost = dict(values(hass))
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    appliance.hass.states.async_set(DOOR, "off")
+    if how == "connect":
+        appliance.hass.states.async_set(CONNECTION, "off")
+    await hass.services.async_call("automation", "turn_on", {"entity_id": "all"}, blocking=True)
+    remember(hass, **lost)
+
+    if how == "start":
+        await _restart(hass)
+    else:
+        await appliance.set(CONNECTION, "on")
+    await tick_through(hass, freezer, 90, fire_all=False)
+
+    assert not appliance.starts
+    assert notifications[-1].data["notification_id"].startswith("electricity_prices_forgotten_")
+
+
+async def test_a_program_the_user_dropped_is_not_called_lost(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Cancelled at the appliance with Remote Start left on."""
+    notifications = async_mock_service(hass, "persistent_notification", "create")
+    appliance = await _setup_local(hass, tmp_path, freezer)
+    await appliance.close_door_and_enable_remote_start()
+    await appliance.wait(60)
+    await appliance.set(OPERATION, "ready")
+
+    await appliance.set(CONNECTION, "off")
+    await appliance.set(CONNECTION, "on")
+    await tick_through(hass, freezer, 90, fire_all=False)
+
+    assert not notifications
+
+
+async def test_a_plug_switched_on_later_than_planned_runs_from_then(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """An outage, and the plug comes back on by its own default."""
+    home, switched = await _setup_plug(hass, tmp_path, freezer)
+    await home.set("input_button.plan", "2026-12-14T21:00:00+00:00")
+    planned = remembered(hass)[0]
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    freezer.move_to(dt_util.utc_from_timestamp(planned) + timedelta(hours=4))
+    hass.states.async_set(PLUG, "on")
+    await hass.services.async_call("automation", "turn_on", {"entity_id": "all"}, blocking=True)
+    told = len(home.messages)
+
+    await _restart(hass)
+    await tick_through(hass, freezer, 30, fire_all=False)
+
+    assert not switched
+    assert len(home.messages) == told
+    assert remembered(hass)[1] == pytest.approx(dt_util.utcnow().timestamp() + 7200, abs=60)
+
+
+async def test_a_plan_that_stopped_waiting_is_not_woken_every_quarter_hour(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A wake-up that was queued behind the run that ended the wait."""
+    home, _ = await _setup_plug(hass, tmp_path, freezer)
+    await home.set("input_button.plan", "2026-12-14T21:00:00+00:00")
+    remember(hass, wake_replan=int(dt_util.utcnow().timestamp()))
+
+    await tick_through(hass, freezer, 30, fire_all=False)
+
+    assert "wake_replan" not in values(hass)
+
+
+async def test_the_appliance_gets_time_to_connect_after_a_restart(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The latest start passed while Home Assistant was down."""
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_local")
+    freezer.move_to(_latest(prices) + timedelta(minutes=2))
+    connection, operation = CONNECTION, appliance.operation
+    hass.states.async_set(connection, "unavailable")
+    hass.states.async_set(operation, "unavailable")
+    told = len(appliance.messages)
+
+    await _restart(hass)
+    await tick_through(hass, freezer, 30, fire_all=False)
+    assert len(appliance.messages) == told
+
+    await appliance.set(connection, "on")
+    await appliance.set(operation, appliance.ready)
+    await _to(hass, freezer, dt_util.now() + timedelta(minutes=8))
+    await tick_through(hass, freezer, 90)
+
+    assert len(appliance.starts) == 1
+
+
+async def test_a_phone_that_is_gone_does_not_repeat_the_reminder(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The message to it ends the run, after what the run decided was kept."""
+    appliance = await _setup_local(hass, tmp_path, freezer, extra_phones={"Tablet": None})
+    await appliance.set(OPERATION, "run")
+    await appliance.set(OPERATION, "finished")
+    hass.services.async_remove("notify", "mobile_app_tablet")
+    told = len(appliance.messages)
+
+    await appliance.tick_through(5400, step=60, fire_all=False)
+
+    assert len(appliance.messages) - told <= 3

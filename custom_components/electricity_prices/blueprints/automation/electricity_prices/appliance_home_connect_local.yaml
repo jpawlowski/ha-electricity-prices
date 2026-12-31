@@ -698,6 +698,12 @@ triggers:
     for:
       minutes: 2
   - trigger: state
+    id: connected
+    entity_id: !input connection_sensor
+    to: "on"
+    for:
+      minutes: 1
+  - trigger: state
     id: energy
     entity_id: !input energy_sensor
   # The times kept in the integration's memory wake the automation, again until they are moved
@@ -1527,7 +1533,8 @@ actions:
           set: >-
             {% set t = now() %}
             {% set n = t.replace(minute=t.minute - t.minute % 15, second=0, microsecond=0) + timedelta(minutes=15) %}
-            {{ {'wake_replan': as_timestamp(n if n.hour >= 13 else n.replace(hour=13, minute=0)) | int} }}
+            {{ {'wake_replan': as_timestamp(n if n.hour >= 13 else n.replace(hour=13, minute=0)) | int
+                  if memory_response['values'].get('cost', 0) <= -999999 else none} }}
 
   # The integration remembers for this automation between two runs: pinned end; shown end; kWh; cost; comparison price;
   # finished since; next due time; 1 while a sent program has not been reported.
@@ -1593,11 +1600,15 @@ actions:
           notification_id: "electricity_prices_memory_{{ appliance_device }}"
           title: "{{ appliance_name }}"
           message: "{{ texts[language].memory_failed }}"
-  # A restart found Remote Start on and nothing remembered: said, never started.
+  # Remote Start on and ready with nothing held or sent, as after a crash: said, never started.
   - if:
       - condition: template
         value_template: >-
-          {{ has_memory and not memory_response['values'] and trigger.platform == 'homeassistant'
+          {% set v = memory_response['values'] if has_memory else {} %}
+          {% set planned = v.get('shown', 0) > as_timestamp(now()) and v.get('cost', 0) > -999999
+               and v.get('sent', 0) != 1 and v.get('finished', 0) == 0 and v.get('due', 0) == 0 %}
+          {{ has_memory and (trigger.id == 'connected' or trigger.platform == 'homeassistant')
+             and (not v or planned and states(door_sensor) not in ['open', 'on'])
              and is_state(remote_start_sensor, 'on')
              and (states(operation_sensor).split('.') | last | lower) == 'ready' }}
     then:
@@ -1835,6 +1846,7 @@ actions:
                    if waiting else [] }}
           - if: !input notify_conditions
             then:
+              - *remember
               - &send
                 repeat:
                   for_each: >-
@@ -1865,6 +1877,7 @@ actions:
               - variables:
                   level: passive
                   actions: []
+              - *remember
               - *send
           - variables:
               m_kwh: 0
@@ -1903,6 +1916,7 @@ actions:
                       actions: []
                       level: passive
                       m_due: 0
+                  - *remember
                   - *send
               - alias: Taken out without being noticed
                 conditions:
@@ -1919,6 +1933,7 @@ actions:
                       m_owner: 0
                       m_claimed: 0
                       m_due: 0
+                  - *remember
                   - *send
               - alias: Give up after half a day
                 conditions:
@@ -1998,6 +2013,7 @@ actions:
                                 .get(appliance_type, [(45, 30), (85, 15), (100000, 5)]) %}
                         {{ as_timestamp(now())
                            + (steps | selectattr('0', '>', elapsed_minutes) | first)[1] * 60 }}
+                  - *remember
                   - *send
                 else:
                   - variables:
@@ -2024,6 +2040,7 @@ actions:
               actions: []
               level: active
               m_wet: "{{ (m_wet | int) + 0.5 }}"
+          - *remember
           - *send
           - *remember
 
@@ -2041,6 +2058,7 @@ actions:
               actions: []
               level: passive
               m_wet: "{{ m_wet | int }}"
+          - *remember
           - *send
           - *remember
 
@@ -2082,6 +2100,7 @@ actions:
               m_owner: 0
               m_claimed: 0
               m_due: "{{ as_timestamp(now()) + 300 }}"
+          - *remember
           - *send
           - *remember
 
@@ -2142,6 +2161,7 @@ actions:
         sequence:
           - variables:
               m_sent: 0
+              m_shown: 0
           - *remember
 
       - alias: Remote Start withdrawn before the program was sent
@@ -2164,6 +2184,7 @@ actions:
               message: clear_notification
               actions: []
               level: passive
+          - *remember
           - *remember
           - *send
 
@@ -2234,8 +2255,10 @@ actions:
                   message: >-
                     {{ texts[language].by_hand_cancelled if wait.completed
                        else texts[language].by_hand_not_cancelled }}
+              - *remember
               - *send
             else:
+              - *remember
               - *send
 
       # A time that was chosen or announced stays when the deadline is moved; that it is now too late is said.
@@ -2267,6 +2290,7 @@ actions:
               level: time-sensitive
               plan_phones: "{{ home_plan or notify_devices }}"
               plan_ids: "{{ plan_ids + [trigger.id] }}"
+          - *remember
           - *send
 
       # At the latest start something happens: the program goes out, or the user hears why it does not.
@@ -2282,7 +2306,10 @@ actions:
               {% set blocked = trigger.id == 'release'
                    and (not is_state(connection_sensor, 'on') or state != 'ready'
                         or not is_state(remote_start_sensor, 'on') or not is_state(door_sensor, 'off')) %}
-              {{ m_cost <= -999999 and state not in ['run', 'delayedstart', 'pause']
+              {% set link = states[connection_sensor] %}
+              {% set connecting = not is_state(connection_sensor, 'on')
+                   and (link is none or as_timestamp(now()) - as_timestamp(link.last_changed) < 300) %}
+              {{ m_cost <= -999999 and state not in ['run', 'delayedstart', 'pause'] and not connecting
                  and (as_timestamp(now()) - m_base > late_seconds or (blocked and m_base % 1 != 0.5)) }}
         sequence:
           - variables:
@@ -2311,6 +2338,7 @@ actions:
               actions: []
               level: time-sensitive
               plan_phones: "{{ home_plan or notify_devices }}"
+          - *remember
           - *send
 
       - alias: Plan
@@ -2481,6 +2509,7 @@ actions:
                       message: "{{ texts[language].not_read }}"
                       actions: []
                       level: time-sensitive
+                  - *remember
                   - *send
               - stop: The search failed; the waiting plan stays.
           - variables:
@@ -2870,6 +2899,7 @@ actions:
                                 {% endif %}
                               actions: []
                               level: time-sensitive
+                          - *remember
                           - *send
             default:
               - variables:
@@ -2907,4 +2937,5 @@ actions:
                   - condition: template
                     value_template: "{{ trigger.id != 'replan' or not hold }}"
                 then:
+                  - *remember
                   - *send

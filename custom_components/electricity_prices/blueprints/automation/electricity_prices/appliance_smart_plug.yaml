@@ -1317,7 +1317,8 @@ actions:
           set: >-
             {% set t = now() %}
             {% set n = t.replace(minute=t.minute - t.minute % 15, second=0, microsecond=0) + timedelta(minutes=15) %}
-            {{ {'wake_replan': as_timestamp(n if n.hour >= 13 else n.replace(hour=13, minute=0)) | int} }}
+            {{ {'wake_replan': as_timestamp(n if n.hour >= 13 else n.replace(hour=13, minute=0)) | int
+                  if memory_response['values'].get('cost', 0) <= -999999 else none} }}
 
   - variables:
       memory: >-
@@ -1466,6 +1467,7 @@ actions:
                   plan_phones: "{{ home_plan or notify_devices }}"
                   plan_ids: "{{ plan_ids + [trigger.id] }}"
               - *remember
+              - *remember
               - &send
                 repeat:
                   for_each: >-
@@ -1509,7 +1511,9 @@ actions:
                   {{ is_state(appliance_switch, 'on') and as_timestamp(now()) - m_start > 240 }}
             then:
               - variables:
-                  m_end: "{{ [m_start + duration_seconds, as_timestamp(now())] | max }}"
+                  m_end: >-
+                    {{ [[m_start, as_timestamp(states[appliance_switch].last_changed)] | max + duration_seconds,
+                        as_timestamp(now())] | max }}
                   m_start: 0
                   m_cost: 0
               - *remember
@@ -1554,6 +1558,7 @@ actions:
                        else t.plug_check }}
                   actions: []
                   level: time-sensitive
+              - *remember
               - *send
 
       - alias: Program finished
@@ -1661,12 +1666,14 @@ actions:
                 {{ buttons + [last] if waiting else [] }}
           - if: !input notify_conditions
             then:
+              - *remember
               - *send
             else:
               # The result stays readable, without a sound or buttons.
               - variables:
                   level: passive
                   actions: []
+              - *remember
               - *send
           - variables:
               m_end: 0
@@ -1700,6 +1707,7 @@ actions:
                   actions: []
                   level: active
                   m_wet: "{{ (m_wet | int) + 0.5 }}"
+              - *remember
               - *send
               - *remember
 
@@ -1737,6 +1745,7 @@ actions:
                       actions: []
                       level: passive
                       m_due: 0
+                  - *remember
                   - *send
               - alias: Taken out without being noticed
                 conditions:
@@ -1753,6 +1762,7 @@ actions:
                       m_owner: 0
                       m_claimed: 0
                       m_due: 0
+                  - *remember
                   - *send
               - alias: Give up after half a day
                 conditions:
@@ -1771,6 +1781,7 @@ actions:
                       m_owner: 0
                       m_claimed: 0
                       m_due: 0
+                  - *remember
                   - *send
               # Everybody is away: the reminder waits, and the hide time has not started.
               - alias: Nobody to tell
@@ -1810,6 +1821,7 @@ actions:
                                 .get(appliance_type, [(45, 30), (85, 15), (100000, 5)]) %}
                         {{ as_timestamp(now())
                            + (steps | selectattr('0', '>', elapsed_minutes) | first)[1] * 60 }}
+                  - *remember
                   - *send
                 else:
                   - variables:
@@ -1839,6 +1851,7 @@ actions:
               actions: []
               level: active
               m_wet: "{{ (m_wet | int) + 0.5 }}"
+          - *remember
           - *send
           - *remember
 
@@ -1866,6 +1879,7 @@ actions:
               actions: []
               level: time-sensitive
               plan_phones: "{{ home_plan or notify_devices }}"
+          - *remember
           - *remember
           - *send
 
@@ -1895,6 +1909,7 @@ actions:
               actions: []
               level: passive
               m_wet: "{{ m_wet | int }}"
+          - *remember
           - *send
           - *remember
 
@@ -1926,6 +1941,7 @@ actions:
               m_owner: 0
               m_claimed: 0
               m_due: "{{ as_timestamp(now()) + 300 }}"
+          - *remember
           - *send
           - *remember
 
@@ -2001,6 +2017,7 @@ actions:
               level: time-sensitive
               plan_phones: "{{ home_plan or notify_devices }}"
               plan_ids: "{{ plan_ids + [trigger.id] }}"
+          - *remember
           - *send
 
       - alias: Plan
@@ -2467,6 +2484,7 @@ actions:
                       {{ trigger.id not in ['replan', 'restart'] or not hold
                          or (m_start - was_start) | abs > 900 }}
                 then:
+                  - *remember
                   - *send
               - *remember
             else:
