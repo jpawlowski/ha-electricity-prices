@@ -9,7 +9,12 @@ from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import async_capture_events, async_fire_time_changed, async_mock_service
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+    async_mock_service,
+)
 
 from custom_components.electricity_prices.service_actions import async_setup_services
 from custom_components.electricity_prices.utils.automation_memory import (
@@ -18,6 +23,7 @@ from custom_components.electricity_prices.utils.automation_memory import (
 )
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump
 
@@ -730,6 +736,51 @@ async def test_a_device_that_left_hold_and_does_not_obey_is_brought_back_in_the_
     await device.wait(20)
 
     assert device.hass.states.get("sensor.device").state == "hold"
+
+
+def _phones(hass: HomeAssistant) -> tuple[list[str], list[ServiceCall]]:
+    """Two phones, of which only the second still has its action."""
+    entry = MockConfigEntry(domain="mobile_app")
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    ids = [
+        registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mobile_app", name)}, name=name).id
+        for name in ("Phone A", "Phone B")
+    ]
+    return ids, async_mock_service(hass, "notify", "mobile_app_phone_b")
+
+
+async def test_a_phone_whose_action_is_gone_holds_no_other_phone_back(setup: Setup, hass: HomeAssistant) -> None:
+    """Nor the command."""
+    ids, told = _phones(hass)
+    device = await setup("charge", notify_devices=ids)
+    await device.wait(2)
+
+    await device.advise("unavailable")
+    await device.wait(10)
+
+    assert len(told) == 1
+    assert device.commands[-1] == "normal"
+
+
+async def test_a_phone_whose_action_is_gone_does_not_lose_what_is_noted(setup: Setup, hass: HomeAssistant) -> None:
+    """Also where the note comes after the command."""
+    ids, _ = _phones(hass)
+    device = await setup("hold", notify_devices=ids[:1])
+    await device.wait(2)
+    await device.advise("unavailable", restored=True)
+    # The phones are only tried on the hour while nothing can be remembered
+    await device.wait(57)
+    await hass.services.async_call(
+        "electricity_prices",
+        "change_automation_memory",
+        {"automation": "automation.b", "set": {"told": "hold"}},
+        blocking=True,
+    )
+
+    await device.wait(2)
+
+    assert _memory(device)["told"] == "normal"
 
 
 def _notification(device: Device) -> str:

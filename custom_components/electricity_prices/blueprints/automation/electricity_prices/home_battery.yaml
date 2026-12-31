@@ -693,6 +693,23 @@ actions:
                 value_template: "{{ taken }}"
             then:
               - *confirm
+          # Where the integration seems not to be loaded, what was sent is noted after the command:
+          # without the action this ends the branch, with it the next run knows what the device was told.
+          - if:
+              - condition: template
+                value_template: "{{ gone }}"
+            then:
+              - action: electricity_prices.change_automation_memory
+                continue_on_error: true
+                data:
+                  automation: "{{ this.entity_id }}"
+                  set:
+                    told: "{{ goal }}"
+                    phase: sent
+                    attempts: null
+                    seen: null
+                    cleared: null
+                    gave_up: null
       - sequence:
           - condition: template
             value_template: "{{ failed or tell_lost or tell_missing or blind }}"
@@ -711,38 +728,50 @@ actions:
               notification_id: "home_battery_{{ this.entity_id }}"
               title: "{{ texts[language].title }}"
               message: "{{ message }}"
-          - repeat:
-              # Without the memory nothing says what was said already: the phones hear it once an hour.
-              for_each: >-
-                {{ [] if blind and not (trigger.id == 'tick' and now().minute < 15) else notify_devices or [] }}
-              sequence:
-                # A phone that is gone only ends its own turn.
-                - if:
-                    - condition: template
-                      value_template: "{{ device_attr(repeat.item, 'name') is not none }}"
-                  then:
-                    - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
-                      continue_on_error: true
-                      data:
-                        title: "{{ texts[language].title }}"
-                        message: "{{ message }}"
-                        data: >-
-                          {{ {'ttl': 0, 'priority': 'high',
-                              'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}} if loud else {} }}
-  # Where the integration seems not to be loaded, what was sent is noted last: without the action this
-  # ends the run, after the command; with it, the next run knows that the device was told something else.
-  - if:
-      - condition: template
-        value_template: "{{ gone and send }}"
-    then:
-      - action: electricity_prices.change_automation_memory
-        continue_on_error: true
-        data:
-          automation: "{{ this.entity_id }}"
-          set:
-            told: "{{ goal }}"
-            phase: sent
-            attempts: null
-            seen: null
-            cleared: null
-            gave_up: null
+          # A phone's action that is gone ends its sequence, also with `continue_on_error`: side by
+          # side, it ends only its own. More than six phones share the six.
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_phones
+                    repeat:
+                      # Without the memory nothing says what was said already: the phones hear it once an hour.
+                      for_each: >-
+                        {{ [] if blind and not (trigger.id == 'tick' and now().minute < 15)
+                           else (notify_devices or [])[slot::6] }}
+                      sequence:
+                        # A phone that was removed is left out.
+                        - if:
+                            - condition: template
+                              value_template: "{{ device_attr(repeat.item, 'name') is not none }}"
+                          then:
+                            - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                              continue_on_error: true
+                              data:
+                                title: "{{ texts[language].title }}"
+                                message: "{{ message }}"
+                                data: >-
+                                  {{ {'ttl': 0, 'priority': 'high',
+                                      'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}}
+                                     if loud else {} }}
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_phones
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_phones
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_phones
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_phones
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_phones
