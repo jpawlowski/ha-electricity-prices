@@ -696,6 +696,9 @@ triggers:
     id: interrupted
     entity_id: !input connection_sensor
     to: [unavailable, unknown, "off"]
+  - trigger: homeassistant
+    id: interrupted
+    event: start
   - trigger: state
     id: energy
     entity_id: !input energy_sensor
@@ -1038,6 +1041,8 @@ variables:
        if night_start_override and has_value(night_start_override) else night_start_default }}
   finish_late: !input finish_late
   latest_start: !input latest_start
+  # A forecast is off by a few cents: only a window this much cheaper is worth waiting for.
+  forecast_share: 0.05
   followup_minutes: !input followup_minutes
   followup_helper: !input followup_helper
   loads_helper: !input loads_helper
@@ -1143,6 +1148,9 @@ variables:
       best_now: "Now is the cheapest window (average {price} {unit})."
       too_early: It cannot finish earlier.
       dry_late: "The dryer will not be done by {deadline}."
+      probably_later: "Probably cheaper later: I decide when the prices are out, and start at {time} at the latest."
+      from_sun: "About {kwh} kWh of it from your own sun."
+      at_grid_price: "The cost is at the grid price, without your own sun."
       not_worth: "Average {now_price} {unit} when starting now. Waiting until {start} would save only {saving} {unit}."
       fresh: "This way nothing sits finished for long."
       then_dry: "Drying afterwards is part of the plan."
@@ -1237,6 +1245,9 @@ variables:
       best_now: "Jetzt ist das günstigste Fenster (Ø {price} {unit})."
       too_early: Früher fertig geht nicht.
       dry_late: "Der Trockner wird nicht bis {deadline} fertig."
+      probably_later: "Später ist es wahrscheinlich günstiger: Ich entscheide, sobald die Preise da sind, spätestens um {time} geht es los."
+      from_sun: "Davon etwa {kwh} kWh von deiner eigenen Sonne."
+      at_grid_price: "Die Kosten sind zum Netzpreis gerechnet, ohne deine eigene Sonne."
       not_worth: "Ø {now_price} {unit} beim Sofortstart. Warten bis {start} Uhr würde nur {saving} {unit} sparen."
       fresh: "So liegt nach dem Ende nichts lange herum."
       then_dry: "Das Trocknen danach ist mit eingeplant."
@@ -1330,6 +1341,9 @@ variables:
       best_now: "Nu is het goedkoopste tijdvak (Ø {price} {unit})."
       too_early: Eerder klaar lukt niet.
       dry_late: "De droger is niet om {deadline} klaar."
+      probably_later: "Later is het waarschijnlijk goedkoper: ik beslis zodra de prijzen er zijn en start uiterlijk om {time}."
+      from_sun: "Daarvan ongeveer {kwh} kWh van je eigen zon."
+      at_grid_price: "De kosten zijn tegen de netprijs berekend, zonder je eigen zon."
       not_worth: "Ø {now_price} {unit} bij direct starten. Wachten tot {start} uur bespaart maar {saving} {unit}."
       fresh: "Zo blijft er na afloop niets lang liggen."
       then_dry: "Het drogen erna is meegepland."
@@ -1423,6 +1437,9 @@ variables:
       best_now: "Nå er det billigste tidsrommet (Ø {price} {unit})."
       too_early: Det kan ikke bli ferdig tidligere.
       dry_late: "Tørketrommelen blir ikke ferdig til {deadline}."
+      probably_later: "Det blir trolig billigere senere: jeg avgjør når prisene kommer, og starter senest kl. {time}."
+      from_sun: "Omtrent {kwh} kWh av det fra din egen sol."
+      at_grid_price: "Kostnaden er regnet til nettprisen, uten din egen sol."
       not_worth: "Ø {now_price} {unit} ved start med en gang. Å vente til kl. {start} sparer bare {saving} {unit}."
       fresh: "Da blir ingenting liggende lenge etterpå."
       then_dry: "Tørkingen etterpå er tatt med i planen."
@@ -1516,6 +1533,9 @@ variables:
       best_now: "Nu är det billigaste fönstret (Ø {price} {unit})."
       too_early: Den kan inte bli klar tidigare.
       dry_late: "Torktumlaren blir inte klar till {deadline}."
+      probably_later: "Det blir troligen billigare senare: jag avgör när priserna kommer och startar senast kl. {time}."
+      from_sun: "Ungefär {kwh} kWh av det från din egen sol."
+      at_grid_price: "Kostnaden är räknad till nätpriset, utan din egen sol."
       not_worth: "Ø {now_price} {unit} vid start direkt. Att vänta till kl. {start} sparar bara {saving} {unit}."
       fresh: "Då blir inget liggande länge efteråt."
       then_dry: "Torkningen efteråt är med i planen."
@@ -1644,7 +1664,9 @@ actions:
             v.dropped | default(0),
             v.dryer | default(0),
             v.began | default(0),
-            v.priced | default(0)] }}
+            v.priced | default(0),
+            v.sun | default(0),
+            v.gone | default(0)] }}
   - variables:
       m_pinned: "{{ memory[0] }}"
       m_shown: "{{ memory[1] }}"
@@ -1665,6 +1687,8 @@ actions:
       m_began: "{{ memory[15] }}"
       # The part of the energy that was counted while the price was known.
       m_priced: "{{ memory[16] }}"
+      m_sun: "{{ memory[17] }}"
+      m_gone: "{{ memory[18] }}"
       # Whoever took the load over gets the reminders, for three hours while at home.
       reminder_phones: >-
         {% set owner = phones_later[m_owner | int - 1]
@@ -1722,6 +1746,23 @@ actions:
           set:
             shown: -1
 
+  # When a program left off: a moment away is the same run.
+  - if:
+      - condition: template
+        value_template: >-
+          {{ has_memory and trigger.id == 'ended' and trigger.from_state is not none
+             and (trigger.from_state.state.split('.') | last | lower) in ['run', 'pause']
+             and (trigger.to_state.state.split('.') | last | lower) not in ['run', 'pause'] }}
+    then:
+      - variables:
+          m_gone: "{{ as_timestamp(now()) | int }}"
+      - action: electricity_prices.change_automation_memory
+        continue_on_error: true
+        data:
+          automation: "{{ this.entity_id }}"
+          set:
+            gone: "{{ m_gone }}"
+
   - choose:
       - alias: Count consumption and cost
         conditions:
@@ -1764,7 +1805,7 @@ actions:
                   automation: "{{ this.entity_id }}"
                   set: >-
                     {%- set ns = namespace(out={}) -%}
-                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry, 'began': m_began, 'priced': m_priced}.items() -%}
+                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry, 'began': m_began, 'priced': m_priced, 'sun': m_sun, 'gone': m_gone}.items() -%}
                     {%- set v = value | float(0) -%}
                     {#- The half second marks the shown door hint. -#}
                     {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
@@ -1878,8 +1919,9 @@ actions:
           - condition: template
             value_template: "{{ has_memory and m_began > 0 }}"
         sequence:
+          # Negative: the program still runs, its start is what is lost.
           - variables:
-              m_began: 0
+              m_began: -1
           - *remember
 
       - alias: Program finished
@@ -1938,7 +1980,7 @@ actions:
                          currency=money[0],
                          percent=((m_base - average) / (m_base | abs) * 100) | round(0) | int) %}
                   {% endif %}
-                  {{ text }}
+                  {{ text ~ (' ' ~ t.at_grid_price if m_sun | float == 1 else '') }}
                 {% endif %}
               crease_minutes: >-
                 {{ (states(anticrease_entity) | regex_findall('[0-9]+') or ['0']) | first | int
@@ -2351,10 +2393,13 @@ actions:
                  and (trigger.to_state.state.split('.') | last | lower) == 'run' }}
         sequence:
           - variables:
-              m_began: "{{ as_timestamp(now()) | int }}"
-              m_kwh: 0
-              m_priced: 0
-              m_cost: "{{ m_cost if m_cost <= -999999 else 0 }}"
+              anew: >-
+                {{ m_began == 0 or m_gone == 0 or as_timestamp(now()) - m_gone >= 120 }}
+          - variables:
+              m_began: "{{ as_timestamp(now()) | int if anew else m_began }}"
+              m_kwh: "{{ 0 if anew else m_kwh }}"
+              m_priced: "{{ 0 if anew else m_priced }}"
+              m_cost: "{{ 0 if anew and m_cost > -999999 else m_cost }}"
           - *remember
 
       - alias: Sent program given up
@@ -2715,16 +2760,12 @@ actions:
                   - *to_phones_6
           - variables:
               appliance_estimate: {}
-          - if:
-              - condition: template
-                value_template: "{{ not (duration_override and has_value(duration_override)) }}"
-            then:
-              - action: electricity_prices.get_appliance_estimate
-                continue_on_error: true
-                data:
-                  appliance_device_id: "{{ appliance_device }}"
-                  appliance_type: "{{ appliance_type }}"
-                response_variable: appliance_estimate
+          - action: electricity_prices.get_appliance_estimate
+            continue_on_error: true
+            data:
+              appliance_device_id: "{{ appliance_device }}"
+              appliance_type: "{{ appliance_type }}"
+            response_variable: appliance_estimate
           - variables:
               known_seconds: >-
                 {% set factor = {'d': 86400, 'h': 3600, 'min': 60, 's': 1}.get(
@@ -2749,7 +2790,7 @@ actions:
           - if:
               - condition: template
                 value_template: >-
-                  {{ appliance_type == 'washing_machine' and followup_helper != '' and followup_minutes | int == 0 }}
+                  {{ appliance_type == 'washing_machine' and (followup_minutes | int > 0 or followup_helper != '') }}
             then:
               - action: electricity_prices.get_appliance_estimate
                 continue_on_error: true
@@ -2821,6 +2862,13 @@ actions:
               # The last moment this load may end, 0 without a series.
               series_end: >-
                 {{ [series_limit, (from_ts // 900 + 1) * 900 + block_seconds] | max if series else 0 }}
+          # The sun of the house counts where the integration knows it; the action says where it does not.
+          - variables:
+              own: >-
+                {% set kwh = appliance_estimate.get('energy_kwh') if appliance_estimate is defined else none %}
+                {% set drying = appliance_type == 'washing_machine' and dry_minutes | int > 0 and latest_ts == 0 %}
+                {% if drying and not (dryer_estimate is defined and dryer_estimate.get('energy_kwh')) %}{% set kwh = none %}{% endif %}
+                {{ {'include_own_sun': true, 'energy_kwh': kwh} if kwh else {} }}
           - variables:
               query: >-
                 {% set data = {
@@ -2843,7 +2891,7 @@ actions:
                   {{ dict(data, must_finish_by=finish_by) }}
                 {% endif %}
           - action: electricity_prices.find_cheapest_block
-            data: "{{ query }}"
+            data: "{{ dict(query, **own) }}"
             response_variable: prices
             continue_on_error: true
           # A search that fails changes nothing: the waiting plan stays and is tried again.
@@ -2866,6 +2914,7 @@ actions:
                       level: time-sensitive
                   - *remember
                   - *send
+              - *remember
               - stop: The search failed; the waiting plan stays.
           - variables:
               found: "{{ prices is mapping and prices.window_found }}"
@@ -2880,6 +2929,72 @@ actions:
                 {% set behind = (1 + (dry_minutes | int / 15) | round(0, 'ceil') | int) * 900
                      if appliance_type == 'washing_machine' and dry_minutes | int > 0 and latest_ts == 0 else 0 %}
                 {{ as_timestamp(prices.latest_start) - behind if waitable else 0 }}
+          # Predicted prices decide only whether to wait for the published ones, never when to start.
+          - variables:
+              forecast: {}
+              on_sun: >-
+                {{ prices is mapping and prices.get('own_sun', {}).get('counted', false) }}
+              base_price: >-
+                {% set now_start = prices.price_comparison.start_now if found else none %}
+                {{ (now_start.price_mean or 0.0001) if now_start else 0 }}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ waitable and pinned_end == 0 and found and prices.get('forecast_covers_range', false) }}
+            then:
+              - action: electricity_prices.find_cheapest_block
+                data: "{{ dict(query, include_forecast=true, **own) }}"
+                response_variable: forecast
+                continue_on_error: true
+          - variables:
+              answer: "{{ prices }}"
+          - &as_it_costs
+            variables:
+              # With own sun a window costs what the grid delivers plus what feeding in would have paid. A search
+              # that cannot count it has no say: one load is never judged by both.
+              answer: >-
+                {% if on_sun and answer is mapping and answer.get('window_found', false) %}
+                  {% if answer.get('own_sun', {}).get('counted', false) %}
+                    {% set own_part = answer.own_sun %}
+                    {% set comparison = answer.get('price_comparison') or {} %}
+                    {% set now_start = comparison.get('start_now') %}
+                    {% if now_start and own_part.start_now %}
+                      {% set per = 100 if answer.price_unit.split('/')[0] in minor_units else 1 %}
+                      {% set total = own_part.energy_from_sun_kwh + own_part.energy_from_grid_kwh %}
+                      {% set gain = own_part.start_now.savings / total * per %}
+                      {% set immediate = (own_part.price_mean + gain) | round(4) %}
+                      {% set now_start = dict(now_start, price_mean=immediate, price_difference=gain | round(4),
+                           savings_percent=(gain / immediate * 100) | round(1) if immediate > 0 else none) %}
+                    {% endif %}
+                    {{ dict(answer,
+                            window=dict(answer.window, price_mean=own_part.price_mean, grid_price_mean=answer.window.price_mean),
+                            price_comparison=dict(comparison, start_now=now_start)) }}
+                  {% else %}
+                    {{ dict(answer, window_found=false) }}
+                  {% endif %}
+                {% else %}
+                  {{ answer }}
+                {% endif %}
+          - variables:
+              prices: "{{ answer }}"
+          - variables:
+              answer: "{{ forecast }}"
+          - *as_it_costs
+          - variables:
+              forecast: "{{ answer }}"
+          - variables:
+              forecast_says: >-
+                {{ forecast is mapping and forecast.get('window_found', false) }}
+              forecast_waits: >-
+                {% if forecast is mapping and forecast.get('window_found', false) and forecast.get('based_on_forecast', false) %}
+                  {% set later = forecast.window.price_mean %}
+                  {% set known = prices.window.price_mean %}
+                  {# Against the spread of the day where the price is at or near nothing. #}
+                  {% set spread = (prices.price_comparison or {}).get('price_difference', 0) | float %}
+                  {{ later < known - forecast_share * [known | abs, spread] | max }}
+                {% else %}
+                  {{ false }}
+                {% endif %}
           - variables:
               reason: >-
                 {% if pinned_end > 0 %}pinned
@@ -2937,7 +3052,7 @@ actions:
                       {% set limit = (ns.means | min) + extra + 0.0001 %}
                       {# A later window has to hold against the cheapest of all, where the night has one that does. #}
                       {% if late_wanted and reason == 'cheapest' %}
-                        {% set ceiling = prices.window.price_mean + extra + 0.0001 %}
+                        {% set ceiling = prices.window.get('grid_price_mean', prices.window.price_mean) + extra + 0.0001 %}
                         {% if ns.means | min <= ceiling %}
                           {% set limit = [limit, ceiling] | min %}
                         {% endif %}
@@ -2956,11 +3071,16 @@ actions:
                 then:
                   - action: electricity_prices.find_cheapest_block
                     data: >-
-                      {{ {'duration': query.duration, 'device_id': query.device_id, 'allow_relaxation': false,
+                      {{ dict({'duration': query.duration, 'device_id': query.device_id, 'allow_relaxation': false,
                            'search_start': pick,
-                           'search_end': ((as_timestamp(pick) + block_seconds) | as_datetime | as_local).isoformat()} }}
+                           'search_end': ((as_timestamp(pick) + block_seconds) | as_datetime | as_local).isoformat()}, **(own if on_sun else {})) }}
                     response_variable: night_plan
                     continue_on_error: true
+                  - variables:
+                      answer: "{{ night_plan }}"
+                  - *as_it_costs
+                  - variables:
+                      night_plan: "{{ answer }}"
           # A program that would end while you sleep moves towards the morning.
           - if:
               - condition: template
@@ -2990,10 +3110,15 @@ actions:
                     {% set washing = block_seconds // 900 %}
                     {% set drying = (dry_minutes | int / 15) | round(0, 'ceil') | int %}
                     {% set count = washing + 1 + drying %}
+                    {% set wash_kwh = own.get('energy_kwh') %}
+                    {% set dry_kwh = dryer_estimate.get('energy_kwh') if dryer_estimate is defined else none %}
+                    {% set sun = on_sun %}
+                    {% set wash = (wash_kwh * 4000 / washing) | round | int if sun else (1000 / washing) | round | int %}
+                    {% set dry = (dry_kwh * 4000 / drying) | round | int if sun else (2000 / drying) | round | int %}
                     {{ dict(query,
                             duration='%02d:%02d:00' | format(count // 4, (count % 4) * 15),
-                            power_profile=[(1000 / washing) | round | int] * washing + [1]
-                              + [(2000 / drying) | round | int] * drying) }}
+                            power_profile=[wash] * washing + [1] + [dry] * drying,
+                            **({'include_own_sun': true} if sun else {})) }}
                   tail_seconds: "{{ (1 + (dry_minutes | int / 15) | round(0, 'ceil') | int) * 900 }}"
                   day: {}
                   night: {}
@@ -3009,6 +3134,11 @@ actions:
                       {{ dict(joint, must_finish_by=(end | as_datetime | as_local).isoformat()) }}
                     response_variable: day
                     continue_on_error: true
+                  - variables:
+                      answer: "{{ day }}"
+                  - *as_it_costs
+                  - variables:
+                      day: "{{ answer }}"
               # Washed towards the morning, dried in the three hours after getting up,
               # where the dryer picks its own cheapest window.
               - if:
@@ -3021,18 +3151,27 @@ actions:
                   - action: electricity_prices.find_cheapest_block
                     data: >-
                       {% set length = tail_seconds - 900 %}
-                      {{ {'duration': '%02d:%02d:00' | format(length // 3600, (length % 3600) // 60),
+                      {{ dict({'duration': '%02d:%02d:00' | format(length // 3600, (length % 3600) // 60),
                           'device_id': query.device_id, 'allow_relaxation': false,
                           'search_start': deadline,
                           'must_finish_by': ((as_timestamp(deadline) + 10800 + length) | as_datetime
-                                             | as_local).isoformat()} }}
+                                             | as_local).isoformat()}, **({'include_own_sun': true, 'energy_kwh': dryer_estimate.energy_kwh}
+                             if on_sun else {})) }}
                     response_variable: drying
                     continue_on_error: true
+                  - variables:
+                      answer: "{{ drying }}"
+                  - *as_it_costs
+                  - variables:
+                      drying: "{{ answer }}"
               - variables:
                   # Price per unit of washing and drying together, lower is better.
                   day_price: >-
                     {% set sum = namespace(cost=0, weight=0) %}
-                    {% if day is mapping and day.get('window_found', false) %}
+                    {% if on_sun and day is mapping and day.get('window_found', false) %}
+                      {% set sum.cost = day.window.price_mean %}
+                      {% set sum.weight = 1 %}
+                    {% elif day is mapping and day.get('window_found', false) %}
                       {% for iv, weight in zip(day.window.intervals, joint.power_profile) %}
                         {% set sum.cost = sum.cost + iv.price * weight %}
                         {% set sum.weight = sum.weight + weight %}
@@ -3040,7 +3179,8 @@ actions:
                     {% endif %}
                     {{ sum.cost / sum.weight if sum.weight else 'none' }}
                   night_price: >-
-                    {{ (night.window.price_mean + 2 * drying.window.price_mean) / 3
+                    {% set wash_part, dry_part = (own.energy_kwh, dryer_estimate.energy_kwh) if on_sun else (1, 2) %}
+                    {{ (wash_part * night.window.price_mean + dry_part * drying.window.price_mean) / (wash_part + dry_part)
                        if night is mapping and night.get('window_found', false)
                           and drying is mapping and drying.get('window_found', false)
                        else 'none' }}
@@ -3057,11 +3197,16 @@ actions:
                   - action: electricity_prices.find_cheapest_block
                     data: >-
                       {% set start = as_timestamp(day.window.start) %}
-                      {{ {'duration': query.duration, 'device_id': query.device_id, 'allow_relaxation': false,
+                      {{ dict({'duration': query.duration, 'device_id': query.device_id, 'allow_relaxation': false,
                           'search_start': day.window.start,
-                          'search_end': ((start + block_seconds) | as_datetime | as_local).isoformat()} }}
+                          'search_end': ((start + block_seconds) | as_datetime | as_local).isoformat()}, **(own if on_sun else {})) }}
                     response_variable: washing
                     continue_on_error: true
+                  - variables:
+                      answer: "{{ washing }}"
+                  - *as_it_costs
+                  - variables:
+                      washing: "{{ answer }}"
                 else:
                   - variables:
                       washing: "{{ night if night_price != 'none' else {} }}"
@@ -3087,13 +3232,37 @@ actions:
                              or follow_saving | float >= min_savings | float
                                 / (1 if prices.price_unit.split('/')[0] in minor_units else 100) %}
                         {{ 'cheapest' if worth else 'not_worth' }}
+          - variables:
+              sun_kwh: >-
+                {{ prices.own_sun.energy_from_sun_kwh or 0
+                   if on_sun and prices is mapping and prices.get('window_found', false) else 0 }}
+              dearest_cheap: {}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ waitable and pinned_end == 0 and not forecast_says and sun_kwh | float > 0 }}
+            then:
+              - action: electricity_prices.find_most_expensive_block
+                data:
+                  device_id: "{{ home_device }}"
+                  duration: "00:15:00"
+                  max_price_level: cheap
+                  allow_relaxation: false
+                  search_start: "{{ now().isoformat() }}"
+                  search_end: "{{ deadline }}"
+                response_variable: dearest_cheap
+                continue_on_error: true
           # Waits for the prices instead of settling for the best of what is known so far.
           - variables:
               # The level of the best time known, by the rule the integration has for a whole window.
               cheap: >-
                 {% set levels = prices.window.intervals | map(attribute='level', default='') | list
                      if found else [] %}
-                {{ levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count }}
+                {% set sunny = found and dearest_cheap is mapping and dearest_cheap.get('window_found', false)
+                     and (dearest_cheap.window.get('intervals') or [{}])[0].get('level') in ['cheap', 'very_cheap']
+                     and prices.window.price_mean <= dearest_cheap.window.price_mean %}
+                {{ not forecast_waits if forecast_says
+                   else sunny or levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count }}
               # A time the user chose for a held program is kept; without one it is the latest safe start.
               held_start: >-
                 {{ held_until if held and pinned_end > 0 and trigger.id not in ['earlier', 'later']
@@ -3173,7 +3342,7 @@ actions:
                        count=loads_left - 1, time=night_ts | timestamp_custom('%H:%M')) %}
                 {% endif %}
                 {% if hold %}
-                  {% set line = t.held_pinned if pinned_end > 0 else t.held %}
+                  {% set line = t.held_pinned if pinned_end > 0 else t.probably_later if forecast_waits else t.held %}
                   {% set tail = line.format(time=held_start | timestamp_custom('%H:%M')) %}
                 {% endif %}
                 {% if held and held_until <= as_timestamp(now()) and trigger.id not in ['earlier', 'later'] and not hold
@@ -3184,6 +3353,10 @@ actions:
                       and as_timestamp(now()) + start_in + duration_seconds + 900 + dry_minutes | int * 60
                           > as_timestamp(deadline) %}
                   {% set tail = tail ~ ' ' ~ t.dry_late.format(deadline=as_timestamp(deadline) | timestamp_custom('%H:%M')) %}
+                {% endif %}
+                {% if sun_kwh | float >= 0.05 and found and not hold
+                      and (as_timestamp(now()) + start_in - as_timestamp(prices.window.start)) | abs < 900 %}
+                  {% set tail = tail ~ ' ' ~ t.from_sun.format(kwh=('%.1f' | format(sun_kwh | float)) | replace('.', t.decimal)) %}
                 {% endif %}
                 {{ [head, tail, assumed_note] | select | join(' ') }}
           - choose:
@@ -3200,7 +3373,8 @@ actions:
                       m_kwh: 0
                       m_priced: 0
                       m_cost: 0
-                      m_base: "{{ now_price }}"
+                      m_base: "{{ base_price }}"
+                      m_sun: "{{ 1 if sun_kwh | float > 0 else 0 }}"
                       m_finished: 0
                       m_told: 0
                       m_owner: 0
@@ -3315,6 +3489,7 @@ actions:
                     {% set keep = held and (trigger.id == 'preview' or not states(door_sensor) in ['closed', 'locked']) %}
                     {{ -origin if (hold and trigger.id != 'preview') or keep else 0 }}
                   m_base: "{{ held_start if hold else m_base }}"
+                  m_sun: 0
                   title: "{{ icons[appliance_type] }} {{ appliance_name }}: {{ texts[language].preview }}"
                   message: >-
                     {{ plan_text }}
