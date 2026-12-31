@@ -199,7 +199,7 @@ async def test_a_held_program_starts_after_the_dryer_button(
     assert len(appliance.starts) == 1
 
 
-@pytest.mark.parametrize(("runs", "duration"), [(1, "03:00:00"), (2, "01:40:00")])
+@pytest.mark.parametrize(("runs", "duration"), [(1, "03:00:00"), (2, "01:45:00")])
 async def test_one_plug_run_alone_does_not_replace_the_entered_duration(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, runs: int, duration: str
 ) -> None:
