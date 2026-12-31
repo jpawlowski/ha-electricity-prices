@@ -4,13 +4,16 @@ import asyncio
 from collections.abc import AsyncIterator, Iterator, Mapping
 import copy
 from datetime import datetime, timedelta
+from itertools import pairwise
 import os
+import sys
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, load_json_array_fixture
+import text_unidecode
 
 from custom_components.electricity_prices.api.epex_predictor import ElectricityPricesEpexPredictorSource
 from custom_components.electricity_prices.api.tibber.client import ElectricityPricesTibberClient
@@ -31,6 +34,9 @@ from homeassistant.config_entries import ConfigEntryState, ConfigSubentryDataWit
 from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+
+# slugify looks for unidecode first and searches the whole path again for every name with an umlaut or an ß.
+sys.modules.setdefault("unidecode", text_unidecode)
 
 TEST_TOKEN = "test-access-token"
 TEST_USER_ID = "user-1"
@@ -70,19 +76,42 @@ TEST_VIEWER: dict[str, Any] = {
 }
 
 
+# Hour and price a day turns at: cheapest at night, cheap at noon, expensive in the morning, dearest from 18:00. Both kinds
+# of period are found without relaxing the filters, which would multiply the time of every setup.
+_DAY_SHAPE = (
+    (0, 0.200),
+    (5, 0.202),
+    (7, 0.300),
+    (9, 0.299),
+    (12, 0.205),
+    (15, 0.207),
+    (18, 0.310),
+    (21, 0.308),
+    (24, 0.201),
+)
+
+
+def _day_price(quarter: int) -> tuple[float, str]:
+    """Return price and level of a quarter hour of the day."""
+    hour = quarter / 4
+    (start, first), (end, last) = next(pair for pair in pairwise(_DAY_SHAPE) if hour < pair[1][0])
+    total = round(first + (last - first) * (hour - start) / (end - start), 4)
+    return total, "CHEAP" if total < 0.22 else "EXPENSIVE" if total > 0.29 else "NORMAL"
+
+
 def _intervals(first_day: datetime, days: int) -> list[dict[str, Any]]:
     """Quarter-hourly prices for whole days, starting at the midnight given."""
     intervals = []
     for index in range(days * 96):
         starts_at = first_day + timedelta(minutes=15 * index)
-        total = round(0.20 + 0.10 * ((index % 96) / 96), 4)
+        total, level = _day_price(index % 96)
         intervals.append(
             {
                 "startsAt": starts_at.isoformat(),
                 "total": total,
                 "energy": round(total * 0.6, 4),
                 "tax": round(total * 0.4, 4),
-                "level": "NORMAL",
+                "level": level,
             }
         )
     return intervals

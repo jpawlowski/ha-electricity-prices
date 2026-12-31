@@ -331,7 +331,7 @@ async def _pass_hours(hass: HomeAssistant, freezer: FrozenDateTimeFactory, batte
 
 
 @pytest.mark.integration
-@pytest.mark.freeze_time("2026-12-07T18:00:00+00:00")
+@pytest.mark.freeze_time("2026-12-07T17:00:00+00:00")
 async def test_a_frozen_state_of_charge_is_not_trusted(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: MockConfigEntry
 ) -> None:
