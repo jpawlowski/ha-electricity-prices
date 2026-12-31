@@ -138,12 +138,32 @@ async def test_a_time_that_has_come_wakes_the_automation_until_it_is_taken_away(
 
 
 @pytest.mark.integration
+async def test_changes_in_quick_succession_do_not_put_the_write_off(
+    hass: HomeAssistant, automation: str, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    """An automation that writes every few seconds would otherwise hold back what all of them keep."""
+    for count in range(5):
+        await change(hass, set={"count": count})
+        freezer.tick(timedelta(seconds=3))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    assert hass_storage[f"{DOMAIN}.automation_memory"]["data"]["automations"]
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize(
     ("data", "key"),
     [
         pytest.param({"set": {f"f{index}": 1 for index in range(33)}}, "automation_memory_too_large", id="fields"),
         pytest.param({"set": {"text": "x" * 5000}}, "automation_memory_too_large", id="bytes"),
         pytest.param({"set": {"name": "x"}, "add": {"name": 1}}, "automation_memory_not_a_number", id="add-to-text"),
+        pytest.param({"set": {"wake_x": 1_767_000_000_000}}, "automation_memory_not_a_time", id="milliseconds"),
+        pytest.param({"set": {"wake_x": float("inf")}}, "automation_memory_not_a_time", id="never"),
+        pytest.param({"set": {"wake_x": "soon"}}, "automation_memory_not_a_time", id="text-as-time"),
+        pytest.param({"add": {"wake_x": "inf"}}, "automation_memory_not_a_time", id="added-time"),
+        pytest.param({"set": {"energy": float("nan")}}, "automation_memory_out_of_range", id="not-a-number"),
+        pytest.param({"set": {"count": 2**70}}, "automation_memory_out_of_range", id="huge"),
     ],
 )
 async def test_what_does_not_fit_is_refused(
@@ -155,6 +175,9 @@ async def test_what_does_not_fit_is_refused(
 
     assert raised.value.translation_key == key
     assert (await get(hass))["values"] == {}
+    # Nothing was left behind that would fail the next change
+    assert (await change(hass, set={"wake_x": dt_util.utcnow().timestamp() + 60}))["changed"] is True
+    await change(hass, set={"wake_x": None})
 
 
 @pytest.mark.integration

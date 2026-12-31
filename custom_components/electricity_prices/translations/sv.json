@@ -6648,6 +6648,12 @@
     "automation_memory_not_a_number": {
       "message": "{field} innehåller inget tal."
     },
+    "automation_memory_not_a_time": {
+      "message": "{field} ska ha en Unix-tid i sekunder."
+    },
+    "automation_memory_out_of_range": {
+      "message": "Talet för {field} är utanför tillåtet intervall."
+    },
     "battery_instead_of_home": {
       "message": "Det här är batteriet {battery}. Välj enheten för hemmet det hör till, {home}."
     }

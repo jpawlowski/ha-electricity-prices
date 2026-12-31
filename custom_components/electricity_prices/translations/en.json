@@ -6648,6 +6648,12 @@
     "automation_memory_not_a_number": {
       "message": "{field} does not hold a number."
     },
+    "automation_memory_not_a_time": {
+      "message": "{field} takes a Unix time in seconds."
+    },
+    "automation_memory_out_of_range": {
+      "message": "The number for {field} is out of range."
+    },
     "battery_instead_of_home": {
       "message": "This is the battery {battery}. Select the device of its home, {home}."
     }

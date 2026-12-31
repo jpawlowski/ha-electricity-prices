@@ -5,13 +5,14 @@ One store for the whole installation, loaded with the integration and independen
 known by its ID in the entity registry, so that a renamed one keeps what it knows; one without such an ID by its entity
 ID. A change happens at once, without waiting, so that two runs never overwrite each other.
 
-A field whose name starts with `wake_` holds a Unix time. Once it has passed, the event
+A field whose name starts with `wake_` holds a Unix time in seconds. Once it has passed, the event
 `electricity_prices_automation_wake` with the automation and the name is fired, and again every few minutes until the
 field is removed or set later: a blueprint cannot act from a trigger template.
 """
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+import math
 from typing import Any
 
 from custom_components.electricity_prices.const import DOMAIN, LOGGER
@@ -31,6 +32,9 @@ WAKE_AGAIN = timedelta(minutes=5)
 MAX_FIELDS = 32
 MAX_BYTES = 4096
 SAVE_DELAY = 5
+# The largest whole number every JSON reader keeps exactly, and the last year a time can be in
+MAX_NUMBER = 2**53
+MAX_TIME = datetime(9999, 1, 1, tzinfo=UTC).timestamp()
 _AUTOMATION = "automation"
 
 _KEY: HassKey[ElectricityPricesAutomationMemory] = HassKey(f"{DOMAIN}_automation_memory")
@@ -38,6 +42,20 @@ _KEY: HassKey[ElectricityPricesAutomationMemory] = HassKey(f"{DOMAIN}_automation
 
 def _error(key: str, **placeholders: str) -> ServiceValidationError:
     return ServiceValidationError(translation_domain=DOMAIN, translation_key=key, translation_placeholders=placeholders)
+
+
+def _is_time(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and 0 <= value < MAX_TIME
+
+
+def _check_values(values: Mapping[str, Any]) -> None:
+    """Refuse what could not be written or woken at, before any of it is kept."""
+    for name, value in values.items():
+        if name.startswith(WAKE_PREFIX) and not _is_time(value):
+            raise _error("automation_memory_not_a_time", field=name)
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, int | float) and not (math.isfinite(item) and abs(item) <= MAX_NUMBER):
+                raise _error("automation_memory_out_of_range", field=name)
 
 
 class ElectricityPricesAutomationMemory:
@@ -49,6 +67,7 @@ class ElectricityPricesAutomationMemory:
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.automation_memory")
         self._automations: dict[str, dict[str, Any]] = {}
         self._broken = False
+        self._saving = False
         self._fired: dict[tuple[str, str], tuple[float, datetime]] = {}
         self._cancel_wake: CALLBACK_TYPE | None = None
         self._started = False
@@ -131,6 +150,7 @@ class ElectricityPricesAutomationMemory:
             new[name] = before + amount
         if new == now:
             return {"changed": True, **kept}
+        _check_values(new)
         if len(new) > MAX_FIELDS or len(json_bytes(new)) > MAX_BYTES:
             raise _error("automation_memory_too_large")
         revision = kept["revision"] + 1
@@ -141,12 +161,21 @@ class ElectricityPricesAutomationMemory:
         return {"changed": True, "values": dict(new), "revision": revision}
 
     def _save(self) -> None:
-        # Home Assistant writes what is still waiting when it stops
-        self._store.async_delay_save(lambda: {"automations": self._automations}, SAVE_DELAY)
+        # Asking again would put the write off, for good if something changes more often than that.
+        # Home Assistant writes what is still waiting when it stops.
+        if not self._saving:
+            self._saving = True
+            self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
+
+    @callback
+    def _data_to_save(self) -> dict[str, Any]:
+        self._saving = False
+        return {"automations": self._automations}
 
     async def async_remove(self) -> None:
         """Forget everything, together with the last config entry."""
         self._automations = {}
+        self._saving = False
         self._schedule_wake()
         await self._store.async_remove()
 
@@ -172,7 +201,7 @@ class ElectricityPricesAutomationMemory:
         calls = []
         for key, kept in self._automations.items():
             for name, value in kept["values"].items():
-                if not name.startswith(WAKE_PREFIX) or not isinstance(value, int | float) or value <= 0:
+                if not name.startswith(WAKE_PREFIX) or not _is_time(value) or not value:
                     continue
                 call = key, name.removeprefix(WAKE_PREFIX)
                 due = dt_util.utc_from_timestamp(value)

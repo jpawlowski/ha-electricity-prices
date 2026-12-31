@@ -6648,6 +6648,12 @@
     "automation_memory_not_a_number": {
       "message": "{field} bevat geen getal."
     },
+    "automation_memory_not_a_time": {
+      "message": "{field} verwacht een Unix-tijd in seconden."
+    },
+    "automation_memory_out_of_range": {
+      "message": "Het getal voor {field} valt buiten het toegestane bereik."
+    },
     "battery_instead_of_home": {
       "message": "Dit is de batterij {battery}. Selecteer het apparaat van de bijbehorende woning, {home}."
     }

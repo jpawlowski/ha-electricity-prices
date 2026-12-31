@@ -74,7 +74,7 @@ With solar panels, `find_cheapest_block` and `find_cheapest_hours` can also [cou
 | `add` | Numbers to add to fields. |
 | `expect` | Change only if these fields hold these values (`null`: not there). |
 
-Both answer with `values` and `revision`, `change_automation_memory` also with `changed`. An automation can keep 32 fields and 4 KiB of numbers, texts, true or false and lists of these. A field whose name starts with `wake_` holds a Unix time: once it has passed, the event `electricity_prices_automation_wake` with `automation` and `name` is fired, and every five minutes again until you remove the field or set it later. The values stay when you rename the automation and are removed with it.
+Both answer with `values` and `revision`, `change_automation_memory` also with `changed`. An automation can keep 32 fields and 4 KiB of numbers, texts, true or false and lists of these. A field whose name starts with `wake_` holds a Unix time in seconds, and anything else is refused there: once it has passed, the event `electricity_prices_automation_wake` with `automation` and `name` is fired, and every five minutes again until you remove the field or set it later. The values stay when you rename the automation and are removed with it. Anything that can call actions can read and change the values of any automation, so do not keep secrets there.
 
 ### Chart & Visualization Actions
 
