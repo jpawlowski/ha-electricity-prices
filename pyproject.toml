@@ -42,13 +42,14 @@ asyncio_debug = false
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # Home Assistant installs its httpx alias before respx loads, which the respx plugin would pre-empt on some releases.
-addopts = "-ra -q --strict-markers -p no:respx"
+addopts = "-ra -q --strict-markers -p no:respx -m 'not exhaustive'"
 timeout = 30
 # A signal can land in a task that keeps the exception to itself; the test then waits for ever and is never named.
 timeout_method = "thread"
 markers = [
     "unit: Unit tests (fast, no external dependencies)",
     "integration: Integration tests (may use coordinator/time service)",
+    "exhaustive: More of what an unmarked case already covers; script/hooks/test.pre.sh says when they run",
 ]
 filterwarnings = [
     # Treat warnings as errors to catch issues early

@@ -1,6 +1,5 @@
 """The home battery blueprint, following a recommendation that the test sets."""
 
-import asyncio
 from collections.abc import AsyncGenerator, Callable
 from datetime import timedelta
 from pathlib import Path
@@ -27,6 +26,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump
 
+from .clock import settle
+
 BLUEPRINT = (
     Path(__file__).parents[2]
     / "custom_components/electricity_prices/blueprints/automation/electricity_prices/home_battery.yaml"
@@ -34,15 +35,6 @@ BLUEPRINT = (
 RECOMMENDATION = "sensor.battery_recommendation"
 PAUSE = "input_boolean.cooking"
 STATES = ("normal", "hold", "charge", "feed")
-
-
-async def settle() -> None:
-    """Let the automation run up to its next wait; waiting for all tasks would wait for its delays."""
-    for _ in range(200):
-        await asyncio.sleep(0)
-        # Nothing is left to run at this moment; the remaining rounds would only cost time.
-        if not asyncio.get_running_loop()._ready:  # noqa: SLF001 - asyncio has no public way to ask
-            break
 
 
 class Device:
@@ -72,30 +64,30 @@ class Device:
     async def advise(self, state: str, **attributes: Any) -> None:
         """Change the recommendation."""
         self.hass.states.async_set(RECOMMENDATION, state, attributes)
-        await settle()
+        await settle(self.hass)
 
     async def pause(self, state: str) -> None:
         """Turn the pause on or off."""
         self.hass.states.async_set(PAUSE, state)
-        await settle()
+        await settle(self.hass)
 
     async def start(self) -> None:
         """Let Home Assistant start."""
         await self.hass.async_start()
-        await settle()
+        await settle(self.hass)
 
     async def shut_down(self) -> None:
         """Run what Home Assistant runs before it stops."""
         for job in list(self.hass._shutdown_jobs):  # noqa: SLF001 - Stopping the test instance would end the test
             self.hass.async_run_hass_job(job.job, *job.args)
-        await settle()
+        await settle(self.hass)
 
     async def wait(self, minutes: float) -> None:
         """Let time pass, one minute at a time, so that timers that set timers run."""
         for _ in range(int(minutes * 2)):
             self.freezer.tick(timedelta(seconds=30))
             async_fire_time_changed(self.hass)
-            await settle()
+            await settle(self.hass)
 
 
 Setup = Callable[..., Any]
@@ -388,7 +380,7 @@ async def test_saving_an_automation_neither_skips_the_wait_nor_sends_again(setup
     await device.advise("charge")
 
     device.hass.bus.async_fire("automation_reloaded")
-    await settle()
+    await settle(device.hass)
 
     assert device.commands == ["hold"]
 
