@@ -1,8 +1,10 @@
 """Shared test fixtures."""
 
+import asyncio
 from collections.abc import AsyncIterator, Iterator, Mapping
 import copy
 from datetime import datetime, timedelta
+import os
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
@@ -103,6 +105,12 @@ def _price_response(query_type: ElectricityPricesQueryType) -> dict[str, Any]:
             "priceInfo": {"today": _intervals(today, 1), "tomorrow": _intervals(today + timedelta(days=1), 1)},
         }
     return {"viewer": {"home": {"id": TEST_HOME_ID, "currentSubscription": subscription}}}
+
+
+@pytest.fixture(autouse=True)
+async def enable_event_loop_debug() -> None:
+    """Replace the plugin's fixture, which always turns the slow debug mode on; the weekly run sets the variable."""
+    asyncio.get_running_loop().set_debug(bool(os.environ.get("PYTHONASYNCIODEBUG")))
 
 
 @pytest.fixture(autouse=True)
