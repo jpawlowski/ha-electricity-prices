@@ -835,6 +835,39 @@ def build_response_interval(
     return result
 
 
+def price_coverage(
+    coordinator: ElectricityPricesDataUpdateCoordinator,
+    intervals: list[dict[str, Any]],
+    *,
+    search_end: datetime,
+    deadline: datetime | None,
+    minutes: int | None,
+) -> dict[str, Any]:
+    """
+    Return what every action that searches a range says about how far it could look.
+
+    Asked before tomorrow's prices are published, the best of what is known is not the best there will be, which the
+    caller has to be able to tell. Predicted prices never count as known.
+
+    Args:
+        coordinator: The coordinator of the target.
+        intervals: The prices the search was made in, in the order of time.
+        search_end: Where the range asked for ends.
+        deadline: By when the job has to be done, None if the caller set no deadline.
+        minutes: How long the job takes, None if nothing was found to say it by.
+
+    """
+    published = [interval for interval in intervals if not interval.get("forecast")]
+    ends = [published_until(published), published_until((coordinator.data or {}).get("priceInfo") or [])]
+    known = max((end for end in ends if end is not None), default=None)
+    latest = shift_real_time(deadline, -timedelta(minutes=minutes)) if deadline and minutes else None
+    return {
+        "prices_known_until": known.astimezone(search_end.tzinfo).isoformat() if known else None,
+        "search_range_covered": known is not None and known >= dt_util.as_utc(search_end),
+        "latest_start": latest.isoformat() if latest else None,
+    }
+
+
 def resolve_search_range(
     call_data: dict[str, Any],
     now: datetime,

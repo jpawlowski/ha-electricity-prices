@@ -33,6 +33,10 @@ The same `device_id` field also takes the device of a [time-travel view](time-tr
 
 This is what lets you rehearse an automation against a day whose prices you already know: point the same action at a `-7 days` view and `next_24h` means last week's next 24 hours. See [Using a view from an action](time-travel.md#using-a-view-from-an-action) for details.
 
+## Planning before tomorrow's prices are known
+
+Actions that search a range say [how far the prices are known](scheduling-actions.md#how-far-the-prices-are-known), so an automation can tell the best of what is known from the best there is.
+
 ## All Actions at a Glance
 
 ### Scheduling Actions

@@ -155,6 +155,10 @@ async def handle_plan_battery(call: ServiceCall) -> ServiceResponse:
         "plan_start": start.isoformat(),
         "plan_end": start.isoformat(),
         "includes_tomorrow": False,
+        # What the other actions say about their range; the plan has no range and no deadline of its own
+        "prices_known_until": None,
+        "search_range_covered": False,
+        "latest_start": None,
         "bands": "",
         "charging": None,
         "reason": None,
@@ -196,10 +200,12 @@ async def handle_plan_battery(call: ServiceCall) -> ServiceResponse:
         running_share=1 - (dt_util.as_utc(now) - dt_util.as_utc(start)) / timedelta(minutes=INTERVAL_MINUTES),
     )
 
+    known = (dt_util.as_utc(start) + timedelta(minutes=INTERVAL_MINUTES * len(prices))).astimezone(home_tz)
     response.update(
-        plan_end=(dt_util.as_utc(start) + timedelta(minutes=INTERVAL_MINUTES * len(prices)))
-        .astimezone(home_tz)
-        .isoformat(),
+        plan_end=known.isoformat(),
+        prices_known_until=known.isoformat(),
+        # The plan looks to the end of tomorrow
+        search_range_covered=dt_util.as_utc(known) >= dt_util.as_utc(midnight + timedelta(days=1)),
         includes_tomorrow=bool(tomorrow),
         bands=plan.bands,
         charging=_charging(plan.block, start, factor, home_tz),
