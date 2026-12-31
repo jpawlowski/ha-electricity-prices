@@ -52,6 +52,9 @@ async def tick_through(
         async_fire_time_changed(hass, fire_all=fire_all)
         for _ in range(100):
             await asyncio.sleep(0)
+            # Nothing is left to run at this moment; the remaining rounds would only cost time.
+            if not hass.loop._ready:  # noqa: SLF001 - asyncio has no public way to ask
+                break
 
 
 class Home:
