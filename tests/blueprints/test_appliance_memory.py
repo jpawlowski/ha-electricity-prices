@@ -309,8 +309,11 @@ async def test_a_reconnect_during_the_delay_before_sending_says_nothing(
     notifications = async_mock_service(hass, "persistent_notification", "create")
     appliance = await _setup_local(hass, tmp_path, freezer, start_grace_seconds=300)
     await appliance.set(DOOR, "off")
-    await appliance.set(CONNECTION, "off")
+    # Closed long before Remote Start is enabled, as with buttons outside the door.
+    await appliance.wait(600)
     await appliance.set(REMOTE, "on")
+    assert remembered(hass)[1] > 0
+    await appliance.set(CONNECTION, "off")
     await appliance.set(CONNECTION, "on")
 
     await tick_through(hass, freezer, 90, fire_all=False)
