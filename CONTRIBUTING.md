@@ -103,7 +103,7 @@ Please read [`AI_POLICY.md`](./AI_POLICY.md) before submitting AI-assisted contr
 
 ## Code quality
 
-The integration aims for Home Assistant's [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/). Add tests for a change in behavior.
+The integration aims for Home Assistant's [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/). Add a test where an error could cost money, switch a device wrongly or lose data, and extend an existing one where you can.
 
 ## Test your code modification
 

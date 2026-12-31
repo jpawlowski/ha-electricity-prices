@@ -26,13 +26,14 @@ BY_KEY = {description.key: description for description in ENTITY_DESCRIPTIONS}
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("key", sorted(SENSORS))
-def test_state_icons_cover_every_option(key: str) -> None:
-    """Every enum option has an icon, and the description sets no static icon that would win over icons.json."""
-    description = BY_KEY[key]
-    assert description.icon is None, f"{key}: a static icon overrides icons.json"
-    assert set(SENSORS[key]["state"]) == set(description.options or []), key
-    assert SENSORS[key]["default"].startswith("mdi:")
+def test_state_icons_cover_every_option() -> None:
+    """Every enum option has an icon, and neither the description nor the icon property wins over icons.json."""
+    for key, icons in SENSORS.items():
+        description = BY_KEY[key]
+        assert description.icon is None, f"{key}: a static icon overrides icons.json"
+        assert get_dynamic_icon(key, next(iter(icons["state"]))) is None, f"{key}: a dynamic icon overrides icons.json"
+        assert set(icons["state"]) == set(description.options or []), key
+        assert icons["default"].startswith("mdi:"), key
 
 
 @pytest.mark.unit
@@ -44,13 +45,6 @@ def test_all_level_rating_volatility_sensors_are_in_icons_json() -> None:
         if key.endswith(("_price_level", "_price_rating", "_volatility")) and description.options
     }
     assert expected == set(SENSORS)
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("key", sorted(SENSORS))
-def test_icon_property_logic_leaves_these_to_icons_json(key: str) -> None:
-    """The dynamic icon helper returns nothing for them, so icons.json applies."""
-    assert get_dynamic_icon(key, next(iter(SENSORS[key]["state"]))) is None
 
 
 @pytest.mark.unit

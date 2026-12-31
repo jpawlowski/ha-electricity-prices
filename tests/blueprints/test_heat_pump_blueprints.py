@@ -19,6 +19,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
+from .clock import settle
+
 BLUEPRINTS = Path(__file__).parents[2] / "custom_components/electricity_prices/blueprints/automation/electricity_prices"
 LEVEL = "sensor.home_current_price_level"
 OUTLOOK = "sensor.home_price_outlook_1h"
@@ -73,12 +75,10 @@ async def _smart_boost(
 async def _pass(hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: int) -> None:
     """Let time pass; async_block_till_done() would wait for an automation that waits for the clock."""
     for _ in range(seconds):
-        for _ in range(30):
-            await asyncio.sleep(0)
+        await settle(hass)
         freezer.tick(timedelta(seconds=1))
         async_fire_time_changed(hass)
-    for _ in range(30):
-        await asyncio.sleep(0)
+    await settle(hass)
 
 
 async def _quarter(
@@ -98,8 +98,7 @@ async def _quarter(
         states.append((PERIOD, period, {}))
     for entity_id, state, attributes in states:
         hass.states.async_set(entity_id, state, attributes)
-        for _ in range(30):
-            await asyncio.sleep(0)
+        await settle(hass)
     await _pass(hass, freezer, 30)
 
 
@@ -244,12 +243,11 @@ async def test_smart_boost_whatever_changes_first(
         else:
             hass.states.async_set(entity_id, str(value))
 
-    async def settle() -> None:
+    async def pass_the_wait() -> None:
         for _ in range(4):
             freezer.tick(timedelta(seconds=6))
             async_fire_time_changed(hass)
-            for _ in range(30):
-                await asyncio.sleep(0)
+            await settle(hass)
 
     wrong = []
     for before, after in permutations(combinations, 2):
@@ -257,14 +255,14 @@ async def test_smart_boost_whatever_changes_first(
         for order in permutations(changes):
             for sensor, value in zip(sensors, before, strict=True):
                 write(sensor, value)
-            await settle()
+            await pass_the_wait()
             pump.messages.clear()
             del pump.targets[:-1]
 
             for entity_id, value in order:
                 write(entity_id, value)
                 await _pass(hass, freezer, gap)
-            await settle()
+            await pass_the_wait()
 
             was_boosting, boosting = _boosts(*before), _boosts(*after)
             messages = [] if was_boosting == boosting else ["boost" if boosting else "normal"]
@@ -342,8 +340,7 @@ async def test_smart_boost_uses_the_helper_as_it_is_when_it_acts(
 
     hass.states.async_set(OUTLOOK, "any", {"trend_value": 1})
     hass.states.async_set(LEVEL, "cheap")
-    for _ in range(30):
-        await asyncio.sleep(0)
+    await settle(hass)
     hass.states.async_set(helper, "24")
     await _pass(hass, freezer, 30)
 

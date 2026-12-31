@@ -24,9 +24,12 @@ if TYPE_CHECKING:
 VIEW = "01JTESTVIEW1"
 DURATION = "best_price_period_duration"
 PRICE = "current_interval_price"
+# Home and view, and number and switch, each once: what is particular to one of them does not depend on the other
 OVERRIDES = [
-    pytest.param("number", "best_price_flex_override", "set_value", {"value": 33}, id="number"),
-    pytest.param("switch", "best_price_enable_relaxation_override", "turn_off", {}, id="switch"),
+    pytest.param(
+        TEST_HOME_SUBENTRY_ID, "number", "best_price_flex_override", "set_value", {"value": 33}, id="number-of-a-home"
+    ),
+    pytest.param(VIEW, "switch", "best_price_enable_relaxation_override", "turn_off", {}, id="switch-of-a-view"),
 ]
 
 pytestmark = [
@@ -101,8 +104,7 @@ def calculations() -> Iterator[Mock]:
         yield detect
 
 
-@pytest.mark.parametrize("subentry_id", [TEST_HOME_SUBENTRY_ID, VIEW])
-@pytest.mark.parametrize(("platform", "key", "action", "data"), OVERRIDES)
+@pytest.mark.parametrize(("subentry_id", "platform", "key", "action", "data"), OVERRIDES)
 async def test_a_restored_override_counts_after_a_reload(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -162,8 +164,7 @@ async def test_all_overrides_together_cost_one_calculation(
     assert calculations.call_count == 1
 
 
-@pytest.mark.parametrize("subentry_id", [TEST_HOME_SUBENTRY_ID, VIEW])
-@pytest.mark.parametrize(("platform", "key", "action", "data"), OVERRIDES)
+@pytest.mark.parametrize(("subentry_id", "platform", "key", "action", "data"), OVERRIDES)
 async def test_the_option_counts_again_once_the_override_is_disabled(
     hass: HomeAssistant,
     entry: MockConfigEntry,

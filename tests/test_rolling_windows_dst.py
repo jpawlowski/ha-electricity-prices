@@ -86,22 +86,16 @@ def _coordinator() -> Mock:
     return Mock(data={"priceInfo": _intervals()})
 
 
-ANCHORS = pytest.mark.parametrize(
-    "anchor",
-    [SECOND_0215, FIRST_0215, MIDNIGHT_25TH, MIDNIGHT_26TH],
-    ids=["second_0215", "first_0215", "midnight_25th", "midnight_26th"],
-)
+ANCHORS = (SECOND_0215, FIRST_0215, MIDNIGHT_25TH, MIDNIGHT_26TH)
 
 
 @pytest.mark.unit
-@ANCHORS
-def test_enrichment_trailing_average_spans_24_real_hours(anchor: datetime) -> None:
+def test_enrichment_trailing_average_spans_24_real_hours() -> None:
     """The enrichment's trailing average covers the 96 quarter hours before the interval."""
-    expected = _expected(anchor - timedelta(hours=24), anchor)
+    for anchor in ANCHORS:
+        average = calculate_trailing_average_for_interval(_home(anchor), _intervals())
 
-    average = calculate_trailing_average_for_interval(_home(anchor), _intervals())
-
-    assert average == _mean(expected)
+        assert average == _mean(_expected(anchor - timedelta(hours=24), anchor)), anchor
 
 
 @pytest.mark.unit
@@ -120,7 +114,6 @@ def _mean(prices: list[float]) -> float:
 
 
 @pytest.mark.unit
-@ANCHORS
 @pytest.mark.parametrize(
     ("calculate", "aggregate", "start_offset"),
     [
@@ -134,13 +127,14 @@ def _mean(prices: list[float]) -> float:
     ids=["trailing_mean", "trailing_min", "trailing_max", "leading_mean", "leading_min", "leading_max"],
 )
 def test_24h_windows_span_24_real_hours(
-    anchor: datetime, calculate: Callable, aggregate: Callable[[list[float]], float], start_offset: timedelta
+    calculate: Callable, aggregate: Callable[[list[float]], float], start_offset: timedelta
 ) -> None:
     """Trailing and leading mean, minimum and maximum cover 24 real hours, the repeated hour included."""
-    start = anchor + start_offset
-    expected = _expected(start, start + timedelta(hours=24))
+    for anchor in ANCHORS:
+        start = anchor + start_offset
+        expected = _expected(start, start + timedelta(hours=24))
 
-    assert calculate(_intervals(), _home(anchor), time=_time(anchor)) == aggregate(expected)
+        assert calculate(_intervals(), _home(anchor), time=_time(anchor)) == aggregate(expected), anchor
 
 
 @pytest.mark.unit
@@ -159,22 +153,21 @@ def test_time_service_windows_span_24_real_hours(now: datetime) -> None:
 
 
 @pytest.mark.unit
-@ANCHORS
 @pytest.mark.parametrize(
     ("key", "start_offset"),
     [("trailing_price_average", BACK_24H), ("leading_price_average", timedelta(0))],
     ids=["trailing", "leading"],
 )
-def test_window_24h_attributes_count_96_intervals(anchor: datetime, key: str, start_offset: timedelta) -> None:
+def test_window_24h_attributes_count_96_intervals(key: str, start_offset: timedelta) -> None:
     """The trailing and leading 24 h sensors report 96 intervals and start where the window starts."""
-    now = anchor + timedelta(minutes=5)
-    start = anchor + start_offset
-    attributes: dict = {}
+    for anchor in ANCHORS:
+        start = anchor + start_offset
+        attributes: dict = {}
 
-    add_average_price_attributes(attributes, key, _coordinator(), time=_time(now))
+        add_average_price_attributes(attributes, key, _coordinator(), time=_time(anchor + timedelta(minutes=5)))
 
-    assert attributes["interval_count"] == len(_expected(start, start + timedelta(hours=24)))
-    assert dt_util.as_utc(attributes["timestamp"]) == max(start, FIRST)
+        assert attributes["interval_count"] == len(_expected(start, start + timedelta(hours=24))), anchor
+        assert dt_util.as_utc(attributes["timestamp"]) == max(start, FIRST), anchor
 
 
 @pytest.mark.unit

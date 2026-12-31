@@ -1,12 +1,13 @@
 """Shared test fixtures."""
 
 import asyncio
-from collections.abc import AsyncIterator, Iterator, Mapping
+from collections.abc import AsyncIterator, Generator, Iterator, Mapping
 import copy
 from datetime import datetime, timedelta
 from itertools import pairwise
 import os
 import sys
+import time
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
@@ -37,6 +38,10 @@ from homeassistant.util import dt as dt_util
 
 # slugify looks for unidecode first and searches the whole path again for every name with an umlaut or an ß.
 sys.modules.setdefault("unidecode", text_unidecode)
+
+# Of processor time, which other programs on the machine do not add to; the runners in CI need about twice that of a Mac
+SECONDS_PER_TEST = 15
+_STARTED = pytest.StashKey[float]()
 
 TEST_TOKEN = "test-access-token"
 TEST_USER_ID = "user-1"
@@ -89,6 +94,30 @@ _DAY_SHAPE = (
     (21, 0.308),
     (24, 0.201),
 )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Remember when a test began."""
+    item.stash[_STARTED] = time.process_time()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Generator[None, Any, Any]:
+    """Fail a test that takes too long, unless it is marked as slow with a reason."""
+    report = yield
+    used = time.process_time() - item.stash.get(_STARTED, time.process_time())
+    if call.when == "call" and report.passed:
+        slow = item.get_closest_marker("slow")
+        if slow and not slow.args:
+            report.outcome, report.longrepr = "failed", 'Say why it is slow: @pytest.mark.slow("reason")'
+        elif not slow and used > SECONDS_PER_TEST:
+            report.outcome = "failed"
+            report.longrepr = (
+                f"Took {used:.1f} s of processor time with its setup, more than {SECONDS_PER_TEST} s. "
+                "See .agents/instructions/electricity.tests.instructions.md"
+            )
+    return report
 
 
 def _day_price(quarter: int) -> tuple[float, str]:

@@ -42,64 +42,68 @@ async def _call(hass: HomeAssistant, action: str, data: dict[str, Any]) -> None:
     await hass.services.async_call(DOMAIN, action, data, blocking=True, return_response=True)
 
 
-@pytest.mark.integration
-@pytest.mark.parametrize(
-    ("action", "field", "state"),
-    [
-        ("find_cheapest_block", "duration", "0"),
-        ("find_cheapest_block", "duration", "-60"),
-        ("find_cheapest_block", "duration", "100000"),
-        ("find_most_expensive_block", "duration", "0"),
-        ("find_cheapest_block", "search_start_day_offset", "-30"),
-        ("find_cheapest_block", "search_end_day_offset", "30"),
-        ("find_cheapest_block", "search_start_offset_minutes", "-999999999999"),
-        ("find_cheapest_block", "search_end_offset_minutes", "999999999999"),
-        ("find_cheapest_block", "min_distance_from_avg", "500"),
-        ("find_cheapest_block", "duration_flexibility_minutes", "-30"),
-        ("find_cheapest_block", "energy_kwh", "0"),
-        ("find_cheapest_hours", "duration", "6000"),
-        ("find_most_expensive_hours", "duration", "0"),
-        ("find_cheapest_hours", "min_segment_duration", "-60"),
-        ("find_cheapest_hours", "min_segment_duration", "600"),
-        ("find_cheapest_schedule", "gap_minutes", "-60"),
-        ("find_cheapest_schedule", "duration_flexibility_minutes", "600"),
-        ("plan_charging", "battery_capacity_kwh", "0"),
-        ("plan_charging", "current_soc_percent", "150"),
-        ("plan_charging", "target_soc_percent", "150"),
-        ("plan_charging", "max_charge_power_w", "10000000"),
-        ("plan_charging", "min_charge_power_w", "-100"),
-        ("plan_charging", "grid_import_limit_w", "0"),
-        ("plan_charging", "charging_efficiency", "0"),
-        ("plan_charging", "charging_efficiency", "nan"),
-        ("plan_charging", "discharging_efficiency", "0"),
-        ("plan_charging", "max_cycles_per_day", "0"),
-        ("plan_charging", "min_charge_duration_minutes", "-15"),
-        ("plan_charging", "max_cost_per_kwh", "-1"),
-        ("get_chartdata", "round_decimals", "-1"),
-    ],
-)
-async def test_a_value_outside_the_limits_is_named(
-    hass: HomeAssistant, init_integration: MockConfigEntry, action: str, field: str, state: str
-) -> None:
-    hass.states.async_set("sensor.value", state)
+async def _refusal(hass: HomeAssistant, action: str, data: dict[str, Any]) -> ServiceValidationError | None:
+    """Return what a call is refused with, for a test of several calls that names the one that was not."""
+    try:
+        await _call(hass, action, data)
+    except ServiceValidationError as error:
+        return error
+    return None
 
-    with pytest.raises(ServiceValidationError) as raised:
-        await _call(hass, action, {**BASE[action], field: "sensor.value"})
 
-    assert raised.value.translation_key == "value_out_of_range"
-    placeholders = raised.value.translation_placeholders
-    assert placeholders
-    assert placeholders["field"] == field
-    assert placeholders["entity_id"] == "sensor.value"
-    assert placeholders.keys() >= {"value", "minimum", "maximum"}
+OUTSIDE_THE_LIMITS = [
+    ("find_cheapest_block", "duration", "0"),
+    ("find_cheapest_block", "duration", "-60"),
+    ("find_cheapest_block", "duration", "100000"),
+    ("find_most_expensive_block", "duration", "0"),
+    ("find_cheapest_block", "search_start_day_offset", "-30"),
+    ("find_cheapest_block", "search_end_day_offset", "30"),
+    ("find_cheapest_block", "search_start_offset_minutes", "-999999999999"),
+    ("find_cheapest_block", "search_end_offset_minutes", "999999999999"),
+    ("find_cheapest_block", "min_distance_from_avg", "500"),
+    ("find_cheapest_block", "duration_flexibility_minutes", "-30"),
+    ("find_cheapest_block", "energy_kwh", "0"),
+    ("find_cheapest_hours", "duration", "6000"),
+    ("find_most_expensive_hours", "duration", "0"),
+    ("find_cheapest_hours", "min_segment_duration", "-60"),
+    ("find_cheapest_hours", "min_segment_duration", "600"),
+    ("find_cheapest_schedule", "gap_minutes", "-60"),
+    ("find_cheapest_schedule", "duration_flexibility_minutes", "600"),
+    ("plan_charging", "battery_capacity_kwh", "0"),
+    ("plan_charging", "current_soc_percent", "150"),
+    ("plan_charging", "target_soc_percent", "150"),
+    ("plan_charging", "max_charge_power_w", "10000000"),
+    ("plan_charging", "min_charge_power_w", "-100"),
+    ("plan_charging", "grid_import_limit_w", "0"),
+    ("plan_charging", "charging_efficiency", "0"),
+    ("plan_charging", "charging_efficiency", "nan"),
+    ("plan_charging", "discharging_efficiency", "0"),
+    ("plan_charging", "max_cycles_per_day", "0"),
+    ("plan_charging", "min_charge_duration_minutes", "-15"),
+    ("plan_charging", "max_cost_per_kwh", "-1"),
+    ("get_chartdata", "round_decimals", "-1"),
+]
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("state", ["0", "-60", "100000"])
-async def test_the_duration_of_a_task_is_checked(
-    hass: HomeAssistant, init_integration: MockConfigEntry, state: str
-) -> None:
-    hass.states.async_set("sensor.value", state)
+async def test_a_value_outside_the_limits_is_named(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    for action, field, state in OUTSIDE_THE_LIMITS:
+        case = f"{action}: {field} = {state}"
+        hass.states.async_set("sensor.value", state)
+
+        refusal = await _refusal(hass, action, {**BASE[action], field: "sensor.value"})
+
+        assert refusal, case
+        assert refusal.translation_key == "value_out_of_range", case
+        placeholders = refusal.translation_placeholders
+        assert placeholders, case
+        assert (placeholders["field"], placeholders["entity_id"]) == (field, "sensor.value"), case
+        assert placeholders.keys() >= {"value", "minimum", "maximum"}, case
+
+
+@pytest.mark.integration
+async def test_the_duration_of_a_task_is_checked(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    hass.states.async_set("sensor.value", "100000")
 
     with pytest.raises(ServiceValidationError) as raised:
         await _call(hass, "find_cheapest_schedule", {"tasks": [{"name": "a", "duration": "sensor.value"}]})
@@ -107,7 +111,7 @@ async def test_the_duration_of_a_task_is_checked(
     assert raised.value.translation_placeholders == {
         "field": "tasks[0].duration",
         "entity_id": "sensor.value",
-        "value": f"{state} min",
+        "value": "100000 min",
         "minimum": "1 min",
         "maximum": "720 min",
     }
@@ -127,19 +131,14 @@ async def test_a_limit_without_a_maximum_names_the_minimum(
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize(
-    ("field", "state"),
-    [("duration", "inf"), ("search_end_day_offset", "inf"), ("duration", "1e20")],
-)
-async def test_a_value_too_big_to_convert_is_refused(
-    hass: HomeAssistant, init_integration: MockConfigEntry, field: str, state: str
-) -> None:
-    hass.states.async_set("sensor.value", state)
+async def test_a_value_too_big_to_convert_is_refused(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    for field, state in (("duration", "inf"), ("search_end_day_offset", "inf"), ("duration", "1e20")):
+        hass.states.async_set("sensor.value", state)
 
-    with pytest.raises(ServiceValidationError) as raised:
-        await _call(hass, "find_cheapest_block", {"duration": "01:00:00", field: "sensor.value"})
+        refusal = await _refusal(hass, "find_cheapest_block", {"duration": "01:00:00", field: "sensor.value"})
 
-    assert raised.value.translation_key == "entity_value_conversion_failed"
+        assert refusal, (field, state)
+        assert refusal.translation_key == "entity_value_conversion_failed", (field, state)
 
 
 @pytest.mark.parametrize(

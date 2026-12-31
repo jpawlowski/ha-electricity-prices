@@ -77,21 +77,15 @@ async def _resolve(
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("language", LANGUAGES)
-def test_every_label_is_translated(language: str) -> None:
-    """Each label the template uses exists in every language (no silent English fallback)."""
-    labels = _labels(language)
-    assert [key for key in LABEL_KEYS if key not in labels] == []
-    assert set(labels) == set(_labels("en"))
-    assert set(labels["notification"]) == set(_labels("en")["notification"])
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("language", LANGUAGES)
-def test_labels_have_no_ascii_quotes(language: str) -> None:
-    """Labels are inserted inside Jinja string literals and HTML attributes, where a quote breaks them."""
-    labels = {key: text for key, text in _labels(language).items() if isinstance(text, str)}
-    assert [key for key, text in labels.items() if "'" in text or '"' in text] == []
+def test_every_label_is_translated_and_has_no_ascii_quotes() -> None:
+    """Without one English would show; a quote breaks the Jinja string or HTML attribute the label is put into."""
+    for language in LANGUAGES:
+        labels = _labels(language)
+        assert [key for key in LABEL_KEYS if key not in labels] == [], language
+        assert set(labels) == set(_labels("en")), language
+        assert set(labels["notification"]) == set(_labels("en")["notification"]), language
+        texts = {key: text for key, text in labels.items() if isinstance(text, str)}
+        assert [key for key, text in texts.items() if "'" in text or '"' in text] == [], language
 
 
 @pytest.mark.unit

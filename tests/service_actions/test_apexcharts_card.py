@@ -198,22 +198,21 @@ async def test_period_and_resolution_cannot_both_switch() -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("language", ["de", "en", "nb", "nl", "sv"])
-def test_missing_cards_notification_fills_every_placeholder(language: str) -> None:
+def test_missing_cards_notification_fills_every_placeholder() -> None:
     """The notice lists the cards with their Marketplace links and leaves no placeholder behind."""
-    texts = json.loads((CUSTOM_TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8"))
 
-    def lookup(path: list[str], _language: str) -> Any:
-        node: Any = texts
+    def lookup(path: list[str], language: str) -> Any:
+        node: Any = json.loads((CUSTOM_TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8"))
         for key in path:
             node = node[key]
         return node
 
     card = f"- [apexcharts-card]({notifications.CUSTOM_CARDS['apexcharts-card']})"
-    with patch.object(notifications, "get_translation", side_effect=lookup):
-        message = notifications.missing_cards_notification(language, [card])["message"]
-
-    assert card in message
     assert "redirect/marketplace_repository/" in card
-    assert "Marketplace" in message.replace(card, "")
-    assert not re.search(r"\{\w+\}", message)
+    for language in ("de", "en", "nb", "nl", "sv"):
+        with patch.object(notifications, "get_translation", side_effect=lookup):
+            message = notifications.missing_cards_notification(language, [card])["message"]
+
+        assert card in message, language
+        assert "Marketplace" in message.replace(card, ""), language
+        assert not re.search(r"\{\w+\}", message), language

@@ -6,7 +6,6 @@ small model that follows the last command that got through and counts its own mo
 gives the same days again.
 """
 
-import asyncio
 from collections.abc import AsyncGenerator
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -26,6 +25,8 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import dump
 
+from .clock import settle
+
 BLUEPRINT = (
     Path(__file__).parents[2]
     / "custom_components/electricity_prices/blueprints/automation/electricity_prices/home_battery.yaml"
@@ -33,6 +34,8 @@ BLUEPRINT = (
 CAPACITY, RESERVE, CONSUMPTION, POWER, ONE_WAY, PAID_FOR_FEEDING = 2.0, 10.0, 200, 800, 0.75**0.5, 0.08
 DAYS = 2
 STATES = ("normal", "hold", "charge", "feed")
+# Between them: every kind of day, with and without sun, charging, feeding in, failing commands and late prices
+ALWAYS = {3, 4, 10, 14}
 
 
 @pytest.fixture(autouse=True)
@@ -140,18 +143,11 @@ class Run:
         self.device = call.service
         self.hass.states.async_set("sensor.device", call.service)
 
-    async def _settle(self) -> None:
-        for _ in range(100):
-            await asyncio.sleep(0)
-            # Nothing is left to run at this moment; the remaining rounds would only cost time.
-            if not asyncio.get_running_loop()._ready:  # noqa: SLF001 - asyncio has no public way to ask
-                break
-
     async def _wait(self, minutes: int) -> None:
         for _ in range(minutes):
             self.freezer.tick(timedelta(minutes=1))
             async_fire_time_changed(self.hass)
-            await self._settle()
+            await settle(self.hass)
 
     def _advice(self, quarter: int, soc: float) -> State:
         """Return what the sensor of the battery would recommend."""
@@ -192,16 +188,16 @@ class Run:
         elif self.paused and rng.random() < 0.4:
             self.paused = False
         self.hass.states.async_set("input_boolean.p", "on" if self.paused else "off")
-        await self._settle()
+        await settle(self.hass)
         # A recommendation that is missing for the whole quarter hour now and then
         missing = rng.random() < 0.04
         soc = max(0.0, min(100.0, self.with_plan.soc + rng.uniform(-1, 1)))
         advice = self._advice(quarter, soc).value
         self.hass.states.async_set("sensor.recommendation", "unavailable" if missing else advice)
-        await self._settle()
+        await settle(self.hass)
         if rng.random() < 0.01:
             await self.hass.services.async_call("automation", "reload", blocking=False)
-            await self._settle()
+            await settle(self.hass)
         await self._wait(12)
 
         wanted = "hold" if self.paused else "normal" if missing else advice
@@ -229,7 +225,10 @@ class Run:
 
 
 @pytest.mark.timeout(120)
-@pytest.mark.parametrize("seed", range(16))
+@pytest.mark.slow("plans the battery anew in each of 192 quarter hours")
+@pytest.mark.parametrize(
+    "seed", [pytest.param(seed, marks=() if seed in ALWAYS else pytest.mark.exhaustive) for seed in range(16)]
+)
 async def test_random_days_keep_the_promises(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, seed: int
 ) -> None:

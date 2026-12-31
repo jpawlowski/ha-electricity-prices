@@ -1,6 +1,7 @@
 """Large isolated spikes are smoothed, clusters, steps and ramps are not."""
 
 from datetime import datetime, timedelta
+from itertools import product
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -79,16 +80,13 @@ def test_one_large_spike_does_not_cut_a_period(*, reverse_sort: bool, phase: flo
     assert period["price_mean"] == pytest.approx(sum(prices) / 1200, abs=1e-4)
 
 
-@pytest.mark.parametrize("spike", [22.0, 24.0, 35.0, 55.0])
-@pytest.mark.parametrize("after", [3, 4, 6, 20])
-def test_spike_is_smoothed_wherever_it_lies(spike: float, after: int) -> None:
+def test_spike_is_smoothed_wherever_it_lies() -> None:
     """How many intervals follow the spike does not matter, from three on."""
     flat = [20.0 + NOISE[i % 6] for i in range(20)]
-    prices = [10.0, 60.0, *flat, spike, *flat[:after]]
+    for spike, after in product((22.0, 24.0, 35.0, 55.0), (3, 4, 6, 20)):
+        smoothed = _smoothed([10.0, 60.0, *flat, spike, *flat[:after]])
 
-    smoothed = _smoothed(prices)
-
-    assert smoothed[22] == pytest.approx(20.0, abs=0.3)
+        assert smoothed.get(22) == pytest.approx(20.0, abs=0.3), f"{spike} ct, {after} after it"
 
 
 def test_documented_example() -> None:
@@ -98,7 +96,6 @@ def test_documented_example() -> None:
     assert _smoothed(_embedded(pattern)) == {PATTERN_START + 3: pytest.approx(18.83, abs=0.01)}
 
 
-@pytest.mark.parametrize("tail", [0, 20], ids=["end-of-the-data", "middle-of-the-data"])
 @pytest.mark.parametrize(
     "pattern",
     [
@@ -118,11 +115,12 @@ def test_documented_example() -> None:
         pytest.param([20.0 + 3.0 * i for i in range(10)], id="steep-ramp"),
     ],
 )
-def test_no_isolated_spike_is_kept(pattern: list[float], tail: int) -> None:
-    """Clusters, zigzag, steps and ramps are real prices, at the end of the data as well."""
-    prices = _embedded(pattern)[: PATTERN_START + len(pattern)] + [pattern[-1]] * tail
+def test_no_isolated_spike_is_kept(pattern: list[float]) -> None:
+    """Clusters, zigzag, steps and ramps are real prices, in the middle and at the end of the data."""
+    prices = _embedded(pattern)[: PATTERN_START + len(pattern)]
 
     assert not _smoothed(prices)
+    assert not _smoothed(prices + [pattern[-1]] * 20)
 
 
 def test_spike_on_a_gentle_slope() -> None:
@@ -140,14 +138,13 @@ def test_daily_extreme_is_kept(extreme: float) -> None:
     assert PATTERN_START + 3 not in _smoothed(_embedded(pattern))
 
 
-@pytest.mark.parametrize("reverse_sort", [None, False, True])
-@pytest.mark.parametrize("sign", [1, -1], ids=["minimum", "maximum"])
 @pytest.mark.parametrize("extreme", [-5.0, -0.5, 0.0])
-def test_daily_extreme_at_or_below_zero_is_kept(extreme: float, sign: int, *, reverse_sort: bool | None) -> None:
+def test_daily_extreme_at_or_below_zero_is_kept(extreme: float) -> None:
     """A negative or zero price that is the minimum or the maximum of its day is never smoothed."""
-    prices = [extreme + sign * offset for offset in (30.0, 15.0, 15.2, 14.9, 0.0, 15.1, 14.8, 15.0, 25.0)]
+    for sign, reverse_sort in product((1, -1), (None, False, True)):
+        prices = [extreme + sign * offset for offset in (30.0, 15.0, 15.2, 14.9, 0.0, 15.1, 14.8, 15.0, 25.0)]
 
-    assert 4 not in _smoothed(prices, reverse_sort=reverse_sort)
+        assert 4 not in _smoothed(prices, reverse_sort=reverse_sort), (sign, reverse_sort)
 
 
 @pytest.mark.parametrize(
@@ -176,14 +173,12 @@ def test_negative_daily_minimum_in_a_phase(
 
 
 @pytest.mark.parametrize("base", [20.0, 100.0, 0.0], ids=["eur", "nok-sek", "free"])
-@pytest.mark.parametrize(
-    ("deviation", "smoothed"), [(0.01, False), (0.4, False), (-0.4, False), (0.6, True), (-0.6, True)]
-)
-def test_tiny_deviation_on_flat_prices_is_no_spike(base: float, deviation: float, *, smoothed: bool) -> None:
+def test_tiny_deviation_on_flat_prices_is_no_spike(base: float) -> None:
     """Among equal prices, a difference below half a cent or øre is noise."""
-    prices = [base - 10, base + 40, *[base] * 5, base + deviation, *[base] * 5]
+    for deviation, smoothed in ((0.01, False), (0.4, False), (-0.4, False), (0.6, True), (-0.6, True)):
+        prices = [base - 10, base + 40, *[base] * 5, base + deviation, *[base] * 5]
 
-    assert (7 in _smoothed(prices)) is smoothed
+        assert (7 in _smoothed(prices)) is smoothed, deviation
 
 
 def test_flat_prices_around_zero() -> None:

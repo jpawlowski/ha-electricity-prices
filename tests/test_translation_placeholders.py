@@ -44,17 +44,17 @@ def _locale_files() -> list[Path]:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("path", _locale_files(), ids=lambda p: p.stem)
-def test_no_icu_escape_before_a_brace(path: Path) -> None:
+def test_no_icu_escape_before_a_brace() -> None:
     """No string may quote a brace, which would suppress substitution in the UI."""
     offenders = [
-        (key, value)
+        (path.stem, key, value)
+        for path in _locale_files()
         for key, value in _strings(json.loads(path.read_text(encoding="utf-8")))
         if ICU_ESCAPE.search(value)
     ]
 
     assert not offenders, (
-        f"{path.name}: ICU would treat these quotes as escapes and print the placeholder "
+        f"ICU would treat these quotes as escapes and print the placeholder "
         f"name instead of its value - use typographic quotes: {offenders}"
     )
 
@@ -93,13 +93,13 @@ SHARED_STEPS = (
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("path", _locale_files(), ids=lambda p: p.stem)
-def test_the_dialog_of_a_home_has_the_texts_of_the_setup(path: Path) -> None:
+def test_the_dialog_of_a_home_has_the_texts_of_the_setup() -> None:
     """Home Assistant keeps the texts of the two flows apart, and they must not drift."""
-    texts = json.loads(path.read_text(encoding="utf-8"))
-    setup, home = texts["config"], texts["config_subentries"]["home"]
+    for path in _locale_files():
+        texts = json.loads(path.read_text(encoding="utf-8"))
+        setup, home = texts["config"], texts["config_subentries"]["home"]
+        shared_errors = home["error"].keys() & setup["error"].keys()
 
-    assert {step: home["step"][step] for step in SHARED_STEPS} == {step: setup["step"][step] for step in SHARED_STEPS}
-    shared_errors = home["error"].keys() & setup["error"].keys()
-    assert {key: home["error"][key] for key in shared_errors} == {key: setup["error"][key] for key in shared_errors}
-    assert home["progress"]["check_token"] == setup["progress"]["check_token"]
+        assert [step for step in SHARED_STEPS if home["step"][step] != setup["step"][step]] == [], path.stem
+        assert [key for key in shared_errors if home["error"][key] != setup["error"][key]] == [], path.stem
+        assert home["progress"]["check_token"] == setup["progress"]["check_token"], path.stem
