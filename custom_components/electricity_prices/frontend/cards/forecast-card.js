@@ -632,7 +632,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const periods = homePeriods(this._hass, entities, stateObj);
     const now = Date.now();
     const calendar = homeCalendar(this._hass, stateObj, this._timeZone());
-    const { zone, dateOf, weekday, clock, clockLong, hourTag } = calendar;
+    const { zone, dateOf, weekday, clock, clockLong } = calendar;
     const today = dateOf(now);
     const yesterday = dateOf(dayBounds(today, zone)[0] - 1);
     // The parts of the day reach back as far as the hours (scroll back to see them); four show at
@@ -781,7 +781,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // What this card shows in its strips (all sections of a compact card), for the legends of
     // the other cards on the tab
     this._legendShows = { sections: [], marks: [] };
-    const hourName = (block) => hourTag(Date.parse(block.start));
+    const hourName = (block) => clock.format(new Date(block.start));
     // The hours' strip, built once: also where it isn't drawn, as "now" opens the details of the
     // hour running now
     let hoursHtml;
@@ -3029,7 +3029,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         }
         <div class="zgraph">${graph}${ref}${index === slots.length - 1 ? offReference : ""}</div>
         <span class="zmark">${here.map((x) => `<span class="${x.kind}">${extremeIcon(x.kind)}</span>`).join("")}</span>
-        <span class="zlabel">${label(slot, index, isNow)}</span>
+        <span class="zlabel">${label(slot, isNow)}</span>
         <div class="mark${segments ? " has" : ""}">${segments}</div>
       </div>`;
     });
@@ -3037,7 +3037,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // hours to pick): those would be hidden inside an image
     const interactive = Boolean(drill || pick) || bands.includes("data-drill");
     const image = interactive ? "" : ` role="img" aria-label="${spoken.join("; ")}"`;
-    const html = `<figure class="zoom${dense ? " dense" : ""}${offDirection ? " ref-off" : ""}"${image}><div class="zplot">${columns.join(
+    const html = `<figure class="zoom${dense ? " dense" : slots.length > 8 ? " is-tight" : ""}${offDirection ? " ref-off" : ""}"${image}><div class="zplot">${columns.join(
       ""
     )}</div>${bands}</figure>`;
     return { html, marks: [...marks] };
@@ -3466,12 +3466,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const pickKey = `${info.kind}|${block.start}`;
     if (this._picked && this._picked.key !== pickKey) this._picked = undefined;
     const picked = this._picked && this._picked.start;
-    const shortClock = calendar.clock;
     const chart = this._zoomChart(slots, {
       format: slotFormat,
       reference: info.reference,
-      label: (slot, i, isNow) =>
-        ranged ? calendar.hourTag(slot.start) : isNow ? t.now : shortClock.format(new Date(slot.start)),
+      label: (slot, isNow) => (isNow && !ranged ? t.now : calendar.clock.format(new Date(slot.start))),
       drill: ranged ? (slot) => this._hourDetail(slot.start) : undefined,
       // A quarter hour of an hour can be picked: what it costs against the hour, the day and now
       pick: ranged ? undefined : { selected: picked },

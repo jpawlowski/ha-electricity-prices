@@ -422,11 +422,11 @@ export const STYLE = `
   .period-badge.peak { --badge: var(--error-color, #db4437); }
   .period-badge.feed_in { --badge: var(--electricity-prices-feed-in-color, #1e88e5); }
   /* Centered on the top right corner of the highlighted column, like a badge on an app icon:
-     out of the flow, it takes no room. In a strip, its top on the column's top instead (above it
-     is the day row, where the day's name runs across the columns) and 3 px further out, so its
-     ring stays clear of the hour's name ("Now") in a 40 px column */
+     out of the flow, it takes no room. In a strip, its top just above the column's top instead
+     (further up is the day row, where the day's name runs across the columns) and 3 px further
+     out, so its ring stays clear of "Now" and of the next hour's time in a 40 px column */
   .col > .period-badge, .zcol > .period-badge { position: absolute; top: -9px; right: -9px; z-index: 1; }
-  .col > .period-badge { top: 0; right: -12px; }
+  .col > .period-badge { top: -4px; right: -12px; }
   .dense .zcol > .period-badge { top: -7px; right: -7px; width: 14px; height: 14px; }
   .dense .zcol > .period-badge svg { width: 10px; height: 10px; }
   /* Beside "Today", floating: the row keeps its height */
@@ -717,10 +717,10 @@ export const STYLE = `
   .facts dt { color: var(--secondary-text-color); }
   .facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   /* The zoom: bars as in the hour strip, on a quiet panel */
-  .zoom { margin: 0; padding: 8px 8px 10px; border-radius: 12px; background: rgba(127, 127, 127, 0.07); }
+  .zoom { min-width: 0; margin: 0; padding: 8px 8px 10px; border-radius: 12px; background: rgba(127, 127, 127, 0.07); }
   .zplot { display: flex; gap: 6px; }
   .zcol { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; row-gap: 4px;
-          grid-template-rows: 16px 112px 14px 14px 3px; padding: 6px 0; border-radius: 10px; }
+          grid-template: 16px 112px 14px 14px 3px / minmax(0, 1fr); padding: 6px 0; border-radius: 10px; }
   .zcol.current { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12); }
   /* An hour that opens its own details */
   .zcol.drill, .zcol[data-pick] { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -763,6 +763,9 @@ export const STYLE = `
   .zmark .high { color: var(--electricity-prices-high-color, var(--error-color, #db4437)); }
   .zlabel { font-size: var(--ha-font-size-s, 12px); line-height: 14px; white-space: nowrap; color: var(--secondary-text-color); }
   .zcol.current .zlabel { color: var(--primary-text-color); font-weight: var(--ha-font-weight-bold, 600); }
+  /* Nine hours: a night in which the clocks go back */
+  .zoom.is-tight { padding-left: 2px; padding-right: 2px; }
+  .zoom.is-tight .zlabel { font-size: var(--ha-font-size-xs, 10px); }
   /* A whole day: narrow bars, a label every third hour, the parts of the day below */
   .dense .zplot { gap: 2px; }
   .dense .zcol { grid-template-rows: 96px 12px 12px 3px; padding: 4px 0; border-radius: 4px; }
