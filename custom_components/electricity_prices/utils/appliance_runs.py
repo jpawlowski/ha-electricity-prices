@@ -49,6 +49,27 @@ def appliance_schema(fields: dict[Any, Any]) -> probatio.All:
     )
 
 
+def estimate_schema(fields: dict[Any, Any]) -> probatio.All:
+    """Return the schema of a question about one appliance, or about the one of a kind used last."""
+    return probatio.All(
+        probatio.Schema({**APPLIANCE_FIELDS, **fields}),
+        cv.has_at_least_one_key(ATTR_DEVICE, ATTR_NAME, ATTR_TYPE),
+        cv.has_at_most_one_key(ATTR_DEVICE, ATTR_NAME),
+    )
+
+
+def used_last(recorded: dict[str, Any], appliance_type: str) -> str | None:
+    """Return the key of the appliance of a kind whose run was recorded last."""
+    return next((key for key in reversed(recorded) if recorded[key]["type"] == appliance_type), None)
+
+
+def described(key: str | None) -> dict[str, str | None]:
+    """Return an appliance the way a caller names it."""
+    device = key.removeprefix(_DEVICE) if key and key.startswith(_DEVICE) else None
+    name = key.removeprefix("name:") if key and not device else None
+    return {ATTR_DEVICE: device, ATTR_NAME: name}
+
+
 def appliance_key(data: dict[str, Any]) -> str:
     """Return what the store knows the appliance of a call by."""
     if device_id := data.get(ATTR_DEVICE):

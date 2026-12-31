@@ -7941,7 +7941,7 @@
         },
         "appliance_type": {
           "name": "Kind of appliance",
-          "description": "Used for the usual value while nothing is recorded."
+          "description": "Used for the usual value while nothing is recorded. Without a device and a name, the appliance of this kind recorded last answers."
         }
       }
     },

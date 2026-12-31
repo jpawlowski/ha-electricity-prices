@@ -7941,7 +7941,7 @@
         },
         "appliance_type": {
           "name": "Soort apparaat",
-          "description": "Bepaalt de gebruikelijke waarde zolang er niets is vastgelegd."
+          "description": "Bepaalt de gebruikelijke waarde zolang er niets is vastgelegd. Zonder apparaat en naam antwoordt het laatst geregistreerde apparaat van dit soort."
         }
       }
     },

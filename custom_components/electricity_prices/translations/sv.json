@@ -7941,7 +7941,7 @@
         },
         "appliance_type": {
           "name": "Typ av apparat",
-          "description": "Bestämmer det vanliga värdet så länge inget är registrerat."
+          "description": "Bestämmer det vanliga värdet så länge inget är registrerat. Utan enhet och namn svarar den senast registrerade apparaten av det här slaget."
         }
       }
     },

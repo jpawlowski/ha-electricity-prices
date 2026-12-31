@@ -209,3 +209,23 @@ async def test_names_that_name_nothing_are_turned_down(hass: HomeAssistant, data
     """With a message about the field, not a crash."""
     with pytest.raises(probatio.Invalid):
         await _call(hass, "record_appliance_run", **data, **RUN)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_the_appliance_of_a_kind_used_last_answers_for_the_kind(hass: HomeAssistant) -> None:
+    """A washer asks how long the dryer takes without knowing which dryer."""
+    nothing = await _call(hass, "get_appliance_estimate", appliance_type="dryer")
+    assert (nothing["source"], nothing["duration_minutes"], nothing["appliance_name"]) == ("typical", 150, None)
+
+    for name, hours in (("Old", 1), ("New", 2)):
+        await _call(
+            hass,
+            "record_appliance_run",
+            appliance_name=name,
+            appliance_type="dryer",
+            energy_kwh=1.5,
+            duration={"hours": hours},
+        )
+    answer = await _call(hass, "get_appliance_estimate", appliance_type="dryer")
+    assert (answer["appliance_name"], answer["duration_minutes"], answer["source"]) == ("new", 120, "appliance")
+    assert answer["appliance_device_id"] is None
