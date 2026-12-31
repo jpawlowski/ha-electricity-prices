@@ -18,6 +18,7 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml_dict
+from tests.blueprints.memory import async_setup_memory, async_stop_memory, remembered
 
 BLUEPRINTS = Path(__file__).parents[2] / "custom_components/electricity_prices/blueprints/automation/electricity_prices"
 FAMILY = ("home_connect_local", "home_connect_alt", "home_connect", "smart_plug")
@@ -28,7 +29,6 @@ CONNECTION = "binary_sensor.connection"
 OPERATION = "sensor.operation_state"
 RUNTIME = "sensor.runtime"
 PROGRAM = "select.programs"
-MEMORY = "input_text.memory"
 PLUG = "switch.plug"
 POWER = "sensor.plug_power"
 ALT = "BSH.Common.EnumType.OperationState."
@@ -40,6 +40,7 @@ async def stop_automation(hass: HomeAssistant) -> AsyncGenerator[None]:
     yield
     if hass.services.has_service("automation", "turn_off"):
         await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    await async_stop_memory(hass)
 
 
 async def tick_through(
@@ -116,8 +117,6 @@ async def _setup(
     freezer: FrozenDateTimeFactory,
     blueprint: str,
     inputs: dict[str, object],
-    *,
-    memory_max: int = 255,
 ) -> Home:
     await hass.config.async_set_time_zone("Europe/Berlin")
     freezer.move_to("2026-12-14T22:00:00+01:00")
@@ -168,7 +167,7 @@ async def _setup(
     phone_id = _device(hass, "mobile_app", "Phone")
     home.messages = async_mock_service(hass, "notify", "mobile_app_phone")
 
-    assert await async_setup_component(hass, "input_text", {"input_text": {"memory": {"max": memory_max}}})
+    await async_setup_memory(hass)
     assert await async_setup_component(
         hass,
         "automation",
@@ -566,7 +565,7 @@ async def test_a_dropout_near_the_end_still_counts_the_load(
 ) -> None:
     """A lost connection resets when the state changed, not when the wash started."""
     values = async_mock_service(hass, "input_number", "set_value")
-    home = await _series(hass, tmp_path, freezer, 2, memory_helper="input_text.memory")
+    home = await _series(hass, tmp_path, freezer, 2)
 
     await home.set(OPERATION, f"{ALT}Ready")
     await home.set(OPERATION, f"{ALT}Run")
@@ -663,7 +662,7 @@ async def test_no_reminder_while_the_door_stands_open(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """A door that was opened unnoticed means the laundry is out."""
-    home = await _night(hass, tmp_path, freezer, appliance_type="washing_machine", memory_helper=MEMORY)
+    home = await _night(hass, tmp_path, freezer, appliance_type="washing_machine")
     hass.states.async_set(DOOR, "off")
     await home.set(REMOTE, "on")
     await home.set(OPERATION, f"{ALT}Run")
@@ -679,7 +678,7 @@ async def test_home_connect_alt_dishwasher_that_switches_itself_off_still_remind
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """Inactive with the door closed means the dishes are still inside."""
-    home = await _night(hass, tmp_path, freezer, memory_helper=MEMORY)
+    home = await _night(hass, tmp_path, freezer)
     hass.states.async_set(DOOR, "off")
     await home.set(REMOTE, "on")
     await home.set(OPERATION, f"{ALT}Run")
@@ -764,7 +763,7 @@ async def test_home_connect_alt_announces_a_dryer_once_when_anti_crease_starts(
         tmp_path,
         freezer,
         "home_connect_alt",
-        {**ALT_INPUTS, "appliance_type": "dryer", "memory_helper": "input_text.memory", "process_phase_sensor": phase},
+        {**ALT_INPUTS, "appliance_type": "dryer", "process_phase_sensor": phase},
     )
 
     async def send(state: str) -> None:
@@ -811,7 +810,7 @@ async def test_home_connect_alt_dishwasher_learns_the_duration_after_the_start(
         tmp_path,
         freezer,
         "home_connect_alt",
-        {**inputs, "finish_sensor": finish, "must_finish_by": "05:00:00", "memory_helper": "input_text.memory"},
+        {**inputs, "finish_sensor": finish, "must_finish_by": "05:00:00"},
     )
 
     async def start_program(call: ServiceCall) -> None:
@@ -865,7 +864,7 @@ async def test_the_duration_shown_as_a_program_starts_is_learned(
         tmp_path,
         freezer,
         blueprint,
-        {**inputs, "door_sensor": door, "finish_sensor": finish, "memory_helper": MEMORY},
+        {**inputs, "door_sensor": door, "finish_sensor": finish},
     )
 
     hass.states.async_set(finish, (dt_util.utcnow() + timedelta(hours=3, minutes=35)).isoformat())
@@ -1032,7 +1031,7 @@ async def test_a_cancelled_program_is_forgotten(
     hass.states.async_set(REMOTE, "off")
     hass.states.async_set(OPERATION, ready)
     hass.states.async_set(PROGRAM, "Dishcare.Dishwasher.Program.Eco50")
-    inputs = {**ALT_INPUTS, "door_sensor": door, "memory_helper": MEMORY}
+    inputs = {**ALT_INPUTS, "door_sensor": door}
     del inputs["runtime_sensor"]
     if blueprint == "home_connect":
         del inputs["program_entity"]
@@ -1046,11 +1045,11 @@ async def test_a_cancelled_program_is_forgotten(
     await home.set(REMOTE, "on")
     await home.set(door, "off" if door == DOOR else "closed")
     await home.wait(4)
-    assert float(hass.states.get(MEMORY).state.split(";")[7]) == 1
+    assert remembered(hass)[7] == 1
 
     await home.set(OPERATION, ready)
 
-    assert float(hass.states.get(MEMORY).state.split(";")[7]) == 0
+    assert remembered(hass)[7] == 0
 
 
 async def test_smart_plug_takes_old_reminders_off_the_phones_that_get_no_plan(
@@ -1074,7 +1073,7 @@ async def test_smart_plug_takes_old_reminders_off_the_phones_that_get_no_plan(
 
 
 async def _setup_plug(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, memory_max: int = 255, **inputs: object
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, **inputs: object
 ) -> tuple[Home, list[ServiceCall]]:
     switched: list[ServiceCall] = []
 
@@ -1093,43 +1092,11 @@ async def _setup_plug(
         {
             "appliance_type": "washing_machine",
             "appliance_switch": PLUG,
-            "memory_helper": MEMORY,
             "plan_button": "input_button.plan",
             **inputs,
         },
-        memory_max=memory_max,
     )
     return home, switched
-
-
-async def test_smart_plug_does_nothing_with_a_small_memory_helper(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
-) -> None:
-    """The planned start lives in the helper, so a rejected write would lose it."""
-    home, switched = await _setup_plug(hass, tmp_path, freezer, memory_max=100)
-    notifications = async_mock_service(hass, "persistent_notification", "create")
-
-    await home.set("input_button.plan", "2026-12-14T21:00:00+00:00")
-
-    assert "255" in notifications[0].data["message"]
-    assert notifications[0].data["notification_id"] == f"electricity_prices_memory_{PLUG}"
-    assert home.searches == []
-    assert switched == []
-
-
-@pytest.mark.parametrize(("fields", "starts"), [(2, False), (11, True), (14, False)])
-async def test_smart_plug_reads_only_a_memory_of_its_own_length(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, fields: int, starts: bool
-) -> None:
-    """Any other text belongs to another blueprint and must not switch anything on."""
-    home, switched = await _setup_plug(hass, tmp_path, freezer)
-    due = int(dt_util.now().timestamp()) + 60
-    memory = [due, due + 3600] + [0] * (fields - 2)
-
-    await home.set(MEMORY, ";".join(str(value) for value in memory))
-    await home.wait(301)
-
-    assert bool(switched) is starts
 
 
 async def test_smart_plug_plans_switches_on_and_reports_the_end(
@@ -1427,7 +1394,7 @@ async def test_shared_texts_are_identical_in_every_appliance_blueprint() -> None
         # Only Home Connect has a preview to confirm, a start by hand to catch and a delayed program.
         missing = (
             {"confirm", "by_hand_title", "by_hand", "by_hand_cancelled", "by_hand_not_cancelled"}
-            | {"not_delayed", "ran_at_once", "assumed"}
+            | {"not_delayed", "ran_at_once", "assumed", "forgotten"}
             if name == "smart_plug"
             else set()
         )

@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from tests.blueprints.memory import async_setup_memory, async_stop_memory, values
 
 from .test_appliance_blueprints import BLUEPRINTS, tick_through
 
@@ -27,7 +28,6 @@ CHEAP_NIGHT = datetime(2026, 12, 16, 2, 0, tzinfo=BERLIN)
 DEADLINE = datetime(2026, 12, 16, 7, 0, tzinfo=BERLIN)
 LATEST = DEADLINE - timedelta(hours=2)
 CHARGER = "switch.charger"
-WAITING = "input_boolean.ev_waiting"
 
 
 @pytest.fixture(autouse=True)
@@ -36,6 +36,7 @@ async def stop_automation(hass: HomeAssistant) -> AsyncGenerator[None]:
     yield
     if hass.services.has_service("automation", "turn_off"):
         await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    await async_stop_memory(hass)
 
 
 class Charger:
@@ -68,6 +69,9 @@ async def _setup(
     await hass.config.async_set_time_zone("Europe/Berlin")
     freezer.move_to(PLAN - timedelta(minutes=1))
     charger = Charger()
+    # A test that reads them has registered its own already.
+    if not hass.services.has_service("persistent_notification", "create"):
+        async_mock_service(hass, "persistent_notification", "create")
     charger.level = level
     charger.shortened = shortened
     charger.none = none
@@ -129,7 +133,7 @@ async def _setup(
 
     hass.services.async_register("notify", "phone", notify)
     hass.states.async_set(CHARGER, "off")
-    assert await async_setup_component(hass, "input_boolean", {"input_boolean": {"ev_waiting": {}}})
+    await async_setup_memory(hass)
     assert await async_setup_component(
         hass,
         "automation",
@@ -143,7 +147,6 @@ async def _setup(
                         "plan_time": "10:00:00",
                         "charge_duration": "02:00:00",
                         "search_start": "10:00:00",
-                        "waiting_helper": WAITING,
                         "notify_service": "notify.phone",
                         **inputs,
                     },
@@ -175,11 +178,11 @@ async def test_charging_waits_for_the_night(
     charger = await _setup(hass, tmp_path, freezer)
     await _to(hass, freezer, PLAN + timedelta(hours=3))
     assert not charger.on
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
 
     if publish:
         await _publish(hass, freezer, charger)
-        assert hass.states.get(WAITING).state == "off"
+        assert not values(hass).get("waiting")
         start = CHEAP_NIGHT
     else:
         start = LATEST
@@ -230,7 +233,7 @@ async def test_a_search_that_fails_while_waiting_changes_nothing(
     charger = await _setup(hass, tmp_path, freezer)
     charger.fail = True
     await _publish(hass, freezer, charger)
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
 
     charger.fail = False
     await _publish(hass, freezer, charger)
@@ -251,7 +254,7 @@ async def test_it_charges_in_time_when_the_action_keeps_failing(
     assert _told(charger, "could not be read")
     await _to(hass, freezer, DEADLINE + timedelta(minutes=5))
     assert hass.states.get(CHARGER).state == "off"
-    assert hass.states.get(WAITING).state == "off"
+    assert not values(hass).get("waiting")
 
 
 async def test_a_charger_on_for_a_moment_is_no_charge(
@@ -306,7 +309,7 @@ async def test_a_cheap_time_among_the_known_prices_is_charged_in(
 ) -> None:
     """A cheap hour before the publication is not passed over."""
     charger = await _setup(hass, tmp_path, freezer, level="cheap")
-    assert hass.states.get(WAITING).state == "off"
+    assert not values(hass).get("waiting")
     await _to(hass, freezer, PLAN + timedelta(hours=1, minutes=5))
 
     assert len(charger.on) == 1
@@ -367,7 +370,7 @@ async def test_a_shortened_charge_does_not_end_the_wait(
     """Cheap hours that leave a part out are not taken for the whole."""
     charger = await _setup(hass, tmp_path, freezer, level="cheap", shortened=True)
 
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
     assert not charger.on
 
 
@@ -398,7 +401,7 @@ async def test_a_lost_connection_is_no_charge_by_hand(
     hass.states.async_set(CHARGER, "on")
     await tick_through(hass, freezer, 900, step=60, fire_all=False)
 
-    assert hass.states.get(WAITING).state == "on"
+    assert values(hass).get("waiting") == 1
 
 
 @pytest.mark.parametrize("found", [True, False], ids=["covered", "not_covered"])
@@ -416,3 +419,57 @@ async def test_a_charge_longer_than_the_window_waits_for_it(
     # With the night unknown the latest start is waited for; before the window that is its beginning
     await _to(hass, freezer, window + timedelta(minutes=5))
     assert len(charger.on) == 1
+
+
+async def test_the_missing_integration_is_named_before_the_memory(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Without it there is no memory either, and the run must not end without a word."""
+    charger = await _setup(hass, tmp_path, freezer)
+    for service in ("get_automation_memory", "change_automation_memory", "find_cheapest_hours"):
+        hass.services.async_remove("electricity_prices", service)
+    registry = er.async_get(hass)
+    for entity in list(registry.entities.values()):
+        if entity.platform == "electricity_prices":
+            registry.async_remove(entity.entity_id)
+    # The daily plan of the setup still waits, and a single automation takes no second run.
+    for service in ("turn_off", "turn_on"):
+        await hass.services.async_call("automation", service, {"entity_id": "all"}, blocking=True)
+
+    await hass.services.async_call("automation", "trigger", {"entity_id": "automation.ev"}, blocking=False)
+    await tick_through(hass, freezer, 60, fire_all=False)
+
+    assert _told(charger, "not installed")
+
+
+async def test_a_waiting_plan_that_cannot_be_saved_is_said(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A restart would drop it."""
+    notifications = async_mock_service(hass, "persistent_notification", "create")
+    charger = await _setup(hass, tmp_path, freezer)
+
+    async def unwritable(_call: ServiceCall) -> None:
+        raise HomeAssistantError("unwritable")
+
+    hass.services.async_register(
+        "electricity_prices", "change_automation_memory", unwritable, supports_response=SupportsResponse.OPTIONAL
+    )
+    await _replan(hass, freezer, charger, "07:00:00")
+
+    assert notifications
+
+
+async def test_a_notify_service_that_is_gone_stops_neither_the_others_nor_the_charge(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Listed first, it ends only its own branch: the wait goes on and the planned charge runs."""
+    charger = await _setup(hass, tmp_path, freezer, notify_service="notify.gone, notify.phone")
+
+    await _replan(hass, freezer, charger, "off")
+    # The message that it waits goes to the dashboard, where no missing action can end the run.
+    await _publish(hass, freezer, charger)
+    assert _told(charger, "charging sessions")
+    await _to(hass, freezer, CHEAP_NIGHT + timedelta(minutes=5))
+
+    assert charger.on

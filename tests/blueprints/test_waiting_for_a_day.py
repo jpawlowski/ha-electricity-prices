@@ -14,6 +14,7 @@ import pytest
 
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.util import dt as dt_util
+from tests.blueprints.memory import remembered
 
 from . import test_appliance_home_connect_local as local, test_waiting_for_prices as waiting
 from .test_appliance_blueprints import CONNECTION, PLUG, Home, _setup_plug, tick_through
@@ -34,13 +35,9 @@ from .test_waiting_for_prices import (
     stop_automation,  # noqa: F401 - An autouse fixture for this module too
 )
 
-MEMORY = "input_text.memory"
-
 
 def _memory(hass: HomeAssistant) -> str:
-    state = hass.states.get(MEMORY) or hass.states.get(local.MEMORY)
-    assert state is not None
-    return state.state
+    return ";".join(str(int(value)) if value % 1 == 0 else str(value) for value in remembered(hass))
 
 
 def _waiting(hass: HomeAssistant) -> bool:

@@ -65,7 +65,7 @@ With solar panels, `find_cheapest_block` and `find_cheapest_hours` can also [cou
 
 ### Automation memory
 
-`get_automation_memory` and `change_automation_memory` keep a few values of an automation from one run to the next, across restarts. The [battery blueprint](automation-examples.md#home-and-balcony-battery-follow-the-recommendation) uses them, so that it needs no helpers.
+`get_automation_memory` and `change_automation_memory` keep a few values of an automation from one run to the next, across restarts. The [appliance and EV charging blueprints](automation-examples.md#appliance-blueprints-dishwasher-washing-machine-dryer) and the [battery blueprint](automation-examples.md#home-and-balcony-battery-follow-the-recommendation) use them, so that they need no helpers.
 
 | Field | Description |
 |-------|-------------|

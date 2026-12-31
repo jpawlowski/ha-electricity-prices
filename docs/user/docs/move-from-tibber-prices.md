@@ -53,6 +53,7 @@ The setup searches your automations, scripts, dashboards and the helpers you mad
 | Colors `--tibber-prices-*-color` | `--electricity-prices-*-color` |
 | Blueprints in `tibber_prices/` | Blueprints in `electricity_prices/` |
 | Blueprint input `entry_id` (appliances) | `home_device` |
+| Text helper under **Memory** (appliance blueprints) | None. The integration remembers; delete the helper |
 | Blueprint input `price_sensor` (heat pump) | `level_sensor`, a price level sensor |
 | Event `tibber_prices_data_updated` | `electricity_prices_data_updated` |
 | `integration_entities('tibber_prices')` | `integration_entities('electricity_prices')` |
