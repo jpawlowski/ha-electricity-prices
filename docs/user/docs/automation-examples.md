@@ -794,19 +794,27 @@ It is not installed with the integration; import it here: [![Import](https://my.
 | **Charge from the grid** | charge; only needed if you allow it |
 | **Feed into the grid** | stop charging, also from the sun, and feed into the grid; only needed if you allow it |
 
-**Permissions.** Charging from the grid and feeding in are off until you turn them on in the automation, whatever the battery's settings say. Without permission or without actions, **charge** becomes **hold** and **feed in** becomes **normal**. Your contract and your grid operator have to allow feeding in.
+**Permissions.** Charging from the grid and feeding in are off until you turn them on in the automation, whatever the battery's settings say. Without permission, **charge** becomes **hold** and **feed in** becomes **normal**. Your contract and your grid operator have to allow feeding in.
 
-**How it works:** every run compares what is wanted now with what your device was last told, and sends what is missing. A run is started by a change of the recommendation or the pause, and once a minute. So a command that was missed, for example while the automation was off, is made up for. The integration remembers for each automation what was told ([automation memory](actions.md#automation-memory)); no helpers are needed.
+**How it works:** every run compares what is wanted now with what your device was last told, and sends what is missing. A run is started by a change of the recommendation or the pause, when the automation asked to be woken for its next step, and every quarter hour. So a command that was missed, for example while the automation was off, is made up for within 15 minutes. The integration remembers for each automation what was told ([automation memory](actions.md#automation-memory)); no helpers are needed.
 
-- A state entered from normal or hold waits until the last switch is **Minimum time between switches** ago; ending a charge or a feed-in never waits.
+- **Before a charge, your Hold actions run; before a feed-in, your Normal actions.** That ends whatever ran before. So without your own actions for charging the battery holds, and without your own actions for feeding in it works as by itself.
+- A state entered from normal or hold waits until the last switch is **Minimum time between switches** ago; ending a charge or a feed-in and pausing never wait.
 - While **Pause while on** is on, the battery holds. For a pause while the house draws a lot, create a [threshold helper](https://www.home-assistant.io/integrations/threshold/) on your power meter and select it.
 - When the recommendation is unavailable, unknown or gone for **Wait before that**, the battery goes to **Without a recommendation** (normal unless you choose hold), and you are told.
 - After a restart of Home Assistant the device is told again, and nothing is sent before the recommendation is there.
 - Before Home Assistant stops, a running charge or feed-in is ended.
+- Where the automation cannot read what it remembers, or the integration is not loaded, it ends charging and feeding in and tells you.
 
-**Did the device take it?** Without a check, a command counts when its actions ran without an error. With a condition per state under **Check that the device took a command**, it counts when the condition is true, looked at again after **Check after**. A command is tried three times, a minute apart at least, then you are told. **Ending a charge or a feed-in is tried every minute until it succeeds**, with a loud notification on your phones after three tries and every half hour after that.
+**Did the device take it?** Without a check, a command counts when its actions ran without an error. With a condition per state under **Check that the device took a command**, it counts when the condition is true. The next try comes after **Check after**, at the earliest after a minute. A state that no longer holds later, say because somebody switched the device by hand, is noticed within 15 minutes and sent again, up to three times until the next change.
 
-**Your actions** have to set everything a state needs, also what another state left behind: a charge that only sets the charging power leaves the output as it was. They have to be harmless when repeated and finish within a minute.
+**When the device does not take a command:**
+
+- A charge or a feed-in counts as **possibly running** from the moment it was sent until the device took another command. The same is true while nothing is remembered yet, for example right after you set the automation up.
+- A command is tried three times, then you are told. If it was a charge or a feed-in, the battery goes to the **Without a recommendation** state instead, and that charge or feed-in is not tried again until something else was wanted in between.
+- **Ending a charge or a feed-in is tried until it succeeds**: every minute at first, after three tries every five minutes, after ten tries every quarter hour (or at **Check after**, if that is longer for the first three). You get a loud notification on your phones after the first three tries, and a normal one every four hours after that.
+
+**Your actions** have to set everything a state needs, also what another state left behind: a charge that only sets the charging power leaves the output as it was. They have to be harmless when repeated and finish within a minute. **Normal** and **Hold** need actions: they are what ends a charge or a feed-in.
 
 **What the automation cannot do.** While it is off, removed, or Home Assistant is stopped or has crashed, nothing is sent: a battery that is charging keeps charging. **Set a charge limit or a timeout in the battery itself.** To end a charge when the automation is turned off, add a second automation:
 

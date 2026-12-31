@@ -15,8 +15,10 @@ cut off.
 
 The integration stores a few values per automation (`get_automation_memory`, `change_automation_memory`), known by the
 automation's ID in the entity registry, apart from any config entry. A blueprint that switches a device works out what
-is wanted in every run, compares it with what was told and confirmed, and sends what is missing; a run every minute makes
-up for the rest. Times a blueprint waits for are fields the integration wakes it for.
+is wanted in every run, compares it with what was told and confirmed, and sends what is missing. Times a blueprint waits
+for are fields the integration wakes it for, and a run every quarter hour makes up for the rest. What may be harmful when
+it goes on, such as a charge, counts as running until the device took something that ends it, also where nothing is
+remembered.
 
 ## Consequences
 

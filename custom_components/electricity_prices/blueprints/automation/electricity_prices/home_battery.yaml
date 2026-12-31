@@ -17,10 +17,11 @@ blueprint:
     - **Feed in**: do not charge, feed into the grid, also the sun. Only if you
     allow it here.
 
-    Every run compares what is wanted with what the device was last told, and
-    sends what is missing; a run every minute makes up for what was missed.
-    Without a recommendation for some minutes, the battery goes to the state you
-    choose.
+    Every run compares what is wanted with what the device was last told, sends
+    what is missing and asks to be woken for the next try; a run every quarter
+    hour makes up for what was missed. A charge or a feed-in counts as running
+    until the device took another command. Without a recommendation for some
+    minutes, the battery goes to the state you choose.
 
     **This automation can do nothing while it is off or Home Assistant is
     stopped.** A charge then goes on until your device ends it: set a charge
@@ -52,7 +53,8 @@ blueprint:
         In your actions, `battery_state` is the state and `power` the power in
         watts set below (0 for normal and hold). Actions have to be harmless when
         they are repeated, finish within a minute, and set everything the state
-        needs, also what another state may have left.
+        needs, also what another state may have left. **Normal** and **Hold**
+        end a charge or a feed-in, so they need actions.
       input:
         normal_actions:
           name: Normal
@@ -64,21 +66,20 @@ blueprint:
             action:
         charge_actions:
           name: Charge from the grid
-          description: Without your own actions, hold is done instead.
-          default:
-            - variables:
-                no_actions: true
+          description: >
+            Your Hold actions run before these, so without your own actions the
+            battery holds.
+          default: []
           selector:
             action:
         feed_actions:
           name: Feed into the grid
           description: >
             Stop charging, also from the sun, and feed into the grid. This can come
-            when the battery has nothing to give and only the sun goes out. Without
-            your own actions, normal is done instead.
-          default:
-            - variables:
-                no_actions: true
+            when the battery has nothing to give and only the sun goes out. Your
+            Normal actions run before these, so without your own actions the
+            battery works as by itself.
+          default: []
           selector:
             action:
 
@@ -150,7 +151,7 @@ blueprint:
           name: Minimum time between switches
           description: >
             A change waits until the last one is this long ago. Ending a charge or
-            a feed-in never waits.
+            a feed-in and pausing never wait.
           default: 10
           selector:
             number:
@@ -177,8 +178,11 @@ blueprint:
       description: >
         Conditions that are true once your device is in the state. Without them, a
         command counts when its actions ran without an error. A command is tried
-        three times; ending a charge or a feed-in is tried every minute until the
-        device took it.
+        three times. After three failed tries to charge or feed in, the battery
+        goes to the state for a missing recommendation. Ending a charge or a
+        feed-in is tried until the device took it, less often the longer it
+        fails. A state that no longer holds later is sent again up to three
+        times.
       input:
         normal_check:
           name: Normal
@@ -203,8 +207,8 @@ blueprint:
         check_after:
           name: Check after
           description: >
-            How long your device takes to report its new state. A command is sent
-            again after that, at the earliest after a minute.
+            How long your device takes to report its new state. The next try comes
+            after that, at the earliest after a minute.
           default: 30
           selector:
             number:
@@ -250,15 +254,20 @@ mode: restart
 max_exceeded: silent
 
 triggers:
+  # Every new state, also the removal of the sensor, but no change of its attributes.
   - trigger: state
     entity_id: !input recommendation
-    to: [charge, hold, normal, feed, unavailable, unknown]
+    not_to: []
   - trigger: state
     entity_id: !input pause_entity
     to: ["on", "off"]
-  # Makes up for whatever was missed, and tries again what the device did not take.
+  # Asked for by the automation itself: the next try, the end of a wait.
+  - trigger: event
+    event_type: electricity_prices_automation_wake
+    id: wake
+  # The net: for what was missed while off, and where nothing can be remembered.
   - trigger: time_pattern
-    minutes: "/1"
+    minutes: "/15"
     id: tick
   - trigger: homeassistant
     event: start
@@ -269,11 +278,14 @@ triggers:
     event: shutdown
     id: shutdown
 
-# The tick must not cut off a command that is running, unless it hangs.
+# Neither cuts off a command that is running, unless it hangs.
 conditions:
   - condition: template
+    value_template: "{{ trigger.id != 'wake' or trigger.event.data.automation == this.entity_id }}"
+  - condition: template
     value_template: >-
-      {{ trigger.id != 'tick' or this.attributes.current | int(0) == 0 or this.attributes.last_triggered is none
+      {{ trigger.id not in ['tick', 'wake'] or this.attributes.current | int(0) == 0
+         or this.attributes.last_triggered is none
          or now() - this.attributes.last_triggered > timedelta(seconds=90) }}
 
 variables:
@@ -297,6 +309,7 @@ variables:
       not_taken: "Your battery did not take the command “{state}”. Check the device."
       lost: "There is no recommendation for your battery. It is set to “{state}”."
       still_on: "Your battery may still be charging or feeding in: it did not take “{state}”. Check it now."
+      blind: "The automation cannot read what it remembers, so it ends charging and feeding in. Check Home Assistant."
       normal: normal
       hold: hold
       charge: charge
@@ -306,6 +319,7 @@ variables:
       not_taken: "Deine Batterie hat den Befehl „{state}“ nicht angenommen. Prüfe das Gerät."
       lost: "Für deine Batterie gibt es keine Empfehlung. Sie wird auf „{state}“ gesetzt."
       still_on: "Deine Batterie lädt oder speist vielleicht noch: Sie hat „{state}“ nicht angenommen. Prüfe sie jetzt."
+      blind: "Die Automation kann nicht lesen, was sie sich gemerkt hat, und beendet deshalb Laden und Einspeisen. Prüfe Home Assistant."
       normal: Normal
       hold: Halten
       charge: Laden
@@ -315,6 +329,7 @@ variables:
       not_taken: "Je batterij heeft de opdracht „{state}” niet overgenomen. Controleer het apparaat."
       lost: "Er is geen advies voor je batterij. Ze wordt op „{state}” gezet."
       still_on: "Je batterij laadt of levert misschien nog terug: ze heeft „{state}” niet overgenomen. Controleer haar nu."
+      blind: "De automatisering kan niet lezen wat ze heeft onthouden en beëindigt daarom laden en terugleveren. Controleer Home Assistant."
       normal: normaal
       hold: vasthouden
       charge: laden
@@ -324,6 +339,7 @@ variables:
       not_taken: "Batteriet tok ikke imot kommandoen «{state}». Sjekk enheten."
       lost: "Det finnes ingen anbefaling for batteriet. Det settes til «{state}»."
       still_on: "Batteriet lader eller mater kanskje fortsatt inn: det tok ikke imot «{state}». Sjekk det nå."
+      blind: "Automasjonen kan ikke lese det den husker, og avslutter derfor lading og innmating. Sjekk Home Assistant."
       normal: normal
       hold: holde
       charge: lade
@@ -333,6 +349,7 @@ variables:
       not_taken: "Batteriet tog inte emot kommandot ”{state}”. Kontrollera enheten."
       lost: "Det finns ingen rekommendation för batteriet. Det ställs till ”{state}”."
       still_on: "Batteriet laddar eller matar kanske fortfarande in: det tog inte emot ”{state}”. Kontrollera det nu."
+      blind: "Automationen kan inte läsa det den minns och avslutar därför laddning och inmatning. Kontrollera Home Assistant."
       normal: normal
       hold: hålla
       charge: ladda
@@ -341,181 +358,293 @@ variables:
 
 # Actions and checks are never copied into variables: their templates are only right where they run.
 actions:
-  # After a start the device is told again, and the wait for a missing recommendation begins anew.
+  # Where the integration is not loaded its actions are not there, and calling one would end the run
+  # before any command: no `continue_on_error` covers that.
+  - variables:
+      gone: >-
+        {{ (states[recommendation] is none or state_attr(recommendation, 'restored'))
+           and expand(integration_entities('electricity_prices'))
+               | rejectattr('attributes.restored', 'defined') | list | count == 0 }}
+  # After a start the device is told again, and the waits begin anew. What may be running is kept.
   - if:
       - condition: template
-        value_template: "{{ trigger.id == 'start' }}"
+        value_template: "{{ trigger.id == 'start' and not gone }}"
     then:
       - action: electricity_prices.change_automation_memory
+        continue_on_error: true
         data:
           automation: "{{ this.entity_id }}"
-          set: {phase: null, attempts: null, missing_since: null, lost_told: null}
+          set:
+            phase: null
+            attempts: null
+            missing_since: null
+            lost_told: null
+            gave_up: null
+            alerted_at: null
+            resent: null
 
-  - action: electricity_prices.get_automation_memory
-    data:
-      automation: "{{ this.entity_id }}"
-    response_variable: memory
+  - if:
+      - condition: template
+        value_template: "{{ not gone }}"
+    then:
+      - action: electricity_prices.get_automation_memory
+        continue_on_error: true
+        data:
+          automation: "{{ this.entity_id }}"
+        response_variable: memory
   - variables:
-      kept: "{{ memory['values'] }}"
+      # Without the memory nothing is known, so a charge or a feed-in may be running.
+      blind: "{{ memory is not defined }}"
+  - variables:
+      kept: "{{ {} if blind else memory['values'] }}"
       now_ts: "{{ as_timestamp(now()) | int }}"
       advice: "{{ states(recommendation) }}"
+      retry_after: "{{ [check_after | int, 55] | max }}"
   - variables:
       valid: "{{ advice in ['charge', 'hold', 'normal', 'feed'] }}"
       paused: "{{ pause_entity not in [[], ''] and is_state(pause_entity, 'on') }}"
       told: "{{ kept.get('told', '') }}"
       phase: "{{ kept.get('phase', '') }}"
-      # What may still be charging or feeding in, until another command was taken.
-      active: "{{ kept.get('active', '') }}"
+      # What may still be charging or feeding in: only a command the device took removes it.
+      running: "{{ kept.get('running', ['charge', 'feed']) }}"
       attempts: "{{ kept.get('attempts', 0) | int }}"
+      resent: "{{ kept.get('resent', 0) | int }}"
+      tried_at: "{{ kept.get('tried_at', 0) }}"
+      switched_at: "{{ kept.get('switched_at', 0) }}"
+      alerted_at: "{{ kept.get('alerted_at', 0) }}"
   - variables:
       missing_since: "{{ none if valid else kept.get('missing_since') or now_ts }}"
   - variables:
       lost: "{{ not valid and now_ts - missing_since >= fallback_after * 60 }}"
-  - action: electricity_prices.change_automation_memory
-    data:
-      automation: "{{ this.entity_id }}"
-      set: "{{ dict({'missing_since': missing_since}, **({'lost_told': none} if valid else {})) }}"
+  - variables:
+      lost_due: "{{ none if valid or lost else missing_since + fallback_after * 60 }}"
 
   # What is wanted now; empty where there is nothing to say.
   - variables:
       wanted: >-
         {% set meaning = {'normal': 'normal', 'hold': 'hold', 'charge': 'charge' if allow_charge else 'hold',
                           'feed': 'feed' if allow_feed else 'normal'} %}
-        {% if trigger.id == 'shutdown' %}{{ fallback_state if active else '' }}
+        {% if trigger.id == 'shutdown' %}{{ fallback_state if running else '' }}
+        {% elif blind %}{{ 'hold' if paused else fallback_state }}
         {% elif paused %}hold
         {% elif valid %}{{ meaning[advice] }}
         {% elif lost %}{{ fallback_state }}
         {% endif %}
-  - condition: template
-    value_template: "{{ wanted != '' }}"
-
   - variables:
-      battery_state: "{{ wanted }}"
-      power: "{{ charge_power if wanted == 'charge' else feed_power if wanted == 'feed' else 0 }}"
-      changed: "{{ wanted != told }}"
+      # A charge or a feed-in that was given up stays given up until something else is wanted.
+      gave_up: "{{ kept.get('gave_up', '') if wanted in ['', kept.get('gave_up', '')] else '' }}"
+  - variables:
+      # During a short gap an end that was not taken is still tried.
+      goal: >-
+        {% if wanted and wanted == gave_up %}{{ fallback_state }}
+        {% elif wanted %}{{ wanted }}
+        {% elif running and told in ['normal', 'hold'] and phase != 'confirmed' %}{{ told }}
+        {% endif %}
+      taken: false
+      last_resend: false
 
-  # Sent already and not yet seen: the check may be true by now.
+  # Sent and not yet seen, and now and then a state that was seen: does the check hold?
   - if:
       - condition: template
-        value_template: "{{ not changed and phase == 'sent' }}"
+        value_template: >-
+          {{ goal != '' and goal == told and (phase == 'sent' or phase == 'confirmed' and trigger.id == 'tick') }}
     then:
-      - &confirm_if_taken
+      - &look
         choose:
-          - conditions: "{{ wanted == 'normal' }}"
+          - conditions: "{{ goal == 'normal' }}"
             sequence:
               - if:
                   - condition: and
                     conditions: !input normal_check
                 then:
-                  - &confirm
-                    action: electricity_prices.change_automation_memory
-                    data:
-                      automation: "{{ this.entity_id }}"
-                      set:
-                        phase: confirmed
-                        attempts: null
-                        active: "{{ wanted if wanted in ['charge', 'feed'] else none }}"
                   - variables:
-                      phase: confirmed
-          - conditions: "{{ wanted == 'hold' }}"
+                      taken: true
+          - conditions: "{{ goal == 'hold' }}"
             sequence:
               - if:
                   - condition: and
                     conditions: !input hold_check
                 then:
-                  - *confirm
                   - variables:
-                      phase: confirmed
-          - conditions: "{{ wanted == 'charge' }}"
+                      taken: true
+          - conditions: "{{ goal == 'charge' }}"
             sequence:
               - if:
                   - condition: and
                     conditions: !input charge_check
                 then:
-                  - *confirm
                   - variables:
-                      phase: confirmed
-          - conditions: "{{ wanted == 'feed' }}"
+                      taken: true
+          - conditions: "{{ goal == 'feed' }}"
             sequence:
               - if:
                   - condition: and
                     conditions: !input feed_check
                 then:
-                  - *confirm
                   - variables:
-                      phase: confirmed
-
-  - condition: template
-    value_template: "{{ changed or phase != 'confirmed' }}"
-  # A further switch waits, unless it ends a charge or a feed-in.
-  - condition: template
-    value_template: >-
-      {{ trigger.id == 'shutdown' or not changed or told == '' or active != ''
-         or now_ts - kept.get('switched_at', 0) >= min_switch_time * 60 }}
-  # The device gets its time before the same command goes out again.
-  - condition: template
-    value_template: >-
-      {{ trigger.id == 'shutdown' or changed or phase == '' or now_ts - kept.get('tried_at', 0) >= max(check_after, 55) }}
+                      taken: true
+      - if:
+          - condition: template
+            value_template: "{{ taken }}"
+        then:
+          - &confirm
+            if:
+              - condition: template
+                value_template: "{{ not blind }}"
+            then:
+              - action: electricity_prices.change_automation_memory
+                continue_on_error: true
+                data:
+                  automation: "{{ this.entity_id }}"
+                  set:
+                    phase: confirmed
+                    attempts: null
+                    alerted_at: null
+                    running: "{{ [goal] if goal in ['charge', 'feed'] else [] }}"
+                    wake_retry: "{{ lost_due }}"
+          - variables:
+              phase: confirmed
+              running: "{{ [goal] if goal in ['charge', 'feed'] else [] }}"
+        else:
+          # A hand on the device is not fought for good.
+          - if:
+              - condition: template
+                value_template: "{{ phase == 'confirmed' and resent < 3 }}"
+            then:
+              - variables:
+                  phase: ""
+                  attempts: 0
+                  resent: "{{ resent + 1 }}"
+                  last_resend: "{{ resent == 2 }}"
 
   - variables:
-      ending: "{{ active != '' and wanted != active }}"
+      unconfirmed: "{{ goal != '' and (goal != told or phase != 'confirmed') }}"
+      tried: "{{ 0 if goal != told else attempts }}"
+  - variables:
+      due: >-
+        {{ trigger.id == 'shutdown' or goal != told or phase == ''
+           or now_ts - tried_at >= (retry_after if tried <= 3 else 300 if tried < 10 else 900) }}
+  - variables:
+      quit: "{{ unconfirmed and goal == told and goal in ['charge', 'feed'] and tried >= 3 and due }}"
+  - if:
+      - condition: template
+        value_template: "{{ quit }}"
+    then:
+      - variables:
+          gave_up: "{{ goal }}"
+          goal: "{{ fallback_state }}"
+
+  - variables:
+      changed: "{{ goal != '' and goal != told }}"
+      ending: "{{ goal in ['normal', 'hold'] and running | count > 0 }}"
+  - variables:
       tried: "{{ 0 if changed else attempts }}"
+      # A further switch waits, unless it ends a charge or a feed-in, or pauses.
+      waiting: >-
+        {{ changed and told != '' and not running and not paused and trigger.id != 'shutdown'
+           and now_ts - switched_at < min_switch_time * 60 }}
   - variables:
-      send: "{{ changed or ending or tried < 3 }}"
-      # Said after the third try, and for a charge that does not end again every half hour.
-      failed: "{{ tried >= 3 and (tried - 3) % 30 == 0 }}"
-      tell_lost: "{{ lost and not kept.get('lost_told') and trigger.id != 'shutdown' }}"
-  - action: electricity_prices.change_automation_memory
-    data:
-      automation: "{{ this.entity_id }}"
-      set: >-
-        {% set new = {'attempts': tried + 1} if send or failed else {} %}
-        {% if tell_lost %}{% set new = dict(new, lost_told=true) %}{% endif %}
-        {% if send %}
-          {% set new = dict(new, told=wanted, phase='sending', tried_at=now_ts) %}
-          {% if changed %}{% set new = dict(new, switched_at=now_ts) %}{% endif %}
-          {% if wanted in ['charge', 'feed'] %}{% set new = dict(new, active=wanted) %}{% endif %}
+      send: >-
+        {{ unconfirmed and not waiting and (quit or due) and (changed or ending or tried < 3) }}
+      # Said once after three tries, and every few hours while a charge or a feed-in does not end.
+      failed: >-
+        {{ quit or last_resend or unconfirmed and not changed and tried >= 3 and due
+           and (alerted_at == 0 or ending and now_ts - alerted_at >= 14400) }}
+  - variables:
+      tell_lost: "{{ lost and not failed and not blind and not kept.get('lost_told') and trigger.id != 'shutdown' }}"
+      named: "{{ told if quit else goal }}"
+  - variables:
+      wake: >-
+        {% set times = [lost_due] if lost_due else [] %}
+        {% if waiting %}
+          {% set times = times + [switched_at + min_switch_time * 60] %}
+        {% elif send %}
+          {% set times = times + [now_ts + (retry_after if tried < 3 else 300 if tried < 9 else 900)] %}
+        {% elif unconfirmed and (ending or tried < 3 or alerted_at == 0 and not failed) %}
+          {% set times = times + [tried_at + (retry_after if tried <= 3 else 300 if tried < 10 else 900)] %}
         {% endif %}
-        {{ new }}
+        {{ times | min if times else none }}
+
+  - if:
+      - condition: template
+        value_template: "{{ not blind }}"
+    then:
+      - action: electricity_prices.change_automation_memory
+        continue_on_error: true
+        data:
+          automation: "{{ this.entity_id }}"
+          set: >-
+            {% set new = {'missing_since': missing_since, 'gave_up': gave_up or none, 'wake_retry': wake,
+                          'resent': resent or none} %}
+            {% if valid %}{% set new = dict(new, lost_told=none) %}{% endif %}
+            {% if tell_lost %}{% set new = dict(new, lost_told=true) %}{% endif %}
+            {% if send %}
+              {% set new = dict(new, told=goal, phase='sending', tried_at=now_ts, attempts=tried + 1) %}
+              {% if changed %}{% set new = dict(new, switched_at=now_ts, alerted_at=none, resent=none) %}{% endif %}
+              {% if goal in ['charge', 'feed'] %}
+                {% set new = dict(new, running=running | reject('eq', goal) | list + [goal]) %}
+              {% endif %}
+            {% endif %}
+            {% if failed and not quit %}{% set new = dict(new, alerted_at=now_ts) %}{% endif %}
+            {{ new }}
 
   # Side by side, so that nothing about a message can stop the command.
   - parallel:
       - sequence:
           - condition: template
             value_template: "{{ send }}"
-          - variables:
-              no_actions: false
-          - choose:
-              - conditions: "{{ wanted == 'charge' }}"
-                sequence: !input charge_actions
-              - conditions: "{{ wanted == 'feed' }}"
-                sequence: !input feed_actions
-              - conditions: "{{ wanted == 'hold' }}"
-                sequence: !input hold_actions
-            default: !input normal_actions
-          # A charge or a feed-in without actions would leave the device as it was.
+          # Before a charge the battery holds, before a feed-in it works as by itself: that ends what
+          # ran before, also where there are no actions for what comes.
           - if:
               - condition: template
-                value_template: "{{ no_actions }}"
+                value_template: >-
+                  {{ goal in ['charge', 'feed']
+                     and (told != ('hold' if goal == 'charge' else 'normal') or phase != 'confirmed') }}
             then:
+              - variables:
+                  battery_state: "{{ 'hold' if goal == 'charge' else 'normal' }}"
+                  power: 0
               - choose:
-                  - conditions: "{{ wanted == 'charge' }}"
+                  - conditions: "{{ goal == 'charge' }}"
                     sequence: !input hold_actions
                 default: !input normal_actions
+          - variables:
+              battery_state: "{{ goal }}"
+              power: "{{ charge_power if goal == 'charge' else feed_power if goal == 'feed' else 0 }}"
+          - choose:
+              - conditions: "{{ goal == 'charge' }}"
+                sequence: !input charge_actions
+              - conditions: "{{ goal == 'feed' }}"
+                sequence: !input feed_actions
+              - conditions: "{{ goal == 'hold' }}"
+                sequence: !input hold_actions
+            default: !input normal_actions
           # Not reached where an action failed: the command then counts as not sent.
-          - action: electricity_prices.change_automation_memory
-            data:
-              automation: "{{ this.entity_id }}"
-              set: {phase: sent}
-          - *confirm_if_taken
+          - if:
+              - condition: template
+                value_template: "{{ not blind }}"
+            then:
+              - action: electricity_prices.change_automation_memory
+                continue_on_error: true
+                data:
+                  automation: "{{ this.entity_id }}"
+                  set: {phase: sent}
+          - *look
+          - if:
+              - condition: template
+                value_template: "{{ taken }}"
+            then:
+              - *confirm
       - sequence:
           - condition: template
-            value_template: "{{ failed or tell_lost }}"
+            value_template: "{{ failed or tell_lost or blind }}"
           - variables:
-              loud: "{{ failed and ending }}"
+              # Giving a command up is said first; the loud message is for an end that does not work.
+              loud: "{{ failed and ending and not quit and alerted_at == 0 }}"
               message: >-
-                {{ texts[language]['still_on' if failed and ending else 'not_taken' if failed else 'lost']
-                   .format(state=texts[language][wanted]) }}
+                {{ texts[language]['blind' if blind else 'still_on' if failed and ending and not quit
+                                   else 'not_taken' if failed else 'lost']
+                   .format(state=texts[language][named]) }}
           - action: persistent_notification.create
             continue_on_error: true
             data:
@@ -523,7 +652,9 @@ actions:
               title: "{{ texts[language].title }}"
               message: "{{ message }}"
           - repeat:
-              for_each: "{{ notify_devices or [] }}"
+              # Without the memory nothing says what was said already: the phones hear it once an hour.
+              for_each: >-
+                {{ [] if blind and not (trigger.id == 'tick' and now().minute < 15) else notify_devices or [] }}
               sequence:
                 # A phone that is gone only ends its own turn.
                 - if:

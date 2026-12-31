@@ -119,6 +119,7 @@ class Run:
         self.failures = 0
         self.failed_in_a_row = 0
         self.changes = 0
+        self.into_charge_or_feed = 0
         self.wanted = ""
         self.paused = False
         self.state: State | None = None
@@ -206,6 +207,7 @@ class Run:
         assert self.device != "charge" or (self.allow_charge and (not self.paused or given_up)), now
         assert self.device != "feed" or (self.allow_feed and (not self.paused or given_up)), now
         self.changes += wanted != self.wanted
+        self.into_charge_or_feed += wanted != self.wanted and wanted in ("charge", "feed")
         self.wanted = wanted
 
         sun = rng.uniform(0.0, 0.08) if self.sunny and 9 <= now.hour < 17 else 0.0
@@ -214,8 +216,10 @@ class Run:
 
     def check(self) -> None:
         """Check what holds over the days."""
-        # A command for each change, one more for each that failed, and one more after some gaps and restarts
-        assert len(self.commands) <= self.changes + self.failures + 8, (len(self.commands), self.changes)
+        # A command for each change, one before each charge or feed-in, two more for each that failed (the one
+        # before is run again), and one more after some gaps and restarts
+        allowed = self.changes + self.into_charge_or_feed + 2 * self.failures + 8
+        assert len(self.commands) <= allowed, (len(self.commands), self.changes, self.failures)
         value = sum(sorted(self.prices[DAYS * 96 :], reverse=True)[:24]) / 24
         saved = self.always_normal.net(value) - self.with_plan.net(value)
         assert saved >= -0.05, f"{-saved * 100:.1f} ct more than a battery that always runs normally"
