@@ -6555,6 +6555,9 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w ist niedriger als die minimal erforderliche Ladeleistung."
     },
+    "no_power_step_fits": {
+      "message": "Keine der Stufen in charge_power_steps_w liegt innerhalb von max_charge_power_w und grid_import_limit_w."
+    },
     "deadline_conflict": {
       "message": "Verwende entweder must_reach_by oder must_reach_by_event, nicht beide gleichzeitig."
     },
@@ -6623,6 +6626,9 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "Ein Mindestvorteil je kWh braucht den erwarteten Entladepreis, an dem der Gewinn gemessen wird."
+    },
+    "efficiency_conflict": {
+      "message": "Gib entweder den Gesamtwirkungsgrad an oder Lade- und Entladewirkungsgrad, nicht beides."
     },
     "own_sun_without_energy": {
       "message": "Um deine eigene Sonne mitzurechnen, braucht die Aktion energy_kwh oder power_profile: Ohne den Verbrauch lässt sich nicht sagen, wie viel davon die Sonne deckt."
@@ -7725,9 +7731,13 @@
           "name": "Ziel-SoC (kWh)",
           "description": "Gewünschter Ladezustand der Batterie in kWh. Kann nicht mit Ziel-SoC (%) kombiniert werden."
         },
+        "round_trip_efficiency": {
+          "name": "Wirkungsgrad hin und zurück",
+          "description": "Aus der Batterie entnommene Energie geteilt durch die hineingesteckte, Laden und Entladen zusammen. Ohne Angabe zum Wirkungsgrad wird 0,75 angenommen. Nicht zusammen mit Lade- oder Entladewirkungsgrad."
+        },
         "charging_efficiency": {
           "name": "Ladewirkungsgrad",
-          "description": "Anteil der Netzenergie, der in der Batterie gespeichert wird. Beispiel: 0,92 bedeutet 8 % Ladeverluste."
+          "description": "Anteil der Netzenergie, der in der Batterie gespeichert wird. Beispiel: 0,92 bedeutet 8 % Ladeverluste. Ohne Angabe etwa 0,87. Gib ihn für ein Elektroauto an, denn dort zählt nur der Ladeverlust: an der Wallbox etwa 0,93, an der Haushaltssteckdose 0,85."
         },
         "search_scope": {
           "name": "Suchumfang",
@@ -7736,6 +7746,10 @@
         "include_current_interval": {
           "name": "Aktuelles Intervall einbeziehen",
           "description": "Bezieht das aktuell laufende 15-Minuten-Intervall in die Suche ein. Wenn aktiviert, kann das Laden im aktuellen Intervall beginnen, sofern es Teil des günstigsten Ergebnisses ist."
+        },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
         },
         "search_start": {
           "name": "Suchbeginn",
@@ -7835,7 +7849,7 @@
         },
         "discharging_efficiency": {
           "name": "Entladewirkungsgrad",
-          "description": "Anteil der gespeicherten Batterieenergie, der beim späteren Entladen noch nutzbar ist. Wird für Wirtschaftlichkeitsberechnungen verwendet."
+          "description": "Anteil der gespeicherten Batterieenergie, der beim späteren Entladen noch nutzbar ist. Wird für Wirtschaftlichkeitsberechnungen verwendet. Ohne Angabe etwa 0,87."
         },
         "expected_discharge_price": {
           "name": "Erwarteter Entladepreis",

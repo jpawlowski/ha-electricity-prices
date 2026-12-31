@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from custom_components.electricity_prices.logic.charging.deadline_solver import resolve_deadline
+from custom_components.electricity_prices.logic.charging.energy_calculator import calculate_energy_needed
 from custom_components.electricity_prices.logic.charging.power_scheduler import (
     apply_segment_constraints,
     build_power_schedule,
@@ -51,6 +52,53 @@ def test_stepped_mode_uses_smallest_sufficient_step() -> None:
     assert result["mode"] == "stepped"
     assert result["total_grid_energy_kwh"] == 2.5
     assert sorted(interval["power_w"] for interval in result["intervals"]) == [2000, 4000, 4000]
+
+
+def test_a_long_charge_adds_up_to_its_target() -> None:
+    """60 kWh from 0 to 85 %: rounding every quarter hour used to leave the sum short of the target."""
+    efficiency = 0.75**0.5
+    result = build_power_schedule(
+        _make_intervals([0.10 + index / 10000 for index in range(192)]),
+        calculate_energy_needed(0.0, 51.0, efficiency),
+        max_charge_power_w=3700,
+        min_charge_power_w=100,
+        charging_efficiency=efficiency,
+    )
+
+    assert result["total_stored_energy_kwh"] >= 51.0 - 1e-6
+
+
+def test_a_grid_limit_between_two_steps_takes_the_lower_one() -> None:
+    """8 kW is no step of this charger."""
+    result = build_power_schedule(
+        _make_intervals([0.10] * 40),
+        10.0,
+        max_charge_power_w=11000,
+        charging_efficiency=0.93,
+        charge_power_steps_w=[1380, 4140, 11000],
+        grid_import_limit_w=8000,
+    )
+
+    assert result["effective_max_power_w"] == 4140
+    assert {interval["power_w"] for interval in result["intervals"]} <= {1380, 4140}
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [
+        pytest.param({"max_charge_power_w": 1000}, id="charger"),
+        pytest.param({"max_charge_power_w": 11000, "grid_import_limit_w": 1000}, id="grid"),
+    ],
+)
+def test_no_step_within_the_limits_plans_nothing(limits: dict[str, int]) -> None:
+    with pytest.raises(ValueError, match="no_power_step_fits"):
+        build_power_schedule(
+            _make_intervals([0.10]),
+            1.0,
+            charging_efficiency=1.0,
+            charge_power_steps_w=[1380, 4140],
+            **limits,
+        )
 
 
 def test_apply_segment_constraints_bridges_and_trims_to_target() -> None:

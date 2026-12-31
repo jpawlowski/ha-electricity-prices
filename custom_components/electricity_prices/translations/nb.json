@@ -6555,6 +6555,9 @@
     "grid_limit_too_low": {
       "message": "grid_import_limit_w er lavere enn den minimalt påkrevde ladeeffekten."
     },
+    "no_power_step_fits": {
+      "message": "Ingen av trinnene i charge_power_steps_w ligger innenfor max_charge_power_w og grid_import_limit_w."
+    },
     "deadline_conflict": {
       "message": "Bruk enten must_reach_by eller must_reach_by_event, ikke begge samtidig."
     },
@@ -6623,6 +6626,9 @@
     },
     "min_advantage_needs_discharge_price": {
       "message": "En minste fordel per kWh krever forventet utladingspris, som gevinsten måles mot."
+    },
+    "efficiency_conflict": {
+      "message": "Oppgi enten den samlede virkningsgraden eller virkningsgraden for lading og utlading, ikke begge."
     },
     "own_sun_without_energy": {
       "message": "For å regne med din egen sol trenger handlingen energy_kwh eller power_profile: Uten forbruket kan den ikke si hvor mye av det solen dekker."
@@ -7725,9 +7731,13 @@
           "name": "Mål-SoC (kWh)",
           "description": "Ønsket ladetilstand for batteriet i kWh. Kan ikke kombineres med Mål-SoC (%)."
         },
+        "round_trip_efficiency": {
+          "name": "Virkningsgrad tur-retur",
+          "description": "Energi tatt ut av batteriet delt på energi lagt inn, lading og utlading samlet. Uten noen virkningsgrad antas 0,75. Kan ikke brukes sammen med lade- eller utladingsvirkningsgrad."
+        },
         "charging_efficiency": {
           "name": "Ladeeffektivitet",
-          "description": "Andelen nettenergi som lagres i batteriet. Eksempel: 0,92 betyr 8 % ladetap."
+          "description": "Andelen nettenergi som lagres i batteriet. Eksempel: 0,92 betyr 8 % ladetap. Uten verdi omtrent 0,87. Oppgi den for en elbil, der bare ladetapet teller: omtrent 0,93 på en ladeboks og 0,85 i en vanlig stikkontakt."
         },
         "search_scope": {
           "name": "Søkeomfang",
@@ -7736,6 +7746,10 @@
         "include_current_interval": {
           "name": "Inkluder gjeldende intervall",
           "description": "Inkluder det 15-minutters intervallet som kjører nå i søket. Når aktivert, kan lading begynne i gjeldende intervall hvis det er en del av det billigste resultatet."
+        },
+        "include_forecast": {
+          "name": "Ta med prognose",
+          "description": "Bruk også forutsagte priser etter de publiserte. Svaret merker hvert intervall og sier om resultatet bygger på en prognose. Krever hjemmets prisprognose."
         },
         "search_start": {
           "name": "Søkestart",
@@ -7835,7 +7849,7 @@
         },
         "discharging_efficiency": {
           "name": "Utladingseffektivitet",
-          "description": "Andelen lagret batterienergi som fortsatt er brukbar ved senere utlading. Brukes til lønnsomhetsberegninger."
+          "description": "Andelen lagret batterienergi som fortsatt er brukbar ved senere utlading. Brukes til lønnsomhetsberegninger. Uten verdi omtrent 0,87."
         },
         "expected_discharge_price": {
           "name": "Forventet utladingspris",

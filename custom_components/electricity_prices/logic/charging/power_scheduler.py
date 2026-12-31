@@ -37,8 +37,8 @@ def determine_power_mode(
     if charge_power_steps_w:
         allowed_steps = sorted({int(step) for step in charge_power_steps_w if 0 < int(step) <= effective_max_power_w})
         if not allowed_steps:
-            raise ValueError("grid_limit_too_low")
-        return "stepped", effective_max_power_w, allowed_steps
+            raise ValueError("no_power_step_fits")
+        return "stepped", allowed_steps[-1], allowed_steps
 
     if min_charge_power_w is not None:
         if min_charge_power_w > effective_max_power_w:
@@ -117,8 +117,9 @@ def _build_assignment(
     interval_minutes: int,
 ) -> dict[str, Any]:
     """Attach charging assignment fields to an interval."""
-    grid_energy_kwh = round(energy_for_power(power_w, interval_minutes), 6)
-    stored_energy_kwh = round(grid_energy_kwh * charging_efficiency, 6)
+    # Unrounded: rounding every quarter hour adds up to more than the target is checked against
+    grid_energy_kwh = energy_for_power(power_w, interval_minutes)
+    stored_energy_kwh = grid_energy_kwh * charging_efficiency
 
     assigned = dict(interval)
     assigned["power_w"] = power_w

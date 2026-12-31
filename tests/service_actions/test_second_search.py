@@ -70,6 +70,8 @@ async def test_the_charging_plan_searches_the_real_prices_too(monkeypatch: pytes
         "current_soc_percent": 20.0,
         "target_soc_percent": 90.0,
         "max_charge_power_w": 4000,
+        # Without losses, 7 kWh to store are 7 quarter hours
+        "charging_efficiency": 1.0,
         # Seven quarter hours: the run with the spike averages 14.3 ct, six of its others and one more 10.3 ct
         "min_distance_from_avg": 45.0,
         "use_base_unit": True,

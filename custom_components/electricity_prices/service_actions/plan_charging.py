@@ -10,6 +10,7 @@ import probatio
 
 from custom_components.electricity_prices.const import DOMAIN, get_display_unit_factor, get_display_unit_string
 from custom_components.electricity_prices.logic.charging import (
+    DEFAULT_ROUND_TRIP_EFFICIENCY,
     apply_segment_constraints,
     build_deadline_schedule,
     build_power_schedule,
@@ -22,6 +23,7 @@ from custom_components.electricity_prices.logic.charging import (
     get_deadline_events,
     resolve_deadline,
     soc_percent_to_kwh,
+    split_round_trip_efficiency,
 )
 from custom_components.electricity_prices.logic.price_window import (
     calculate_window_statistics,
@@ -42,7 +44,10 @@ from .helpers import (
     async_fetch_service_intervals,
     build_rating_lookup,
     build_response_interval,
+    ceil_to_quarter_hour,
+    comparison_intervals,
     filter_intervals_by_price_level,
+    forecast_response_fields,
     interval_end,
     localize_to_home_tz,
     price_coverage,
@@ -51,6 +56,7 @@ from .helpers import (
     resolve_service_target,
     selection_keeps_distance,
     smooth_service_intervals,
+    validate_include_forecast,
     validate_price_level_range,
     validate_search_params,
 )
@@ -84,6 +90,7 @@ _CHARGING_ENTITY_PARAMS: dict[str, type] = {
     "grid_import_limit_w": int,
     "charging_efficiency": float,
     "discharging_efficiency": float,
+    "round_trip_efficiency": float,
     "expected_discharge_price": float,
     "min_advantage_per_kwh": float,
     "max_cost_per_kwh": float,
@@ -140,7 +147,10 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         probatio.Optional("grid_import_limit_w"): or_entity_ref(
             probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=100000)),
         ),
-        probatio.Optional("charging_efficiency", default=1.0): or_entity_ref(
+        probatio.Optional("round_trip_efficiency"): or_entity_ref(
+            probatio.All(probatio.Coerce(float), probatio.Range(min=0.4, max=1)),
+        ),
+        probatio.Optional("charging_efficiency"): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.5, max=1.0)),
         ),
         probatio.Optional("search_start"): or_entity_ref(cv.datetime),
@@ -161,6 +171,7 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         ),
         probatio.Optional("search_scope"): probatio.In(VALID_SEARCH_SCOPES),
         probatio.Optional("include_current_interval", default=True): cv.boolean,
+        probatio.Optional("include_forecast", default=False): cv.boolean,
         probatio.Optional("must_finish_by"): or_entity_ref(cv.datetime),
         probatio.Optional("must_reach_by"): or_entity_ref(cv.datetime),
         probatio.Optional("must_reach_by_event"): probatio.In(sorted(get_deadline_events())),
@@ -176,7 +187,7 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         probatio.Optional("duration_flexibility_minutes"): or_entity_ref(
             probatio.All(probatio.Coerce(int), probatio.Range(min=0, max=120)),
         ),
-        probatio.Optional("discharging_efficiency", default=1.0): or_entity_ref(
+        probatio.Optional("discharging_efficiency"): or_entity_ref(
             probatio.All(probatio.Coerce(float), probatio.Range(min=0.5, max=1.0)),
         ),
         probatio.Optional("min_advantage_per_kwh", default=0.0): or_entity_ref(
@@ -202,6 +213,22 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
 def _interval_start(interval: dict[str, Any]) -> datetime:
     starts_at = interval["startsAt"]
     return datetime.fromisoformat(starts_at) if isinstance(starts_at, str) else starts_at
+
+
+def _efficiencies(data: dict[str, Any]) -> tuple[float, float]:
+    """
+    Return the share of the energy that is kept when charging and when discharging.
+
+    The round trip and the two directions exclude each other. A direction that is not given loses its half of the
+    default round trip.
+    """
+    if "round_trip_efficiency" in data and ("charging_efficiency" in data or "discharging_efficiency" in data):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="efficiency_conflict",
+        )
+    each = split_round_trip_efficiency(float(data.get("round_trip_efficiency", DEFAULT_ROUND_TRIP_EFFICIENCY)))
+    return float(data.get("charging_efficiency", each)), float(data.get("discharging_efficiency", each))
 
 
 def _translate_error_key(error_key: str) -> ServiceValidationError:
@@ -355,9 +382,9 @@ def _build_charging_interval(
 ) -> dict[str, Any]:
     response = build_response_interval(interval, unit_factor, rating_lookup)
     response["power_w"] = interval.get("power_w")
-    response["grid_energy_kwh"] = interval.get("grid_energy_kwh")
-    response["energy_kwh"] = interval.get("energy_kwh")
-    response["stored_energy_kwh"] = interval.get("stored_energy_kwh")
+    for key in ("grid_energy_kwh", "energy_kwh", "stored_energy_kwh"):
+        value = interval.get(key)
+        response[key] = None if value is None else round(value, 6)
     response["soc_after_kwh"] = interval.get("soc_after_kwh")
     if "soc_after_percent" in interval:
         response["soc_after_percent"] = interval["soc_after_percent"]
@@ -409,7 +436,7 @@ def _build_battery_info(
         "current_soc_kwh": round(current_soc_kwh, 4),
         "target_soc_kwh": round(target_soc_kwh, 4),
         "energy_needed_kwh": round(requested_energy_needed_kwh, 4),
-        "charging_efficiency": charging_efficiency,
+        "charging_efficiency": round(charging_efficiency, 4),
         "achieved_soc_kwh": round(achieved_soc_kwh, 4),
         "target_met": achieved_soc_kwh >= target_soc_kwh - 1e-6,
     }
@@ -673,6 +700,22 @@ def _charging_coverage(
     return coverage
 
 
+def _end_for_deadline(
+    search_start: datetime, search_end: datetime, deadline: datetime | None, *, may_extend: bool
+) -> datetime:
+    """Return the end of the search, which has to hold the deadline."""
+    if deadline is None:
+        return search_end
+    if may_extend and dt_util.as_utc(deadline) > dt_util.as_utc(search_end):
+        search_end = ceil_to_quarter_hour(deadline)
+    if not dt_util.as_utc(search_start) < dt_util.as_utc(deadline) <= dt_util.as_utc(search_end):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="deadline_outside_search_range",
+        )
+    return search_end
+
+
 async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     """Handle the plan_charging service call."""
     hass: HomeAssistant = call.hass
@@ -700,8 +743,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     min_charge_power_w = int(data["min_charge_power_w"]) if "min_charge_power_w" in data else None
     charge_power_steps_w = [int(step) for step in data.get("charge_power_steps_w", [])] or None
     grid_import_limit_w = int(data["grid_import_limit_w"]) if "grid_import_limit_w" in data else None
-    charging_efficiency = float(data.get("charging_efficiency", 1.0))
-    discharging_efficiency = float(data.get("discharging_efficiency", 1.0))
+    charging_efficiency, discharging_efficiency = _efficiencies(data)
     use_base_unit = bool(data.get("use_base_unit", False))
     max_price_level = data.get("max_price_level")
     min_price_level = data.get("min_price_level")
@@ -723,8 +765,11 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     )
     max_cycles_per_day = int(data["max_cycles_per_day"]) if "max_cycles_per_day" in data else None
 
+    include_forecast = bool(data.get("include_forecast", False))
+
     if current_soc_kwh >= target_soc_kwh - 1e-6:
         target = resolve_service_target(hass, device_id)
+        validate_include_forecast(target.coordinator, include_forecast, min_price_level, max_price_level)
         home_config = target.coordinator.home_config
         currency = get_home_currency(target.entry, target.coordinator.home_config)
         price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(home_config, currency)
@@ -745,6 +790,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "charging": None,
             "currency": currency,
             "price_unit": price_unit,
+            **forecast_response_fields(include_forecast, []),
         }
         if resolved_refs:
             response["_resolved"] = resolved_refs
@@ -761,6 +807,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
 
     validate_price_level_range(min_price_level, max_price_level)
     validate_search_params(data)
+    validate_include_forecast(coordinator, include_forecast, min_price_level, max_price_level)
     home_timezone = resolve_home_timezone(coordinator)
     home_tz: ZoneInfo = ZoneInfo(home_timezone)
     effective_data, must_finish_by_dt = apply_must_finish_by(data, home_tz)
@@ -800,19 +847,20 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     except ValueError as error:
         raise _translate_error_key(str(error)) from error
 
-    if deadline is not None and not (
-        dt_util.as_utc(search_start) < dt_util.as_utc(deadline) <= dt_util.as_utc(search_end)
-    ):
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="deadline_outside_search_range",
-        )
+    search_end = _end_for_deadline(
+        search_start,
+        search_end,
+        deadline,
+        # Only a forecast reaches further than the default end, and only where the caller named no end
+        may_extend=include_forecast and must_finish_by_dt is None and not any(key in data for key in _RANGE_END_PARAMS),
+    )
 
     price_info, fetch_ok = await async_fetch_service_intervals(
         coordinator,
         start_time=search_start,
         end_time=search_end,
         service_label=PLAN_CHARGING_SERVICE_NAME,
+        include_forecast=include_forecast,
     )
 
     coverage = _charging_coverage(
@@ -858,6 +906,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "currency": currency,
             "price_unit": price_unit,
             "relaxation_applied": False,
+            **forecast_response_fields(include_forecast, []),
         }
         if resolved_refs:
             unavailable["_resolved"] = resolved_refs
@@ -956,6 +1005,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "currency": currency,
             "price_unit": price_unit,
             "relaxation_applied": relaxation_applied,
+            **forecast_response_fields(include_forecast, []),
         }
         if relaxation_applied:
             response["relaxation_steps"] = relaxation_steps
@@ -991,7 +1041,8 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         total_cost_base / schedule_data["total_grid_energy_kwh"] if schedule_data["total_grid_energy_kwh"] > 0 else 0.0
     )
 
-    comparison_result = find_cheapest_n_intervals(price_info, len(scheduled_intervals), 1, reverse=True)
+    compared = comparison_intervals(price_info, scheduled_intervals)
+    comparison_result = find_cheapest_n_intervals(compared, len(scheduled_intervals), 1, reverse=True)
     price_comparison: dict[str, Any] = {}
     if comparison_result is not None:
         comparison_stats = calculate_window_statistics(
@@ -1078,6 +1129,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         "price_comparison": price_comparison or None,
         "relaxation_applied": relaxation_applied,
         "warnings": warnings or None,
+        **forecast_response_fields(include_forecast, scheduled_intervals),
     }
     if relaxation_applied:
         response["relaxation_steps"] = relaxation_steps

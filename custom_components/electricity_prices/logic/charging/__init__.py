@@ -10,10 +10,12 @@ Packages:
 
 from .deadline_solver import build_deadline_schedule, get_deadline_events, resolve_deadline
 from .economics import (
+    DEFAULT_ROUND_TRIP_EFFICIENCY,
     calculate_break_even_price,
     calculate_plan_economics,
     calculate_round_trip_efficiency,
     filter_intervals_by_profitability,
+    split_round_trip_efficiency,
 )
 from .energy_calculator import (
     build_soc_progression,
@@ -25,6 +27,7 @@ from .energy_calculator import (
 from .power_scheduler import apply_segment_constraints, build_power_schedule, determine_power_mode, energy_for_power
 
 __all__ = [
+    "DEFAULT_ROUND_TRIP_EFFICIENCY",
     "apply_segment_constraints",
     "build_deadline_schedule",
     "build_power_schedule",
@@ -41,4 +44,5 @@ __all__ = [
     "get_deadline_events",
     "resolve_deadline",
     "soc_percent_to_kwh",
+    "split_round_trip_efficiency",
 ]
