@@ -511,7 +511,7 @@ async def test_a_memory_that_cannot_be_read_ends_the_charge(setup: Setup) -> Non
     await device.advise("unavailable", restored=True)
 
     assert device.commands[-1] == "normal"
-    assert "cannot read" in _notification(device)
+    assert "not loaded" in _notification(device)
 
 
 async def test_a_store_that_cannot_be_read_ends_the_charge(setup: Setup) -> None:
@@ -540,6 +540,8 @@ async def test_a_device_that_leaves_the_state_gets_it_again_but_not_for_good(
         await device.wait(16)
 
     assert device.commands[sent:] == [state] * 3
+    assert "again and again" in _notification(device)
+    assert "did not take" not in _notification(device)
 
 
 async def test_without_a_check_a_state_is_not_sent_again(setup: Setup) -> None:
@@ -621,6 +623,110 @@ async def test_a_quiet_battery_wakes_the_automation_rarely(
     await device.wait(120)
 
     assert len(runs) <= 9
+
+
+@pytest.mark.parametrize(("first", "emptied"), [("charge", "normal"), ("charge", "hold"), ("feed", "normal")])
+async def test_an_end_without_actions_ends_nothing_and_is_told(setup: Setup, first: str, emptied: str) -> None:
+    """Actions that were added and removed again, also with a check that would pass."""
+    device = await setup(first, **{f"{emptied}_actions": []})
+    await device.wait(2)
+
+    await device.advise(emptied)
+    await device.wait(120)
+
+    assert first in _memory(device)["running"]
+    assert len(device.notes) == 1
+    assert "has no actions" in _notification(device)
+
+
+@pytest.mark.parametrize("state", ["charge", "feed"])
+async def test_a_state_the_device_was_in_is_not_given_up_when_its_check_stops_holding(setup: Setup, state: str) -> None:
+    """Charging power tapers off on a full battery."""
+    device = await setup(state, checks=True)
+    await device.wait(2)
+    sent = len(device.commands)
+    device.follows = False
+    device.hass.states.async_set("sensor.device", "idle")
+
+    await device.wait(120)
+
+    assert device.commands[sent:] == [state] * 3
+    assert _memory(device)["told"] == state
+    assert "again and again" in _notification(device)
+
+
+async def test_a_device_that_reports_late_is_not_interrupted(setup: Setup) -> None:
+    """The end before a charge runs once, not before every retry."""
+    device = await setup("hold", checks=True)
+    await device.wait(2)
+    sent = len(device.commands)
+    device.follows = False
+
+    await device.advise("normal")
+    await device.advise("charge")
+    await device.wait(1.5)
+    device.hass.states.async_set("sensor.device", "charge")
+    await device.wait(5)
+
+    assert device.commands[sent:] == ["normal", "hold", "charge", "charge"]
+
+
+async def test_after_a_restart_the_same_state_is_sent_without_ending_it(setup: Setup) -> None:
+    """The memory says that the device took it before."""
+    device = await setup("charge", running=False)
+    kept = {"told": "charge", "phase": "confirmed", "running": ["charge"], "cleared": "charge", "seen": True}
+    await device.hass.services.async_call(
+        "electricity_prices", "change_automation_memory", {"automation": "automation.b", "set": kept}, blocking=True
+    )
+
+    await device.start()
+    await device.wait(2)
+
+    assert device.commands == ["charge"]
+
+
+async def test_what_is_sent_while_the_sensor_is_gone_is_remembered(setup: Setup) -> None:
+    """The actions may well be there, and then the next run knows what the device was told."""
+    device = await setup("hold")
+    await device.wait(2)
+    await device.advise("charge")
+    await device.advise("hold")
+
+    await device.advise("unavailable", restored=True)
+    assert device.commands[-1] == "normal"
+    await device.advise("hold")
+
+    assert device.commands[-1] == "hold"
+
+
+async def test_changing_between_normal_and_hold_does_not_repeat_the_alert(setup: Setup) -> None:
+    """One loud message for an end that does not work."""
+    device = await setup("charge")
+    await device.wait(2)
+    device.broken = {"normal", "hold"}
+
+    for _ in range(3):
+        await device.advise("normal")
+        await device.wait(20)
+        await device.advise("hold")
+        await device.wait(20)
+
+    assert _notification(device).count("may still be charging") == 1
+
+
+async def test_a_device_that_left_hold_and_does_not_obey_is_brought_back_in_the_end(setup: Setup) -> None:
+    """It may be charging."""
+    device = await setup("hold", checks=True)
+    await device.wait(2)
+    device.follows = False
+    device.hass.states.async_set("sensor.device", "charge")
+    await device.wait(60)
+    assert "may still be charging" in _notification(device)
+    device.follows = True
+
+    await device.wait(20)
+
+    assert device.hass.states.get("sensor.device").state == "hold"
 
 
 def _notification(device: Device) -> str:

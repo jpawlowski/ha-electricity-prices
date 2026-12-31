@@ -53,7 +53,7 @@ async def change(hass: HomeAssistant, automation: str = AUTOMATION, **data: Any)
 @pytest.mark.integration
 async def test_values_are_set_added_and_removed(hass: HomeAssistant, automation: str) -> None:
     """One change at a time, and only what is named."""
-    assert await get(hass) == {"values": {}, "revision": 0}
+    assert await get(hass) == {"values": {}, "revision": 0, "empty_inputs": []}
 
     await change(hass, set={"owner": 1, "phones": ["a", "b"], "waiting": True})
     await change(hass, add={"energy": 0.5})
@@ -64,7 +64,7 @@ async def test_values_are_set_added_and_removed(hass: HomeAssistant, automation:
         "values": {"phones": ["a", "b"], "waiting": True, "energy": 0.75},
         "revision": 3,
     }
-    assert await get(hass) == {"values": result["values"], "revision": 3}
+    assert await get(hass) == {"values": result["values"], "revision": 3, "empty_inputs": []}
 
 
 @pytest.mark.integration
