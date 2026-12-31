@@ -1467,32 +1467,56 @@ actions:
                   plan_phones: "{{ home_plan or notify_devices }}"
                   plan_ids: "{{ plan_ids + [trigger.id] }}"
               - *remember
-              - *remember
               - &send
-                repeat:
-                  for_each: >-
-                    {{ (notify_devices if message == 'clear_notification' else plan_phones) if trigger.id in plan_ids
-                       else (phones_later if message == 'clear_notification' else reminder_phones) }}
-                  sequence:
-                    - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
-                      continue_on_error: true
-                      data:
-                        title: "{{ title }}"
-                        message: "{{ message }}"
-                        data: >-
-                          {% set pool = notify_devices if trigger.id in plan_ids else phones_later %}
-                          {% set index = pool.index(repeat.item) + 1 if repeat.item in pool else 0 %}
-                          {% set numbered = ['TP_TAKE_' ~ appliance_switch, 'TP_EARLIER_' ~ appliance_switch, 'TP_LATER_' ~ appliance_switch, 'TP_NOW_' ~ appliance_switch, 'TP_SEND_' ~ appliance_switch] %}
-                          {% set shown = namespace(list=[]) %}
-                          {% for button in actions %}
-                            {% if button.action not in numbered %}{% set shown.list = shown.list + [button] %}
-                            {% elif 0 < index <= 6 %}{% set shown.list = shown.list + [dict(button, action=button.action ~ ':' ~ index)] %}
-                            {% elif button.action != 'TP_TAKE_' ~ appliance_switch %}{% set shown.list = shown.list + [button] %}{% endif %}
-                          {% endfor %}
-                          {% set data = {'tag': tag, 'actions': shown.list, 'push': {'interruption-level': level}} %}
-                          {# Android ignores that level and takes the volume from the channel. #}
-                          {{ dict(data, channel=texts[language].quiet_channel, importance='low')
-                             if level == 'passive' else data }}
+                parallel:
+                  - sequence:
+                      - variables:
+                          slot: 0
+                      - &to_phones_1
+                        repeat:
+                          for_each: >-
+                            {{ (( (notify_devices if message == 'clear_notification' else plan_phones) if trigger.id in plan_ids
+                               else (phones_later if message == 'clear_notification' else reminder_phones)) or [])[slot::6] }}
+                          sequence:
+                            - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                              continue_on_error: true
+                              data:
+                                title: "{{ title }}"
+                                message: "{{ message }}"
+                                data: >-
+                                  {% set pool = notify_devices if trigger.id in plan_ids else phones_later %}
+                                  {% set index = pool.index(repeat.item) + 1 if repeat.item in pool else 0 %}
+                                  {% set numbered = ['TP_TAKE_' ~ appliance_switch, 'TP_EARLIER_' ~ appliance_switch, 'TP_LATER_' ~ appliance_switch, 'TP_NOW_' ~ appliance_switch, 'TP_SEND_' ~ appliance_switch] %}
+                                  {% set shown = namespace(list=[]) %}
+                                  {% for button in actions %}
+                                    {% if button.action not in numbered %}{% set shown.list = shown.list + [button] %}
+                                    {% elif 0 < index <= 6 %}{% set shown.list = shown.list + [dict(button, action=button.action ~ ':' ~ index)] %}
+                                    {% elif button.action != 'TP_TAKE_' ~ appliance_switch %}{% set shown.list = shown.list + [button] %}{% endif %}
+                                  {% endfor %}
+                                  {% set data = {'tag': tag, 'actions': shown.list, 'push': {'interruption-level': level}} %}
+                                  {# Android ignores that level and takes the volume from the channel. #}
+                                  {{ dict(data, channel=texts[language].quiet_channel, importance='low')
+                                     if level == 'passive' else data }}
+                  - sequence:
+                      - variables:
+                          slot: 1
+                      - *to_phones_1
+                  - sequence:
+                      - variables:
+                          slot: 2
+                      - *to_phones_1
+                  - sequence:
+                      - variables:
+                          slot: 3
+                      - *to_phones_1
+                  - sequence:
+                      - variables:
+                          slot: 4
+                      - *to_phones_1
+                  - sequence:
+                      - variables:
+                          slot: 5
+                      - *to_phones_1
               - stop: The latest start has long passed.
           # After a long outage the plan is a leftover.
           - if:
@@ -1581,15 +1605,40 @@ actions:
               - condition: template
                 value_template: "{{ m_wet > 0 and m_wet % 1 == 0.5 }}"
             then:
-              - repeat:
-                  for_each: "{{ phones_later }}"
-                  sequence:
-                    - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
-                      continue_on_error: true
-                      data:
-                        message: clear_notification
-                        data:
-                          tag: "{{ tag ~ '_door' }}"
+              - parallel:
+                  - sequence:
+                      - variables:
+                          slot: 0
+                      - &to_phones_2
+                        repeat:
+                          for_each: "{{ (( phones_later) or [])[slot::6] }}"
+                          sequence:
+                            - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                              continue_on_error: true
+                              data:
+                                message: clear_notification
+                                data:
+                                  tag: "{{ tag ~ '_door' }}"
+                  - sequence:
+                      - variables:
+                          slot: 1
+                      - *to_phones_2
+                  - sequence:
+                      - variables:
+                          slot: 2
+                      - *to_phones_2
+                  - sequence:
+                      - variables:
+                          slot: 3
+                      - *to_phones_2
+                  - sequence:
+                      - variables:
+                          slot: 4
+                      - *to_phones_2
+                  - sequence:
+                      - variables:
+                          slot: 5
+                      - *to_phones_2
           # The end is only known after "Idle for"; the door may have been open since.
           - variables:
               ended: >-
@@ -1664,17 +1713,6 @@ actions:
                 {% set last = {'action': 'TP_SNOOZE60_' ~ appliance_switch, 'title': t.snooze60}
                      if door_meaning != 'ignore' else {'action': 'TP_EMPTIED_' ~ appliance_switch, 'title': t.emptied_button} %}
                 {{ buttons + [last] if waiting else [] }}
-          - if: !input notify_conditions
-            then:
-              - *remember
-              - *send
-            else:
-              # The result stays readable, without a sound or buttons.
-              - variables:
-                  level: passive
-                  actions: []
-              - *remember
-              - *send
           - variables:
               m_end: 0
               m_kwh: 0
@@ -1690,6 +1728,15 @@ actions:
                    + (unload_first_minutes * 60 if unload_first_minutes > 0
                       else 3600 if appliance_type in ['dryer', 'dishwasher'] else 1800) if waiting else 0 }}
           - *remember
+          - if: !input notify_conditions
+            then:
+              - *send
+            else:
+              # The result stays readable, without a sound or buttons.
+              - variables:
+                  level: passive
+                  actions: []
+              - *send
           # Closed again long enough ago that "door_closed" has already passed.
           - if:
               - condition: template
@@ -1880,7 +1927,6 @@ actions:
               level: time-sensitive
               plan_phones: "{{ home_plan or notify_devices }}"
           - *remember
-          - *remember
           - *send
 
       - alias: Washing again by hand
@@ -1958,20 +2004,45 @@ actions:
               m_claimed: "{{ as_timestamp(now()) }}"
               owner_device: "{{ phones_later[m_owner - 1] }}"
               owner_name: "{{ device_attr(owner_device, 'name_by_user') or device_attr(owner_device, 'name') }}"
-          - repeat:
-              for_each: "{{ phones_later | reject('eq', owner_device) | list }}"
-              sequence:
-                - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
-                  continue_on_error: true
-                  data:
-                    title: "{{ texts[language].taken_title.format(name=appliance_name) }}"
-                    message: "{{ texts[language].taken.format(who=owner_name) }}"
-                    data:
-                      tag: "{{ tag }}"
-                      push:
-                        interruption-level: passive
-                      channel: "{{ texts[language].quiet_channel }}"
-                      importance: low
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_phones_3
+                    repeat:
+                      for_each: "{{ (( phones_later | reject('eq', owner_device) | list) or [])[slot::6] }}"
+                      sequence:
+                        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                          continue_on_error: true
+                          data:
+                            title: "{{ texts[language].taken_title.format(name=appliance_name) }}"
+                            message: "{{ texts[language].taken.format(who=owner_name) }}"
+                            data:
+                              tag: "{{ tag }}"
+                              push:
+                                interruption-level: passive
+                              channel: "{{ texts[language].quiet_channel }}"
+                              importance: low
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_phones_3
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_phones_3
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_phones_3
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_phones_3
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_phones_3
           - *remember
 
       - alias: Snooze
@@ -2060,18 +2131,43 @@ actions:
                 {{ [owner] if owner and owner in home_plan else home_plan }}
           # The first preview is no use to the others once somebody works on the plan.
           # A phone outside this plan would keep what an earlier load left on it.
-          - repeat:
-              for_each: >-
-                {% set others = notify_devices if tapped > 0 else [] %}
-                {% if m_finished > 0 or m_due > 0 %}{% set others = others + phones_later %}{% endif %}
-                {{ others | unique | reject('in', plan_phones) | list }}
-              sequence:
-                - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
-                  continue_on_error: true
-                  data:
-                    message: clear_notification
-                    data:
-                      tag: "{{ tag }}"
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_phones_4
+                    repeat:
+                      for_each: >-
+                        {% set others = notify_devices if tapped > 0 else [] %}
+                        {% if m_finished > 0 or m_due > 0 %}{% set others = others + phones_later %}{% endif %}
+                        {{ (( others | unique | reject('in', plan_phones) | list) or [])[slot::6] }}
+                      sequence:
+                        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                          continue_on_error: true
+                          data:
+                            message: clear_notification
+                            data:
+                              tag: "{{ tag }}"
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_phones_4
           - variables:
               block_seconds: "{{ ((duration_seconds / 900) | round(0, 'ceil') | int) * 900 }}"
               pinned_end: >-

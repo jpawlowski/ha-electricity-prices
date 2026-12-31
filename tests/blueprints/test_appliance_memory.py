@@ -300,3 +300,67 @@ async def test_a_phone_that_is_gone_does_not_repeat_the_reminder(
     await appliance.tick_through(5400, step=60, fire_all=False)
 
     assert len(appliance.messages) - told <= 3
+
+
+async def test_a_reconnect_during_the_delay_before_sending_says_nothing(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A preview that is about to be sent is not lost."""
+    notifications = async_mock_service(hass, "persistent_notification", "create")
+    appliance = await _setup_local(hass, tmp_path, freezer, start_grace_seconds=300)
+    await appliance.set(DOOR, "off")
+    await appliance.set(CONNECTION, "off")
+    await appliance.set(REMOTE, "on")
+    await appliance.set(CONNECTION, "on")
+
+    await tick_through(hass, freezer, 90, fire_all=False)
+
+    assert not notifications
+
+
+async def test_a_lost_program_is_said_once(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory) -> None:
+    """Not again at every reconnect."""
+    notifications = async_mock_service(hass, "persistent_notification", "create")
+    appliance = await _setup_local(hass, tmp_path, freezer)
+    hass.states.async_set(DOOR, "off")
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    hass.states.async_set(REMOTE, "on")
+    await tick_through(hass, freezer, 60, fire_all=False)
+    await hass.services.async_call("automation", "turn_on", {"entity_id": "all"}, blocking=True)
+
+    for _ in range(3):
+        await appliance.set(CONNECTION, "off")
+        await appliance.set(CONNECTION, "on")
+        await tick_through(hass, freezer, 90, fire_all=False)
+
+    assert len(notifications) == 1
+
+
+async def test_a_phone_that_is_gone_and_listed_first_does_not_silence_the_others(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Each phone has a branch of its own, and the finished program is kept all the same."""
+    appliance = await _setup_local(hass, tmp_path, freezer, extra_phones={"Tablet": None})
+    hass.services.async_remove("notify", "mobile_app_phone")
+
+    await appliance.set(OPERATION, "run")
+    await appliance.set(OPERATION, "finished")
+
+    assert appliance.others["Tablet"]
+    assert remembered(hass)[5] > 0
+    told = len(appliance.others["Tablet"])
+    await appliance.set(DOOR, "off")
+    await appliance.set(DOOR, "on")
+
+    assert appliance.others["Tablet"][-1].data["message"] != appliance.others["Tablet"][told - 1].data["message"]
+
+
+def test_every_message_to_a_phone_has_a_branch_of_its_own() -> None:
+    """Six side by side, so that one that is gone ends only its own."""
+    for path in BLUEPRINTS.glob("*.yaml"):
+        if not path.name.startswith(("appliance_", "ev_")):
+            continue
+        text = path.read_text()
+        sends = text.count('- action: "notify.mobile_app_') + text.count('- action: "{{ repeat.item }}"')
+        assert sends == text.count("- &to_phones_") + text.count("- &to_services_"), path.name
+        assert sends, path.name

@@ -220,13 +220,38 @@ actions:
           - condition: template
             value_template: "{{ notify_service | length > 0 }}"
         then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  data:
-                    title: "🔌 EV Charging — Setup Required"
-                    message: The Electricity Prices integration is not installed.
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_services_1
+                    repeat:
+                      for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                      sequence:
+                        - action: "{{ repeat.item }}"
+                          data:
+                            title: "🔌 EV Charging — Setup Required"
+                            message: The Electricity Prices integration is not installed.
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_services_1
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_services_1
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_services_1
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_services_1
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_services_1
       - stop: "Electricity Prices integration not found"
 
   # A restart takes up only a plan that was still waiting: one that had started to charge is not started again.
@@ -265,15 +290,40 @@ actions:
           - condition: template
             value_template: "{{ notify_service | length > 0 }}"
         then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  data:
-                    title: "🔌 EV Charging Skipped"
-                    message: >
-                      Battery at {{ states(battery_sensor) }}% (threshold:
-                      {{ battery_threshold }}%). No charging needed.
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_services_2
+                    repeat:
+                      for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                      sequence:
+                        - action: "{{ repeat.item }}"
+                          data:
+                            title: "🔌 EV Charging Skipped"
+                            message: >
+                              Battery at {{ states(battery_sensor) }}% (threshold:
+                              {{ battery_threshold }}%). No charging needed.
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_services_2
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_services_2
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_services_2
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_services_2
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_services_2
       - stop: "Battery above threshold"
 
   # ════════════════════════════════════════════════════════
@@ -306,15 +356,40 @@ actions:
           - condition: template
             value_template: "{{ notify_service | length > 0 }}"
         then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  continue_on_error: true
-                  data:
-                    title: "🔌 EV Charging Not Started"
-                    message: >
-                      The deadline of the waiting plan has passed, so it is dropped.
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_services_3
+                    repeat:
+                      for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                      sequence:
+                        - action: "{{ repeat.item }}"
+                          continue_on_error: true
+                          data:
+                            title: "🔌 EV Charging Not Started"
+                            message: >
+                              The deadline of the waiting plan has passed, so it is dropped.
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_services_3
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_services_3
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_services_3
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_services_3
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_services_3
         else:
           - action: persistent_notification.create
             data:
@@ -393,17 +468,42 @@ actions:
                 - condition: template
                   value_template: "{{ not told and not failed and notify_service | length > 0 }}"
               then:
-                - repeat:
-                    for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-                    sequence:
-                      - action: "{{ repeat.item }}"
-                        continue_on_error: true
-                        data:
-                          title: "🔌 EV Charging Waits"
-                          message: >
-                            Prices up to the deadline are not published yet. Charging is planned when they are, and
-                            starts at {{ as_timestamp(result.latest_start) | timestamp_custom('%H:%M') }} at the
-                            latest.
+                - parallel:
+                    - sequence:
+                        - variables:
+                            slot: 0
+                        - &to_services_4
+                          repeat:
+                            for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                            sequence:
+                              - action: "{{ repeat.item }}"
+                                continue_on_error: true
+                                data:
+                                  title: "🔌 EV Charging Waits"
+                                  message: >
+                                    Prices up to the deadline are not published yet. Charging is planned when they are, and
+                                    starts at {{ as_timestamp(result.latest_start) | timestamp_custom('%H:%M') }} at the
+                                    latest.
+                    - sequence:
+                        - variables:
+                            slot: 1
+                        - *to_services_4
+                    - sequence:
+                        - variables:
+                            slot: 2
+                        - *to_services_4
+                    - sequence:
+                        - variables:
+                            slot: 3
+                        - *to_services_4
+                    - sequence:
+                        - variables:
+                            slot: 4
+                        - *to_services_4
+                    - sequence:
+                        - variables:
+                            slot: 5
+                        - *to_services_4
                 - variables:
                     told: true
             # A charger switched on for a moment, by plugging in or for a test, is no charge.
@@ -478,15 +578,40 @@ actions:
           - condition: template
             value_template: "{{ notify_service | length > 0 }}"
         then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  continue_on_error: true
-                  data:
-                    title: "🔌 EV Charging Plan Dropped"
-                    message: >
-                      The charger was switched on by hand, so the planned charge is dropped.
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_services_5
+                    repeat:
+                      for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                      sequence:
+                        - action: "{{ repeat.item }}"
+                          continue_on_error: true
+                          data:
+                            title: "🔌 EV Charging Plan Dropped"
+                            message: >
+                              The charger was switched on by hand, so the planned charge is dropped.
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_services_5
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_services_5
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_services_5
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_services_5
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_services_5
         else:
           - action: persistent_notification.create
             data:
@@ -510,93 +635,179 @@ actions:
             {{ {'intervals_found': true, 'price_unit': '',
                 'schedule': {'segment_count': 1,
                              'segments': [{'start': start.isoformat(), 'end': end.isoformat(), 'price_mean': 0}]}} }}
+
+  # Side by side with the charge: a notify action that is gone ends the run only after it.
+  - parallel:
       - if:
           - condition: template
-            value_template: "{{ notify_service | length > 0 }}"
+            value_template: "{{ missing }}"
         then:
-          - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  continue_on_error: true
-                  data:
-                    title: "🔌 EV Charging"
-                    message: >
-                      {{ 'The prices could not be read.' if failed else 'No charging hours were found.' }} Charging starts {% if as_datetime(earliest) > now() %}at {{ as_timestamp(earliest) | timestamp_custom('%H:%M') }}{% else %}now{% endif %}.{% set hours, minutes = charge_duration.split(':')[:2] %}{% if max(as_timestamp(now()), as_timestamp(earliest)) + hours | int * 3600 + minutes | int * 60 > as_timestamp(deadline) %} It will not be done by {{ as_timestamp(deadline) | timestamp_custom('%H:%M') }}.{% endif %}
-        else:
-          - action: persistent_notification.create
-            data:
-              notification_id: "electricity_prices_ev_{{ charger_switch }}"
-              title: "🔌 EV Charging"
-              message: >
-                {{ 'The prices could not be read.' if failed else 'No charging hours were found.' }} Charging starts {% if as_datetime(earliest) > now() %}at {{ as_timestamp(earliest) | timestamp_custom('%H:%M') }}{% else %}now{% endif %}.{% set hours, minutes = charge_duration.split(':')[:2] %}{% if max(as_timestamp(now()), as_timestamp(earliest)) + hours | int * 3600 + minutes | int * 60 > as_timestamp(deadline) %} It will not be done by {{ as_timestamp(deadline) | timestamp_custom('%H:%M') }}.{% endif %}
-
-  - if:
-      - condition: template
-        value_template: "{{ result.intervals_found }}"
-    then:
+          - if:
+              - condition: template
+                value_template: "{{ notify_service | length > 0 }}"
+            then:
+              - parallel:
+                  - sequence:
+                      - variables:
+                          slot: 0
+                      - &to_services_6
+                        repeat:
+                          for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                          sequence:
+                            - action: "{{ repeat.item }}"
+                              continue_on_error: true
+                              data:
+                                title: "🔌 EV Charging"
+                                message: >
+                                  {{ 'The prices could not be read.' if failed else 'No charging hours were found.' }} Charging starts {% if as_datetime(earliest) > now() %}at {{ as_timestamp(earliest) | timestamp_custom('%H:%M') }}{% else %}now{% endif %}.{% set hours, minutes = charge_duration.split(':')[:2] %}{% if max(as_timestamp(now()), as_timestamp(earliest)) + hours | int * 3600 + minutes | int * 60 > as_timestamp(deadline) %} It will not be done by {{ as_timestamp(deadline) | timestamp_custom('%H:%M') }}.{% endif %}
+                  - sequence:
+                      - variables:
+                          slot: 1
+                      - *to_services_6
+                  - sequence:
+                      - variables:
+                          slot: 2
+                      - *to_services_6
+                  - sequence:
+                      - variables:
+                          slot: 3
+                      - *to_services_6
+                  - sequence:
+                      - variables:
+                          slot: 4
+                      - *to_services_6
+                  - sequence:
+                      - variables:
+                          slot: 5
+                      - *to_services_6
+            else:
+              - action: persistent_notification.create
+                data:
+                  notification_id: "electricity_prices_ev_{{ charger_switch }}"
+                  title: "🔌 EV Charging"
+                  message: >
+                    {{ 'The prices could not be read.' if failed else 'No charging hours were found.' }} Charging starts {% if as_datetime(earliest) > now() %}at {{ as_timestamp(earliest) | timestamp_custom('%H:%M') }}{% else %}now{% endif %}.{% set hours, minutes = charge_duration.split(':')[:2] %}{% if max(as_timestamp(now()), as_timestamp(earliest)) + hours | int * 3600 + minutes | int * 60 > as_timestamp(deadline) %} It will not be done by {{ as_timestamp(deadline) | timestamp_custom('%H:%M') }}.{% endif %}
       - if:
           - condition: template
-            value_template: "{{ notify_service | length > 0 and not missing }}"
+            value_template: "{{ result.intervals_found }}"
         then:
+          - if:
+              - condition: template
+                value_template: "{{ notify_service | length > 0 and not missing }}"
+            then:
+              - parallel:
+                  - sequence:
+                      - variables:
+                          slot: 0
+                      - &to_services_7
+                        repeat:
+                          for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                          sequence:
+                            - action: "{{ repeat.item }}"
+                              continue_on_error: true
+                              data:
+                                title: "🔌 EV Charging Planned"
+                                message: >
+                                  {{ result.schedule.segment_count }} charging sessions:
+                                  {% for seg in result.schedule.segments %}
+                                  • {{ seg.start | as_datetime | as_local | as_timestamp
+                                  | timestamp_custom('%H:%M') }}–{{ seg.end | as_datetime
+                                  | as_local | as_timestamp | timestamp_custom('%H:%M') }}
+                                  ({{ seg.price_mean | round(1) }} {{ result.price_unit }})
+                                  {% endfor %}
+                  - sequence:
+                      - variables:
+                          slot: 1
+                      - *to_services_7
+                  - sequence:
+                      - variables:
+                          slot: 2
+                      - *to_services_7
+                  - sequence:
+                      - variables:
+                          slot: 3
+                      - *to_services_7
+                  - sequence:
+                      - variables:
+                          slot: 4
+                      - *to_services_7
+                  - sequence:
+                      - variables:
+                          slot: 5
+                      - *to_services_7
+      - if:
+          - condition: template
+            value_template: "{{ result.intervals_found }}"
+        then:
+          # Turn on/off charger for each segment
           - repeat:
-              for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
+              for_each: "{{ result.schedule.segments }}"
               sequence:
-                - action: "{{ repeat.item }}"
+                - delay: >
+                    {{ ((repeat.item.start | as_datetime | as_local
+                    | as_timestamp) - (now() | as_timestamp)) | int }}
+                - action: switch.turn_on
                   continue_on_error: true
-                  data:
-                    title: "🔌 EV Charging Planned"
-                    message: >
-                      {{ result.schedule.segment_count }} charging sessions:
-                      {% for seg in result.schedule.segments %}
-                      • {{ seg.start | as_datetime | as_local | as_timestamp
-                      | timestamp_custom('%H:%M') }}–{{ seg.end | as_datetime
-                      | as_local | as_timestamp | timestamp_custom('%H:%M') }}
-                      ({{ seg.price_mean | round(1) }} {{ result.price_unit }})
-                      {% endfor %}
-
-      # Turn on/off charger for each segment
-      - repeat:
-          for_each: "{{ result.schedule.segments }}"
-          sequence:
-            - delay: >
-                {{ ((repeat.item.start | as_datetime | as_local
-                | as_timestamp) - (now() | as_timestamp)) | int }}
-            - action: switch.turn_on
-              continue_on_error: true
-              target:
-                entity_id: "{{ charger_switch }}"
-            - wait_template: "{{ is_state(charger_switch, 'on') }}"
-              timeout:
-                seconds: 20
-            - if:
-                - condition: template
-                  value_template: "{{ not wait.completed }}"
-              then:
-                - if:
-                    - condition: template
-                      value_template: "{{ notify_service | length > 0 }}"
-                  then:
-                    - repeat:
-                        for_each: "{{ notify_service.split(',') | map('trim') | reject('eq', '') | list }}"
-                        sequence:
-                          - action: "{{ repeat.item }}"
-                            continue_on_error: true
-                            data:
-                              title: "⚠️ EV Charging Not Started"
-                              message: >
-                                The charger did not switch on. Please check it.
-                  else:
-                    - action: persistent_notification.create
-                      data:
-                        notification_id: "electricity_prices_ev_{{ charger_switch }}"
-                        title: "⚠️ EV Charging Not Started"
-                        message: >
-                          The charger did not switch on. Please check it.
-            - delay: >
-                {{ ((repeat.item.end | as_datetime | as_local
-                | as_timestamp) - (repeat.item.start | as_datetime
-                | as_local | as_timestamp)) | int }}
-            - action: switch.turn_off
-              target:
-                entity_id: "{{ charger_switch }}"
+                  target:
+                    entity_id: "{{ charger_switch }}"
+                - wait_template: "{{ is_state(charger_switch, 'on') }}"
+                  timeout:
+                    seconds: 20
+                - parallel:
+                    - if:
+                        - condition: template
+                          value_template: "{{ not wait.completed }}"
+                      then:
+                        - if:
+                            - condition: template
+                              value_template: "{{ notify_service | length > 0 }}"
+                          then:
+                            - parallel:
+                                - sequence:
+                                    - variables:
+                                        slot: 0
+                                    - &to_services_8
+                                      repeat:
+                                        for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
+                                        sequence:
+                                          - action: "{{ repeat.item }}"
+                                            continue_on_error: true
+                                            data:
+                                              title: "⚠️ EV Charging Not Started"
+                                              message: >
+                                                The charger did not switch on. Please check it.
+                                - sequence:
+                                    - variables:
+                                        slot: 1
+                                    - *to_services_8
+                                - sequence:
+                                    - variables:
+                                        slot: 2
+                                    - *to_services_8
+                                - sequence:
+                                    - variables:
+                                        slot: 3
+                                    - *to_services_8
+                                - sequence:
+                                    - variables:
+                                        slot: 4
+                                    - *to_services_8
+                                - sequence:
+                                    - variables:
+                                        slot: 5
+                                    - *to_services_8
+                          else:
+                            - action: persistent_notification.create
+                              data:
+                                notification_id: "electricity_prices_ev_{{ charger_switch }}"
+                                title: "⚠️ EV Charging Not Started"
+                                message: >
+                                  The charger did not switch on. Please check it.
+                    - sequence:
+                        - delay: >
+                            {{ ((repeat.item.end | as_datetime | as_local
+                            | as_timestamp) - (repeat.item.start | as_datetime
+                            | as_local | as_timestamp)) | int }}
+                        - action: switch.turn_off
+                          target:
+                            entity_id: "{{ charger_switch }}"

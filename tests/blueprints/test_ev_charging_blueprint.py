@@ -455,3 +455,17 @@ async def test_a_waiting_plan_that_cannot_be_saved_is_said(
     await _replan(hass, freezer, charger, "07:00:00")
 
     assert notifications
+
+
+async def test_a_notify_service_that_is_gone_stops_neither_the_others_nor_the_charge(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Listed first, it ends only its own branch, and the planned charge runs."""
+    charger = await _setup(hass, tmp_path, freezer, notify_service="notify.gone, notify.phone")
+    charger.until = MIDNIGHT + timedelta(days=1)
+
+    await _replan(hass, freezer, charger, "off")
+    assert _told(charger, "charging sessions")
+    await _to(hass, freezer, CHEAP_NIGHT + timedelta(minutes=5))
+
+    assert charger.on
