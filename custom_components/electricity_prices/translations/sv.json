@@ -978,28 +978,6 @@
             "home": "Hem"
           }
         },
-        "battery": {
-          "title": "Batteri",
-          "description": "Planerar när ditt batteri ska ladda, hålla eller försörja huset. Själv styr det ingenting (experimentellt).\n\n{dashboard}",
-          "data": {
-            "soc_entity": "Laddningsnivå",
-            "capacity_kwh": "Användbar kapacitet",
-            "charge_power_w": "Laddeffekt",
-            "discharge_power_w": "Urladdningseffekt",
-            "grid_charging": "Får ladda från elnätet",
-            "feed_in": "Får mata in på elnätet",
-            "energy_dashboard": "Energipanelen beskriver det här hemmet"
-          },
-          "data_description": {
-            "soc_entity": "Entiteten som anger laddningsnivån i procent.",
-            "capacity_kwh": "Vad batteriet rymmer mellan tomt och fullt.",
-            "charge_power_w": "Det mesta batteriet tar emot vid laddning.",
-            "discharge_power_w": "Det mesta batteriet levererar.",
-            "grid_charging": "Laddar från nätet när ett senare pris väger upp förlusterna.",
-            "feed_in": "Ditt avtal och ditt nätbolag måste tillåta det. Används bara om hemmet har ett inmatningspris.",
-            "energy_dashboard": "Panelen mäter ett hus. Stäng av om mätarna där hör till ett annat hem."
-          }
-        },
         "reconfigure": {
           "title": "Batteriinställningar",
           "description": "{dashboard}",
@@ -1039,6 +1017,28 @@
                 "consumption_w": "Vad huset drar i snitt, när Energipanelen inte anger det."
               }
             }
+          }
+        },
+        "battery": {
+          "title": "Batteri",
+          "description": "Planerar när ditt batteri ska ladda, hålla eller försörja huset. Själv styr det ingenting (experimentellt).\n\n{dashboard}",
+          "data": {
+            "soc_entity": "Laddningsnivå",
+            "capacity_kwh": "Användbar kapacitet",
+            "charge_power_w": "Laddeffekt",
+            "discharge_power_w": "Urladdningseffekt",
+            "grid_charging": "Får ladda från elnätet",
+            "feed_in": "Får mata in på elnätet",
+            "energy_dashboard": "Energipanelen beskriver det här hemmet"
+          },
+          "data_description": {
+            "soc_entity": "Entiteten som anger laddningsnivån i procent.",
+            "capacity_kwh": "Vad batteriet rymmer mellan tomt och fullt.",
+            "charge_power_w": "Det mesta batteriet tar emot vid laddning.",
+            "discharge_power_w": "Det mesta batteriet levererar.",
+            "grid_charging": "Laddar från nätet när ett senare pris väger upp förlusterna.",
+            "feed_in": "Ditt avtal och ditt nätbolag måste tillåta det. Används bara om hemmet har ett inmatningspris.",
+            "energy_dashboard": "Panelen mäter ett hus. Stäng av om mätarna där hör till ett annat hem."
           }
         }
       },
@@ -6636,6 +6636,18 @@
     "battery_value_missing": {
       "message": "Ange {field} eller välj enheten för ett batteri."
     },
+    "automation_memory_unknown": {
+      "message": "{entity} är ingen automation."
+    },
+    "automation_memory_unreadable": {
+      "message": "Automationernas minne kan inte läsas. Se loggen."
+    },
+    "automation_memory_too_large": {
+      "message": "En automation kan behålla 32 fält och 4 KiB."
+    },
+    "automation_memory_not_a_number": {
+      "message": "{field} innehåller inget tal."
+    },
     "battery_instead_of_home": {
       "message": "Det här är batteriet {battery}. Välj enheten för hemmet det hör till, {home}."
     }
@@ -7852,6 +7864,38 @@
         "device_id": {
           "name": "Hem eller tidsresevy",
           "description": "Enheten som svaret gäller: ett hem, eller en av dess tidsresevyer med vyns klocka och priser. Behövs bara om du har mer än ett hem, eller för en vy."
+        }
+      }
+    },
+    "get_automation_memory": {
+      "name": "Läs automationens minne",
+      "description": "Ger de värden som en automation behåller från en körning till nästa. Används av blueprintsen.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Vems värden."
+        }
+      }
+    },
+    "change_automation_memory": {
+      "name": "Ändra automationens minne",
+      "description": "Ändrar de värden som en automation behåller, i ett steg. Används av blueprintsen.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Vems värden."
+        },
+        "expect": {
+          "name": "Förväntat",
+          "description": "Ändra bara om dessa fält har dessa värden."
+        },
+        "set": {
+          "name": "Sätt",
+          "description": "Fält att sätta; null tar bort ett."
+        },
+        "add": {
+          "name": "Lägg till",
+          "description": "Tal att lägga till fält."
         }
       }
     }

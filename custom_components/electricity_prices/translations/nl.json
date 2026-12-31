@@ -978,28 +978,6 @@
             "home": "Woning"
           }
         },
-        "battery": {
-          "title": "Batterij",
-          "description": "Plant wanneer je batterij moet laden, vasthouden of het huis voeden. Zelf schakelt het niets (experimenteel).\n\n{dashboard}",
-          "data": {
-            "soc_entity": "Laadniveau",
-            "capacity_kwh": "Bruikbare capaciteit",
-            "charge_power_w": "Laadvermogen",
-            "discharge_power_w": "Ontlaadvermogen",
-            "grid_charging": "Mag van het net laden",
-            "feed_in": "Mag aan het net terugleveren",
-            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
-          },
-          "data_description": {
-            "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
-            "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
-            "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
-            "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
-            "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
-            "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
-            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
-          }
-        },
         "reconfigure": {
           "title": "Batterij-instellingen",
           "description": "{dashboard}",
@@ -1039,6 +1017,28 @@
                 "consumption_w": "Wat het huis gemiddeld verbruikt, als het energiedashboard dat niet levert."
               }
             }
+          }
+        },
+        "battery": {
+          "title": "Batterij",
+          "description": "Plant wanneer je batterij moet laden, vasthouden of het huis voeden. Zelf schakelt het niets (experimenteel).\n\n{dashboard}",
+          "data": {
+            "soc_entity": "Laadniveau",
+            "capacity_kwh": "Bruikbare capaciteit",
+            "charge_power_w": "Laadvermogen",
+            "discharge_power_w": "Ontlaadvermogen",
+            "grid_charging": "Mag van het net laden",
+            "feed_in": "Mag aan het net terugleveren",
+            "energy_dashboard": "Het energiedashboard beschrijft deze woning"
+          },
+          "data_description": {
+            "soc_entity": "De entiteit die het laadniveau in procenten geeft.",
+            "capacity_kwh": "Wat de batterij tussen leeg en vol kan bevatten.",
+            "charge_power_w": "Het maximale vermogen waarmee de batterij laadt.",
+            "discharge_power_w": "Het maximale vermogen dat de batterij levert.",
+            "grid_charging": "Laadt van het net als een latere prijs de verliezen goedmaakt.",
+            "feed_in": "Je contract en je netbeheerder moeten dit toestaan. Werkt alleen als de woning een terugleverprijs heeft.",
+            "energy_dashboard": "Het dashboard meet één huis. Uitschakelen als de meters daarvan bij een andere woning horen."
           }
         }
       },
@@ -6636,6 +6636,18 @@
     "battery_value_missing": {
       "message": "Geef {field} op of kies het apparaat van een batterij."
     },
+    "automation_memory_unknown": {
+      "message": "{entity} is geen automatisering."
+    },
+    "automation_memory_unreadable": {
+      "message": "Het geheugen van de automatiseringen kan niet worden gelezen. Zie het logboek."
+    },
+    "automation_memory_too_large": {
+      "message": "Een automatisering kan 32 velden en 4 KiB bewaren."
+    },
+    "automation_memory_not_a_number": {
+      "message": "{field} bevat geen getal."
+    },
     "battery_instead_of_home": {
       "message": "Dit is de batterij {battery}. Selecteer het apparaat van de bijbehorende woning, {home}."
     }
@@ -7852,6 +7864,38 @@
         "device_id": {
           "name": "Huis of tijdreisweergave",
           "description": "Het apparaat waarvoor wordt geantwoord: een huis, of een van de tijdreisweergaven met de klok en prijzen van de weergave. Alleen nodig als je meer dan één huis hebt, of voor een weergave."
+        }
+      }
+    },
+    "get_automation_memory": {
+      "name": "Geheugen van automatisering lezen",
+      "description": "Geeft de waarden die een automatisering van de ene run op de volgende bewaart. Gebruikt door de blueprints.",
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Van wie de waarden zijn."
+        }
+      }
+    },
+    "change_automation_memory": {
+      "name": "Geheugen van automatisering wijzigen",
+      "description": "Wijzigt de waarden die een automatisering bewaart, in één stap. Gebruikt door de blueprints.",
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Van wie de waarden zijn."
+        },
+        "expect": {
+          "name": "Verwacht",
+          "description": "Alleen wijzigen als deze velden deze waarden hebben."
+        },
+        "set": {
+          "name": "Instellen",
+          "description": "In te stellen velden; null verwijdert er een."
+        },
+        "add": {
+          "name": "Optellen",
+          "description": "Getallen om bij velden op te tellen."
         }
       }
     }

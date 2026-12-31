@@ -978,28 +978,6 @@
             "home": "Home"
           }
         },
-        "battery": {
-          "title": "Battery",
-          "description": "Plans when your battery should charge, hold or cover the house. It switches nothing itself (experimental).\n\n{dashboard}",
-          "data": {
-            "soc_entity": "State of charge",
-            "capacity_kwh": "Usable capacity",
-            "charge_power_w": "Charging power",
-            "discharge_power_w": "Discharging power",
-            "grid_charging": "May charge from the grid",
-            "feed_in": "May feed into the grid",
-            "energy_dashboard": "The Energy dashboard describes this home"
-          },
-          "data_description": {
-            "soc_entity": "The entity that tells the charge in percent.",
-            "capacity_kwh": "What the battery holds between empty and full.",
-            "charge_power_w": "The most the battery takes while charging.",
-            "discharge_power_w": "The most the battery delivers.",
-            "grid_charging": "Charges from the grid when a later price makes up for the losses.",
-            "feed_in": "Your contract and your grid operator have to allow this. Only used if the home has a feed-in price.",
-            "energy_dashboard": "The dashboard measures one house. Turn off if its meters belong to another home."
-          }
-        },
         "reconfigure": {
           "title": "Battery settings",
           "description": "{dashboard}",
@@ -1039,6 +1017,28 @@
                 "consumption_w": "The average the house draws, used where the Energy dashboard does not tell it."
               }
             }
+          }
+        },
+        "battery": {
+          "title": "Battery",
+          "description": "Plans when your battery should charge, hold or cover the house. It switches nothing itself (experimental).\n\n{dashboard}",
+          "data": {
+            "soc_entity": "State of charge",
+            "capacity_kwh": "Usable capacity",
+            "charge_power_w": "Charging power",
+            "discharge_power_w": "Discharging power",
+            "grid_charging": "May charge from the grid",
+            "feed_in": "May feed into the grid",
+            "energy_dashboard": "The Energy dashboard describes this home"
+          },
+          "data_description": {
+            "soc_entity": "The entity that tells the charge in percent.",
+            "capacity_kwh": "What the battery holds between empty and full.",
+            "charge_power_w": "The most the battery takes while charging.",
+            "discharge_power_w": "The most the battery delivers.",
+            "grid_charging": "Charges from the grid when a later price makes up for the losses.",
+            "feed_in": "Your contract and your grid operator have to allow this. Only used if the home has a feed-in price.",
+            "energy_dashboard": "The dashboard measures one house. Turn off if its meters belong to another home."
           }
         }
       },
@@ -6636,6 +6636,18 @@
     "battery_value_missing": {
       "message": "Give {field}, or choose the device of a battery."
     },
+    "automation_memory_unknown": {
+      "message": "{entity} is not an automation."
+    },
+    "automation_memory_unreadable": {
+      "message": "What the automations remember cannot be read. See the log."
+    },
+    "automation_memory_too_large": {
+      "message": "An automation can keep 32 fields and 4 KiB."
+    },
+    "automation_memory_not_a_number": {
+      "message": "{field} does not hold a number."
+    },
     "battery_instead_of_home": {
       "message": "This is the battery {battery}. Select the device of its home, {home}."
     }
@@ -7852,6 +7864,38 @@
         "device_id": {
           "name": "Home or time-travel view",
           "description": "The device to answer for: a home, or one of its time-travel views with the clock and prices of the view. Only needed if you have more than one home, or for a view."
+        }
+      }
+    },
+    "get_automation_memory": {
+      "name": "Get automation memory",
+      "description": "Returns the values that an automation keeps from one run to the next. Used by the blueprints.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Whose values."
+        }
+      }
+    },
+    "change_automation_memory": {
+      "name": "Change automation memory",
+      "description": "Changes the values that an automation keeps, in one step. Used by the blueprints.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Whose values."
+        },
+        "expect": {
+          "name": "Expect",
+          "description": "Change only if these fields hold these values."
+        },
+        "set": {
+          "name": "Set",
+          "description": "Fields to set; null removes one."
+        },
+        "add": {
+          "name": "Add",
+          "description": "Numbers to add to fields."
         }
       }
     }

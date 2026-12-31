@@ -1885,3 +1885,31 @@ debug_clear_tomorrow:
               model_id: Time-Travel View
             - integration: electricity_prices
               model_id: Time-Travel View [headless]
+get_automation_memory:
+  fields:
+    automation:
+      required: true
+      selector:
+        entity:
+          filter:
+            domain: automation
+change_automation_memory:
+  fields:
+    automation:
+      required: true
+      selector:
+        entity:
+          filter:
+            domain: automation
+    expect:
+      required: false
+      selector:
+        object:
+    set:
+      required: false
+      selector:
+        object:
+    add:
+      required: false
+      selector:
+        object:

@@ -63,6 +63,19 @@ With solar panels, `find_cheapest_block` and `find_cheapest_hours` can also [cou
 **→ [Scheduling Actions — Full Guide](scheduling-actions.md)** with parameters, response formats, decision flowchart, and automation examples.
 **→ [Plan Charging Action — Guide](plan-charging-action.md)** for battery/EV charging scheduled from SoC and power (not duration).
 
+### Automation memory
+
+`get_automation_memory` and `change_automation_memory` keep a few values of an automation from one run to the next, across restarts. The [battery blueprint](automation-examples.md#home-and-balcony-battery-follow-the-recommendation) uses them, so that it needs no helpers.
+
+| Field | Description |
+|-------|-------------|
+| `automation` | The automation the values belong to, usually `"{{ this.entity_id }}"`. |
+| `set` | Fields to set; `null` removes one. |
+| `add` | Numbers to add to fields. |
+| `expect` | Change only if these fields hold these values (`null`: not there). |
+
+Both answer with `values` and `revision`, `change_automation_memory` also with `changed`. An automation can keep 32 fields and 4 KiB of numbers, texts, true or false and lists of these. A field whose name starts with `wake_` holds a Unix time: once it has passed, the event `electricity_prices_automation_wake` with `automation` and `name` is fired, and every five minutes again until you remove the field or set it later. The values stay when you rename the automation and are removed with it.
+
 ### Chart & Visualization Actions
 
 Generate chart-ready data for your dashboards, and example configurations for ApexCharts Card.

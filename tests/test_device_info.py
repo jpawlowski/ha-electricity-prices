@@ -177,6 +177,8 @@ def test_actions_offer_homes_and_views_alike() -> None:
 
     # Refreshing the user data concerns the account, not one home
     assert offered.pop("refresh_user_data") == []
+    # What an automation remembers concerns no home
+    assert offered.pop("get_automation_memory") == offered.pop("change_automation_memory") == []
     assert offered.pop("plan_battery") == [{"device": {"filter": [{"integration": DOMAIN}]}}]
     timelines = [
         {"integration": DOMAIN, "model_id": model_id}

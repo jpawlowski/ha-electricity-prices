@@ -224,6 +224,12 @@ A battery is a subentry of type `battery` with a device under that of its home. 
 prices of the home, the outlook of `coordinator/household.py` and the state of charge to `logic/battery/`, in a thread,
 and `sensor/battery.py` shows the result. `plan_battery` uses the same planner.
 
+## Automation memory
+
+`utils/automation_memory.py` keeps a few values per automation for the blueprints, in a store of its own that is loaded
+in `async_setup()`, apart from config entries. It is changed through actions, one step at a time, and fires a wake-up
+event for times a blueprint waits for.
+
 ## Dashboard cards
 
 `frontend/` serves the cards in `frontend/cards/` as a static directory whose URL carries the version, and loads them

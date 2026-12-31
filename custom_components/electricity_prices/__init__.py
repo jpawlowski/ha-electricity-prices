@@ -50,6 +50,7 @@ from .time_travel import (
     iter_time_travel_subentries,
     subentry_storage_id,
 )
+from .utils.automation_memory import async_forget_automation_memory, async_setup_automation_memory
 from .utils.battery_config import iter_batteries
 from .utils.blueprints import async_forget_blueprints, async_install_selected, async_reload_automations
 from .utils.home_config import home_config_of_view, iter_home_configs
@@ -86,6 +87,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the dashboard cards, the service actions and the selected blueprints."""
     await async_register_frontend(hass)
+    await async_setup_automation_memory(hass)
     async_setup_services(hass)
     # Before any entry is set up, which would create the entities of a copy a second time
     finish_interrupted_moves(hass)
@@ -597,3 +599,4 @@ async def async_remove_entry(
 
     if not any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
         await async_forget_blueprints(hass)
+        await async_forget_automation_memory(hass)

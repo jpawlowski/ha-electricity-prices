@@ -796,17 +796,19 @@ It is not installed with the integration; import it here: [![Import](https://my.
 
 **Permissions.** Charging from the grid and feeding in are off until you turn them on in the automation, whatever the battery's settings say. Without permission or without actions, **charge** becomes **hold** and **feed in** becomes **normal**. Your contract and your grid operator have to allow feeding in.
 
-**When a command is sent:**
+**How it works:** every run compares what is wanted now with what your device was last told, and sends what is missing. A run is started by a change of the recommendation or the pause, and once a minute. So a command that was missed, for example while the automation was off, is made up for. The integration remembers for each automation what was told ([automation memory](actions.md#automation-memory)); no helpers are needed.
 
-- When the state changes. A state entered from normal or hold waits until the last change is **Minimum time between switches** ago; ending a charge or a feed-in never waits.
+- A state entered from normal or hold waits until the last switch is **Minimum time between switches** ago; ending a charge or a feed-in never waits.
 - While **Pause while on** is on, the battery holds. For a pause while the house draws a lot, create a [threshold helper](https://www.home-assistant.io/integrations/threshold/) on your power meter and select it.
-- When the recommendation is unavailable or unknown for **Wait before that**, the battery goes to **Without a recommendation** (normal unless you choose hold), and you are told.
-- After a restart of Home Assistant, nothing is sent before the recommendation is there.
+- When the recommendation is unavailable, unknown or gone for **Wait before that**, the battery goes to **Without a recommendation** (normal unless you choose hold), and you are told.
+- After a restart of Home Assistant the device is told again, and nothing is sent before the recommendation is there.
 - Before Home Assistant stops, a running charge or feed-in is ended.
 
-**Did the device take it?** Without a check, a command counts when its actions ran without an error. With a condition per state under **Check that the device took a command**, it counts when the condition is true after **Check after**, and no command is sent when it is true already. A command is sent three times at most, a minute apart, then you are told.
+**Did the device take it?** Without a check, a command counts when its actions ran without an error. With a condition per state under **Check that the device took a command**, it counts when the condition is true, looked at again after **Check after**. A command is tried three times, a minute apart at least, then you are told. **Ending a charge or a feed-in is tried every minute until it succeeds**, with a loud notification on your phones after three tries and every half hour after that.
 
-**Turning the automation off sends nothing**, and neither does removing it. A battery that is charging keeps charging. Set a charge limit or a timeout in your device where it has one. To end a charge when the automation is turned off, add a second automation:
+**Your actions** have to set everything a state needs, also what another state left behind: a charge that only sets the charging power leaves the output as it was. They have to be harmless when repeated and finish within a minute.
+
+**What the automation cannot do.** While it is off, removed, or Home Assistant is stopped or has crashed, nothing is sent: a battery that is charging keeps charging. **Set a charge limit or a timeout in the battery itself.** To end a charge when the automation is turned off, add a second automation:
 
 ```yaml
 automation:
@@ -849,7 +851,12 @@ Many batteries have a number entity for the power to charge or feed with. In you
   data:
     value: 0
 
-# Charge from the grid
+# Charge from the grid: nothing comes out meanwhile
+- action: number.set_value
+  target:
+    entity_id: number.battery_output_limit
+  data:
+    value: 0
 - action: number.set_value
   target:
     entity_id: number.battery_input_limit

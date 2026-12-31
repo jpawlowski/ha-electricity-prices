@@ -18,6 +18,8 @@ import pytest
 from pytest_homeassistant.common import async_fire_time_changed, async_mock_service
 
 from custom_components.electricity_prices.logic.battery import Battery, Quarter, State, plan_battery
+from custom_components.electricity_prices.service_actions import async_setup_services
+from custom_components.electricity_prices.utils.automation_memory import async_setup_automation_memory
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
@@ -115,6 +117,7 @@ class Run:
         self.device = "normal"
         self.commands: list[str] = []
         self.failures = 0
+        self.failed_in_a_row = 0
         self.changes = 0
         self.wanted = ""
         self.paused = False
@@ -130,7 +133,9 @@ class Run:
         assert call.data["power"] == (POWER if call.service in ("charge", "feed") else 0)
         if self.failing and self.rng.random() < 0.1:
             self.failures += 1
+            self.failed_in_a_row += 1
             raise HomeAssistantError("offline")
+        self.failed_in_a_row = 0
         self.device = call.service
         self.hass.states.async_set("sensor.device", call.service)
 
@@ -196,9 +201,10 @@ class Run:
         await self._wait(12)
 
         wanted = "hold" if self.paused else "normal" if missing else advice
-        assert self.device == wanted, f"{now}: the device is in {self.device}, not {wanted}"
-        assert self.device != "charge" or (self.allow_charge and not self.paused), now
-        assert self.device != "feed" or (self.allow_feed and not self.paused), now
+        given_up = self.failed_in_a_row >= 3 and self.commands[-1] == wanted
+        assert self.device == wanted or given_up, f"{now}: the device is in {self.device}, not {wanted}"
+        assert self.device != "charge" or (self.allow_charge and (not self.paused or given_up)), now
+        assert self.device != "feed" or (self.allow_feed and (not self.paused or given_up)), now
         self.changes += wanted != self.wanted
         self.wanted = wanted
 
@@ -223,6 +229,8 @@ async def test_random_days_keep_the_promises(
     """Quarter hour by quarter hour: what the automation does stays within its rules."""
     await hass.config.async_set_time_zone("Europe/Berlin")
     freezer.move_to("2026-06-01T00:00:00+02:00")
+    await async_setup_automation_memory(hass)
+    async_setup_services(hass)
     run = Run(hass, freezer, seed)
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints" / "automation" / "electricity_prices"

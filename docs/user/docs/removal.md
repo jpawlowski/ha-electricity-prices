@@ -25,6 +25,8 @@ Deleting the account also removes, for every home in it:
 - The repair issues about the home, such as missing tomorrow prices, rate limiting or an outage of the price source.
 - The price data the integration stored for the home and for each of its views.
 
+With the last account, what the integration remembered for your automations is removed too.
+
 To remove only one home, open the ⋮ menu next to that home and select **Delete**. The rest of the account stays.
 
 ## Clean up what refers to the integration

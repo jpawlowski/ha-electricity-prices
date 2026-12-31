@@ -978,28 +978,6 @@
             "home": "Zuhause"
           }
         },
-        "battery": {
-          "title": "Batterie",
-          "description": "Plant, wann deine Batterie laden, halten oder das Haus versorgen soll. Geschaltet wird dabei nichts (experimentell).\n\n{dashboard}",
-          "data": {
-            "soc_entity": "Ladestand",
-            "capacity_kwh": "Nutzbare Kapazität",
-            "charge_power_w": "Ladeleistung",
-            "discharge_power_w": "Entladeleistung",
-            "grid_charging": "Darf aus dem Netz laden",
-            "feed_in": "Darf ins Netz einspeisen",
-            "energy_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
-          },
-          "data_description": {
-            "soc_entity": "Die Entität, die den Ladestand in Prozent angibt.",
-            "capacity_kwh": "Was zwischen leer und voll in die Batterie passt.",
-            "charge_power_w": "Höchste Leistung, die die Batterie beim Laden aufnimmt.",
-            "discharge_power_w": "Höchste Leistung, die die Batterie abgibt.",
-            "grid_charging": "Lädt aus dem Netz, wenn ein späterer Preis die Verluste wettmacht.",
-            "feed_in": "Dein Vertrag und dein Netzbetreiber müssen das erlauben. Wirkt nur, wenn das Zuhause einen Einspeisepreis hat.",
-            "energy_dashboard": "Das Dashboard misst ein Haus. Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören."
-          }
-        },
         "reconfigure": {
           "title": "Batterie-Einstellungen",
           "description": "{dashboard}",
@@ -1039,6 +1017,28 @@
                 "consumption_w": "Was das Haus im Mittel zieht, falls das Energie-Dashboard es nicht liefert."
               }
             }
+          }
+        },
+        "battery": {
+          "title": "Batterie",
+          "description": "Plant, wann deine Batterie laden, halten oder das Haus versorgen soll. Geschaltet wird dabei nichts (experimentell).\n\n{dashboard}",
+          "data": {
+            "soc_entity": "Ladestand",
+            "capacity_kwh": "Nutzbare Kapazität",
+            "charge_power_w": "Ladeleistung",
+            "discharge_power_w": "Entladeleistung",
+            "grid_charging": "Darf aus dem Netz laden",
+            "feed_in": "Darf ins Netz einspeisen",
+            "energy_dashboard": "Das Energie-Dashboard beschreibt dieses Zuhause"
+          },
+          "data_description": {
+            "soc_entity": "Die Entität, die den Ladestand in Prozent angibt.",
+            "capacity_kwh": "Was zwischen leer und voll in die Batterie passt.",
+            "charge_power_w": "Höchste Leistung, die die Batterie beim Laden aufnimmt.",
+            "discharge_power_w": "Höchste Leistung, die die Batterie abgibt.",
+            "grid_charging": "Lädt aus dem Netz, wenn ein späterer Preis die Verluste wettmacht.",
+            "feed_in": "Dein Vertrag und dein Netzbetreiber müssen das erlauben. Wirkt nur, wenn das Zuhause einen Einspeisepreis hat.",
+            "energy_dashboard": "Das Dashboard misst ein Haus. Ausschalten, wenn dessen Zähler zu einem anderen Zuhause gehören."
           }
         }
       },
@@ -6636,6 +6636,18 @@
     "battery_value_missing": {
       "message": "Gib {field} an oder wähle das Gerät einer Batterie."
     },
+    "automation_memory_unknown": {
+      "message": "{entity} ist keine Automation."
+    },
+    "automation_memory_unreadable": {
+      "message": "Das Gedächtnis der Automationen lässt sich nicht lesen. Siehe das Protokoll."
+    },
+    "automation_memory_too_large": {
+      "message": "Eine Automation kann 32 Felder und 4 KiB behalten."
+    },
+    "automation_memory_not_a_number": {
+      "message": "{field} enthält keine Zahl."
+    },
     "battery_instead_of_home": {
       "message": "Das ist die Batterie {battery}. Wähle das Gerät ihres Zuhauses, {home}."
     }
@@ -7852,6 +7864,38 @@
         "device_id": {
           "name": "Zuhause oder Zeitreise-Ansicht",
           "description": "Das Gerät, für das geantwortet wird: ein Zuhause oder eine seiner Zeitreise-Ansichten mit deren Uhr und Preisen. Nur nötig, wenn du mehr als ein Zuhause hast, oder für eine Ansicht."
+        }
+      }
+    },
+    "get_automation_memory": {
+      "name": "Gedächtnis einer Automation lesen",
+      "description": "Gibt die Werte zurück, die eine Automation von einem Lauf zum nächsten behält. Wird von den Blueprints genutzt.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Wessen Werte."
+        }
+      }
+    },
+    "change_automation_memory": {
+      "name": "Gedächtnis einer Automation ändern",
+      "description": "Ändert die Werte, die eine Automation behält, in einem Schritt. Wird von den Blueprints genutzt.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Wessen Werte."
+        },
+        "expect": {
+          "name": "Erwartet",
+          "description": "Nur ändern, wenn diese Felder diese Werte haben."
+        },
+        "set": {
+          "name": "Setzen",
+          "description": "Zu setzende Felder; null entfernt eines."
+        },
+        "add": {
+          "name": "Addieren",
+          "description": "Zahlen, die zu Feldern addiert werden."
         }
       }
     }

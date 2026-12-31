@@ -339,6 +339,12 @@
         "economics": "mdi:cash-multiple",
         "output": "mdi:tune-variant"
       }
+    },
+    "get_automation_memory": {
+      "service": "mdi:memory"
+    },
+    "change_automation_memory": {
+      "service": "mdi:memory"
     }
   }
 }
