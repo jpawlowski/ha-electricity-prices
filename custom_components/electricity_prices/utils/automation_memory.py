@@ -37,6 +37,8 @@ MAX_NUMBER = 2**53
 MAX_TIME = datetime(9999, 1, 1, tzinfo=UTC).timestamp()
 _AUTOMATION = "automation"
 
+_STORE_VERSION = 1
+_STORE_KEY = f"{DOMAIN}.automation_memory"
 _KEY: HassKey[ElectricityPricesAutomationMemory] = HassKey(f"{DOMAIN}_automation_memory")
 
 
@@ -64,7 +66,7 @@ class ElectricityPricesAutomationMemory:
     def __init__(self, hass: HomeAssistant) -> None:
         """Know nothing until loaded."""
         self._hass = hass
-        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.automation_memory")
+        self._store: Store[dict[str, Any]] = Store(hass, _STORE_VERSION, _STORE_KEY)
         self._automations: dict[str, dict[str, Any]] = {}
         self._broken = False
         self._saving = False
@@ -248,5 +250,8 @@ def async_get_automation_memory(hass: HomeAssistant) -> ElectricityPricesAutomat
 async def async_forget_automation_memory(hass: HomeAssistant) -> None:
     """Remove what the automations remember, together with the last config entry."""
     memory = hass.data.get(_KEY)
-    if isinstance(memory, ElectricityPricesAutomationMemory):
+    if memory is None:
+        # Never loaded: the only account was disabled when Home Assistant started
+        await Store(hass, _STORE_VERSION, _STORE_KEY).async_remove()
+    elif isinstance(memory, ElectricityPricesAutomationMemory):
         await memory.async_remove()

@@ -9,6 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_capture_events, a
 
 from custom_components.electricity_prices.const import DOMAIN
 from custom_components.electricity_prices.utils.automation_memory import (
+    async_forget_automation_memory,
     async_get_automation_memory,
     async_setup_automation_memory,
 )
@@ -178,6 +179,19 @@ async def test_what_does_not_fit_is_refused(
     # Nothing was left behind that would fail the next change
     assert (await change(hass, set={"wake_x": dt_util.utcnow().timestamp() + 60}))["changed"] is True
     await change(hass, set={"wake_x": None})
+
+
+@pytest.mark.integration
+async def test_the_file_goes_also_where_the_memory_was_never_loaded(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A disabled account is deleted after a restart, without the integration having been set up."""
+    key = f"{DOMAIN}.automation_memory"
+    hass_storage[key] = {"version": 1, "key": key, "data": {"automations": {}}}
+
+    await async_forget_automation_memory(hass)
+
+    assert key not in hass_storage
 
 
 @pytest.mark.integration
