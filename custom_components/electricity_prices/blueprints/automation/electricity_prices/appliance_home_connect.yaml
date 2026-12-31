@@ -2414,6 +2414,7 @@ actions:
           # 2: the notice about the sent plan is still on the phones.
           - variables:
               m_sent: "{{ 2 if m_shown >= 0 else 0 }}"
+              m_shown: "{{ [m_shown, 0] | min }}"
           - *remember
 
       - alias: Sent program still gone
