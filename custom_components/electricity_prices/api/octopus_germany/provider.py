@@ -266,6 +266,7 @@ def _contract(agreements: list[ElectricityPricesOctopusAgreement], now: datetime
         state=ElectricityPricesContractState.RUNNING if start <= now else ElectricityPricesContractState.UNKNOWN,
         # What the tariff alone says; `async_price_varies` completes it for a home that is used
         varies=price_varies(agreements, None, now),
+        set_ahead=not any(agreement.dynamic for agreement in agreements if not agreement.revoked),
     )
 
 

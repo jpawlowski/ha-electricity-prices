@@ -32,6 +32,10 @@ The setup form, replacing the credentials, the interval pool, caching, quarter h
 code. So does asking only once for a zone that several homes are in (`coordinator/shared_prices.py`): a source with
 `offers_zones` is asked for whole days of the zone, and its answer must depend on nothing but the zone and the range. What it leaves out, it has to get elsewhere itself, if there is an elsewhere: nobody asks again for a part of a day.
 
+The interval pool never asks for more than can have been published: up to the end of today, and of tomorrow once the
+day-ahead auction has closed. A source whose tariff says the price of any day in advance sets `set_ahead` on the
+contract of the home, and is then asked for whatever is wanted.
+
 ## Adding a source
 
 1. Copy `api/tibber/` to `api/<key>/` and adapt it, or start from the example in the tests.

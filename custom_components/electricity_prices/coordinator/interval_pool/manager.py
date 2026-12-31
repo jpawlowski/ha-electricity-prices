@@ -13,7 +13,11 @@ from custom_components.electricity_prices.api.exceptions import (
     ElectricityPricesApiClientTransientError,
     ElectricityPricesApiClientUnreachableError,
 )
-from custom_components.electricity_prices.coordinator.shared_prices import MARKET_TIMEZONE, PUBLISHED_BY
+from custom_components.electricity_prices.coordinator.shared_prices import (
+    MARKET_TIMEZONE,
+    PUBLISHED_BY,
+    publishable_end,
+)
 from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.log_adapter import ElectricityPricesLogAdapter
@@ -51,6 +55,8 @@ def _merge_intervals(cached: list[dict[str, Any]], fetched: list[dict[str, Any]]
 
 # How long to wait after a source had nothing for a part of the history days
 HISTORY_RETRY_INTERVAL = timedelta(hours=1)
+# How long what a source had of tomorrow counts for a caller that is not the sensors, which keep their own times
+TOMORROW_RETRY_INTERVAL = timedelta(minutes=5)
 
 
 class ElectricityPricesIntervalPool:
@@ -120,6 +126,7 @@ class ElectricityPricesIntervalPool:
         self._history = timedelta(days=history_days)
         self._wants_history = wants_history
         self._history_pause_until: datetime | None = None
+        self._asked_past_today: datetime | None = None
         log = log or ElectricityPricesLogAdapter(_LOGGER, build_log_prefix(home_id, None))
         self._log = log.for_logger(_LOGGER)
         self._log_details = log.for_logger(_LOGGER_DETAILS)
@@ -265,7 +272,9 @@ class ElectricityPricesIntervalPool:
         cached_intervals = self._get_cached_intervals(start_time_iso, end_time_iso)
 
         # Check coverage - find ranges not in cache
-        missing_ranges = self._fetcher.check_coverage(cached_intervals, start_time_iso, end_time_iso)
+        missing_ranges = self._publishable(
+            self._fetcher.check_coverage(cached_intervals, start_time_iso, end_time_iso), home, sensors=track_degraded
+        )
 
         if missing_ranges:
             self._log_details.debug(
@@ -352,6 +361,7 @@ class ElectricityPricesIntervalPool:
                     )
                     raise
             else:
+                self._note_asked(missing_ranges, home)
                 # Fetch succeeded - clear any previous degraded state (sensor path only).
                 # Service requests (track_degraded=False) must not clear a real sensor
                 # degradation, otherwise a successful service fetch could mask it.
@@ -383,6 +393,43 @@ class ElectricityPricesIntervalPool:
         )
 
         return final_result, api_called
+
+    def _publishable(
+        self, ranges: list[tuple[str, str]], home: ElectricityPricesHome, *, sensors: bool
+    ) -> list[tuple[str, str]]:
+        """
+        Return the part of missing ranges there can be prices for, so that nothing else is asked for.
+
+        A tomorrow that was just asked for and is still not there is left out as well, except for the sensors.
+        """
+        if home.timezone is None or (home.contract is not None and home.contract.set_ahead):
+            return ranges
+        zone = ZoneInfo(home.timezone)
+        now = dt_util.utcnow()
+        limit = publishable_end(zone, now)
+        asked = self._asked_past_today
+        if not sensors and asked is not None and now - asked < TOMORROW_RETRY_INTERVAL:
+            limit = min(limit, self._end_of_today(zone, now))
+        return [
+            (start, min(end, limit.isoformat(), key=lambda moment: datetime.fromisoformat(moment).timestamp()))
+            for start, end in ranges
+            if datetime.fromisoformat(start).timestamp() < limit.timestamp()
+        ]
+
+    def _note_asked(self, ranges: list[tuple[str, str]], home: ElectricityPricesHome) -> None:
+        """Remember when the source last answered for a time after today."""
+        if home.timezone is None:
+            return
+        now = dt_util.utcnow()
+        end_of_today = self._end_of_today(ZoneInfo(home.timezone), now)
+        if any(datetime.fromisoformat(end).timestamp() > end_of_today.timestamp() for _, end in ranges):
+            self._asked_past_today = now
+
+    @staticmethod
+    def _end_of_today(zone: ZoneInfo, now: datetime) -> datetime:
+        """Return where the prices of today end."""
+        tomorrow = now.astimezone(zone).date() + timedelta(days=1)
+        return get_market_day_end(datetime.combine(tomorrow, datetime.min.time(), zone))
 
     def _sensor_window(self) -> tuple[datetime, datetime, datetime]:
         """
