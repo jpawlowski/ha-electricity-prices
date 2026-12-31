@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock
 from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration, mock_platform
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
-from homeassistant.components.energy import async_get_manager
+from homeassistant.components.energy import async_get_manager, data as energy_data
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.core import HomeAssistant
@@ -25,9 +25,12 @@ def solar(*forecasts: str, meter: str = "sensor.sun") -> dict[str, Any]:
 
 
 async def choose_sources(hass: HomeAssistant, *sources: dict[str, Any]) -> None:
-    """Set the sources of the Energy dashboard."""
+    """Set the sources of the Energy dashboard, written as before Home Assistant 2027.1, in the running one's form."""
     manager = await async_get_manager(hass)
-    await manager.async_update({"energy_sources": list(sources)})  # pyright: ignore[reportArgumentType]
+    # Only a version with the new form can turn a source into it
+    migrate = getattr(energy_data, "source_from_legacy", None)
+    update = {"sources": [migrate(source) for source in sources]} if migrate else {"energy_sources": list(sources)}
+    await manager.async_update(update)  # pyright: ignore[reportArgumentType]
 
 
 async def measure(

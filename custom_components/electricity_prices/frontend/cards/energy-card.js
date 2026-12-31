@@ -294,6 +294,14 @@ function solarActualHours(statistics, ids, zone) {
   return hours;
 }
 
+// What a source of the Energy dashboard is. Since Home Assistant 2027.1 a resource says what flows
+// and the type how it is measured (a gas meter is a "meter" as the grid is); before, the type alone
+const KINDS = { meter: "grid", production: "solar", storage: "battery" };
+function sourceKind(source) {
+  if (!source.resource) return source.type;
+  return source.resource === "electricity" ? KINDS[source.type] : undefined;
+}
+
 // The Energy dashboard's data from `from` to `to` (ms): the solar forecast, and per measured curve
 // its hours. Throws where it can't be had (no energy setup)
 async function fetchSolar(hass, zone, from, to) {
@@ -306,10 +314,11 @@ async function fetchSolar(hass, zone, from, to) {
     if (error?.code !== "not_found") throw error;
     prefs = {};
   }
-  const all = prefs.energy_sources || [];
-  const sources = all.filter((source) => source.type === "solar");
-  const batteries = all.filter((source) => source.type === "battery");
-  const grids = all.filter((source) => source.type === "grid");
+  // Home Assistant 2027.1 lists `sources` beside the deprecated `energy_sources`
+  const all = prefs.sources || prefs.energy_sources || [];
+  const sources = all.filter((source) => sourceKind(source) === "solar");
+  const batteries = all.filter((source) => sourceKind(source) === "battery");
+  const grids = all.filter((source) => sourceKind(source) === "grid");
   const ids = {
     actual: sources.map((source) => source.stat_energy_from).filter(Boolean),
     // Into the battery is `stat_energy_to`, out of it `stat_energy_from`
