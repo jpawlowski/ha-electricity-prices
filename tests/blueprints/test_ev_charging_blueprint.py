@@ -69,6 +69,9 @@ async def _setup(
     await hass.config.async_set_time_zone("Europe/Berlin")
     freezer.move_to(PLAN - timedelta(minutes=1))
     charger = Charger()
+    # A test that reads them has registered its own already.
+    if not hass.services.has_service("persistent_notification", "create"):
+        async_mock_service(hass, "persistent_notification", "create")
     charger.level = level
     charger.shortened = shortened
     charger.none = none
@@ -460,11 +463,12 @@ async def test_a_waiting_plan_that_cannot_be_saved_is_said(
 async def test_a_notify_service_that_is_gone_stops_neither_the_others_nor_the_charge(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Listed first, it ends only its own branch, and the planned charge runs."""
+    """Listed first, it ends only its own branch: the wait goes on and the planned charge runs."""
     charger = await _setup(hass, tmp_path, freezer, notify_service="notify.gone, notify.phone")
-    charger.until = MIDNIGHT + timedelta(days=1)
 
     await _replan(hass, freezer, charger, "off")
+    # The message that it waits goes to the dashboard, where no missing action can end the run.
+    await _publish(hass, freezer, charger)
     assert _told(charger, "charging sessions")
     await _to(hass, freezer, CHEAP_NIGHT + timedelta(minutes=5))
 

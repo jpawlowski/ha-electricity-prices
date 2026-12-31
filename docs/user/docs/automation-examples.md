@@ -171,7 +171,7 @@ A waiting plan is given up only when you say so:
 
 At the latest start something always happens. If a held program cannot be sent, because Remote Start is off, the door is open or the appliance is asleep or not connected, you are told at once. It is still sent if the appliance is ready within the next two hours, and the plan is dropped after that. A plan left over for longer, for example after a long outage, is dropped too. Nothing starts on a later day. A start after the latest one says that the deadline is missed.
 
-For EV charging the car is charged at the latest start even without a plan, when the prices cannot be read or no hours are found. Without a notification service this appears under **Notifications** in Home Assistant.
+For EV charging the car is charged at the latest start even without a plan, when the prices cannot be read or no hours are found. Without a notification service this appears under **Notifications** in Home Assistant. That the car waits for the prices always appears there, not on the phone: a service that no longer exists must not stop the charge.
 
 A time that was announced as fixed, chosen with a button or sent never moves by itself. If you move your deadline before it, the time stays and you are told that it now ends after the deadline. The smart plug's daily planning time leaves such a time alone too; it is for a new load, and the planning button still plans anew.
 

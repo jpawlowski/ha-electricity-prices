@@ -168,7 +168,8 @@ blueprint:
             One or more notify services, comma-separated
             (e.g., `notify.mobile_app_yourphone` or
             `notify.mobile_app_phone, notify.mobile_app_tablet`).
-            Leave empty to disable all notifications.
+            Leave empty to disable all notifications. That the car waits for the
+            prices is always shown under Notifications in Home Assistant.
           default: ""
           selector:
             text:
@@ -464,46 +465,21 @@ actions:
                     title: "🔌 EV Charging"
                     message: >
                       The waiting plan could not be saved, so a restart would drop it. See the log.
+            # On the dashboard, not on the phones: a notify action that is gone would end the run here, and
+            # nothing would be charged. No parallel branch can hold what follows, which loops.
             - if:
                 - condition: template
-                  value_template: "{{ not told and not failed and notify_service | length > 0 }}"
+                  value_template: "{{ not told and not failed }}"
               then:
-                - parallel:
-                    - sequence:
-                        - variables:
-                            slot: 0
-                        - &to_services_4
-                          repeat:
-                            for_each: "{{ (notify_service.split(',') | map('trim') | reject('eq', '') | list)[slot::6] }}"
-                            sequence:
-                              - action: "{{ repeat.item }}"
-                                continue_on_error: true
-                                data:
-                                  title: "🔌 EV Charging Waits"
-                                  message: >
-                                    Prices up to the deadline are not published yet. Charging is planned when they are, and
-                                    starts at {{ as_timestamp(result.latest_start) | timestamp_custom('%H:%M') }} at the
-                                    latest.
-                    - sequence:
-                        - variables:
-                            slot: 1
-                        - *to_services_4
-                    - sequence:
-                        - variables:
-                            slot: 2
-                        - *to_services_4
-                    - sequence:
-                        - variables:
-                            slot: 3
-                        - *to_services_4
-                    - sequence:
-                        - variables:
-                            slot: 4
-                        - *to_services_4
-                    - sequence:
-                        - variables:
-                            slot: 5
-                        - *to_services_4
+                - action: persistent_notification.create
+                  continue_on_error: true
+                  data:
+                    notification_id: "electricity_prices_ev_{{ charger_switch }}"
+                    title: "🔌 EV Charging Waits"
+                    message: >
+                      Prices up to the deadline are not published yet. Charging is planned when they are, and
+                      starts at {{ as_timestamp(result.latest_start) | timestamp_custom('%H:%M') }} at the
+                      latest.
                 - variables:
                     told: true
             # A charger switched on for a moment, by plugging in or for a test, is no charge.
