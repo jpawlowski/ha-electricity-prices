@@ -70,10 +70,14 @@ def filter_intervals_by_day_offsets(
     if not target_dates:
         return []
 
+    zone = now.tzinfo
     result = []
     for interval in intervals:
-        starts_at = time.get_interval_time(interval)
-        if starts_at is not None and starts_at.astimezone(now.tzinfo).date() in target_dates:
+        starts_at = interval.get("startsAt")
+        if not isinstance(starts_at, datetime) and (starts_at := time.get_interval_time(interval)) is None:
+            continue
+        local = starts_at if starts_at.tzinfo is zone else starts_at.astimezone(zone)
+        if local.date() in target_dates:
             result.append(interval)
     return result
 

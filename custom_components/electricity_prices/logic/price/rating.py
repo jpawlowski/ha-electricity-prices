@@ -1,5 +1,6 @@
 """Price differences and rating levels, and enriching intervals with them."""
 
+from bisect import bisect_left
 from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -270,6 +271,8 @@ def enrich_price_info_with_differences(
     if not intervals_with_time:
         return all_intervals
 
+    starts = [starts_at for _, starts_at in intervals_with_time]
+
     # Only intervals starting 24 real hours after the earliest one have a full lookback
     enrichment_boundary = intervals_with_time[0][1] + timedelta(hours=24)
 
@@ -286,9 +289,10 @@ def enrich_price_info_with_differences(
             continue
 
         # Process interval and get its rating for use as previous_rating in next iteration
+        lookback = slice(bisect_left(starts, starts_at - timedelta(hours=24)), bisect_left(starts, starts_at))
         previous_rating = _process_price_interval(
             price_interval,
-            all_intervals,
+            [interval for interval, _ in intervals_with_time[lookback]],
             threshold_low,
             threshold_high,
             previous_rating=previous_rating,
