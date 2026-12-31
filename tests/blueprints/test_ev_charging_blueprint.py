@@ -62,6 +62,7 @@ async def _setup(
     freezer: FrozenDateTimeFactory,
     level: str | None = None,
     shortened: bool = False,
+    none: bool = False,
     **inputs: str,
 ) -> Charger:
     await hass.config.async_set_time_zone("Europe/Berlin")
@@ -69,6 +70,7 @@ async def _setup(
     charger = Charger()
     charger.level = level
     charger.shortened = shortened
+    charger.none = none
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints" / "automation" / "electricity_prices"
     target.mkdir(parents=True)
@@ -95,7 +97,7 @@ async def _setup(
                 "success": True,
                 "intervals_found": False,
                 "search_range_covered": covered,
-                "latest_start": (end - timedelta(hours=2)).isoformat(),
+                "latest_start": (end - timedelta(hours=int(call.data["duration"][:2]))).isoformat(),
                 "schedule": None,
             }
         return {
@@ -383,3 +385,34 @@ async def test_without_charging_hours_it_charges_at_the_latest_start(
 
     assert len(charger.on) == 1
     assert _told(charger, "No charging hours") if service else notes
+
+
+async def test_a_lost_connection_is_no_charge_by_hand(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A switch that comes back on was not switched on."""
+    charger = await _setup(hass, tmp_path, freezer)
+    await _replan(hass, freezer, charger, "on")
+    hass.states.async_set(CHARGER, "unavailable")
+    await tick_through(hass, freezer, 60, fire_all=False)
+    hass.states.async_set(CHARGER, "on")
+    await tick_through(hass, freezer, 900, step=60, fire_all=False)
+
+    assert hass.states.get(WAITING).state == "on"
+
+
+@pytest.mark.parametrize("found", [True, False], ids=["covered", "not_covered"])
+async def test_a_charge_longer_than_the_window_waits_for_it(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, found: bool
+) -> None:
+    """Nothing is charged before the window begins."""
+    charger = await _setup(hass, tmp_path, freezer, search_start="22:00:00", charge_duration="12:00:00", none=True)
+    charger.until = MIDNIGHT + timedelta(days=1) if found else MIDNIGHT
+    hass.bus.async_fire("electricity_prices_data_updated", {})
+    window = PLAN.replace(hour=22)
+    await _to(hass, freezer, window - timedelta(minutes=5))
+    assert not charger.on
+
+    # With the night unknown the latest start is waited for; before the window that is its beginning
+    await _to(hass, freezer, window + timedelta(minutes=5))
+    assert len(charger.on) == 1

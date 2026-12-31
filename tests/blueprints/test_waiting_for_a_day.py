@@ -7,6 +7,7 @@ or the user is told why it does not. A search that fails changes nothing, and no
 
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
@@ -14,7 +15,7 @@ import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.util import dt as dt_util
 
-from . import test_appliance_home_connect_local as local
+from . import test_appliance_home_connect_local as local, test_waiting_for_prices as waiting
 from .test_appliance_blueprints import CONNECTION, PLUG, Home, _setup_plug, tick_through
 from .test_waiting_for_prices import (
     CHEAP_NIGHT,
@@ -423,3 +424,134 @@ async def test_a_plug_switched_on_late_says_so(
 
     assert len(switched) == 1
     assert "after your deadline" in home.message
+
+
+# ---- A time that was chosen, announced or sent never moves by itself
+
+DEADLINE_HELPER = "input_datetime.ready_by"
+
+
+async def _with_deadline_helper(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+) -> tuple[Appliance, Prices]:
+    """Load an appliance whose deadline comes from a helper."""
+    hass.states.async_set(DEADLINE_HELPER, "07:00:00")
+    real, real_local = waiting._setup, local._setup  # noqa: SLF001
+
+    async def setup(*args: Any, **kwargs: Any) -> Any:
+        *head, inputs = args
+        return await real(*head, {**inputs, "must_finish_by_override": DEADLINE_HELPER}, **kwargs)
+
+    async def setup_local(*args: Any, **kwargs: Any) -> Any:
+        return await real_local(*args, **kwargs, must_finish_by_override=DEADLINE_HELPER)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(waiting, "_setup", setup)
+        patch.setattr(local, "_setup", setup_local)
+        return await _appliance(hass, tmp_path, freezer, kind)
+
+
+@pytest.mark.parametrize("kind", HOME_CONNECT)
+async def test_opening_the_door_keeps_a_chosen_time(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+) -> None:
+    """A plate added after "Finish earlier" does not undo the choice."""
+    appliance, _ = await _appliance(hass, tmp_path, freezer, kind)
+    await _press(hass, freezer, appliance, "EARLIER")
+    chosen = _memory(hass).split(";")[4]
+    opened, closed = ("open", "closed") if kind == "home_connect" else ("on", "off")
+
+    await appliance.set(appliance.door, opened)
+    await appliance.set(appliance.remote, "off")
+    freezer.move_to(MORNING + timedelta(minutes=5))
+    await appliance.set(appliance.door, closed)
+    await appliance.set(appliance.remote, "on")
+    await tick_through(hass, freezer, 120)
+
+    assert _waiting(hass)
+    assert _memory(hass).split(";")[4] == chosen
+    assert not appliance.starts
+
+
+@pytest.mark.parametrize("kind", HOME_CONNECT)
+async def test_a_later_deadline_is_not_called_missed(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+) -> None:
+    """A start planned for the new deadline is in time, also where it is past the old one."""
+    appliance, prices = await _with_deadline_helper(hass, tmp_path, freezer, kind)
+    prices.until = UNTIL_MIDNIGHT + timedelta(days=1)
+    freezer.move_to(MORNING.replace(hour=14))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(waiting, "CHEAP_NIGHT", CHEAP_NIGHT.replace(hour=9))
+        await appliance.set(DEADLINE_HELPER, "12:00:00")
+        await tick_through(hass, freezer, 90)
+
+    assert len(appliance.starts) == 1
+    assert "after your deadline" not in appliance.messages[-1].data["message"]
+
+
+@pytest.mark.parametrize("how", ["held", "sent"])
+@pytest.mark.parametrize("kind", HOME_CONNECT)
+async def test_a_deadline_moved_before_a_fixed_time_is_said(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, how: str
+) -> None:
+    """The time stays; that it is now too late is told."""
+    appliance, _ = await _with_deadline_helper(hass, tmp_path, freezer, kind)
+    await _press(hass, freezer, appliance, "EARLIER" if how == "held" else "SEND")
+    planned = _memory(hass).split(";")[1]
+    starts = len(appliance.starts)
+
+    await appliance.set(DEADLINE_HELPER, "02:00:00")
+    await tick_through(hass, freezer, 30)
+
+    assert "planned time stays" in appliance.messages[-1].data["message"]
+    assert appliance.messages[-1].data["data"]["tag"].endswith("_deadline")
+    assert _memory(hass).split(";")[1] == planned
+    assert len(appliance.starts) == starts
+
+
+@pytest.mark.parametrize("button", [None, "EARLIER"], ids=["announced", "chosen"])
+async def test_a_deadline_moved_before_a_plug_plan_is_said(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, button: str | None
+) -> None:
+    """A plan that does not wait keeps its time."""
+    hass.states.async_set(DEADLINE_HELPER, "07:00:00")
+    home, _ = await _setup_plug(hass, tmp_path, freezer, plan_time="09:00:00", must_finish_by_override=DEADLINE_HELPER)
+    prices = Prices(hass)
+    # Cheap is announced as it stands; a chosen time is one of its own
+    prices.level = None if button else "cheap"
+    freezer.move_to(MORNING)
+    await home.set("input_button.plan", "2026-12-15T09:00:00+00:00")
+    if button:
+        action = next(
+            each["action"]
+            for each in home.messages[-1].data["data"]["actions"]
+            if each["action"].startswith(f"TP_{button}_")
+        )
+        hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+        await hass.async_block_till_done()
+    planned = _memory(hass)
+
+    await home.set(DEADLINE_HELPER, "10:30:00")
+
+    assert "planned time stays" in home.message
+    assert _memory(hass) == planned
+
+
+async def test_the_daily_planning_time_leaves_a_fixed_time_alone(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """It is there for a new load; the button still plans anew."""
+    home, _ = await _setup_plug(hass, tmp_path, freezer, plan_time="11:00:00", earliest_start="00:00:00")
+    prices = Prices(hass)
+    prices.level = "cheap"
+    freezer.move_to(MORNING.replace(hour=10, minute=30))
+    await home.set("input_button.plan", "2026-12-15T09:30:00+00:00")
+    planned = _memory(hass)
+    searches = len(prices.calls)
+
+    await _to(hass, freezer, MORNING.replace(hour=11, minute=1))
+    assert (_memory(hass), len(prices.calls)) == (planned, searches)
+
+    await home.set("input_button.plan", "2026-12-15T10:01:00+00:00")
+    assert len(prices.calls) > searches

@@ -1072,6 +1072,7 @@ variables:
       why_late: "the latest start has long passed"
       held_blocked: "The held program could not be started yet: {why}. It is sent as soon as the appliance is ready, until {time}."
       not_read: "The prices could not be read. The program stays held; try again in a moment."
+      fixed_late: "Your deadline is now {deadline}. The planned time stays, so it is finished around {finish}, after the deadline."
       series: "Time is kept free until {time} for the loads after this one ({count})."
       series_tight: "Time until {time} is short for the loads after this one ({count}), so this one does not wait."
       series_next: "Loads still to wash: {count}. Put the next one in."
@@ -1161,6 +1162,7 @@ variables:
       why_late: "der späteste Start ist lange vorbei"
       held_blocked: "Das zurückgehaltene Programm konnte noch nicht gestartet werden: {why}. Es wird gesendet, sobald das Gerät bereit ist, bis {time} Uhr."
       not_read: "Die Preise konnten nicht gelesen werden. Das Programm bleibt zurückgehalten; versuch es gleich noch einmal."
+      fixed_late: "Deine Frist ist jetzt {deadline} Uhr. Die geplante Zeit bleibt, fertig ist es also gegen {finish} Uhr, nach der Frist."
       series: "Für die weiteren Ladungen ({count}) bleibt bis {time} Platz."
       series_tight: "Bis {time} wird es für die weiteren Ladungen ({count}) knapp, darum wartet diese nicht."
       series_next: "Noch zu waschen: {count}. Nächste Ladung einlegen."
@@ -1249,6 +1251,7 @@ variables:
       why_late: "de uiterste starttijd is allang voorbij"
       held_blocked: "Het vastgehouden programma kon nog niet worden gestart: {why}. Het wordt verzonden zodra het apparaat gereed is, tot {time}."
       not_read: "De prijzen konden niet worden gelezen. Het programma blijft vastgehouden; probeer het zo nog eens."
+      fixed_late: "Je deadline is nu {deadline}. De geplande tijd blijft staan, dus het is rond {finish} klaar, na de deadline."
       series: "Tot {time} blijft er tijd voor de volgende ladingen ({count})."
       series_tight: "Tot {time} wordt het krap voor de volgende ladingen ({count}), daarom wacht deze niet."
       series_next: "Nog te wassen: {count}. Doe de volgende lading erin."
@@ -1337,6 +1340,7 @@ variables:
       why_late: "seneste starttid er for lengst passert"
       held_blocked: "Programmet som holdes tilbake, kunne ikke startes ennå: {why}. Det sendes så snart apparatet er klart, fram til kl. {time}."
       not_read: "Prisene kunne ikke leses. Programmet holdes fortsatt tilbake; prøv igjen om litt."
+      fixed_late: "Fristen din er nå kl. {deadline}. Den planlagte tiden blir stående, så det er ferdig rundt kl. {finish}, etter fristen."
       series: "Det er satt av tid frem til {time} til vaskene etterpå ({count})."
       series_tight: "Det blir knapt frem til {time} for vaskene etterpå ({count}), så denne venter ikke."
       series_next: "Igjen å vaske: {count}. Legg i neste."
@@ -1425,6 +1429,7 @@ variables:
       why_late: "den senaste starttiden har för länge sedan passerat"
       held_blocked: "Det tillbakahållna programmet kunde inte startas än: {why}. Det skickas så snart apparaten är redo, fram till kl. {time}."
       not_read: "Priserna kunde inte läsas. Programmet hålls fortfarande tillbaka; försök igen om en stund."
+      fixed_late: "Din deadline är nu kl. {deadline}. Den planerade tiden står kvar, så det är klart runt kl. {finish}, efter deadline."
       series: "Det finns tid kvar till {time} för tvättarna efter den här ({count})."
       series_tight: "Det blir ont om tid till {time} för tvättarna efter den här ({count}), så den här väntar inte."
       series_next: "Kvar att tvätta: {count}. Lägg i nästa."
@@ -2126,6 +2131,35 @@ actions:
             else:
               - *send
 
+      # A time that was chosen or announced stays when the deadline is moved; that it is now too late is said.
+      - alias: Deadline moved before a fixed time
+        conditions:
+          - condition: trigger
+            id: replan
+          - condition: template
+            value_template: >-
+              {% set data = trigger.event.data if trigger.event is defined else {} %}
+              {% set old, new = data.get('old_state'), data.get('new_state') %}
+              {% if old and new and old.state != new.state and ((m_cost <= -999999 and m_pinned > 0) or m_sent == 1) and m_shown > as_timestamp(now()) %}
+                {% set at = today_at(new.state[-8:]) %}
+                {{ m_shown > as_timestamp(at if at > now() else at + timedelta(days=1)) + 300 }}
+              {% else %}
+                false
+              {% endif %}
+        sequence:
+          - variables:
+              tag: "{{ tag ~ '_deadline' }}"
+              title: "⚠️ {{ appliance_name }}"
+              message: >-
+                {{ texts[language].fixed_late.format(
+                      deadline=trigger.event.data.new_state.state[-8:][:5],
+                      finish=m_shown | timestamp_custom('%H:%M')) }}
+              actions: []
+              level: time-sensitive
+              plan_phones: "{{ home_plan or notify_devices }}"
+              plan_ids: "{{ plan_ids + [trigger.id] }}"
+          - *send
+
       # At the latest start something happens: the program goes out, or the user hears why it does not.
       - alias: Held program cannot start
         conditions:
@@ -2249,6 +2283,7 @@ actions:
                 {% set value = {'earlier': m_shown - 3600, 'later': m_shown + 3600,
                                 'now': as_timestamp(now()),
                                 'start': m_pinned, 'send': m_pinned, 'replan': m_pinned,
+                                'preview': m_pinned if held else 0,
                                  'release': as_timestamp(now())}.get(trigger.id, 0) %}
                 {% if held and held_until <= as_timestamp(now()) and trigger.id not in ['earlier', 'later'] %}
                   {% set value = as_timestamp(now()) %}
@@ -2567,7 +2602,14 @@ actions:
                      if found else [] %}
                 {{ levels | select('in', ['cheap', 'very_cheap']) | list | count * 2 > levels | count }}
               # A time the user chose for a held program is kept; without one it is the latest safe start.
-              held_start: "{{ pinned_end - duration_seconds if pinned_end > 0 else safe_start | float }}"
+              held_start: >-
+                {{ held_until if held and pinned_end > 0 and trigger.id not in ['earlier', 'later']
+                   else pinned_end - duration_seconds if pinned_end > 0 else safe_start | float }}
+              # By when it was to be done: past the latest start the deadline of then, unless it was moved later.
+              due_by: >-
+                {% set old = held_until + block_seconds %}
+                {% set new = as_timestamp(deadline) %}
+                {{ old if held and held_until <= as_timestamp(now()) and not 300 < new - old < 43200 else new }}
           - variables:
               hold: >-
                 {{ has_memory and trigger.id not in ['send', 'release', 'now']
@@ -2641,10 +2683,9 @@ actions:
                   {% set line = t.held_pinned if pinned_end > 0 else t.held %}
                   {% set tail = line.format(time=held_start | timestamp_custom('%H:%M')) %}
                 {% endif %}
-                {% if held and trigger.id not in ['earlier', 'later'] and not hold
-                      and as_timestamp(now()) + start_in + duration_seconds > held_until + block_seconds + 300 %}
-                  {% set tail = tail ~ ' ' ~ t.late.format(
-                       deadline=(held_until + block_seconds) | timestamp_custom('%H:%M')) %}
+                {% if held and held_until <= as_timestamp(now()) and trigger.id not in ['earlier', 'later'] and not hold
+                      and as_timestamp(now()) + start_in + duration_seconds > due_by + 300 %}
+                  {% set tail = tail ~ ' ' ~ t.late.format(deadline=due_by | timestamp_custom('%H:%M')) %}
                 {% endif %}
                 {{ [head, tail, assumed_note] | select | join(' ') }}
           - choose:
@@ -2741,7 +2782,7 @@ actions:
                                   {% set end = [at + start_in + (real if moves_end else duration_seconds), at + real] | max %}
                                   {% set start = end - real %}
                                   {% set finish = end | timestamp_custom('%H:%M') %}
-                                  {% set limit = held_until + block_seconds if held and trigger.id not in ['earlier', 'later']
+                                  {% set limit = due_by if held and held_until <= sent_at and trigger.id not in ['earlier', 'later']
                                        else pinned_end if pinned_end > 0 else as_timestamp(deadline) %}
                                   {% set head = t.finish_later.format(finish=finish, start=start | timestamp_custom('%H:%M'))
                                        if start > at + 60 else t.finish_now.format(finish=finish) %}

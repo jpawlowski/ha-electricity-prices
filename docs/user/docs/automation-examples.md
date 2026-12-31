@@ -173,6 +173,10 @@ At the latest start something always happens. If a held program cannot be sent, 
 
 For EV charging the car is charged at the latest start even without a plan, when the prices cannot be read or no hours are found. Without a notification service this appears under **Notifications** in Home Assistant.
 
+A time that was announced as fixed, chosen with a button or sent never moves by itself. If you move your deadline before it, the time stays and you are told that it now ends after the deadline. The smart plug's daily planning time leaves such a time alone too; it is for a new load, and the planning button still plans anew.
+
+A charge that is longer than the EV charging window starts no earlier than the window.
+
 With a smart plug this needs nothing from you. With Home Connect the appliance cannot move a delayed start once it has it, so the blueprint keeps the program back and sends it later. That needs the **Memory** helper, and Remote Start has to stay on; without the helper the program is sent at once, planned with the prices known then. For EV charging, select an `input_boolean` as **Waiting marker** so a restart takes the waiting plan up again; without it a restart drops the plan.
 
 To build this yourself, see [How far the prices are known](scheduling-actions.md#how-far-the-prices-are-known).
