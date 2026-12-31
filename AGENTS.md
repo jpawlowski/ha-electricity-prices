@@ -57,6 +57,7 @@ Style rules are `.agents/instructions/<name>.instructions.md`. A `haci-*` skill'
 | ------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------- |
 | the best and peak price period calculation             | [`electricity-periods`](.agents/skills/electricity-periods/SKILL.md)       | `electricity.periods`      |
 | the dashboard cards in `frontend/`                     | —                                                                          | `electricity.cards`        |
+| whether a change earns a test, and what it may cost    | —                                                                          | `electricity.tests`        |
 | the development instance: start, restart, `script/ha`  | [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md) | —                          |
 | recording or superseding an architectural decision     | [`blueprint-decisions`](.agents/skills/blueprint-decisions/SKILL.md)       | —                          |
 | lessons from bugs and corrections, project skills      | [`blueprint-lessons`](.agents/skills/blueprint-lessons/SKILL.md)           | —                          |
@@ -336,9 +337,9 @@ How to write it is in [`AI_POLICY.md`](AI_POLICY.md) › _Agents and publication
 - **More than ~10 files or an architectural change:** propose a plan and get confirmation first (`haci-planning`,
   where the plugin is on).
 
-**Tests:** for behavioural changes, bug fixes and regressions, add proportionate automated tests where they verify
-something meaningful; if you omit them deliberately, say why and what risk remains. Documentation- and
-formatting-only changes need none.
+**Tests:** add one where an error could cost money, switch something wrongly, lose data or show a credential, or where a
+bug could come back unnoticed; that holds for a review's findings too. Extend an existing test before writing a new one.
+Anything else needs none, and no excuse: [`electricity.tests`](.agents/instructions/electricity.tests.instructions.md).
 
 **A fixed bug stays fixed.** Name its class, look for the same mistake elsewhere and fix those in the same change or
 list them; the commit body names the root cause. Where the lesson goes so the next agent cannot repeat it:
