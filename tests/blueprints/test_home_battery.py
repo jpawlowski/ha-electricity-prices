@@ -34,6 +34,9 @@ async def settle() -> None:
     """Let the automation run up to its next wait; waiting for all tasks would wait for its delays."""
     for _ in range(200):
         await asyncio.sleep(0)
+        # Nothing is left to run at this moment; the remaining rounds would only cost time.
+        if not asyncio.get_running_loop()._ready:  # noqa: SLF001 - asyncio has no public way to ask
+            break
 
 
 class Device:

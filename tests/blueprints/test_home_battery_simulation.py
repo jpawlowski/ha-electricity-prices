@@ -143,6 +143,9 @@ class Run:
     async def _settle(self) -> None:
         for _ in range(100):
             await asyncio.sleep(0)
+            # Nothing is left to run at this moment; the remaining rounds would only cost time.
+            if not asyncio.get_running_loop()._ready:  # noqa: SLF001 - asyncio has no public way to ask
+                break
 
     async def _wait(self, minutes: int) -> None:
         for _ in range(minutes):
