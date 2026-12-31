@@ -53,8 +53,11 @@ async def tick_through(
         async_fire_time_changed(hass, fire_all=fire_all)
         for _ in range(100):
             await asyncio.sleep(0)
+            # A service that is no coroutine runs in a thread, which the event loop does not show as work.
+            if threads := [job for job in hass._tasks | hass._background_tasks if not isinstance(job, asyncio.Task)]:  # noqa: SLF001
+                await asyncio.wait(threads)
             # Nothing is left to run at this moment; the remaining rounds would only cost time.
-            if not hass.loop._ready:  # noqa: SLF001 - asyncio has no public way to ask
+            elif not hass.loop._ready:  # noqa: SLF001 - asyncio has no public way to ask
                 break
 
 
