@@ -65,6 +65,25 @@ For a car, set `charging_efficiency`. Nothing is discharged for your house, so o
 
 Your car can differ: compare what your meter counts for a charge with what the car says it took in.
 
+## Charging over several days
+
+A car that is not needed before Sunday can wait for the cheapest night until then. With the [price forecast](price-forecast.md) of the home on, `include_forecast: true` adds predicted prices after the published ones. Set how far to look with `search_end` or `must_finish_by`; without either the search still ends tomorrow.
+
+```yaml
+service: electricity_prices.plan_charging
+data:
+  current_soc_percent: 20
+  target_soc_percent: 80
+  battery_capacity_kwh: 60
+  max_charge_power_w: 11000
+  charging_efficiency: 0.93
+  search_end: "2027-01-03 08:00:00"
+  include_forecast: true
+response_variable: plan
+```
+
+Each interval says `forecast: true` or `false`, and `based_on_forecast` says it for the schedule. A prediction is often off, so plan again as prices are published, and do not let a plan that rests on a forecast keep you from a deadline. Predicted prices have no level or rating, so `include_forecast` cannot be combined with `max_price_level` or `min_price_level`. `prices_known_until` and `search_range_covered` keep counting published prices only.
+
 ## Deadlines
 
 Combine a **minimum SoC** with a **deadline**:
@@ -170,6 +189,7 @@ The response contains the following top-level keys:
 | `price_comparison` | Difference between the selected schedule and the most expensive equivalent window. |
 | `relaxation_applied` / `relaxation_steps` | Whether the schedule was relaxed to fit available data. |
 | `reason` | Stable reason code when no schedule was found (see below). |
+| `based_on_forecast` / `attribution` | With `include_forecast`: whether the schedule contains predicted prices, and who predicts them. |
 
 ### Per-Interval Fields
 
@@ -180,6 +200,7 @@ Each entry in `charging.schedule.intervals[]` includes:
 - `grid_energy_kwh` — energy drawn from the grid
 - `stored_energy_kwh` — energy actually stored after losses
 - `soc_after_kwh`, `soc_after_percent` — cumulative SoC after this interval
+- `forecast` — with `include_forecast`: whether the price of this interval is predicted
 
 ## Before tomorrow's prices are published
 

@@ -249,6 +249,51 @@ async def test_scheduling_appliances(
     assert all(each["forecast"] for each in answer["tasks"][0]["intervals"])
 
 
+async def test_charging_over_several_days(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Two hours of charging go into the cheap night ahead, and the answer says that this is a forecast."""
+    await _turn_on(hass, entry, aioclient_mock)
+    car = {
+        "battery_capacity_kwh": 50,
+        "current_soc_kwh": 10,
+        "target_soc_kwh": 32,
+        "max_charge_power_w": 11000,
+        "use_base_unit": True,
+    }
+    until = {"search_end": datetime(2027, 1, 2, tzinfo=BERLIN), "include_forecast": True}
+
+    plain = await _call(hass, "plan_charging", car)
+    ahead = await _call(hass, "plan_charging", {**car, **until})
+
+    assert "based_on_forecast" not in plain
+    assert all("forecast" not in each for each in plain["charging"]["schedule"]["intervals"])
+    assert ahead["based_on_forecast"]
+    assert "EpexPredictor" in ahead["attribution"]
+    intervals = ahead["charging"]["schedule"]["intervals"]
+    assert all(each["forecast"] for each in intervals)
+    assert datetime.fromisoformat(intervals[0]["starts_at"]) >= CHEAP_NIGHT
+    # What is predicted is never counted as known
+    assert ahead["prices_known_until"] == PUBLISHED_UNTIL.isoformat()
+    assert ahead["search_range_covered"] is False
+
+
+async def test_charging_with_a_forecast_needs_the_setting_and_no_levels(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    car = {"current_soc_kwh": 1, "target_soc_kwh": 2, "max_charge_power_w": 1000, "include_forecast": True}
+    with pytest.raises(ServiceValidationError) as off:
+        await _call(hass, "plan_charging", car)
+    await _turn_on(hass, entry, aioclient_mock)
+    with pytest.raises(ServiceValidationError) as levels:
+        await _call(hass, "plan_charging", {**car, "max_price_level": "cheap"})
+    full = await _call(hass, "plan_charging", {**car, "current_soc_kwh": 2})
+
+    assert off.value.translation_key == "no_price_forecast"
+    assert levels.value.translation_key == "forecast_without_levels"
+    assert (full["reason"], full["based_on_forecast"]) == ("already_at_target", False)
+
+
 async def test_chart_data(hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
     """Every point says whether it is a forecast, in both formats and by the hour."""
     await _turn_on(hass, entry, aioclient_mock)

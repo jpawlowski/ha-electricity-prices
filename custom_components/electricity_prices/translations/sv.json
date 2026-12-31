@@ -7747,6 +7747,10 @@
           "name": "Inkludera nuvarande intervall",
           "description": "Inkludera det 15-minutersintervall som körs nu i sökningen. När det är aktiverat kan laddning börja i det nuvarande intervallet om det är en del av det billigaste resultatet."
         },
+        "include_forecast": {
+          "name": "Ta med prognos",
+          "description": "Använd även förutsagda priser efter de publicerade. Svaret märker varje intervall och säger om resultatet bygger på en prognos. Kräver hemmets prisprognos."
+        },
         "search_start": {
           "name": "Sökstart",
           "description": "Start på sökintervallet som exakt datum och tid. Högsta prioritet – åsidosätter alla andra startalternativ. Standard är nu om inget anges."

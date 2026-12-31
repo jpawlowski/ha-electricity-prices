@@ -7747,6 +7747,10 @@
           "name": "Include Current Interval",
           "description": "Include the currently running 15-minute interval in the search. When enabled, charging may begin in the current interval if it is part of the cheapest result."
         },
+        "include_forecast": {
+          "name": "Include forecast",
+          "description": "Also use predicted prices after the published ones. The answer marks each interval and says whether the result rests on a forecast. Needs the price forecast of the home."
+        },
         "search_start": {
           "name": "Search Start",
           "description": "Start of the search range as exact date and time. Highest priority — overrides all other start options. Defaults to now if not specified."

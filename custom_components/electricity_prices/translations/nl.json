@@ -7747,6 +7747,10 @@
           "name": "Huidig interval opnemen",
           "description": "Neem het momenteel lopende interval van 15 minuten op in het zoeken. Indien ingeschakeld, kan laden in het huidige interval beginnen als het deel uitmaakt van het goedkoopste resultaat."
         },
+        "include_forecast": {
+          "name": "Voorspelling meenemen",
+          "description": "Ook voorspelde prijzen na de gepubliceerde gebruiken. Het antwoord markeert elk interval en zegt of het resultaat op een voorspelling berust. Vereist de prijsvoorspelling van de woning."
+        },
         "search_start": {
           "name": "Zoekstart",
           "description": "Start van het zoekbereik als exacte datum en tijd. Hoogste prioriteit – overschrijft alle andere startopties. Standaard nu indien niet opgegeven."

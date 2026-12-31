@@ -7747,6 +7747,10 @@
           "name": "Inkluder gjeldende intervall",
           "description": "Inkluder det 15-minutters intervallet som kjører nå i søket. Når aktivert, kan lading begynne i gjeldende intervall hvis det er en del av det billigste resultatet."
         },
+        "include_forecast": {
+          "name": "Ta med prognose",
+          "description": "Bruk også forutsagte priser etter de publiserte. Svaret merker hvert intervall og sier om resultatet bygger på en prognose. Krever hjemmets prisprognose."
+        },
         "search_start": {
           "name": "Søkestart",
           "description": "Start på søkeområdet som nøyaktig dato og tid. Høyest prioritet – overstyrer alle andre startalternativer. Standard er nå hvis ikke angitt."

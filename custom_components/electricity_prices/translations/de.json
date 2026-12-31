@@ -7747,6 +7747,10 @@
           "name": "Aktuelles Intervall einbeziehen",
           "description": "Bezieht das aktuell laufende 15-Minuten-Intervall in die Suche ein. Wenn aktiviert, kann das Laden im aktuellen Intervall beginnen, sofern es Teil des günstigsten Ergebnisses ist."
         },
+        "include_forecast": {
+          "name": "Prognose einbeziehen",
+          "description": "Auch vorhergesagte Preise nach den veröffentlichten verwenden. Die Antwort kennzeichnet jedes Intervall und sagt, ob das Ergebnis auf einer Prognose beruht. Braucht die Preisprognose des Zuhauses."
+        },
         "search_start": {
           "name": "Suchbeginn",
           "description": "Beginn des Suchbereichs als genaues Datum und Uhrzeit. Höchste Priorität – überschreibt alle anderen Startoptionen. Standard ist jetzt, falls nicht angegeben."

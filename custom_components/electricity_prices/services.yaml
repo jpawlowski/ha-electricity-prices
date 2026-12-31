@@ -1667,6 +1667,11 @@ plan_charging:
       default: true
       selector:
         boolean:
+    include_forecast:
+      required: false
+      default: false
+      selector:
+        boolean:
     search_range:
       collapsed: true
       fields:

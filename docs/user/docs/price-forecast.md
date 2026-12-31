@@ -29,7 +29,7 @@ The server learns nothing about you but your price zone, the address your reques
 
 - The [dashboard cards](dashboard-cards.md#predicted-prices) draw the predicted prices after the published ones, dashed and pale.
 - The sensor **Price Forecast** shows up to when prices are predicted. Its `forecast` attribute lists the predicted prices per kWh in the base currency. The recorder does not keep it.
-- The actions `get_price`, `get_chartdata`, `find_cheapest_block`, `find_cheapest_hours`, `find_most_expensive_block`, `find_most_expensive_hours` and `find_cheapest_schedule` have the option **Include forecast** (`include_forecast`). Each interval then says `forecast: true` or `false`, and `based_on_forecast` says whether the result contains predicted prices.
+- The actions `get_price`, `get_chartdata`, `find_cheapest_block`, `find_cheapest_hours`, `find_most_expensive_block`, `find_most_expensive_hours`, `find_cheapest_schedule` and `plan_charging` have the option **Include forecast** (`include_forecast`). Each interval then says `forecast: true` or `false`, and `based_on_forecast` says whether the result contains predicted prices.
 
 Predicted prices have no price level or rating, so `include_forecast` cannot be combined with level, rating or period filters. In `get_chartdata` with `output_format: array_of_arrays`, put `{forecast}` into your own `array_fields` to see the mark; the default fields have it.
 

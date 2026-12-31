@@ -45,6 +45,7 @@ from .helpers import (
     build_rating_lookup,
     build_response_interval,
     filter_intervals_by_price_level,
+    forecast_response_fields,
     interval_end,
     localize_to_home_tz,
     price_coverage,
@@ -53,6 +54,7 @@ from .helpers import (
     resolve_service_target,
     selection_keeps_distance,
     smooth_service_intervals,
+    validate_include_forecast,
     validate_price_level_range,
     validate_search_params,
 )
@@ -167,6 +169,7 @@ PLAN_CHARGING_SERVICE_SCHEMA = probatio.Schema(
         ),
         probatio.Optional("search_scope"): probatio.In(VALID_SEARCH_SCOPES),
         probatio.Optional("include_current_interval", default=True): cv.boolean,
+        probatio.Optional("include_forecast", default=False): cv.boolean,
         probatio.Optional("must_finish_by"): or_entity_ref(cv.datetime),
         probatio.Optional("must_reach_by"): or_entity_ref(cv.datetime),
         probatio.Optional("must_reach_by_event"): probatio.In(sorted(get_deadline_events())),
@@ -744,8 +747,11 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
     )
     max_cycles_per_day = int(data["max_cycles_per_day"]) if "max_cycles_per_day" in data else None
 
+    include_forecast = bool(data.get("include_forecast", False))
+
     if current_soc_kwh >= target_soc_kwh - 1e-6:
         target = resolve_service_target(hass, device_id)
+        validate_include_forecast(target.coordinator, include_forecast, min_price_level, max_price_level)
         home_config = target.coordinator.home_config
         currency = get_home_currency(target.entry, target.coordinator.home_config)
         price_unit = f"{currency}/kWh" if use_base_unit else get_display_unit_string(home_config, currency)
@@ -766,6 +772,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "charging": None,
             "currency": currency,
             "price_unit": price_unit,
+            **forecast_response_fields(include_forecast, []),
         }
         if resolved_refs:
             response["_resolved"] = resolved_refs
@@ -782,6 +789,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
 
     validate_price_level_range(min_price_level, max_price_level)
     validate_search_params(data)
+    validate_include_forecast(coordinator, include_forecast, min_price_level, max_price_level)
     home_timezone = resolve_home_timezone(coordinator)
     home_tz: ZoneInfo = ZoneInfo(home_timezone)
     effective_data, must_finish_by_dt = apply_must_finish_by(data, home_tz)
@@ -834,6 +842,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         start_time=search_start,
         end_time=search_end,
         service_label=PLAN_CHARGING_SERVICE_NAME,
+        include_forecast=include_forecast,
     )
 
     coverage = _charging_coverage(
@@ -879,6 +888,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "currency": currency,
             "price_unit": price_unit,
             "relaxation_applied": False,
+            **forecast_response_fields(include_forecast, []),
         }
         if resolved_refs:
             unavailable["_resolved"] = resolved_refs
@@ -977,6 +987,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
             "currency": currency,
             "price_unit": price_unit,
             "relaxation_applied": relaxation_applied,
+            **forecast_response_fields(include_forecast, []),
         }
         if relaxation_applied:
             response["relaxation_steps"] = relaxation_steps
@@ -1099,6 +1110,7 @@ async def handle_plan_charging(call: ServiceCall) -> ServiceResponse:
         "price_comparison": price_comparison or None,
         "relaxation_applied": relaxation_applied,
         "warnings": warnings or None,
+        **forecast_response_fields(include_forecast, scheduled_intervals),
     }
     if relaxation_applied:
         response["relaxation_steps"] = relaxation_steps
