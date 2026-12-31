@@ -2,7 +2,7 @@
 
 The integration can remember how much energy and time the runs of your household appliances took, per program, and say what to expect of the next one. There is nothing to set up, and it adds no entities.
 
-Today you report runs yourself, from an automation or under **Settings** > **Tools** > **Actions**.
+The [appliance blueprints](automation-examples.md#appliance-blueprints-dishwasher-washing-machine-dryer) report their runs themselves when you give them an energy meter. You can also report runs from your own automation or under **Settings** > **Tools** > **Actions**.
 
 ## Name the appliance
 
@@ -52,6 +52,8 @@ response_variable: estimate
 | `duration_minutes` | Median duration of the runs counted |
 | `source` | `program`: runs of this program. `appliance`: runs of the appliance's other programs, or of all of them if you named none. `typical`: the usual value for the kind of appliance. `none`: nothing is known and no kind is given; energy and duration are `null` |
 | `runs` | How many runs the values come from |
+
+Give only `appliance_type`, without a device or a name, to ask about the appliance of that kind whose run was recorded last, for example how long your dryer takes. The response then also has `appliance_device_id` and `appliance_name`, which say which one it was: one is filled in, and both are `null` where none is recorded.
 
 A run that lasted less than half as long as usual for its program was probably cancelled and does not count. This needs something to compare with: with two runs far apart, the one nearer the usual duration of the kind of appliance counts, and without a kind both do. A single run counts as it is, also a cancelled one, and so do several cancelled runs once they are the majority; [forget](#forget) the program to start over. Runs without a program are not judged this way.
 

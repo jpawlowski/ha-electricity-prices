@@ -7941,7 +7941,7 @@
         },
         "appliance_type": {
           "name": "Geräteart",
-          "description": "Bestimmt den Üblichwert, solange nichts aufgezeichnet ist."
+          "description": "Bestimmt den Üblichwert, solange nichts aufgezeichnet ist. Ohne Gerät und Namen antwortet das zuletzt erfasste Gerät dieser Art."
         }
       }
     },

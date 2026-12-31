@@ -523,7 +523,7 @@ async def test_no_delay_button_starts_without_option(
     await appliance.wait(4)
 
     assert appliance.starts == [{"device_id": appliance.device_id}]
-    assert appliance.messages[-1].data["message"].endswith("It cannot finish earlier.")
+    assert appliance.messages[-1].data["message"].endswith("starts right away.")
     assert "cheapest" not in appliance.messages[-1].data["message"]
 
 
@@ -958,10 +958,13 @@ async def test_a_cancelled_program_of_the_automation_is_forgotten(
     """It never reports its end, so a later start by hand would stay unnoticed."""
     appliance = await _setup(hass, tmp_path, freezer)
     await appliance.close_door_and_enable_remote_start()
+    # The delay after enabling Remote Start runs out before the program is cancelled.
+    await appliance.wait(60)
     assert remembered(hass)[7] == 1
 
     await appliance.set(OPERATION, "aborting")
     await appliance.set(OPERATION, "ready")
+    await appliance.wait(130)
 
     assert remembered(hass)[7] == 0
 
@@ -1697,3 +1700,69 @@ async def test_reminder_that_fell_due_while_off_is_sent_later(
 
     assert len(appliance.messages) == count + 1
     assert appliance.messages[-1].data["message"].startswith("The laundry has been in the machine")
+
+
+async def test_a_dropped_program_takes_its_notice_off_every_phone(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Its delay ended with it, so nothing may keep naming the old end."""
+    appliance = await _setup(hass, tmp_path, freezer, extra_phones={"Partner": None})
+    await appliance.close_door_and_enable_remote_start()
+    phones = [appliance.messages, appliance.others["Partner"]]
+    assert [phone[-1].data["title"] for phone in phones] == ["🍽️ Dishwasher: start scheduled"] * 2
+
+    await appliance.set(REMOTE, "off")
+    await appliance.set(OPERATION, "ready")
+    await appliance.wait(130)
+
+    assert [phone[-1].data["message"] for phone in phones] == ["clear_notification"] * 2
+
+
+async def test_a_program_gone_for_a_moment_keeps_its_notice(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """A dishwasher may show inactive between two states while it still holds the delay."""
+    appliance = await _setup(hass, tmp_path, freezer)
+    await appliance.close_door_and_enable_remote_start()
+    told = len(appliance.messages)
+
+    await appliance.set(OPERATION, "inactive")
+    await appliance.wait(30)
+    await appliance.set(OPERATION, "delayedstart")
+    await appliance.wait(200)
+
+    assert len(appliance.messages) == told
+
+
+async def test_the_warning_about_an_unconfirmed_start_survives_the_end_of_a_fault(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The program never started, so the warning still holds."""
+    appliance = await _setup(hass, tmp_path, freezer)
+    appliance.state_after_start = "error"
+    await appliance.start_waiting(80)
+    assert appliance.messages[-1].data["title"] == "⚠️ Dishwasher: start not confirmed"
+
+    await appliance.set(OPERATION, "ready")
+    await appliance.wait(200)
+
+    assert appliance.messages[-1].data["title"] == "⚠️ Dishwasher: start not confirmed"
+
+
+async def test_only_finish_earlier_is_told_that_it_cannot(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The answer belongs to the button that asked, not to the report of the start."""
+    appliance = await _setup(hass, tmp_path, freezer)
+    appliance.window_in = timedelta(minutes=30)
+    await appliance.set(REMOTE, "on")
+
+    await appliance.press("NOW")
+    assert "It cannot finish earlier." not in appliance.messages[-1].data["message"]
+    await appliance.press("EARLIER")
+    assert "It cannot finish earlier." in appliance.messages[-1].data["message"]
+
+    await appliance.set(DOOR, "off")
+    await appliance.wait(4)
+
+    assert appliance.messages[-1].data["message"].endswith("starts right away.")

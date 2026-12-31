@@ -201,6 +201,18 @@ blueprint:
               step: 15
               unit_of_measurement: min
               mode: box
+        followup_helper:
+          name: Laundry usually goes into the dryer (optional)
+          description: >
+            A toggle helper you can change on a dashboard. While it is off, washers
+            are planned without the dryer. With **Drying afterwards** at 0, the median of your
+            dryer's last runs is used, or two hours while none is known. A button
+            under the plan offers the opposite for one load.
+          default: ""
+          selector:
+            entity:
+              filter:
+                domain: input_boolean
         loads_helper:
           name: Loads still to wash
           description: >
@@ -520,7 +532,7 @@ blueprint:
           description: >
             The buttons in the notification with the plan, in this order.
             Android shows the first three.
-          default: [earlier, later, now, send]
+          default: [earlier, later, now, dryer, send]
           selector:
             select:
               multiple: true
@@ -532,6 +544,8 @@ blueprint:
                   value: later
                 - label: No delay
                   value: now
+                - label: With or without dryer
+                  value: dryer
                 - label: OK, set it now
                   value: send
         notify_conditions:
@@ -626,6 +640,13 @@ triggers:
       - inactive
       - finished
     to: run
+  # Gone for two minutes: a dishwasher may show inactive for a moment while it still holds the program.
+  - trigger: template
+    id: dropped
+    value_template: >-
+      {{ (states(operation_sensor).split('.') | last | lower) in ['ready', 'inactive'] }}
+    for:
+      minutes: 2
   - trigger: state
     id: ended
     entity_id: !input operation_state_sensor
@@ -663,6 +684,18 @@ triggers:
     to: "on"
     for:
       minutes: 1
+  - trigger: state
+    id: interrupted
+    entity_id: !input operation_state_sensor
+    to: [unavailable, unknown]
+  - trigger: state
+    id: interrupted
+    entity_id: !input energy_sensor
+    to: [unavailable, unknown]
+  - trigger: state
+    id: interrupted
+    entity_id: !input connection_sensor
+    to: [unavailable, unknown, "off"]
   - trigger: state
     id: energy
     entity_id: !input energy_sensor
@@ -709,6 +742,76 @@ triggers:
   - trigger: homeassistant
     id: due
     event: start
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}"
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}:1"
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}:2"
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}:3"
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}:4"
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}:5"
+  - trigger: event
+    id: without_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_NODRYER_{{ appliance_device }}:6"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}:1"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}:2"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}:3"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}:4"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}:5"
+  - trigger: event
+    id: with_dryer
+    event_type: mobile_app_notification_action
+    event_data:
+      action: "TP_DRYER_{{ appliance_device }}:6"
   - trigger: event
     id: earlier
     event_type: mobile_app_notification_action
@@ -909,7 +1012,7 @@ conditions:
   # Reminders and night rules run without a connection, so that they can end.
   - condition: template
     value_template: >-
-      {{ trigger.id in ['due', 'energy', 'night', 'away', 'gone', 'snooze15',
+      {{ trigger.id in ['due', 'interrupted', 'energy', 'night', 'away', 'gone', 'snooze15',
                         'snooze30', 'snooze60', 'emptied', 'take', 'release']
          or is_state(connection_sensor, 'on') }}
 
@@ -936,9 +1039,11 @@ variables:
   finish_late: !input finish_late
   latest_start: !input latest_start
   followup_minutes: !input followup_minutes
+  followup_helper: !input followup_helper
   loads_helper: !input loads_helper
   fallback_minutes: !input fallback_minutes
   duration_override: !input duration_override
+  energy_sensor: !input energy_sensor
   start_grace_seconds: !input start_grace_seconds
   price_sensor: !input price_sensor
   unload_reminders: !input unload_reminders
@@ -954,7 +1059,7 @@ variables:
   notify_devices_finished: !input notify_devices_finished
   only_home: !input only_home
   # The notifications of the plan go to the first phones, the later ones to the second.
-  plan_ids: ['preview', 'start', 'send', 'earlier', 'later', 'now', 'reset', 'replan', 'release']
+  plan_ids: ['preview', 'start', 'send', 'earlier', 'later', 'now', 'without_dryer', 'with_dryer', 'reset', 'replan', 'release']
   phones_later: "{{ notify_devices_finished or notify_devices }}"
   home_plan: >-
     {%- if only_home -%}
@@ -1017,6 +1122,8 @@ variables:
       earlier: Finish earlier
       later: Finish later
       now: No delay
+      without_dryer: This time without dryer
+      with_dryer: This time with dryer
       confirm: "OK, set it now"
       preview: Preview
       after_door: It is set once the door is closed.
@@ -1035,6 +1142,7 @@ variables:
       cheaper: "{percent} % cheaper"
       best_now: "Now is the cheapest window (average {price} {unit})."
       too_early: It cannot finish earlier.
+      dry_late: "The dryer will not be done by {deadline}."
       not_worth: "Average {now_price} {unit} when starting now. Waiting until {start} would save only {saving} {unit}."
       fresh: "This way nothing sits finished for long."
       then_dry: "Drying afterwards is part of the plan."
@@ -1108,6 +1216,8 @@ variables:
       earlier: Früher fertig
       later: Später fertig
       now: Ohne Verzögerung
+      without_dryer: Diesmal ohne Trockner
+      with_dryer: Diesmal mit Trockner
       confirm: "Passt, jetzt einstellen"
       preview: Vorschau
       after_door: Eingestellt wird, sobald die Tür geschlossen ist.
@@ -1126,6 +1236,7 @@ variables:
       cheaper: "{percent} % günstiger"
       best_now: "Jetzt ist das günstigste Fenster (Ø {price} {unit})."
       too_early: Früher fertig geht nicht.
+      dry_late: "Der Trockner wird nicht bis {deadline} fertig."
       not_worth: "Ø {now_price} {unit} beim Sofortstart. Warten bis {start} Uhr würde nur {saving} {unit} sparen."
       fresh: "So liegt nach dem Ende nichts lange herum."
       then_dry: "Das Trocknen danach ist mit eingeplant."
@@ -1198,6 +1309,8 @@ variables:
       earlier: Eerder klaar
       later: Later klaar
       now: Zonder uitstel
+      without_dryer: Deze keer zonder droger
+      with_dryer: Deze keer met droger
       confirm: "Prima, nu instellen"
       preview: Voorbeeld
       after_door: Wordt ingesteld zodra de deur dicht is.
@@ -1216,6 +1329,7 @@ variables:
       cheaper: "{percent} % goedkoper"
       best_now: "Nu is het goedkoopste tijdvak (Ø {price} {unit})."
       too_early: Eerder klaar lukt niet.
+      dry_late: "De droger is niet om {deadline} klaar."
       not_worth: "Ø {now_price} {unit} bij direct starten. Wachten tot {start} uur bespaart maar {saving} {unit}."
       fresh: "Zo blijft er na afloop niets lang liggen."
       then_dry: "Het drogen erna is meegepland."
@@ -1288,6 +1402,8 @@ variables:
       earlier: Ferdig tidligere
       later: Ferdig senere
       now: Uten forsinkelse
+      without_dryer: Denne gangen uten tørketrommel
+      with_dryer: Denne gangen med tørketrommel
       confirm: "Greit, still inn nå"
       preview: Forhåndsvisning
       after_door: Stilles inn når døren er lukket.
@@ -1306,6 +1422,7 @@ variables:
       cheaper: "{percent} % billigere"
       best_now: "Nå er det billigste tidsrommet (Ø {price} {unit})."
       too_early: Det kan ikke bli ferdig tidligere.
+      dry_late: "Tørketrommelen blir ikke ferdig til {deadline}."
       not_worth: "Ø {now_price} {unit} ved start med en gang. Å vente til kl. {start} sparer bare {saving} {unit}."
       fresh: "Da blir ingenting liggende lenge etterpå."
       then_dry: "Tørkingen etterpå er tatt med i planen."
@@ -1378,6 +1495,8 @@ variables:
       earlier: Klar tidigare
       later: Klar senare
       now: Utan fördröjning
+      without_dryer: Den här gången utan torktumlare
+      with_dryer: Den här gången med torktumlare
       confirm: "Bra, ställ in nu"
       preview: Förhandsvisning
       after_door: Ställs in när luckan är stängd.
@@ -1396,6 +1515,7 @@ variables:
       cheaper: "{percent} % billigare"
       best_now: "Nu är det billigaste fönstret (Ø {price} {unit})."
       too_early: Den kan inte bli klar tidigare.
+      dry_late: "Torktumlaren blir inte klar till {deadline}."
       not_worth: "Ø {now_price} {unit} vid start direkt. Att vänta till kl. {start} sparar bara {saving} {unit}."
       fresh: "Då blir inget liggande länge efteråt."
       then_dry: "Torkningen efteråt är med i planen."
@@ -1521,7 +1641,10 @@ actions:
             v.told | default(0),
             v.owner | default(0),
             v.claimed | default(0),
-            v.dropped | default(0)] }}
+            v.dropped | default(0),
+            v.dryer | default(0),
+            v.began | default(0),
+            v.priced | default(0)] }}
   - variables:
       m_pinned: "{{ memory[0] }}"
       m_shown: "{{ memory[1] }}"
@@ -1537,6 +1660,11 @@ actions:
       m_owner: "{{ memory[11] }}"
       m_claimed: "{{ memory[12] }}"
       m_dropped: "{{ memory[13] }}"
+      m_dry: "{{ memory[14] }}"
+      # When the running program started.
+      m_began: "{{ memory[15] }}"
+      # The part of the energy that was counted while the price was known.
+      m_priced: "{{ memory[16] }}"
       # Whoever took the load over gets the reminders, for three hours while at home.
       reminder_phones: >-
         {% set owner = phones_later[m_owner | int - 1]
@@ -1606,8 +1734,7 @@ actions:
               - pause
           - condition: template
             value_template: >-
-              {{ has_memory and price_sensor | length > 0 and has_value(price_sensor)
-                 and trigger.from_state is not none and is_number(trigger.from_state.state)
+              {{ has_memory and trigger.from_state is not none and is_number(trigger.from_state.state)
                  and is_number(trigger.to_state.state) }}
         sequence:
           - variables:
@@ -1620,7 +1747,10 @@ actions:
             value_template: "{{ 0 < delta < 3 }}"
           - variables:
               m_kwh: "{{ m_kwh + delta }}"
-              m_cost: "{{ (m_cost if m_cost > -999999 else 0) + delta * states(price_sensor) | float }}"
+              m_priced: "{{ m_priced + delta if price_sensor | length > 0 and has_value(price_sensor) else m_priced }}"
+              m_cost: >-
+                {{ (m_cost if m_cost > -999999 else 0) + delta * states(price_sensor) | float
+                   if price_sensor | length > 0 and has_value(price_sensor) else m_cost }}
           - &remember
             if:
               - condition: template
@@ -1634,7 +1764,7 @@ actions:
                   automation: "{{ this.entity_id }}"
                   set: >-
                     {%- set ns = namespace(out={}) -%}
-                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped}.items() -%}
+                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry, 'began': m_began, 'priced': m_priced}.items() -%}
                     {%- set v = value | float(0) -%}
                     {#- The half second marks the shown door hint. -#}
                     {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
@@ -1741,6 +1871,17 @@ actions:
               m_wet: "{{ 0 - as_timestamp(now()) }}"
           - *remember
 
+      - alias: A run with a gap is not remembered
+        conditions:
+          - condition: trigger
+            id: interrupted
+          - condition: template
+            value_template: "{{ has_memory and m_began > 0 }}"
+        sequence:
+          - variables:
+              m_began: 0
+          - *remember
+
       - alias: Program finished
         conditions:
           - condition: trigger
@@ -1752,21 +1893,40 @@ actions:
               {{ trigger.id != 'missed'
                  or (m_sent == 1 and (states(operation_state_sensor).split('.') | last | lower) == 'finished') }}
         sequence:
+          # Forgotten before it is reported, so that no run is counted twice.
+          - variables:
+              run_minutes: "{{ ((as_timestamp(now()) - m_began) / 60) | round(1) if m_began > 0 and trigger.id != 'missed' else 0 }}"
+              run_kwh: "{{ m_kwh | float | round(3) }}"
+              m_began: 0
+          - *remember
+          - if:
+              - condition: template
+                value_template: "{{ energy_sensor | length > 0 and run_minutes | float > 0 and run_kwh | float > 0 }}"
+            then:
+              - action: electricity_prices.record_appliance_run
+                continue_on_error: true
+                data:
+                  appliance_device_id: "{{ appliance_device }}"
+                  appliance_type: "{{ appliance_type }}"
+                  energy_kwh: "{{ run_kwh }}"
+                  duration:
+                    seconds: "{{ (run_minutes | float * 60) | round(0) | int }}"
           - *drop_hint
           - variables:
               cost_text: >-
                 {% set t = texts[language] %}
-                {% if m_kwh >= 0.02 and has_value(price_sensor) %}
+                {% if m_priced | float > 0 and m_kwh >= 0.02 and price_sensor and has_value(price_sensor) %}
                   {% set unit = state_attr(price_sensor, 'unit_of_measurement') %}
                   {% set prefix = unit.split('/')[0] %}
                   {% set money = {'ct': ('€', 100), 'øre': ('kr', 100), 'öre': ('kr', 100),
                                   '¢': ('$', 100), 'p': ('£', 100), 'Rp.': ('CHF', 100),
                                   'gr': ('zł', 100), 'h': ('Kč', 100), 'f': ('Ft', 100), 'bani': ('lei', 100)}.get(prefix, (prefix, 1)) %}
                   {% set digits = '%.1f' if money[1] == 100 else '%.3f' %}
-                  {% set average = m_cost / m_kwh %}
+                  {# What was used while the price was unknown is taken to have cost the average. #}
+                  {% set average = m_cost / m_priced %}
                   {% set text = t.usage.format(
                        kwh=('%.2f' | format(m_kwh)) | replace('.', t.decimal),
-                       cost=('%.2f' | format(m_cost / money[1])) | replace('.', t.decimal),
+                       cost=('%.2f' | format(average * m_kwh / money[1])) | replace('.', t.decimal),
                        currency=money[0], unit=unit,
                        average=(digits | format(average)) | replace('.', t.decimal)) %}
                   {% if m_base != 0 %}
@@ -1833,6 +1993,7 @@ actions:
                    if waiting else [] }}
           - variables:
               m_kwh: 0
+              m_priced: 0
               m_cost: 0
               m_base: 0
               m_sent: 0
@@ -1867,7 +2028,7 @@ actions:
                                 data: >-
                                   {% set pool = notify_devices if trigger.id in plan_ids else phones_later %}
                                   {% set index = pool.index(repeat.item) + 1 if repeat.item in pool else 0 %}
-                                  {% set numbered = ['TP_TAKE_' ~ appliance_device, 'TP_EARLIER_' ~ appliance_device, 'TP_LATER_' ~ appliance_device, 'TP_NOW_' ~ appliance_device, 'TP_SEND_' ~ appliance_device] %}
+                                  {% set numbered = ['TP_TAKE_' ~ appliance_device, 'TP_EARLIER_' ~ appliance_device, 'TP_LATER_' ~ appliance_device, 'TP_NOW_' ~ appliance_device, 'TP_NODRYER_' ~ appliance_device, 'TP_DRYER_' ~ appliance_device, 'TP_SEND_' ~ appliance_device] %}
                                   {% set shown = namespace(list=[]) %}
                                   {% for button in actions %}
                                     {% if button.action not in numbered %}{% set shown.list = shown.list + [button] %}
@@ -2178,6 +2339,24 @@ actions:
           - *remember
 
       # A sent program that was cancelled never reports its end.
+      - alias: A program starts to run
+        conditions:
+          - condition: trigger
+            id: ended
+          - condition: template
+            value_template: >-
+              {{ has_memory and trigger.from_state is not none
+                 and (trigger.from_state.state.split('.') | last | lower)
+                     in ['ready', 'delayedstart', 'finished', 'inactive']
+                 and (trigger.to_state.state.split('.') | last | lower) == 'run' }}
+        sequence:
+          - variables:
+              m_began: "{{ as_timestamp(now()) | int }}"
+              m_kwh: 0
+              m_priced: 0
+              m_cost: "{{ m_cost if m_cost <= -999999 else 0 }}"
+          - *remember
+
       - alias: Sent program given up
         conditions:
           - condition: trigger
@@ -2189,10 +2368,57 @@ actions:
                      in ['delayedstart', 'run', 'pause', 'aborting', 'actionrequired', 'error']
                  and (trigger.to_state.state.split('.') | last | lower) in ['ready', 'inactive'] }}
         sequence:
+          # 2: the notice about the sent plan is still on the phones.
+          - variables:
+              m_sent: "{{ 2 if m_shown >= 0 else 0 }}"
+              m_shown: "{{ [m_shown, 0] | min }}"
+          - *remember
+
+      - alias: Sent program still gone
+        conditions:
+          - condition: trigger
+            id: dropped
+          - condition: template
+            value_template: "{{ m_sent == 2 }}"
+        sequence:
           - variables:
               m_sent: 0
               m_shown: 0
           - *remember
+          - parallel:
+              - sequence:
+                  - variables:
+                      slot: 0
+                  - &to_phones_4
+                    repeat:
+                      for_each: "{{ (( notify_devices) or [])[slot::6] }}"
+                      sequence:
+                        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                          continue_on_error: true
+                          data:
+                            message: clear_notification
+                            data:
+                              tag: "{{ tag }}"
+              - sequence:
+                  - variables:
+                      slot: 1
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 2
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 3
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 4
+                  - *to_phones_4
+              - sequence:
+                  - variables:
+                      slot: 5
+                  - *to_phones_4
 
       - alias: Remote Start withdrawn before the program was sent
         conditions:
@@ -2208,6 +2434,7 @@ actions:
         sequence:
           - variables:
               m_pinned: 0
+              m_dry: 0
               m_owner: 0
               m_claimed: 0
               title: ""
@@ -2249,9 +2476,11 @@ actions:
               - sequence:
                   - variables:
                       slot: 0
-                  - &to_phones_4
+                  - &to_phones_5
                     repeat:
-                      for_each: "{{ (( phones_later | reject('in', plan_phones) | list if m_finished == 0 and m_due > 0 else []) or [])[slot::6] }}"
+                      for_each: >-
+                        {{ ((phones_later | reject('in', plan_phones) | list if m_finished == 0 and m_due > 0 else [])
+                            + (notify_devices | reject('in', plan_phones) | list if m_sent == 2 else []))[slot::6] }}
                       sequence:
                         - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
                           continue_on_error: true
@@ -2262,31 +2491,33 @@ actions:
               - sequence:
                   - variables:
                       slot: 1
-                  - *to_phones_4
+                  - *to_phones_5
               - sequence:
                   - variables:
                       slot: 2
-                  - *to_phones_4
+                  - *to_phones_5
               - sequence:
                   - variables:
                       slot: 3
-                  - *to_phones_4
+                  - *to_phones_5
               - sequence:
                   - variables:
                       slot: 4
-                  - *to_phones_4
+                  - *to_phones_5
               - sequence:
                   - variables:
                       slot: 5
-                  - *to_phones_4
+                  - *to_phones_5
           # The plan is gone with it.
           - variables:
               m_cost: "{{ 0 if m_cost <= -999999 else m_cost }}"
               m_pinned: 0
+              m_dry: 0
               m_shown: -1
               m_due: "{{ 0 if m_finished == 0 else m_due }}"
               m_owner: 0
               m_claimed: 0
+              m_sent: 0
           - *remember
           - variables:
               title: "{{ icons[appliance_type] }} {{ appliance_name }}: {{ texts[language].by_hand_title }}"
@@ -2404,6 +2635,8 @@ actions:
               - earlier
               - later
               - now
+              - without_dryer
+              - with_dryer
               - send
               - replan
               - release
@@ -2431,7 +2664,7 @@ actions:
           - variables:
               tapped: >-
                 {% set k = trigger.event.data.action.split(':')[-1] | int(0)
-                     if trigger.id in ['earlier', 'later', 'now'] else 0 %}
+                     if trigger.id in ['earlier', 'later', 'now', 'without_dryer', 'with_dryer'] else 0 %}
                 {{ k if 0 < k <= 6 else 0 }}
           - variables:
               m_owner: "{{ tapped if tapped > 0 else (0 if trigger.id == 'preview' else m_owner) }}"
@@ -2447,7 +2680,7 @@ actions:
               - sequence:
                   - variables:
                       slot: 0
-                  - &to_phones_5
+                  - &to_phones_6
                     repeat:
                       for_each: >-
                         {% set others = notify_devices if tapped > 0 else [] %}
@@ -2463,23 +2696,35 @@ actions:
               - sequence:
                   - variables:
                       slot: 1
-                  - *to_phones_5
+                  - *to_phones_6
               - sequence:
                   - variables:
                       slot: 2
-                  - *to_phones_5
+                  - *to_phones_6
               - sequence:
                   - variables:
                       slot: 3
-                  - *to_phones_5
+                  - *to_phones_6
               - sequence:
                   - variables:
                       slot: 4
-                  - *to_phones_5
+                  - *to_phones_6
               - sequence:
                   - variables:
                       slot: 5
-                  - *to_phones_5
+                  - *to_phones_6
+          - variables:
+              appliance_estimate: {}
+          - if:
+              - condition: template
+                value_template: "{{ not (duration_override and has_value(duration_override)) }}"
+            then:
+              - action: electricity_prices.get_appliance_estimate
+                continue_on_error: true
+                data:
+                  appliance_device_id: "{{ appliance_device }}"
+                  appliance_type: "{{ appliance_type }}"
+                response_variable: appliance_estimate
           - variables:
               known_seconds: >-
                 {% set factor = {'d': 86400, 'h': 3600, 'min': 60, 's': 1}.get(
@@ -2487,11 +2732,30 @@ actions:
                 {% set seconds = (states(runtime_sensor) | float(0) * factor) | int if runtime_sensor else 0 %}
                 {% set minutes = states(duration_override) | float(0)
                      if duration_override and has_value(duration_override) else 0 %}
-                {{ seconds if seconds > 0 else minutes | int * 60 or m_duration | int }}
+                {{ seconds if seconds > 0 else minutes | int * 60
+                   or (appliance_estimate.duration_minutes | int if appliance_estimate is defined and appliance_estimate.get('source') in ['program', 'appliance'] else 0) * 60
+                   or m_duration | int }}
               duration_seconds: "{{ known_seconds | int or fallback_minutes | int * 60 }}"
               assumed_note: >-
                 {{ texts[language].assumed.format(duration='%d:%02d' | format(duration_seconds // 3600, (duration_seconds % 3600) // 60))
                    if known_seconds | int == 0 else '' }}
+          - variables:
+              m_dry: >-
+                {{ {'preview': 0, 'without_dryer': 1, 'with_dryer': 2}.get(trigger.id,
+                     m_dry if m_shown < 0 or as_timestamp(now()) - m_shown < 43200 else 0) }}
+          # How long the dryer usually takes, where only the helper says that there is one.
+          - variables:
+              dryer_estimate: {}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ appliance_type == 'washing_machine' and followup_helper != '' and followup_minutes | int == 0 }}
+            then:
+              - action: electricity_prices.get_appliance_estimate
+                continue_on_error: true
+                data:
+                  appliance_type: dryer
+                response_variable: dryer_estimate
           - variables:
               block_seconds: "{{ ((duration_seconds / 900) | round(0, 'ceil') | int) * 900 }}"
               # A pinned end older than 12 hours is a leftover, not a wish.
@@ -2499,6 +2763,7 @@ actions:
                 {% set value = {'earlier': m_shown - 3600, 'later': m_shown + 3600,
                                 'now': as_timestamp(now()),
                                 'start': m_pinned, 'send': m_pinned, 'replan': m_pinned,
+                                'without_dryer': m_pinned, 'with_dryer': m_pinned,
                                 'preview': m_pinned if held else 0,
                                  'release': as_timestamp(now())}.get(trigger.id, 0) %}
                 {% if held and held_until <= as_timestamp(now()) and trigger.id not in ['earlier', 'later'] %}
@@ -2528,6 +2793,17 @@ actions:
               loads_left: >-
                 {{ states(loads_helper) | int(0)
                    if loads_helper and appliance_type == 'washing_machine' else 0 }}
+              dry_offered: >-
+                {{ appliance_type == 'washing_machine' and latest_ts == 0
+                   and (followup_minutes | int > 0 or followup_helper != '') }}
+              # How long the dryer takes, what applies to every load and what to this one.
+              dry_length: >-
+                {{ followup_minutes | int
+                   or ((dryer_estimate.duration_minutes | int
+                        if dryer_estimate.get('source') in ['program', 'appliance'] else 120)
+                       if followup_helper else 0) }}
+              dry_usual: "{{ dry_length if not followup_helper or not is_state(followup_helper, 'off') else 0 }}"
+              dry_minutes: "{{ [dry_usual, 0, dry_length][m_dry | int] }}"
               prices:
               span: {}
               night_plan: {}
@@ -2538,7 +2814,7 @@ actions:
           - variables:
               series: "{{ loads_left > 1 and pinned_end == 0 and night_ts - from_ts >= block_seconds }}"
               series_limit: >-
-                {% set cycle = [block_seconds, (followup_minutes | int / 15) | round(0, 'ceil') * 900] | max + 900 %}
+                {% set cycle = [block_seconds, (dry_usual | int / 15) | round(0, 'ceil') * 900] | max + 900 %}
                 {{ night_ts - (loads_left - 1) * cycle }}
           - variables:
               series_tight: "{{ series and series_limit < from_ts + block_seconds }}"
@@ -2574,7 +2850,7 @@ actions:
           - if:
               - condition: template
                 value_template: >-
-                  {{ held and trigger.id in ['preview', 'start', 'send', 'replan']
+                  {{ held and trigger.id in ['preview', 'start', 'send', 'replan', 'without_dryer', 'with_dryer']
                      and not (prices is mapping and prices.get('success', false)) }}
             then:
               # A button that was tapped is answered; beside the preview, whose buttons stay.
@@ -2601,8 +2877,8 @@ actions:
           - variables:
               # The latest moment to start that still meets the deadline, with the dryer's run behind a washer.
               safe_start: >-
-                {% set behind = (1 + (followup_minutes | int / 15) | round(0, 'ceil') | int) * 900
-                     if appliance_type == 'washing_machine' and followup_minutes | int > 0 and latest_ts == 0 else 0 %}
+                {% set behind = (1 + (dry_minutes | int / 15) | round(0, 'ceil') | int) * 900
+                     if appliance_type == 'washing_machine' and dry_minutes | int > 0 and latest_ts == 0 else 0 %}
                 {{ as_timestamp(prices.latest_start) - behind if waitable else 0 }}
           - variables:
               reason: >-
@@ -2623,7 +2899,7 @@ actions:
               - condition: template
                 value_template: >-
                   {{ pinned_end == 0 and not series and reason in ['cheapest', 'not_worth']
-                     and ((appliance_type == 'washing_machine' and followup_minutes | int > 0 and latest_ts == 0)
+                     and ((appliance_type == 'washing_machine' and dry_minutes | int > 0 and latest_ts == 0)
                           or (late_wanted and reason == 'cheapest'
                               and night_ts < as_timestamp(prices.window.start) + duration_seconds
                                   <= as_timestamp(deadline))) }}
@@ -2705,20 +2981,20 @@ actions:
           - if:
               - condition: template
                 value_template: >-
-                  {{ appliance_type == 'washing_machine' and followup_minutes | int > 0
+                  {{ appliance_type == 'washing_machine' and dry_minutes | int > 0
                      and latest_ts == 0 and reason in ['cheapest', 'late', 'not_worth']
-                     and block_seconds // 900 + 1 + (followup_minutes | int / 15) | round(0, 'ceil') <= 48 }}
+                     and block_seconds // 900 + 1 + (dry_minutes | int / 15) | round(0, 'ceil') <= 48 }}
             then:
               - variables:
                   joint: >-
                     {% set washing = block_seconds // 900 %}
-                    {% set drying = (followup_minutes | int / 15) | round(0, 'ceil') | int %}
+                    {% set drying = (dry_minutes | int / 15) | round(0, 'ceil') | int %}
                     {% set count = washing + 1 + drying %}
                     {{ dict(query,
                             duration='%02d:%02d:00' | format(count // 4, (count % 4) * 15),
                             power_profile=[(1000 / washing) | round | int] * washing + [1]
                               + [(2000 / drying) | round | int] * drying) }}
-                  tail_seconds: "{{ (1 + (followup_minutes | int / 15) | round(0, 'ceil') | int) * 900 }}"
+                  tail_seconds: "{{ (1 + (dry_minutes | int / 15) | round(0, 'ceil') | int) * 900 }}"
                   day: {}
                   night: {}
                   drying: {}
@@ -2865,7 +3141,7 @@ actions:
                 {% elif reason == 'no_data' %}
                   {% set tail = t.no_data %}
                 {% elif reason == 'pinned' and start_in == 0 and trigger.id not in ['release', 'replan'] %}
-                  {% set tail = t.too_early %}
+                  {% set tail = t.too_early if trigger.id == 'earlier' else '' %}
                 {% elif not found %}
                   {% set tail = t.no_prices %}
                 {% elif reason == 'not_worth' %}
@@ -2904,6 +3180,11 @@ actions:
                       and as_timestamp(now()) + start_in + duration_seconds > due_by + 300 %}
                   {% set tail = tail ~ ' ' ~ t.late.format(deadline=due_by | timestamp_custom('%H:%M')) %}
                 {% endif %}
+                {% if dry_minutes | int > 0 and pinned_end > 0 and dry_offered
+                      and as_timestamp(now()) + start_in + duration_seconds + 900 + dry_minutes | int * 60
+                          > as_timestamp(deadline) %}
+                  {% set tail = tail ~ ' ' ~ t.dry_late.format(deadline=as_timestamp(deadline) | timestamp_custom('%H:%M')) %}
+                {% endif %}
                 {{ [head, tail, assumed_note] | select | join(' ') }}
           - choose:
               - alias: Send the program
@@ -2911,12 +3192,13 @@ actions:
                   - condition: template
                     value_template: >-
                       {{ not hold and (trigger.id in ['start', 'send', 'replan', 'release']
-                         or (held and trigger.id in ['now', 'earlier', 'later'] and states(door_sensor) in ['closed', 'locked'])) }}
+                         or (held and trigger.id in ['now', 'earlier', 'later', 'without_dryer', 'with_dryer'] and states(door_sensor) in ['closed', 'locked'])) }}
                 sequence:
                   # Before the call, so that the run is counted from the start.
                   - variables:
                       m_pinned: 0
                       m_kwh: 0
+                      m_priced: 0
                       m_cost: 0
                       m_base: "{{ now_price }}"
                       m_finished: 0
@@ -2973,6 +3255,9 @@ actions:
                                 {{ seconds if 600 <= seconds <= 86400 else 0 }}
                           - variables:
                               m_duration: "{{ real if real > 0 else m_duration }}"
+                              # Negative keeps the warning about a start that never happened.
+                              m_shown: "{{ [m_shown, 0] | max if accepted else -1 }}"
+                              m_dry: "{{ 0 if accepted else m_dry }}"
                               m_dropped: >-
                                 {{ m_dropped | int | bitwise_or(1 if delay_type == 'start_in' else 2) if at_once
                                    else m_dropped | int if accepted else 0 }}
@@ -3042,7 +3327,10 @@ actions:
                          + ([{'action': 'TP_LATER_' ~ appliance_device, 'title': t.later}]
                         if 'later' in preview_buttons else [])
                          + ([{'action': 'TP_NOW_' ~ appliance_device, 'title': t.now}]
-                        if 'now' in preview_buttons else []) %}
+                        if 'now' in preview_buttons else [])
+                     + ([{'action': 'TP_NODRYER_' ~ appliance_device, 'title': t.without_dryer} if dry_minutes | int > 0
+                           else {'action': 'TP_DRYER_' ~ appliance_device, 'title': t.with_dryer}]
+                         if 'dryer' in preview_buttons and dry_offered else []) %}
                     {# Last, because Android shows only three. #}
                     {% set confirm = [{'action': 'TP_SEND_' ~ appliance_device, 'title': t.confirm}]
                          if 'send' in preview_buttons and not is_state(door_sensor, 'open') else [] %}
