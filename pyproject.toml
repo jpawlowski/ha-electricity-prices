@@ -49,6 +49,7 @@ timeout_method = "thread"
 markers = [
     "unit: Unit tests (fast, no external dependencies)",
     "integration: Integration tests (may use coordinator/time service)",
+    "slow(reason): May take longer than a test usually may (SECONDS_PER_TEST in tests/conftest.py)",
     "exhaustive: More of what an unmarked case already covers; script/hooks/test.pre.sh says when they run",
 ]
 filterwarnings = [

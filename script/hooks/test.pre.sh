@@ -10,6 +10,8 @@
 # - Tests marked `exhaustive` run when a branch changes a path in EXHAUSTIVE_FOR, and in the weekly run, which also turns
 #   asyncio's debug mode on. By hand: script/test -m "" <file>
 #
+# In CI the ten slowest tests are listed at the end.
+#
 # Usage: sourced by script/test
 
 APART='^(custom_components|tests|docs/user)/'
@@ -17,7 +19,7 @@ EXHAUSTIVE_FOR='^custom_components/.*battery|^tests/blueprints/(test_home_batter
 
 if [[ -n ${CI:-} || ${#PYTEST_ARGS[@]} -eq 0 ]]; then
     suite_args=(-n 3 --dist worksteal)
-    [[ -z ${CI:-} ]] || suite_args=(-n logical --dist worksteal)
+    [[ -z ${CI:-} ]] || suite_args=(-n logical --dist worksteal --durations=10 --durations-min=1)
 
     if [[ ${GITHUB_EVENT_NAME:-} == schedule ]]; then
         export PYTHONASYNCIODEBUG=1

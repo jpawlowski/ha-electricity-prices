@@ -225,6 +225,7 @@ class Run:
 
 
 @pytest.mark.timeout(120)
+@pytest.mark.slow("plans the battery anew in each of 192 quarter hours")
 @pytest.mark.parametrize(
     "seed", [pytest.param(seed, marks=() if seed in ALWAYS else pytest.mark.exhaustive) for seed in range(16)]
 )
