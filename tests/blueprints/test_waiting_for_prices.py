@@ -257,11 +257,11 @@ class Appliance:
 
 
 async def _appliance(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, **extra: object
 ) -> tuple[Appliance, Prices]:
     appliance = Appliance(hass, freezer, kind)
     if kind == "home_connect_local":
-        made = await local._setup(hass, tmp_path, freezer)  # noqa: SLF001
+        made = await local._setup(hass, tmp_path, freezer, **extra)  # noqa: SLF001
         appliance.starts, appliance.messages = made.starts, made.messages
     else:
         hass.states.async_set(CONNECTION, "on")
@@ -271,7 +271,7 @@ async def _appliance(
         hass.states.async_set(OPERATION, appliance.ready)
         hass.states.async_set(PROGRAM, "Dishcare.Dishwasher.Program.Eco50")
         hass.states.async_set(RUNTIME, "0")
-        inputs = {**ALT_INPUTS, "door_sensor": appliance.door}
+        inputs = {**ALT_INPUTS, "door_sensor": appliance.door, **extra}
         if kind == "home_connect":
             del inputs["program_entity"]
         home = await _setup(hass, tmp_path, freezer, kind, inputs)
