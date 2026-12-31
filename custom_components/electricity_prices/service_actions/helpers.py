@@ -868,9 +868,12 @@ def price_coverage(
     ends = [published_until(published), published_until((coordinator.data or {}).get("priceInfo") or [])]
     known = max((end for end in ends if end is not None), default=None)
     latest = shift_real_time(deadline, -timedelta(minutes=minutes)) if deadline and minutes else None
+    # So a caller asks for the forecast only where it can say something about the whole range
+    predicted = published_until(getattr(coordinator, "price_forecast", []))
     return {
         "prices_known_until": known.astimezone(search_end.tzinfo).isoformat() if known else None,
         "search_range_covered": known is not None and known >= dt_util.as_utc(search_end),
+        "forecast_covers_range": predicted is not None and predicted >= dt_util.as_utc(search_end),
         "latest_start": latest.isoformat() if latest else None,
     }
 
