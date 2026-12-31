@@ -44,6 +44,8 @@ asyncio_default_fixture_loop_scope = "function"
 # Home Assistant installs its httpx alias before respx loads, which the respx plugin would pre-empt on some releases.
 addopts = "-ra -q --strict-markers -p no:respx"
 timeout = 10
+# A signal can land in a task that keeps the exception to itself; the test then waits for ever and is never named.
+timeout_method = "thread"
 markers = [
     "unit: Unit tests (fast, no external dependencies)",
     "integration: Integration tests (may use coordinator/time service)",
@@ -60,6 +62,8 @@ filterwarnings = [
     # on import of homeassistant.components.frontend, before any test runs.
     "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._decorator",
     "ignore:It is recommended to use web\\.AppKey instances for keys:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\\.components\\.http\\.server",
+    # acme, loaded by Core through hass_nabucasa, uses DSA, which cryptography deprecates; it fires on import.
+    "ignore:DSA is deprecated and support will be removed:UserWarning",
     # AsyncMock cleanup noise when mixing sync and async mocks (carried over from the old configuration)
     "ignore::pytest.PytestUnraisableExceptionWarning",
 ]
