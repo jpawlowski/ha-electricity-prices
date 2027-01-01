@@ -2633,7 +2633,7 @@ actions:
           - condition: template
             value_template: >-
               {% set state = states(operation_state_sensor).split('.') | last | lower %}
-              {% set blocked = trigger.id == 'release'
+              {% set blocked = trigger.id == 'release' and m_base <= as_timestamp(now()) + min_delay_seconds
                    and (not is_state(connection_sensor, 'on') or state != 'ready'
                         or not is_state(remote_start_sensor, 'on') or not states(door_sensor) in ['closed', 'locked']) %}
               {% set link = states[connection_sensor] %}
@@ -2686,6 +2686,7 @@ actions:
               - replan
               - release
           # Checked here and not in "conditions", so that a queued run is judged when it runs.
+          # A release that waited behind a run that moved the start is void; the new time has its own.
           - condition: state
             entity_id: !input operation_state_sensor
             state: ready
@@ -2697,7 +2698,8 @@ actions:
               {{ (trigger.id not in ['start', 'send', 'replan', 'release'] or states(door_sensor) in ['closed', 'locked'])
                  and (trigger.id in ['preview', 'start', 'send'] or m_shown > 0)
                  and (trigger.id not in ['replan', 'release'] or m_cost <= -999999)
-                 and (trigger.id != 'release' or is_state(connection_sensor, 'on')) }}
+                 and (trigger.id != 'release'
+                      or (is_state(connection_sensor, 'on') and m_base <= as_timestamp(now()) + min_delay_seconds)) }}
         sequence:
           - variables:
               # A plan that waits for prices. One left over hours past its latest start is none.

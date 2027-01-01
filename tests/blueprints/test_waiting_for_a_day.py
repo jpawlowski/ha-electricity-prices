@@ -5,6 +5,7 @@ A plan that waits is only given up when the user says so, and at the latest star
 or the user is told why it does not. A search that fails changes nothing, and nothing is left that starts later.
 """
 
+import asyncio
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from typing import Any
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 from tests.blueprints.memory import remembered
 
@@ -98,6 +99,40 @@ async def test_a_button_that_moves_a_held_program_keeps_it(
     await tick_through(hass, freezer, 90)
     assert len(appliance.starts) == 1
     await _nothing_later(hass, freezer, appliance, prices, 1)
+
+
+@pytest.mark.parametrize(("door", "starts", "told"), [("off", 1, 0), ("on", 0, 1)], ids=["door_closed", "door_open"])
+async def test_later_tapped_as_the_latest_start_comes_is_kept(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, door: str, starts: int, told: int
+) -> None:
+    """The start queued behind the tap is that of the old plan: nothing starts then, and nothing is said about it."""
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_local")
+    latest = _latest(prices)
+
+    def blocked() -> int:
+        return sum("could not be started yet" in message.data["message"] for message in appliance.messages)
+
+    await _to(hass, freezer, latest - timedelta(seconds=1))
+    answered = asyncio.Event()
+
+    async def slow(call: ServiceCall) -> dict[str, Any]:
+        await answered.wait()
+        return await prices._find(call)  # noqa: SLF001
+
+    hass.services.async_register(
+        "electricity_prices", "find_cheapest_block", slow, supports_response=SupportsResponse.OPTIONAL
+    )
+    actions = appliance.messages[-1].data["data"]["actions"]
+    later = next(each["action"] for each in actions if each["action"].startswith("TP_LATER_"))
+    await appliance.set(appliance.door, door)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": later})
+    await tick_through(hass, freezer, 2, step=1)
+    answered.set()
+    await tick_through(hass, freezer, 90)
+    assert (len(appliance.starts), blocked()) == (0, 0)
+
+    await _to(hass, freezer, latest + timedelta(minutes=66))
+    assert (len(appliance.starts), blocked()) == (starts, told)
 
 
 @pytest.mark.parametrize(
