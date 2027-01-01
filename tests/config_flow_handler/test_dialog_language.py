@@ -11,6 +11,10 @@ from pytest_homeassistant.common import MockUser
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api.zones import ZONES
+from custom_components.electricity_prices.config_flow_handler.entity_check import (
+    STEP_TO_SENSOR_KEYS,
+    async_get_entity_names,
+)
 from custom_components.electricity_prices.config_flow_handler.language import find_dialog_language
 from custom_components.electricity_prices.const import CONF_HOURLY_BILLING, DOMAIN
 from custom_components.electricity_prices.utils.translations import async_load_translations, get_custom_translation
@@ -41,7 +45,7 @@ async def _choose_in_profile(hass: HomeAssistant, user: MockUser, language: str)
 
 @pytest.mark.parametrize(
     ("browser", "expected"),
-    [("de-DE,en;q=0.5", "de"), ("no", "nb"), ("*", "en"), ("", "en")],
+    [("de-DE,en;q=0.5", "de"), ("no", "nb"), ("*", "en"), ("", "en"), ("fr-FR", "en"), ("../../secrets", "en")],
     indirect=["browser"],
 )
 async def test_without_a_choice_in_the_profile_the_browser_decides(
@@ -57,6 +61,13 @@ async def test_every_price_zone_has_a_name_of_its_own(hass: HomeAssistant, langu
     names = get_custom_translation(["zones"], language)
     assert set(names) == set(ZONES)
     assert len(set(names.values())) == len(ZONES)
+
+
+async def test_a_warning_names_entities_as_home_assistant_does(hass: HomeAssistant) -> None:
+    keys = [key for keys in STEP_TO_SENSOR_KEYS.values() for key in keys]
+    names = await async_get_entity_names(hass, keys, "de")
+    assert not set(names) & set(keys)
+    assert "Bestpreis-Zeitraum" in names
 
 
 @pytest.mark.freeze_time("2027-01-01T12:00:00+00:00")
