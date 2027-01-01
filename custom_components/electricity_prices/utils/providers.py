@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.api import HOME_DETAILS, PROVIDERS
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import CONF_PROVIDER
 from homeassistant.util import dt as dt_util
 
@@ -36,6 +37,11 @@ def source_name(provider: type[ElectricityPricesProvider], language: str) -> str
     The translations of the language must be loaded.
     """
     return get_custom_translation(["sources", provider.key], language) or provider.name
+
+
+def zone_name(code: str, language: str) -> str:
+    """Return what a price zone is called. The translations of the language must be loaded."""
+    return get_custom_translation(["zones", code], language) or ZONES[code].name
 
 
 def unavailable_home_details(entry: ConfigEntry) -> frozenset[str]:

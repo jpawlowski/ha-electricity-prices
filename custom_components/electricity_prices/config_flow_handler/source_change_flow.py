@@ -29,7 +29,7 @@ from custom_components.electricity_prices.const import (
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.utils.currency import get_home_currency
-from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig, country_of
+from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 from custom_components.electricity_prices.utils.providers import find_provider, source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData, ConfigSubentryFlow
@@ -243,11 +243,10 @@ class ElectricityPricesSourceChangeSteps(
             self._credentials = {}
             return await self.async_step_exchange()
 
-        country = country_of(self._moving_home.home) or self.hass.config.country or ""
-        codes = sorted(ZONES, key=lambda code: (country not in ZONES[code].all_countries, code))
+        await async_load_translations(self.hass, self._language)
         return self.async_show_form(
             step_id="change_source_zone",
-            data_schema=get_home_schema([home_option(ZONES[code].as_home()) for code in codes]),
+            data_schema=get_home_schema([home_option(ZONES[code].as_home(), self._language) for code in ZONES]),
             description_placeholders=self._move_placeholders(),
         )
 
@@ -318,7 +317,8 @@ class ElectricityPricesSourceChangeSteps(
         texts = await self._async_selector_texts()
         options = [
             SelectOptionDict(
-                value=key, label=home_option(target.home, texts, self._replace_note(texts, target))["label"]
+                value=key,
+                label=home_option(target.home, self._language, texts, self._replace_note(texts, target))["label"],
             )
             for key, target in self._move_targets.items()
         ]
