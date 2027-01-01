@@ -8355,7 +8355,8 @@
     "feed_in_start": {
       "options": {
         "exchange": "It starts from the exchange price; a fixed payment takes its place.",
-        "fixed": "Your price source does not tell the exchange price, so enter what you get as a fixed payment."
+        "fixed": "Your price source does not tell the exchange price, so enter what you get as a fixed payment.",
+        "dashboard": "The fixed payment from your Energy dashboard is filled in. Compare it with your contract."
       }
     },
     "takeover": {

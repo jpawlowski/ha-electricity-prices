@@ -26,6 +26,8 @@ Open **Settings** > **Devices & services** > **Electricity Prices & Planning**, 
 | **May feed into the grid** | Off by default. It only counts if the home has a feed-in price. Your contract and your grid operator have to allow it. |
 | **The Energy dashboard describes this home** | Only asked with several homes. It is a setting of the home, also under its **General Settings**. |
 
+If your [Energy dashboard](#the-energy-dashboard) has exactly one battery, the page already contains what it knows: the state of charge, the capacity, and as powers the highest ones measured in the last four weeks. Compare them with the data sheet of your battery, as it may do more than it had to so far. Later changes in the dashboard do not change your settings.
+
 The battery gets a device of its own, reached through the device of its home. It moves with its home when you change the price source, and is removed with it.
 
 ## Settings

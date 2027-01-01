@@ -903,7 +903,9 @@
       "forecast_ends_early": "Die Solarprognose endet vor den Preisen.",
       "meter_stopped": "Ein Zähler liefert seit Tagen keine Werte.",
       "meter_counts_both_ways": "Ein Zähler für eine Richtung zählt auch rückwärts, deshalb wird vielleicht etwas doppelt gezählt.",
-      "forecast_outdated": "Eine Solarprognose antwortet seit Stunden nicht; die letzte wird verwendet."
+      "forecast_outdated": "Eine Solarprognose antwortet seit Stunden nicht; die letzte wird verwendet.",
+      "prefilled": "Was das Dashboard über deine Batterie weiß, ist unten schon eingetragen. Vergleiche es vor dem Absenden.",
+      "measured_power": "Die Leistungen sind die höchsten der letzten Wochen; deine Batterie schafft vielleicht mehr."
     }
   }
 }

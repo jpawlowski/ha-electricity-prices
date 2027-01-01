@@ -903,7 +903,9 @@
       "forecast_ends_early": "The solar forecast ends before the prices do.",
       "meter_stopped": "A meter has given no value for days.",
       "meter_counts_both_ways": "A meter for one direction also counts backwards, so something may be counted twice.",
-      "forecast_outdated": "A solar forecast has not answered for hours; the last one is used."
+      "forecast_outdated": "A solar forecast has not answered for hours; the last one is used.",
+      "prefilled": "What the dashboard knows of your battery is filled in below. Compare it before you submit.",
+      "measured_power": "The powers are the highest measured in the last weeks; your battery may do more."
     }
   }
 }

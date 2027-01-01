@@ -103,7 +103,9 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.coordinator.dashboard_suggestions import async_suggest_feed_in_price
 from custom_components.electricity_prices.coordinator.price_completion import average_hours
+from custom_components.electricity_prices.logic.price.components import ElectricityPricesComponentKind
 from custom_components.electricity_prices.logic.price.templates import get_feed_in_template
 from custom_components.electricity_prices.time_travel import build_log_prefix
 from custom_components.electricity_prices.utils.average import clock_hour_key
@@ -627,9 +629,13 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         errors: dict[str, str] = {}
 
         stored = self._options.get(CONF_FEED_IN)
+        from_dashboard = None
         if stored is None:
+            from_dashboard = await self._async_feed_in_of_dashboard()
             stored = {
-                "components": get_feed_in_template(self._home_config.country, has_exchange_price=has_exchange_price)
+                "components": [from_dashboard]
+                if from_dashboard
+                else get_feed_in_template(self._home_config.country, has_exchange_price=has_exchange_price)
             }
         entered = to_form(stored["components"], display_factor, texts, FEED_IN_KINDS_LABELS)
 
@@ -657,11 +663,22 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             description_placeholders={
                 "unit": price_unit,
                 "start": texts[
-                    f"component.{DOMAIN}.selector.feed_in_start.options.{'exchange' if has_exchange_price else 'fixed'}"
+                    f"component.{DOMAIN}.selector.feed_in_start.options."
+                    f"{'dashboard' if from_dashboard else 'exchange' if has_exchange_price else 'fixed'}"
                 ],
                 "example": self._feed_in_example(display_factor, price_unit),
             },
         )
+
+    async def _async_feed_in_of_dashboard(self) -> dict[str, Any] | None:
+        """Return the fixed payment that the Energy dashboard counts for this home as a component, if it has one."""
+        if not uses_energy_dashboard(self.hass, self._home_config):
+            return None
+        currency = get_home_currency(self._get_entry(), self._home_config)
+        amount = await async_suggest_feed_in_price(self.hass, currency)
+        if amount is None:
+            return None
+        return {"kind": ElectricityPricesComponentKind.FIXED_ENERGY.value, "value": amount, "vat": False}
 
     async def async_step_price_forecast(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Turn the price forecast on or off, and say which server to ask."""

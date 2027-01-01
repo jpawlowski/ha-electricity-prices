@@ -903,7 +903,9 @@
       "forecast_ends_early": "De zonneverwachting eindigt eerder dan de prijzen.",
       "meter_stopped": "Een meter geeft al dagen geen waarden.",
       "meter_counts_both_ways": "Een meter voor één richting telt ook terug, dus iets wordt mogelijk dubbel geteld.",
-      "forecast_outdated": "Een zonneverwachting antwoordt al uren niet; de laatste wordt gebruikt."
+      "forecast_outdated": "Een zonneverwachting antwoordt al uren niet; de laatste wordt gebruikt.",
+      "prefilled": "Wat het dashboard van je batterij weet, is hieronder al ingevuld. Vergelijk het voordat je het verzendt.",
+      "measured_power": "De vermogens zijn de hoogste die de laatste weken zijn gemeten; je batterij kan misschien meer."
     }
   }
 }

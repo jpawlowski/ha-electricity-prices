@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_BATTERY, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.coordinator.battery import read_soc
+from custom_components.electricity_prices.coordinator.dashboard_suggestions import ElectricityPricesBatterySuggestion
 from custom_components.electricity_prices.coordinator.household import ElectricityPricesHousehold
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
 from custom_components.electricity_prices.entity_utils.device import BATTERY_MODEL_ID
@@ -132,6 +133,25 @@ async def test_a_battery_has_three_sensors_on_its_own_device(
     assert next_change == (attributes["plan"][1]["start"] if len(attributes["plan"]) > 1 else "unknown") or (
         dt_util.parse_datetime(next_change) == dt_util.parse_datetime(attributes["plan"][1]["start"])
     )
+
+
+@pytest.mark.integration
+async def test_what_the_energy_dashboard_knows_is_filled_in(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """The fields it knows are suggestions, the others stay empty, and the page says where they come from."""
+    with patch(
+        "custom_components.electricity_prices.config_flow_handler.battery_flow.async_suggest_battery",
+        return_value=ElectricityPricesBatterySuggestion(soc_entity=SOC, charge_power_w=1200),
+    ):
+        result = await start(hass, init_integration)
+
+    suggested = {str(key): (key.description or {}).get("suggested_value") for key in result["data_schema"].schema}
+    assert {key: value for key, value in suggested.items() if value is not None} == {
+        "soc_entity": SOC,
+        "charge_power_w": 1200,
+    }
+    assert "highest measured" in result["description_placeholders"]["dashboard"]
 
 
 @pytest.mark.integration

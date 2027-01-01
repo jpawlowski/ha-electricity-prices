@@ -8355,7 +8355,8 @@
     "feed_in_start": {
       "options": {
         "exchange": "Utgangspunktet er børsprisen, og en fast betaling kommer i stedet for den.",
-        "fixed": "Priskilden din oppgir ikke børsprisen, så legg inn det du får som en fast betaling."
+        "fixed": "Priskilden din oppgir ikke børsprisen, så legg inn det du får som en fast betaling.",
+        "dashboard": "Den faste betalingen fra energidashbordet er fylt inn. Sammenlign den med avtalen din."
       }
     },
     "takeover": {
