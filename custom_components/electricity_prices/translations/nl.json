@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Heffingen en belastingen voor {home}",
-        "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
+        "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n**Netto en bruto kunnen allebei.** Bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
         "data": {
           "components": "Onderdelen",
           "hourly_billing": "Mijn contract rekent per uur af"
@@ -624,7 +624,7 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n**Netto en bruto kunnen allebei.** Bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af",
@@ -719,7 +719,7 @@
         },
         "fees_components": {
           "title": "Heffingen en belastingen voor {home}",
-          "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
+          "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n**Netto en bruto kunnen allebei.** Bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af"
@@ -8203,8 +8203,8 @@
           "description": "Alleen voor een percentage over andere onderdelen: waarover het wordt berekend. Leeg betekent het subtotaal van alles erboven in de lijst, dus sleep het naar de juiste plek"
         },
         "vat": {
-          "name": "Btw toevoegen",
-          "description": "Zet dit uit als de waarde al btw bevat of als er geen btw op zit. Alleen voor bedragen; een percentage volgt waarover het wordt berekend"
+          "name": "Bedrag is netto",
+          "description": "De btw komt er dan bij. Schakel dit uit als het bedrag bruto is of als er geen btw op zit. Een percentage volgt waar het naar verwijst"
         },
         "windows": {
           "name": "Tijdvakken",
