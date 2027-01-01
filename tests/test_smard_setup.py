@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api import ElectricityPricesApiClientAuthenticationError
+from custom_components.electricity_prices.config_flow_handler import home_flow
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.coordinator.interval_pool.storage import async_remove_pool_storage
 from custom_components.electricity_prices.logic.price.level import LEVEL_WINDOW
@@ -196,9 +197,13 @@ async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: Confi
 
 
 async def test_the_currency_display_does_not_change_what_an_entry_means(
-    hass: HomeAssistant, entry: ConfigEntry
+    hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The same form gives the same price, whether the sensors show cents or euro, and so for the feed-in price."""
+    """The same form gives the same price, whether the sensors show cents or euro.
+
+    So does the feed-in price, from the fixed payment the Energy dashboard counts, which is in euro already.
+    """
+    monkeypatch.setattr(home_flow, "async_suggest_feed_in_price", AsyncMock(return_value=0.0811))
     subentries = hass.config_entries.subentries
     seen = []
     for mode, factor in (("subunit", 100), ("base", 1)):
@@ -213,7 +218,9 @@ async def test_the_currency_display_does_not_change_what_an_entry_means(
         result = await subentries.async_configure(result["flow_id"], {"components": components})
         result = await subentries.async_configure(result["flow_id"], {"next_step_id": "feed_in"})
         assert result["description_placeholders"]["unit"] == "€/kWh"
-        payment = [{"kind": "fixed_energy", "value": 0.0778, "vat": False}]
+        _, listed, *_ = result["data_schema"].schema
+        payment = listed.description["suggested_value"]
+        assert [(each["kind"], each["value"]) for each in payment] == [("fixed_energy", 0.0811)], mode
         await subentries.async_configure(result["flow_id"], {"enabled": True, "components": payment})
         await hass.async_block_till_done()
 
@@ -235,7 +242,7 @@ async def test_the_currency_display_does_not_change_what_an_entry_means(
     assert seen[0] == seen[1]
     assert seen[0][2] == [0.0005, 0.0205]
     assert seen[0][3].endswith("**= 0.071 €/kWh**")
-    assert seen[0][4:] == (0.071, 0.0778)
+    assert seen[0][4:] == (0.071, 0.0811)
 
 
 async def test_a_percentage_goes_through_the_form(hass: HomeAssistant, entry: ConfigEntry) -> None:
