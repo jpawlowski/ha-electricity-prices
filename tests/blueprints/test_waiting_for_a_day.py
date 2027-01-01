@@ -15,7 +15,7 @@ import pytest
 
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
-from tests.blueprints.memory import remembered
+from tests.blueprints.memory import remembered, values
 
 from . import test_appliance_home_connect_local as local, test_waiting_for_prices as waiting
 from .test_appliance_blueprints import CONNECTION, PLUG, Home, _setup_plug, tick_through
@@ -79,6 +79,20 @@ async def test_a_button_that_starts_a_held_program_sends_it(
     assert len(appliance.starts) == 1
     assert (_delay(appliance.starts[0]) == 0) is (button == "NOW")
     await _nothing_later(hass, freezer, appliance, prices, 1)
+
+
+async def test_no_delay_counts_once_the_door_is_closed(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Tapped with the door open, a held program goes out when it is closed and not at the old time."""
+    appliance, _ = await _appliance(hass, tmp_path, freezer, "home_connect_local")
+    await appliance.set(appliance.door, "on")
+    await _press(hass, freezer, appliance, "NOW")
+    assert not appliance.starts
+
+    await appliance.set(appliance.door, "off")
+    await tick_through(hass, freezer, 90)
+    assert [_delay(start) for start in appliance.starts] == [0]
 
 
 @pytest.mark.parametrize(("kind", "button"), [("home_connect_local", "EARLIER"), ("home_connect_alt", "LATER")])
@@ -436,13 +450,16 @@ async def test_an_appliance_back_within_the_grace_is_started(
     await _nothing_later(hass, freezer, appliance, prices, 1)
 
 
-async def test_confirming_without_prices_is_answered(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+@pytest.mark.parametrize("button", ["SEND", "NODRYER"])
+async def test_a_button_without_prices_is_answered(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, button: str
 ) -> None:
     """A tapped button that can do nothing says why."""
-    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_alt")
+    appliance, prices = await _appliance(
+        hass, tmp_path, freezer, "home_connect_alt", appliance_type="washing_machine", followup_minutes=150
+    )
     prices.fail = True
-    await _press(hass, freezer, appliance, "SEND")
+    await _press(hass, freezer, appliance, button)
 
     assert "could not be read" in appliance.messages[-1].data["message"]
     assert not appliance.starts
@@ -477,9 +494,12 @@ async def _with_deadline_helper(
 async def test_opening_the_door_keeps_a_chosen_time(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
-    """A plate added after "Finish earlier" does not undo the choice."""
-    appliance, _ = await _appliance(hass, tmp_path, freezer, "home_connect")
+    """A sock added after "Finish earlier" and "Without dryer" undoes neither."""
+    appliance, _ = await _appliance(
+        hass, tmp_path, freezer, "home_connect", appliance_type="washing_machine", followup_minutes=150
+    )
     await _press(hass, freezer, appliance, "EARLIER")
+    await _press(hass, freezer, appliance, "NODRYER")
     chosen = _memory(hass).split(";")[4]
     opened, closed = "open", "closed"
 
@@ -492,6 +512,7 @@ async def test_opening_the_door_keeps_a_chosen_time(
 
     assert _waiting(hass)
     assert _memory(hass).split(";")[4] == chosen
+    assert values(hass)["dryer"] == 1
     assert not appliance.starts
 
 
@@ -556,6 +577,31 @@ async def test_a_deadline_moved_before_a_plug_plan_is_said(
 
     assert "planned time stays" in home.message
     assert _memory(hass) == planned
+
+
+async def test_a_waiting_plug_plan_keeps_the_choice_about_the_dryer(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """Tapped while the prices cannot be read it is answered, and the daily planning time plans with it."""
+    home, switched = await _setup_plug(
+        hass, tmp_path, freezer, plan_time="11:00:00", earliest_start="00:00:00", followup_minutes=150
+    )
+    prices = Prices(hass)
+    freezer.move_to(MORNING)
+    await home.set("input_button.plan", "2026-12-15T09:00:00+00:00")
+    latest = _planned_start(hass)
+
+    prices.fail = True
+    await home.press("NODRYER", PLUG)
+    assert "could not be read" in home.message
+    assert _planned_start(hass) == latest
+
+    prices.fail = False
+    await _to(hass, freezer, MORNING.replace(hour=11, minute=1))
+    # Without the dryer's run and the quarter hour to move the laundry over
+    assert _planned_start(hass) == latest + timedelta(minutes=165)
+    assert _waiting(hass)
+    assert not switched
 
 
 async def test_the_daily_planning_time_leaves_a_fixed_time_alone(

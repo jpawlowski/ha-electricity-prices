@@ -2324,7 +2324,8 @@ actions:
               m_claimed: "{{ as_timestamp(now()) if tapped > 0 else (0 if trigger.id == 'plan' else m_claimed) }}"
           - variables:
               m_dry: >-
-                {{ {'plan': 0, 'without_dryer': 1, 'with_dryer': 2}.get(trigger.id, m_dry) }}
+                {{ {'plan': m_dry if held and trigger.platform == 'time' else 0,
+                    'without_dryer': 1, 'with_dryer': 2}.get(trigger.id, m_dry) }}
           # How long the dryer usually takes, where only the helper says that there is one.
           - variables:
               dryer_estimate: {}
@@ -2491,6 +2492,19 @@ actions:
                      and not (prices is mapping and prices.get('success', false)) }}
             then:
               - *remember
+              # A button that was tapped is answered; beside the plan, whose buttons stay.
+              - if:
+                  - condition: template
+                    value_template: "{{ held }}"
+                then:
+                  - variables:
+                      tag: "{{ tag ~ '_prices' }}"
+                      title: "⚠️ {{ appliance_name }}"
+                      message: "{{ texts[language].not_read }}"
+                      actions: []
+                      level: time-sensitive
+                  - *remember
+                  - *send
           - condition: template
             value_template: >-
               {{ not (held and trigger.id in ['plan', 'replan', 'restart', 'without_dryer', 'with_dryer']
