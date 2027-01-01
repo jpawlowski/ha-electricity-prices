@@ -14,7 +14,7 @@ from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, CONF_PROVIDER, DOMAIN
 from custom_components.electricity_prices.coordinator.repairs import rejected_issue_id
 from custom_components.electricity_prices.utils.home_config import iter_home_configs
-from custom_components.electricity_prices.utils.providers import source_name
+from custom_components.electricity_prices.utils.providers import source_name, zone_name
 from custom_components.electricity_prices.utils.translations import async_load_translations
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import issue_registry as ir
@@ -126,10 +126,11 @@ class ElectricityPricesExchangeSteps(ElectricityPricesDialogLanguage):
     def _uncovered(self, services: list[str]) -> list[str]:
         """Return the chosen zones that none of the services has."""
         zones = ElectricityPricesExchangeProvider.zones_of(services)
-        return [ZONES[zone].name for zone in self._zones or () if zone not in zones]
+        return [zone_name(zone, self._language) for zone in self._zones or () if zone not in zones]
 
     async def _async_describe_services(self, offered: list[str]) -> dict[str, str]:
         """Return what the step says about the services on offer: each in a line, and which zone one lacks."""
+        await async_load_translations(self.hass, self._language)
         texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
 
         def text(key: str) -> str:
@@ -139,7 +140,8 @@ class ElectricityPricesExchangeSteps(ElectricityPricesDialogLanguage):
         lines = [f"- {text(f'exchange_service_info.options.{key}')}" for key in offered]
         lacking = [
             text("exchange_zone.options.missing").format(
-                service=EXCHANGE_SERVICES[key].name, zones=", ".join(ZONES[zone].name for zone in missing)
+                service=EXCHANGE_SERVICES[key].name,
+                zones=", ".join(zone_name(zone, self._language) for zone in missing),
             )
             for key in offered
             if (missing := [zone for zone in zones if zone not in EXCHANGE_SERVICES[key].zones])

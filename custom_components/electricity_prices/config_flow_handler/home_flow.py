@@ -437,8 +437,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
                 return self.async_abort(reason="already_configured", description_placeholders=placeholders)
             if error := get_home_error(home):
                 errors = {CONF_HOME_ID: error}
-                placeholders["homes"] = home.name or home.id
-            elif provider.offers_zones and (home.id in configured or home_title(home) in self._home_titles()):
+                placeholders["homes"] = home_title(home, self._language)
+            elif provider.offers_zones and (home.id in configured or self._title(home) in self._home_titles()):
                 self._zone = home
                 return await self.async_step_name()
             else:
@@ -468,17 +468,21 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         return self.async_show_form(
             step_id="name",
             data_schema=get_home_name_schema(suggestion),
-            description_placeholders={"zone": home_title(zone)},
+            description_placeholders={"zone": home_title(zone, self._language)},
         )
+
+    def _title(self, home: ElectricityPricesHome) -> str:
+        """Return what the home is called unless the user names it, in the language of Home Assistant as it is stored."""
+        return home_title(home, self.hass.config.language or "en")
 
     def _free_title(self, home: ElectricityPricesHome) -> str:
         """Return the name of the home, numbered where another home is called that already."""
         titles = self._home_titles()
-        title = home_title(home)
+        title = self._title(home)
         number = 1
         while title in titles:
             number += 1
-            title = f"{home_title(home)} {number}"
+            title = f"{self._title(home)} {number}"
         return title
 
     def _home_titles(self) -> set[str]:
@@ -491,7 +495,9 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         """Ask for what the source leaves out, then add the home to the entry."""
         self._new_home = (home, title)
         provider = get_provider(self._get_entry())
-        subentry = home_subentry_data(home, title=title or (self._free_title(home) if provider.offers_zones else None))
+        subentry = home_subentry_data(
+            home, title=title or (self._free_title(home) if provider.offers_zones else self._title(home))
+        )
         return await self._async_ask_fees(provider, [subentry])
 
     async def _async_fees_done(self, homes: list[ConfigSubentryData]) -> SubentryFlowResult:
@@ -502,8 +508,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         assert self._new_home is not None
         home, title = self._new_home
         # Settled only now: another dialog may have added a home of the same zone while the question was open
-        if get_provider(self._get_entry()).offers_zones:
-            title = title or self._free_title(home)
+        offers_zones = get_provider(self._get_entry()).offers_zones
+        title = title or (self._free_title(home) if offers_zones else self._title(home))
         created = home_subentry_data(home, title=title, key=new_home_key(self._get_entry(), home.id))
         subentry = ConfigSubentryData(
             subentry_type=created["subentry_type"],

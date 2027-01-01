@@ -24,7 +24,7 @@ from .credential_steps import ElectricityPricesCredentialSteps, new_entry
 from .exchange_flow import ElectricityPricesExchangeEntrySteps
 from .fees import ElectricityPricesFeesSteps
 from .home_flow import ElectricityPricesHomeFlowHandler
-from .homes import async_home_options, get_home_error, home_option, home_subentry_data
+from .homes import async_home_options, get_home_error, home_option, home_subentry_data, home_title
 from .options_flow import ElectricityPricesOptionsFlowHandler
 from .schemas import CONF_HOMES, get_homes_schema
 from .takeover_flow import ElectricityPricesTakeoverSteps
@@ -177,10 +177,11 @@ class ElectricityPricesConfigFlowHandler(
 
         country = self.hass.config.country or ""
         nearby = zones_in(country, frozenset(ZONES))
+        await async_load_translations(self.hass, self._language)
         return self.async_show_form(
             step_id="zones",
             data_schema=self.add_suggested_values_to_schema(
-                get_homes_schema([home_option(zone.as_home()) for zone in ZONES.values()]),
+                get_homes_schema([home_option(zone.as_home(), self._language) for zone in ZONES.values()]),
                 {CONF_HOMES: list(nearby) if len(nearby) == 1 and not may_be_empty else []},
             ),
             errors={CONF_HOMES: error} if error else None,
@@ -223,13 +224,16 @@ class ElectricityPricesConfigFlowHandler(
             errors={CONF_HOMES: error} if error else None,
             description_placeholders={
                 "provider": await self._async_source_name(),
-                "homes": ", ".join(home.name or home.id for home in rejected),
+                "homes": ", ".join(home_title(home, self._language) for home in rejected),
             },
         )
 
     async def _async_create_source_entry(self, homes: list[ElectricityPricesHome]) -> ConfigFlowResult:
         """Ask for what the source leaves out, then create the entry with a subentry for each home."""
-        return await self._async_ask_fees(self._provider, [home_subentry_data(home) for home in homes])
+        language = self.hass.config.language or "en"
+        await async_load_translations(self.hass, language)
+        created = [home_subentry_data(home, title=home_title(home, language)) for home in homes]
+        return await self._async_ask_fees(self._provider, created)
 
     async def _async_fees_done(self, homes: list[ConfigSubentryData]) -> ConfigFlowResult:
         """Create the entry of the price source."""

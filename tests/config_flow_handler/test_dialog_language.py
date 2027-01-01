@@ -10,8 +10,10 @@ import pytest
 from pytest_homeassistant.common import MockUser
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.config_flow_handler.language import find_dialog_language
 from custom_components.electricity_prices.const import CONF_HOURLY_BILLING, DOMAIN
+from custom_components.electricity_prices.utils.translations import async_load_translations, get_custom_translation
 from homeassistant.components.frontend.storage import async_user_store
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
@@ -49,6 +51,14 @@ async def test_without_a_choice_in_the_profile_the_browser_decides(
     assert find_dialog_language(hass) == expected
 
 
+@pytest.mark.parametrize("language", ["de", "en", "nb", "nl", "sv"])
+async def test_every_price_zone_has_a_name_of_its_own(hass: HomeAssistant, language: str) -> None:
+    await async_load_translations(hass, language)
+    names = get_custom_translation(["zones"], language)
+    assert set(names) == set(ZONES)
+    assert len(set(names.values())) == len(ZONES)
+
+
 @pytest.mark.freeze_time("2027-01-01T12:00:00+00:00")
 async def test_the_price_components_in_the_language_of_the_profile(
     hass: HomeAssistant, browser: MockUser, aioclient_mock: AiohttpClientMocker
@@ -65,7 +75,13 @@ async def test_the_price_components_in_the_language_of_the_profile(
         {"service_1": "smard"},
         {"next_step_id": "fees_components"},
     ):
+        if result["step_id"] == "zones":
+            [zones] = result["data_schema"].schema.values()
+            shown_zones = {option["value"]: option["label"] for option in zones.config["options"]}
+            assert zones.config["sort"]
         result = dict(await flow.async_configure(result["flow_id"], answer))
+    assert shown_zones["AT"] == "Österreich"
+    assert shown_zones["DE-LU"] == "Deutschland und Luxemburg"
 
     texts = result["description_placeholders"]
     assert texts["provider"] == "Börsenpreise"
@@ -87,6 +103,7 @@ async def test_the_price_components_in_the_language_of_the_profile(
     entry = result["result"]
     assert entry.title == "Exchange prices"
     [home] = entry.subentries.values()
+    assert home.title == "Germany and Luxembourg"
     stored = home.data["options"]["price_components"]
     assert stored[1] == {"kind": "grid_fee", "vat": True}
     assert not any("✏️" in part.get("name", "") for part in stored)
