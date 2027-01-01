@@ -43,6 +43,7 @@ from custom_components.electricity_prices.utils.translations import async_load_t
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from .language import ElectricityPricesDialogLanguage
 from .schemas.price_components import (
     CONF_BARE_PRICE,
     CONF_COMPONENTS,
@@ -66,6 +67,9 @@ if TYPE_CHECKING:
     _Base = FlowHandler[Any, Any, Any]
 else:
     _Base = object
+
+DECIMAL_MARKS = {"de": ",", "nb": ",", "nl": ",", "sv": ","}
+DATE_FORMATS = {"de": "%d.%m.%Y", "nb": "%d.%m.%Y", "nl": "%d-%m-%Y"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +112,7 @@ def price_components_page(
     basis: ElectricityPricesPriceBasis,
     place: ElectricityPricesFeesPlace,
     texts: Mapping[str, str],
+    language: str,
     user_input: Mapping[str, Any] | None,
     *,
     with_switch: bool = False,
@@ -120,6 +125,7 @@ def price_components_page(
         basis: What the prices of its source contain.
         place: Where the household pays its fees.
         texts: The `selector` translations of the integration.
+        language: The language of the texts, for numbers and dates.
         user_input: What the form returned, or None to show it for the first time.
         with_switch: Whether the page also shows and sets that the bare price is wanted.
 
@@ -155,12 +161,16 @@ def price_components_page(
     notes = f"component.{DOMAIN}.selector.price_basis.options"
     parts = [kind_label(texts, kind) for kind in ElectricityPricesComponentKind if kind in basis.includes]
     included = ", ".join(parts) or texts[f"{notes}.nothing"]
-    defaults = official_amounts_hint(saved, place, texts)
+    defaults = official_amounts_hint(saved, place, texts, language)
     if prefilled and any(part.get("value") is not None for part in saved):
         checked = texts[f"component.{DOMAIN}.selector.fees.options.defaults"].format(
-            date=MARKETS[place.country or ""].checked.isoformat()
+            date=format_day(MARKETS[place.country or ""].checked, language)
         )
         defaults = "\n\n".join(filter(None, (checked, defaults)))
+    today = dt_util.now().date().isoformat()
+    if any((part.get("valid_to") or today) < today for part in saved):
+        past = texts[f"component.{DOMAIN}.selector.fees.options.past"]
+        defaults = "\n\n".join(filter(None, (defaults, past)))
     return ElectricityPricesComponentsPage(
         saved=result,
         schema=get_price_components_schema(
@@ -190,6 +200,7 @@ def fees_hint(
     basis: ElectricityPricesPriceBasis,
     place: ElectricityPricesFeesPlace,
     texts: Mapping[str, str],
+    language: str,
 ) -> str:
     """
     Return what the user should know about the fees of a home, or an empty text.
@@ -202,13 +213,14 @@ def fees_hint(
         basis: What the prices of its source contain.
         place: Where the household pays its fees.
         texts: The `selector` translations of the integration.
+        language: The language of the texts, for numbers and dates.
 
     """
     hints = f"component.{DOMAIN}.selector.fees.options"
     components = options.get(CONF_PRICE_COMPONENTS) or []
     feed_in = (options.get(CONF_FEED_IN) or {}).get("components") or []
     high = [
-        f"{entry.get('name') or kind_label(texts, entry['kind'], kinds)} ({format_amount(amount, place.currency)})"
+        f"{entry.get('name') or kind_label(texts, entry['kind'], kinds)} ({format_amount(amount, place.currency, language)})"
         for entries, kinds in ((components, PRICE_KINDS), (feed_in, FEED_IN_KINDS_LABELS))
         for entry, amount in find_high_amounts(entries, place.currency)
     ]
@@ -223,7 +235,7 @@ def fees_hint(
     if lacks_fees(basis) and (waiting := find_open_entries(components, basis.includes)):
         names = dict.fromkeys(entry.get("name") or kind_label(texts, entry["kind"]) for entry in waiting)
         result.append(texts[f"{hints}.open"].format(entries=", ".join(names)))
-    if changed := official_amounts_hint(components, place, texts):
+    if changed := official_amounts_hint(components, place, texts, language):
         result.append(changed)
     return "\n\n".join(result)
 
@@ -232,14 +244,15 @@ def official_amounts_hint(
     components: Iterable[Mapping[str, Any]],
     place: ElectricityPricesFeesPlace,
     texts: Mapping[str, str],
+    language: str,
 ) -> str:
     """Return which official amounts in a list have a successor or ended without one. The list is never changed."""
     components = list(components)
     where = (place.country, place.zone, place.currency, dt_util.now().date())
 
     def line(fee: ElectricityPricesOfficialFee, day: date, value: float) -> str:
-        amount = f"{value:g} %" if fee.in_percent else format_amount(value, place.currency)
-        return f"- {fee.name or kind_label(texts, fee.kind)}, {day.isoformat()}: {amount}"
+        amount = f"{value:g} %" if fee.in_percent else format_amount(value, place.currency, language)
+        return f"- {fee.name or kind_label(texts, fee.kind)}, {format_day(day, language)}: {amount}"
 
     changes = {
         "outdated": [line(new.fee, new.start, new.value) for new in find_new_amounts(components, *where)],
@@ -254,9 +267,15 @@ def official_amounts_hint(
     )
 
 
-def format_amount(amount: float, currency: str) -> str:
+def format_amount(amount: float, currency: str, language: str) -> str:
     """Return an amount per kWh in the main unit of its currency, however small, without zeros at the end."""
-    return f"{f'{amount:.6f}'.rstrip('0').rstrip('.')} {format_price_unit_base(currency)}"
+    number = f"{amount:.6f}".rstrip("0").rstrip(".")
+    return f"{number.replace('.', DECIMAL_MARKS.get(language, '.'))} {format_price_unit_base(currency)}"
+
+
+def format_day(day: date, language: str) -> str:
+    """Return a date the way the language writes it."""
+    return day.strftime(DATE_FORMATS.get(language, "%Y-%m-%d"))
 
 
 def unit_placeholders(currency: str) -> dict[str, str]:
@@ -273,7 +292,7 @@ def _amounts_missing(options: Mapping[str, Any], basis: ElectricityPricesPriceBa
     return all(part.kind == ElectricityPricesComponentKind.VAT for part in model.counted)
 
 
-class ElectricityPricesFeesSteps(_Base):
+class ElectricityPricesFeesSteps(ElectricityPricesDialogLanguage):
     """
     Ask for the fees and taxes of each new home, one after the other, before the flow goes on.
 
@@ -315,13 +334,14 @@ class ElectricityPricesFeesSteps(_Base):
         data = home["data"]
         place = data[CONF_HOME]
         currency = place.get("currency") or get_default_currency_for_country(place.get("country"))
-        await async_load_translations(self.hass, self.hass.config.language)
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        await async_load_translations(self.hass, self._language)
+        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
         page = price_components_page(
             data[CONF_OPTIONS],
             self._fees_provider.price_basis(country_of(place)),
             ElectricityPricesFeesPlace.of(place, self._fees_provider, self.hass.config.country, currency),
             texts,
+            self._language,
             user_input,
         )
         if page.saved is not None:
@@ -338,7 +358,7 @@ class ElectricityPricesFeesSteps(_Base):
             description_placeholders=page.placeholders
             | {
                 "home": home["title"],
-                "provider": source_name(self._fees_provider, self.hass.config.language),
+                "provider": source_name(self._fees_provider, self._language),
                 "note": self._fees_note,
             },
         )

@@ -164,14 +164,22 @@ def _entries(fee: ElectricityPricesOfficialFee, today: date, *, known: bool) -> 
         # The oldest one in the list also stands for the time before it, as far as the fee existed then
         start = amount.start if result or amount is fee.amounts[0] else None
         dates = {"valid_from": start, "valid_to": end}
-        span = f" ({start or ''} – {end or ''})".replace("( ", "(").replace(" )", ")") if start or end else ""
         result.append(
             entry
-            | ({"name": f"{fee.name}{span}"} if fee.name else {})
+            | ({"name": f"{fee.name}{_span(start, end)}"} if fee.name else {})
             | {"value": amount.value}
             | {key: day.isoformat() for key, day in dates.items() if day}
         )
     return result
+
+
+def _span(start: date | None, end: date | None) -> str:
+    """Return when an amount applies as an addition to its name, in years where it changes with the year."""
+    if start is None and end is None:
+        return ""
+    first = "" if start is None else str(start.year if (start.month, start.day) == (1, 1) else start)
+    last = "" if end is None else str(end.year if (end.month, end.day) == (12, 31) else end)
+    return f" ({first})" if first == last else f" ({f'{first} – {last}'.strip()})"
 
 
 def _still_has(part: ElectricityPricesComponent, fee: ElectricityPricesOfficialFee, value: float, end: date) -> bool:

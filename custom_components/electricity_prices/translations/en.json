@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Fees and taxes for {home}",
-        "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
+        "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
         "data": {
           "components": "Components",
           "hourly_billing": "My contract bills by the hour"
@@ -620,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour",
@@ -715,7 +715,7 @@
         },
         "fees_components": {
           "title": "Fees and taxes for {home}",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
+          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour"
@@ -8353,10 +8353,11 @@
         "missing": "⚠️ **No fees and taxes are entered, so all prices are too low.** Enter them under **Price Components**.",
         "high": "⚠️ **Very high, perhaps entered in the smaller unit: {entries}.** Amounts are in {unit}, so 2.05 {subunit} on the bill is 0.0205. Correct them under **Price Components** or **Feed-In Price**, or leave them if they are right.",
         "open": "⚠️ **Without an amount, so your prices are too low: {entries}.** Enter the amounts under **Price Components**. Enter 0 or delete what you do not pay.",
-        "defaults": "**The amounts already filled in are official ones, compared with their sources on {date}. Compare them with your bill.** What depends on your supplier, your grid operator or your town has no value yet. Without it, the prices stay too low. Delete what you do not pay.",
+        "defaults": "**The amounts already filled in are official ones, compared with their sources on {date}. Compare them with your bill.** Fill in the items with ✏️ yourself, as they depend on your supplier, your grid operator or your town. As long as an amount is missing there, the prices are too low. Delete what you do not pay.",
         "outdated": "⚠️ **Newer official amounts are known.** Your list still has the older ones, and nothing changes it but you. Under **Price Components**, give the old entry a last day and add the new amount from its first day on:\n{changes}",
         "ended": "⚠️ **These official amounts have ended, and the integration does not know what follows.** They still count until you change them, so compare them with your bill. Under **Price Components**, give the old entry the day listed here as its last day, and add the amount on your bill from the next day on. An update of the integration may bring the new amounts:\n{changes}",
-        "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes."
+        "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes.",
+        "past": "**Amounts that have ended are still in the list on purpose.** The prices of the last days are calculated with them. Two weeks after their last day, you can delete them if you no longer look at older prices."
       }
     },
     "feed_in_start": {
@@ -8409,6 +8410,13 @@
         "washing_machine": "Washing machine",
         "dryer": "Tumble dryer",
         "dishwasher": "Dishwasher"
+      }
+    },
+    "home_contract": {
+      "options": {
+        "none": "No active contract",
+        "ended": "Contract expired",
+        "pending": "Contract starts soon"
       }
     }
   }

@@ -26,9 +26,9 @@ if TYPE_CHECKING:
 DOCS_URL = "https://jpawlowski.github.io/ha-electricity-prices/user/move-from-tibber-prices"
 
 
-async def async_get_texts(hass: HomeAssistant) -> dict[str, str]:
-    """Return the texts of this module in the language of Home Assistant, by their short key."""
-    texts = await async_get_translations(hass, hass.config.language, "selector", {DOMAIN})
+async def async_get_texts(hass: HomeAssistant, language: str) -> dict[str, str]:
+    """Return the texts of this module in a language, by their short key."""
+    texts = await async_get_translations(hass, language, "selector", {DOMAIN})
     prefix = f"component.{DOMAIN}.selector.takeover.options."
     return {key.removeprefix(prefix): text for key, text in texts.items() if key.startswith(prefix)}
 
@@ -119,7 +119,9 @@ async def _async_conclude(hass: HomeAssistant, entry: ConfigEntry) -> None:
     except Exception:
         log.exception("Could not take over which blueprints are installed")
     try:
-        changes = format_references(await async_find_references(hass, entry.subentries), await async_get_texts(hass))
+        changes = format_references(
+            await async_find_references(hass, entry.subentries), await async_get_texts(hass, hass.config.language)
+        )
     except Exception:
         log.exception("Could not list what has to be changed by hand")
         return

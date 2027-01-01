@@ -39,6 +39,8 @@ CONF_BARE_PRICE = "bare_price"
 PRICE_KINDS = "price_component_kind"
 FEED_IN_KINDS_LABELS = "feed_in_component_kind"
 """The selectors with the names of the kinds."""
+OPEN_MARK = "✏️ "
+"""Before the name of an entry the household has to fill in, as the list shows nothing for a missing amount."""
 
 
 def _label(texts: Mapping[str, str], selector: str, option: str) -> str:
@@ -213,7 +215,11 @@ def to_form(
     stored: Iterable[Mapping[str, Any]], texts: Mapping[str, str], kinds: str = PRICE_KINDS
 ) -> list[dict[str, Any]]:
     """Return stored components for the form, each with a name. Their amounts stay in the main unit of the currency."""
-    return [{"name": automatic_name(part, texts, kinds), **part} for part in stored]
+    result = [{"name": automatic_name(part, texts, kinds), **part} for part in stored]
+    for part in result:
+        if part.get("value") is None and kinds == PRICE_KINDS:
+            part["name"] = f"{OPEN_MARK}{part['name']}"
+    return result
 
 
 def from_form(
@@ -240,6 +246,8 @@ def from_form(
         kept = {key: value for key, value in component.items() if value not in (None, "", [])}
         if "windows" in kept:
             kept["windows"] = [text for text in kept["windows"] if text.strip()]
+        if "name" in kept:
+            kept["name"] = kept["name"].removeprefix(OPEN_MARK)
         if kept.get("name") in {*shown, automatic_name(kept, texts, kinds)}:
             del kept["name"]
         result.append({"vat": True, **kept})

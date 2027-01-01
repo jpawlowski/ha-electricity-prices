@@ -59,14 +59,17 @@ def home_subentry_data(
     )
 
 
-def home_option(home: ElectricityPricesHome, note: str = "") -> SelectOptionDict:
-    """Return a home as an option to select, with a note when its contract is not running, and one of the caller."""
-    notes = {
-        None: " ⚠️ (No active contract)",
-        PHASE_ENDED: " ⚠️ (Contract expired)",
-        PHASE_PENDING: " ⚠️ (Contract starts soon)",
-    }
-    return SelectOptionDict(value=home.id, label=f"{home.name or home.id}{notes.get(_get_phase(home), '')}{note}")
+def home_option(
+    home: ElectricityPricesHome, texts: Mapping[str, str] | None = None, note: str = ""
+) -> SelectOptionDict:
+    """
+    Return a home as an option to select, with a note when its contract is not running, and one of the caller.
+
+    A price zone has no contract, so it needs no `selector` translations.
+    """
+    key = {None: "none", PHASE_ENDED: "ended", PHASE_PENDING: "pending"}.get(_get_phase(home))
+    contract = f" ⚠️ ({texts[f'component.{DOMAIN}.selector.home_contract.options.{key}']})" if key and texts else ""
+    return SelectOptionDict(value=home.id, label=f"{home.name or home.id}{contract}{note}")
 
 
 async def async_home_options(
@@ -74,16 +77,18 @@ async def async_home_options(
     provider: type[ElectricityPricesProvider],
     data: Mapping[str, Any],
     homes: Sequence[ElectricityPricesHome],
+    language: str,
 ) -> list[SelectOptionDict]:
     """Return the homes as options; a price zone says which of the chosen services do not have it."""
+    texts = await async_get_translations(hass, language, "selector", {DOMAIN})
     if not issubclass(provider, ElectricityPricesExchangeProvider):
-        return [home_option(home) for home in homes]
-    texts = await async_get_translations(hass, hass.config.language, "selector", {DOMAIN})
+        return [home_option(home, texts) for home in homes]
     note = texts[f"component.{DOMAIN}.selector.exchange_zone.options.lacking"]
     services = provider.chosen(data)
     return [
         home_option(
             home,
+            texts,
             f" – {note.format(services=', '.join(lacking))}"
             if (lacking := provider.lacking(services, home.id))
             else "",

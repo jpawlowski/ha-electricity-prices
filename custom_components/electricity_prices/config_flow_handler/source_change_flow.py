@@ -121,7 +121,7 @@ class ElectricityPricesSourceChangeSteps(
 
     def _move_placeholders(self, provider: type[ElectricityPricesProvider] | None = None) -> dict[str, str]:
         """Return the names of the present source and of the new one."""
-        language = self.hass.config.language
+        language = self._language
         placeholders = {"provider": self._moving_home.source_name(language)}
         if provider:
             placeholders["new_provider"] = source_name(provider, language)
@@ -129,11 +129,11 @@ class ElectricityPricesSourceChangeSteps(
 
     async def _async_selector_texts(self) -> dict[str, str]:
         """Return the `selector` translations of the integration."""
-        return await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        return await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
 
     async def async_step_change_source(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Let the user say where to: an account that is set up, or a source to sign in to."""
-        await async_load_translations(self.hass, self.hass.config.language)
+        await async_load_translations(self.hass, self._language)
         errors: dict[str, str] = {}
         placeholders = self._move_placeholders()
         if user_input is not None:
@@ -186,7 +186,7 @@ class ElectricityPricesSourceChangeSteps(
 
     async def _async_places(self) -> list[SelectOptionDict]:
         """Return the accounts that are set up, then every source to sign in to."""
-        language = self.hass.config.language
+        language = self._language
         texts = await self._async_selector_texts()
         own = self._get_entry()
         entries = [
@@ -217,6 +217,7 @@ class ElectricityPricesSourceChangeSteps(
         self, provider: type[ElectricityPricesProvider], credentials: dict[str, Any], account: ElectricityPricesAccount
     ) -> SubentryFlowResult | str:
         """Go on with the homes of the account that was signed in to, whether it is set up or not."""
+        await async_load_translations(self.hass, self._language)
         await async_load_translations(self.hass, self.hass.config.language)
         title, unique_id, data = new_entry(provider, account, credentials, self.hass.config.language)
         placeholders = self._move_placeholders(provider)
@@ -255,8 +256,9 @@ class ElectricityPricesSourceChangeSteps(
         provider = ElectricityPricesExchangeProvider
         account, error = await self._async_exchange_account()
         if account is None:
-            placeholders = {"provider": source_name(provider, self.hass.config.language)}
+            placeholders = {"provider": source_name(provider, self._language)}
             return self.async_abort(reason=error or "unknown", description_placeholders=placeholders)
+        await async_load_translations(self.hass, self.hass.config.language)
         title, unique_id, data = new_entry(provider, account, self._credentials, self.hass.config.language)
         if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id):
             return self.async_abort(
@@ -291,7 +293,7 @@ class ElectricityPricesSourceChangeSteps(
         self._move_targets = {target.home.id: target for target in targets}
         if unanswered:
             note = ElectricityPricesSourceNote(
-                name=source_name(provider, self.hass.config.language), why=unanswered, last_known=True
+                name=source_name(provider, self._language), why=unanswered, last_known=True
             )
             self._targets_note = "\n\n" + "\n".join(format_sources([note], await self._async_selector_texts()))
         elif len(targets) == 1 and not provider.offers_zones and get_home_error(targets[0].home) is None:
@@ -315,7 +317,9 @@ class ElectricityPricesSourceChangeSteps(
 
         texts = await self._async_selector_texts()
         options = [
-            SelectOptionDict(value=key, label=home_option(target.home, self._replace_note(texts, target))["label"])
+            SelectOptionDict(
+                value=key, label=home_option(target.home, texts, self._replace_note(texts, target))["label"]
+            )
             for key, target in self._move_targets.items()
         ]
         return self.async_show_form(
@@ -368,7 +372,7 @@ class ElectricityPricesSourceChangeSteps(
             | {
                 "home": self._moving_home.title,
                 "changes": format_change(
-                    change, await self._async_selector_texts(), entry, target, self.hass.config.language, replaced
+                    change, await self._async_selector_texts(), entry, target, self._language, replaced
                 ),
             },
         )
@@ -382,7 +386,7 @@ class ElectricityPricesSourceChangeSteps(
             return await self._async_move_home({})
         texts = await self._async_selector_texts()
         note = texts[f"component.{DOMAIN}.selector.fees.options.move"]
-        self._fees_note = "\n\n" + note.format(new_provider=source_name(target.provider, self.hass.config.language))
+        self._fees_note = "\n\n" + note.format(new_provider=source_name(target.provider, self._language))
         home = ConfigSubentryData(
             subentry_type=SUBENTRY_TYPE_HOME,
             title=home_config.title,

@@ -33,6 +33,7 @@ from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from .homes import get_home_error
+from .language import ElectricityPricesDialogLanguage
 from .schemas import get_credentials_schema
 from .validators import async_check_credentials
 
@@ -49,7 +50,7 @@ if TYPE_CHECKING:
 CONF_ACCOUNT = "account"
 
 
-class ElectricityPricesTakeoverSteps(ConfigFlow):
+class ElectricityPricesTakeoverSteps(ElectricityPricesDialogLanguage, ConfigFlow):
     """Steps of the config flow for a takeover. Mixed into the handler."""
 
     _old_account: ElectricityPricesOldAccount
@@ -79,7 +80,7 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
         return await self._async_try_tokens(self._known_tokens())
 
     async def _async_abort_blocked(self) -> ConfigFlowResult:
-        problems = format_problems(self._old_account, await async_get_texts(self.hass))
+        problems = format_problems(self._old_account, await async_get_texts(self.hass, self._language))
         return self.async_abort(reason="takeover_blocked", description_placeholders={"problems": problems})
 
     async def _async_find_references(self) -> ElectricityPricesReferences:
@@ -128,7 +129,7 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
         if user_input is not None:
             return await self.async_step_takeover_confirm()
         self._shown = _contents(self._old_account)
-        texts = await async_get_texts(self.hass)
+        texts = await async_get_texts(self.hass, self._language)
         references = await self._async_find_references()
         without_prices = [
             home_id
@@ -189,7 +190,9 @@ class ElectricityPricesTakeoverSteps(ConfigFlow):
         reason = await self._takeover_task if self._takeover_task else "takeover_nothing"
         changes = ""
         if reason.startswith("takeover_successful"):
-            changes = format_references(await self._async_find_references(), await async_get_texts(self.hass))
+            changes = format_references(
+                await self._async_find_references(), await async_get_texts(self.hass, self._language)
+            )
         return self.async_abort(reason=reason, description_placeholders={"changes": changes})
 
     async def _async_run_takeover(self) -> str:

@@ -58,6 +58,8 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
+from .language import ElectricityPricesDialogLanguage
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -98,7 +100,7 @@ def _suggested_values(suggestion: ElectricityPricesBatterySuggestion) -> dict[st
     return {field: value for field, value in values.items() if value is not None}
 
 
-class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
+class ElectricityPricesBatteryFlowHandler(ElectricityPricesDialogLanguage, ConfigSubentryFlow):
     """Add a battery, or change the settings of one."""
 
     def __init__(self) -> None:
@@ -252,7 +254,7 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
 
     async def _async_describe_dashboard(self, suggested: Mapping[str, Any] | None = None) -> str:
         """Return what the Energy dashboard tells about the house, what it lacks and what it filled in."""
-        language = self.hass.config.language or "en"
+        language = self._language
         await async_load_translations(self.hass, language)
         household = await async_get_household(self.hass).async_get(
             dt_util.utcnow() + timedelta(days=1), has_battery=True

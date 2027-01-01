@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Avgifter och skatter för {home}",
-        "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
+        "description": "**Det du betalar utöver priset från din priskälla ({provider}).** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- Ingår redan i priset från din priskälla: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
         "data": {
           "components": "Komponenter",
           "hourly_billing": "Mitt avtal debiterar per timme"
@@ -620,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
+          "description": "**Det du betalar utöver priset från din priskälla ({provider}).** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- Ingår redan i priset från din priskälla: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Mitt avtal debiterar per timme",
@@ -715,7 +715,7 @@
         },
         "fees_components": {
           "title": "Avgifter och skatter för {home}",
-          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
+          "description": "**Det du betalar utöver priset från din priskälla ({provider}).** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- Ingår redan i priset från din priskälla: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Mitt avtal debiterar per timme"
@@ -8353,10 +8353,11 @@
         "missing": "⚠️ **Inga avgifter eller skatter är angivna, därför är alla priser för låga.** Ange dem under **Priskomponenter**.",
         "high": "⚠️ **Mycket högt, kanske angivet i den mindre enheten: {entries}.** Belopp anges i {unit}, så 2,05 {subunit} på fakturan är 0,0205. Rätta dem under **Priskomponenter** eller **Inmatningspris**, eller låt dem stå om de stämmer.",
         "open": "⚠️ **Saknar belopp, därför är dina priser för låga: {entries}.** Ange beloppen under **Priskomponenter**. Det du inte betalar tar du bort eller sätter till 0.",
-        "defaults": "**Beloppen som redan är ifyllda är officiella och jämfördes med sina källor {date}. Jämför dem med din faktura.** Det som beror på din elleverantör, ditt elnätsföretag eller din bostadsort har inget värde än. Så länge det saknas är priserna för låga. Ta bort det du inte betalar.",
+        "defaults": "**Beloppen som redan är ifyllda är officiella och jämfördes med sina källor {date}. Jämför dem med din faktura.** Posterna med ✏️ fyller du i själv, för de beror på din elleverantör, ditt elnätsföretag eller din bostadsort. Så länge ett belopp saknas där är priserna för låga. Ta bort det du inte betalar.",
         "outdated": "⚠️ **Det finns nyare officiella belopp.** Din lista har fortfarande de gamla, och bara du ändrar den. Ge den gamla posten en sista dag under **Priskomponenter** och lägg till det nya beloppet från dess första dag:\n{changes}",
         "ended": "⚠️ **De här officiella beloppen har gått ut, och integrationen känner inte till nästa än.** De räknas tills du ändrar dem, så jämför dem med din faktura. Ge den gamla posten dagen som står här som sista dag under **Priskomponenter** och lägg till beloppet på din faktura från dagen efter. En uppdatering av integrationen kan också komma med de nya beloppen:\n{changes}",
-        "move": "Hemmet flyttas till {new_provider} när du har svarat. Stänger du fönstret innan dess ändras ingenting."
+        "move": "Hemmet flyttas till {new_provider} när du har svarat. Stänger du fönstret innan dess ändras ingenting.",
+        "past": "**Belopp som har gått ut står kvar i listan med avsikt.** Priserna för de senaste dagarna beräknas med dem. Två veckor efter deras sista dag kan du ta bort dem om du inte längre tittar på äldre priser."
       }
     },
     "feed_in_start": {
@@ -8409,6 +8410,13 @@
         "washing_machine": "Tvättmaskin",
         "dryer": "Torktumlare",
         "dishwasher": "Diskmaskin"
+      }
+    },
+    "home_contract": {
+      "options": {
+        "none": "Inget aktivt avtal",
+        "ended": "Avtalet har gått ut",
+        "pending": "Avtalet börjar snart"
       }
     }
   }
