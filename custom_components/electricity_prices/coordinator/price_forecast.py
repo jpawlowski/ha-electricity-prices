@@ -20,13 +20,14 @@ from custom_components.electricity_prices.utils.user_agent import build_user_age
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
+from .forecast_store import MAX_AGE, ElectricityPricesStoredForecast, async_get_forecast_store
 from .price_completion import complete_prices
 
 if TYPE_CHECKING:
     import asyncio
     from collections.abc import Mapping
 
-    from custom_components.electricity_prices.api import ElectricityPricesForecastSource, ElectricityPricesInterval
+    from custom_components.electricity_prices.api import ElectricityPricesForecastSource
 
     from .core import ElectricityPricesDataUpdateCoordinator
 
@@ -34,8 +35,6 @@ _LOGGER = logging.getLogger(__name__)
 
 REFRESH_INTERVAL = timedelta(hours=3)
 RETRY_INTERVAL = timedelta(hours=1)
-MAX_AGE = timedelta(hours=12)
-"""An older forecast says more about the weather it was made with than about the prices to come."""
 
 QUARTER_HOUR = timedelta(minutes=15)
 
@@ -51,6 +50,11 @@ def _start_of(interval: Mapping[str, Any]) -> datetime:
     return moment.astimezone(UTC)
 
 
+def _quarter_hours(start: datetime, end: datetime) -> list[datetime]:
+    """Return the start of each quarter hour between two moments."""
+    return [start + QUARTER_HOUR * index for index in range(round((end - start) / QUARTER_HOUR))]
+
+
 class ElectricityPricesForecastManager:
     """Fetches the forecast of one home and turns it into the prices its household would pay."""
 
@@ -59,13 +63,31 @@ class ElectricityPricesForecastManager:
         self._coordinator = coordinator
         self._server: str | None = None
         self._source: ElectricityPricesForecastSource | None = None
-        self._spot: list[ElectricityPricesInterval] = []
+        # The exchange price of each quarter hour, by its start
+        self._spot: list[tuple[datetime, float]] = []
         self._fetched_at: datetime | None = None
         self._next_attempt: datetime | None = None
         self._rate_limited = False
         self._published_until: datetime | None = None
         self._task: asyncio.Task[None] | None = None
         self._link_missing_logged = False
+
+    async def async_restore(self) -> None:
+        """Take up the last forecast after a restart, so that nobody has to be asked before it is due."""
+        if (key := self._store_key()) is None or self._fetched_at is not None:
+            return
+        stored = await async_get_forecast_store(self._coordinator.hass).async_get(key)
+        if stored is None or key != self._store_key():
+            return
+        self._spot = stored.values
+        self._fetched_at = stored.fetched_at
+        self._published_until = stored.published_until
+        self._next_attempt = stored.fetched_at + REFRESH_INTERVAL
+
+    def _store_key(self) -> str | None:
+        """Return what the forecast of the home is stored under, or None where it has none."""
+        server, zone = self._follow_settings(), self._coordinator.home_config.forecast_zone
+        return None if server is None or zone is None else f"price|{zone}|{server}"
 
     def request_refresh(self, price_info: list[dict[str, Any]]) -> None:
         """
@@ -106,10 +128,19 @@ class ElectricityPricesForecastManager:
             # The settings may have changed while the answer was on its way
             if source is not self._source:
                 return
-            self._spot = spot
+            self._spot = [
+                (start, each.total)
+                for each in spot
+                for start in _quarter_hours(each.start.astimezone(UTC), each.end.astimezone(UTC))
+            ]
             self._fetched_at = dt_util.utcnow()
             self._next_attempt = self._fetched_at + REFRESH_INTERVAL
             self._rate_limited = False
+            if key := self._store_key():
+                stored = ElectricityPricesStoredForecast(
+                    fetched_at=self._fetched_at, values=self._spot, published_until=self._published_until
+                )
+                await async_get_forecast_store(coordinator.hass).async_set(key, stored)
         coordinator.async_publish_forecast()
 
     def _follow_settings(self) -> str | None:
@@ -169,11 +200,10 @@ class ElectricityPricesForecastManager:
         contract = coordinator.contract
         zone = home_config.time_zone
         intervals = []
-        for each in self._spot:
-            if each.start < until or each.end <= now or (contract and contract.end and each.start >= contract.end):
+        for start, exchange in self._spot:
+            if start < until or start + QUARTER_HOUR <= now or (contract and contract.end and start >= contract.end):
                 continue
-            moment = each.start.astimezone(zone)
-            exchange = each.total
+            moment = start.astimezone(zone)
             if (total := link.total(moment, exchange)) is None:
                 # No gaps: the forecast says up to when it reaches
                 break

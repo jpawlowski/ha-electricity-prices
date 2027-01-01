@@ -29,6 +29,7 @@ from .const import (
 )
 from .coordinator import STORAGE_VERSION, ElectricityPricesDataUpdateCoordinator
 from .coordinator.battery import ElectricityPricesBatteryCoordinator
+from .coordinator.forecast_store import async_forget_forecasts
 from .coordinator.interval_pool import (
     ElectricityPricesIntervalPool,
     async_load_pool_state,
@@ -195,6 +196,8 @@ async def async_setup_entry(
     entry.async_on_unload(entry.add_update_listener(_async_handle_subentry_change))
     await _async_handle_subentry_change(hass, entry)
 
+    for home in homes.values():
+        await home.coordinator.async_restore_forecast()
     await _async_first_refresh(list(homes.values()))
     # Independent of the prices, so also for a home whose first update failed
     for home in homes.values():
@@ -603,3 +606,4 @@ async def async_remove_entry(
         await async_forget_blueprints(hass)
         await async_forget_automation_memory(hass)
         await async_forget_appliance_runs(hass)
+        await async_forget_forecasts(hass)

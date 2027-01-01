@@ -14,6 +14,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.coordinator.forecast_store import DATA_FORECAST_STORE
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -411,23 +412,19 @@ async def test_no_levels_for_predicted_prices(
 async def test_a_server_that_fails(
     hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
 ) -> None:
-    """The published prices do not care; the last forecast stays for a while and then goes."""
+    """The published prices do not care, and the last forecast stays."""
     await _turn_on(hass, entry, aioclient_mock)
     [home] = entry.runtime_data.homes.values()
     aioclient_mock.clear_requests()
     _mock_exchange(aioclient_mock)
     aioclient_mock.get(SERVER, status=500)
 
-    for hours, kept in ((4, True), (9, False)):
+    for hours in (4, 9):
         freezer.tick(timedelta(hours=hours))
         await home.coordinator.async_refresh()
         await _settle(hass)
         assert home.coordinator.last_update_success
-        assert bool(home.coordinator.data["priceForecast"]) is kept
-
-    state = hass.states.get(SENSOR)
-    assert state is not None
-    assert state.state == "unknown"
+        assert home.coordinator.data["priceForecast"]
 
 
 async def test_the_server_is_asked_rarely(
@@ -543,6 +540,34 @@ async def test_a_published_result_is_compared_with_published_prices(
     assert comparison(with_forecast) == comparison(plain)
 
 
+async def test_a_restart_keeps_the_forecast(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """Nobody is asked until it is due, and one the server cannot renew stays in use."""
+    await _turn_on(hass, entry, aioclient_mock)
+    before = _data(entry)["priceForecast"]
+    assert before
+
+    async def restart(**after: float) -> int:
+        """Start anew with nothing but the files, and return how often the server was asked."""
+        await hass.config_entries.async_unload(entry.entry_id)
+        del hass.data[DATA_FORECAST_STORE]
+        freezer.tick(timedelta(**after))
+        aioclient_mock.clear_requests()
+        _mock_exchange(aioclient_mock)
+        aioclient_mock.get(SERVER, status=500)
+        await hass.config_entries.async_setup(entry.entry_id)
+        await _settle(hass)
+        return sum("epexpredictor" in str(call[1]) for call in aioclient_mock.mock_calls)
+
+    assert await restart(minutes=10) == 0
+    assert _data(entry)["priceForecast"] == before
+    assert await restart(hours=3) == 1
+    assert _data(entry)["priceForecast"] == before
+    assert await restart(hours=22) == 1
+    assert not _data(entry)["priceForecast"]
+
+
 async def test_a_forecast_ages_while_the_prices_fail(
     hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -570,7 +595,7 @@ async def test_a_forecast_ages_while_the_prices_fail(
     aioclient_mock.clear_requests()
     aioclient_mock.get(SMARD, status=500)
     aioclient_mock.get(SERVER, status=500)
-    assert await update(13) == 1
+    assert await update(25) == 1
     assert not coordinator.price_forecast
 
 

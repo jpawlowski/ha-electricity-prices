@@ -13,6 +13,9 @@ Each home and each time-travel view writes two files through Home Assistant's `S
 | `electricity_prices.interval_pool.{entry_id}_{subentry_id}` | `coordinator/interval_pool/storage.py` | the price intervals, deduplicated, with when each was fetched and the protected range  |
 | `electricity_prices.{entry_id}_{subentry_id}`               | `coordinator/cache.py`                 | user data (homes, subscription, timezone, currency) and the timestamps that go with it |
 
+All homes share `electricity_prices.forecasts` (`coordinator/forecast_store.py`): the last answer of each price forecast
+and of each forecast of wind and sun, dropped after a day. It is apart because a forecast is a guess.
+
 **Prices live only in the interval pool.** The coordinator store holds no price data, so nothing has to be cleared at
 midnight: `get_intervals_for_day_offsets()` (`coordinator/helpers.py`) filters the pool's flat interval list by date,
 and a new day simply selects different intervals. The pool's garbage collector keeps the range from the day before

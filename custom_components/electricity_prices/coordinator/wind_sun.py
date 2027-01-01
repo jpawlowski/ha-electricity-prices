@@ -23,6 +23,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from .forecast_store import MAX_AGE, ElectricityPricesStoredForecast, async_get_forecast_store
+
 if TYPE_CHECKING:
     from custom_components.electricity_prices.logic.wind_sun import Shares
     from homeassistant.core import HomeAssistant
@@ -34,8 +36,6 @@ _LOGGER = logging.getLogger(__name__)
 # The forecasts change a few times a day
 REFRESH_INTERVAL = timedelta(hours=4)
 RETRY_INTERVAL = timedelta(hours=1)
-# An older forecast says more about the weather it was made with than about what is to come
-MAX_AGE = timedelta(hours=24)
 # When the forecast of tomorrow is expected; from then on a missing one is asked for more often
 TOMORROW_EXPECTED_AT = time(18)
 # How often a home looks whether something is due, which costs no request. Not tied to the updates of the prices,
@@ -54,6 +54,7 @@ class ElectricityPricesWindSunForecast:
         self._shares: Shares = []
         self._fetch: asyncio.Task[None] | None = None
         self._next_attempt: datetime | None = None
+        self._restored = False
         self.fetched_at: datetime | None = None
 
     @property
@@ -85,6 +86,15 @@ class ElectricityPricesWindSunForecast:
         await asyncio.shield(self._fetch)
 
     async def _async_fetch(self) -> None:
+        store, key = async_get_forecast_store(self._hass), f"wind_sun|{self._region}"
+        if not self._restored:
+            stored = await store.async_get(key)
+            self._restored = True
+            if stored is not None:
+                self._shares, self.fetched_at = stored.values, stored.fetched_at
+                self._next_attempt = self._plan_next(stored.fetched_at)
+                if not self.due:
+                    return
         now = dt_util.utcnow()
         before = self._next_attempt
         # Set before asking, so that no failure, also one nobody foresaw, is followed by another request at once
@@ -103,16 +113,18 @@ class ElectricityPricesWindSunForecast:
             return
         self._shares = shares
         self.fetched_at = dt_util.utcnow()
-        self._next_attempt = self.fetched_at + REFRESH_INTERVAL
-        if shares and shares[-1][0] >= end - QUARTER_HOUR:
-            return
-        day = now.astimezone(WIND_SUN_FORECAST_ZONE).date()
+        self._next_attempt = self._plan_next(now)
+        await store.async_set(key, ElectricityPricesStoredForecast(fetched_at=self.fetched_at, values=shares))
+
+    def _plan_next(self, asked_at: datetime) -> datetime:
+        """Return when to ask again after the forecast there is, which came at that moment."""
+        next_attempt = asked_at + REFRESH_INTERVAL
+        if self._shares and self._shares[-1][0] >= _start_of_day(asked_at, 2) - QUARTER_HOUR:
+            return next_attempt
+        day = asked_at.astimezone(WIND_SUN_FORECAST_ZONE).date()
         expected = datetime.combine(day, TOMORROW_EXPECTED_AT, WIND_SUN_FORECAST_ZONE).astimezone(UTC)
         expected += self._source.jitter
-        if now < expected:
-            self._next_attempt = min(self._next_attempt, expected)
-        else:
-            self._next_attempt = self.fetched_at + RETRY_INTERVAL
+        return min(next_attempt, expected) if asked_at < expected else asked_at + RETRY_INTERVAL
 
 
 def _start_of_day(now: datetime, days: int) -> datetime:

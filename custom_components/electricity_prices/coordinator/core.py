@@ -569,6 +569,11 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         if self._wind_sun is not None:
             self._wind_sun.async_start()
 
+    async def async_restore_forecast(self) -> None:
+        """Take up the last price forecast, so that the first data after a restart has it already."""
+        if self._forecast is not None:
+            await self._forecast.async_restore()
+
     @callback
     def async_publish_forecast(self) -> None:
         """Put the newest price forecast into the data and tell the entities."""
