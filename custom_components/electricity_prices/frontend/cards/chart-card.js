@@ -26,7 +26,7 @@ import {
   fixedPriceFormat,
   formatPercent,
   homeEntities,
-  isHugeChange,
+  isStepInPrice,
   levelColor,
   periodsTouching,
   rankAmong,
@@ -2645,10 +2645,12 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         ? shownChange(slot.price, reference, g.format)
         : undefined;
     const lacks = !viewWide && g.predictedFrom !== undefined && d.dateOf(g.predictedFrom) === date;
-    // The difference in price where a percentage says nothing (close to zero)
+    // The difference in price where a percentage says nothing (around zero)
+    const saysNothing = (value, base) =>
+      value !== 0 && isStepInPrice(shownPrice(g.format, base), shownPrice(g.format, slot.price));
     const changeText = (value, base) =>
-      isHugeChange(value)
-        ? stepInPrice(this._hass.language, shownPrice(g.format, base), shownPrice(g.format, slot.price), d.unit)
+      saysNothing(value, base)
+        ? stepInPrice(this._hass, shownPrice(g.format, base), shownPrice(g.format, slot.price), d.unit)
         : formatPercent(this._hass.language, value, "always");
     const percent = change !== undefined ? changeText(change, reference) : "";
     const delta = percent
@@ -2715,7 +2717,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
     // doesn't shake the line; the number counts over, the sign doesn't
     const lang = this._hass.language;
     const changeHtml = (value, base) => {
-      if (isHugeChange(value)) return `<span>${changeText(value, base)}</span>`;
+      if (saysNothing(value, base)) return `<span>${changeText(value, base)}</span>`;
       const plain = formatPercent(lang, Math.abs(value));
       const sign = formatPercent(lang, value, "always").replace(plain, "");
       return steadyText(
