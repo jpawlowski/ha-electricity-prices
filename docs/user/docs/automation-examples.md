@@ -181,9 +181,11 @@ At the latest start something always happens. If a held program cannot be sent, 
 
 For EV charging the car is charged at the latest start even without a plan, when the prices cannot be read or no hours are found. Without a notification service this appears under **Notifications** in Home Assistant. That the car waits for the prices always appears there, not on the phone: a service that no longer exists must not stop the charge.
 
-A time that was announced as fixed, chosen with a button or sent never moves by itself. If you move your deadline before it, the time stays and you are told that it now ends after the deadline. The smart plug's daily planning time leaves such a time alone too; it is for a new load, and the planning button still plans anew.
+With the appliance blueprints, a time that was announced as fixed, chosen with a button or sent never moves by itself. If you move your deadline before it, the time stays and you are told that it now ends after the deadline. The smart plug's daily planning time leaves such a time alone too; it is for a new load, and the planning button still plans anew.
 
-A charge that is longer than the EV charging window starts no earlier than the window.
+The EV charge follows a changed **Override: Search Window End** only while it waits for prices. Once the charging hours are planned, they stay, and you are not told if they now end after the deadline.
+
+The EV charge is planned for the window that is running, if the whole charge still fits before its end. Otherwise it is planned for the window that begins on the day of the planning, or for the next one if that window has already ended. With a window from 22:00 to 07:00 and a charge of four hours, a plan made at 00:30 charges in the same night, and one made at 06:00 in the coming night. A charge that is longer than the window starts no earlier than the window.
 
 With a smart plug this needs nothing from you. With Home Connect the appliance cannot move a delayed start once it has it, so the blueprint keeps the program back and sends it later. Remote Start has to stay on for that. A waiting EV charge is taken up again after a restart.
 
