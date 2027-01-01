@@ -14,6 +14,7 @@ from custom_components.electricity_prices.config_flow_handler.validators.periods
     validate_relaxation_attempts,
 )
 from custom_components.electricity_prices.config_flow_handler.validators.price_components import (
+    find_high_amounts,
     has_empty_fixed_price,
     has_fixed_price,
     validate_price_components,
@@ -35,6 +36,7 @@ from custom_components.electricity_prices.config_flow_handler.validators.thresho
 __all__ = [
     "async_check_credentials",
     "async_check_service",
+    "find_high_amounts",
     "has_empty_fixed_price",
     "has_fixed_price",
     "validate_best_price_distance_percentage",

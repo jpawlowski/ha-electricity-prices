@@ -70,13 +70,13 @@ The prices of a zone are fetched once for all homes and views in it, so another 
 
 The exchange price comes without fees and taxes. So the setup ends with a question for each zone, as does adding a home later or moving a home here from a source with finished prices:
 
-- **Enter fees and taxes now:** the page of the [price components](price-components.md), filled with what households in your country usually pay. Have your last bill and the price list of your grid operator at hand.
-- **Enter them later:** the settings of the home say at the top that they are missing, until you have entered an amount besides VAT.
+- **Enter fees and taxes now:** the page of the [price components](price-components.md), filled with what households in your country usually pay. [Official amounts](official-amounts.md) that are the same for everybody are entered already; the grid fee and the margin of your supplier are for you to add. Have your last bill and the price list of your grid operator at hand.
+- **Enter them later:** the settings of the home say at the top that they are missing, until you have entered them. If only some amounts are missing, such as the grid fee, it names those.
 - **Use the bare exchange price:** for a [fixed tariff](fixed-tariff.md), where you only want the signal. Nothing reminds you.
 
 **Without your fees, all prices are too low**, and percentages and price levels swing far more than what you pay.
 
-**Example for Germany:** 7.5 ct for margin, tax and levies, 8 ct grid fee and 19 % VAT turn an exchange price of 10 ct into 30.35 ct per kWh.
+**Example for Germany in 2026:** 0.075 € for margin, tax and levies, 0.08 € grid fee and 19 % VAT turn an exchange price of 0.10 € into 0.3035 € per kWh. You enter all amounts in €, also where the sensors show cents.
 
 ## Price levels
 

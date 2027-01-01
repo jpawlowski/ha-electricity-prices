@@ -32,6 +32,8 @@ Switching the display mode later changes **all** price sensor state values (e.g.
 4. Update **dashboard cards** with hardcoded thresholds or unit labels.
 :::
 
+The [price components](price-components.md) and the [feed-in price](feed-in-price.md) do not follow this setting. You always enter them in the base unit.
+
 ## Price Precision and Rounding
 
 All prices arrive from your price source in base currency and processed without loss of precision. The sensor **state value** is rounded and stored as follows:

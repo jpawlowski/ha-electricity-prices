@@ -231,7 +231,7 @@ async def test_components_and_hourly_billing_count_as_for_published_prices(
         hass,
         entry,
         "price_components",
-        {"components": [{"kind": "grid_fee", "value": 10}, {"kind": "vat", "value": 19}], "hourly_billing": True},
+        {"components": [{"kind": "grid_fee", "value": 0.1}, {"kind": "vat", "value": 19}], "hourly_billing": True},
     )
 
     first = _data(entry)["priceForecast"][0]

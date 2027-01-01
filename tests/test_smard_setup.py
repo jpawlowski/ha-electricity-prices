@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api import ElectricityPricesApiClientAuthenticationError
+from custom_components.electricity_prices.config_flow_handler import home_flow
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.coordinator.interval_pool.storage import async_remove_pool_storage
 from custom_components.electricity_prices.logic.price.level import LEVEL_WINDOW
@@ -27,10 +28,10 @@ BERLIN = ZoneInfo("Europe/Berlin")
 FIRST_DAY = datetime(2026, 12, 23, tzinfo=BERLIN)
 PRICE = "sensor.germany_and_luxembourg_current_electricity_price"
 COMPONENTS = [
-    {"kind": "margin", "name": "My supplier", "value": 5, "vat": True},
-    {"kind": "grid_fee", "value": 10, "vat": True},
-    {"kind": "grid_fee", "value": 2, "vat": True, "windows": ["0:00-6:00", ""]},
-    {"kind": "grid_fee", "value": 20, "vat": True, "windows": ["12:00-13:00"], "months": ["10", "11", "12"]},
+    {"kind": "margin", "name": "My supplier", "value": 0.05, "vat": True},
+    {"kind": "grid_fee", "value": 0.1, "vat": True},
+    {"kind": "grid_fee", "value": 0.02, "vat": True, "windows": ["0:00-6:00", ""]},
+    {"kind": "grid_fee", "value": 0.2, "vat": True, "windows": ["12:00-13:00"], "months": ["10", "11", "12"]},
     {"kind": "vat", "value": 19},
 ]
 
@@ -151,23 +152,25 @@ def _shown(result: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Without amounts: those are for the user to enter."""
+    """Official amounts are filled in, those of the supplier and the grid are for the user to enter."""
     result = await _open_components(hass, entry)
 
-    assert [(each["name"], each.get("value")) for each in _shown(result)] == [
-        ("Supplier margin", None),
-        ("Grid fee", None),
-        ("Electricity tax", None),
-        ("Levies", None),
-        ("VAT", 19),
+    shown = {each["name"]: each.get("value") for each in _shown(result)}
+    assert [name for name, value in shown.items() if value is None] == [
+        "Supplier margin",
+        "Grid fee",
+        "Konzessionsabgabe",
     ]
+    assert shown["Stromsteuer (– 2026-12-31)"] == 0.0205
+    assert shown["VAT"] == 19
+    assert "official" in result["description_placeholders"]["defaults"]
     assert result["description_placeholders"]["included"] == "nothing beyond the exchange price"
     selector, *_ = result["data_schema"].schema.values()
     assert selector.config["fields"]["vat"]["default"] is True, "a new entry shows the switch the way it counts"
 
 
 async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Amounts are entered in cent, stored in euro and shown in cent again, with how they make up the price."""
+    """Amounts are entered, stored and shown in euro, also where the sensors show cents, with how they make up the price."""
     result = await _open_components(hass, entry)
     await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": COMPONENTS})
     await hass.async_block_till_done()
@@ -179,23 +182,72 @@ async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: Confi
     result = await _open_components(hass, entry)
 
     assert [(each["name"], each["value"]) for each in _shown(result)] == [
-        ("My supplier", 5),
-        ("Grid fee", 10),
-        ("Grid fee, 0:00-6:00", 2),
-        ("Grid fee, 12:00-13:00, October – December", 20),
+        ("My supplier", 0.05),
+        ("Grid fee", 0.1),
+        ("Grid fee, 0:00-6:00", 0.02),
+        ("Grid fee, 12:00-13:00, October – December", 0.2),
         ("VAT", 19),
     ]
     assert result["description_placeholders"]["example"].splitlines() == [
-        "- Exchange prices: 5.95 ct/kWh",
-        "- My supplier: 5.95 ct/kWh",
-        "- Grid fee: 23.8 ct/kWh",
-        "- **= 35.7 ct/kWh**",
+        "- Exchange prices: 0.0595 €/kWh",
+        "- My supplier: 0.0595 €/kWh",
+        "- Grid fee: 0.238 €/kWh",
+        "- **= 0.357 €/kWh**",
     ]
 
 
+async def test_the_currency_display_does_not_change_what_an_entry_means(
+    hass: HomeAssistant, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same form gives the same price, whether the sensors show cents or euro.
+
+    So does the feed-in price, from the fixed payment the Energy dashboard counts, which is in euro already.
+    """
+    monkeypatch.setattr(home_flow, "async_suggest_feed_in_price", AsyncMock(return_value=0.0811))
+    subentries = hass.config_entries.subentries
+    seen = []
+    for mode, factor in (("subunit", 100), ("base", 1)):
+        [home] = entry.subentries.values()
+        options = {**home.data["options"], "currency_display_mode": mode}
+        options.pop("price_components", None)
+        options.pop("feed_in", None)
+        hass.config_entries.async_update_subentry(entry, home, data={**home.data, "options": options})
+        await hass.async_block_till_done()
+        components = [{"kind": "grid_fee", "value": 0.0005}, {"kind": "margin", "value": 0.0205}]
+        result = await _open_components(hass, entry)
+        result = await subentries.async_configure(result["flow_id"], {"components": components})
+        result = await subentries.async_configure(result["flow_id"], {"next_step_id": "feed_in"})
+        assert result["description_placeholders"]["unit"] == "€/kWh"
+        _, listed, *_ = result["data_schema"].schema
+        payment = listed.description["suggested_value"]
+        assert [(each["kind"], each["value"]) for each in payment] == [("fixed_energy", 0.0811)], mode
+        await subentries.async_configure(result["flow_id"], {"enabled": True, "components": payment})
+        await hass.async_block_till_done()
+
+        [home] = entry.subentries.values()
+        stored = home.data["options"]
+        page = await _open_components(hass, entry)
+        feed_in = float(hass.states.get(PRICE.replace("current_electricity_price", "feed_in_price")).state)
+        seen.append(
+            (
+                stored["price_components"],
+                stored["feed_in"]["components"],
+                [each["value"] for each in _shown(page)],
+                page["description_placeholders"]["example"],
+                round(_price(hass) / factor, 4),
+                round(feed_in / factor, 4),
+            )
+        )
+
+    assert seen[0] == seen[1]
+    assert seen[0][2] == [0.0005, 0.0205]
+    assert seen[0][3].endswith("**= 0.071 €/kWh**")
+    assert seen[0][4:] == (0.071, 0.0811)
+
+
 async def test_a_percentage_goes_through_the_form(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """It is no amount, so the unit does not change it; what it refers to is stored with it."""
-    components = [{"kind": "grid_fee", "value": 8}, {"kind": "percentage", "value": 7, "base": ["grid_fee"]}]
+    """What it refers to is stored with it."""
+    components = [{"kind": "grid_fee", "value": 0.08}, {"kind": "percentage", "value": 7, "base": ["grid_fee"]}]
     result = await _open_components(hass, entry)
     await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": components})
     await hass.async_block_till_done()
@@ -227,8 +279,8 @@ async def test_a_contract_that_bills_by_the_hour(
     assert _price(hass) == pytest.approx(4.0)
 
     components = [
-        {"kind": "grid_fee", "value": 1, "vat": False},
-        {"kind": "grid_fee", "value": 3, "vat": False, "windows": ["12:30-13:00"]},
+        {"kind": "grid_fee", "value": 0.01, "vat": False},
+        {"kind": "grid_fee", "value": 0.03, "vat": False, "windows": ["12:30-13:00"]},
     ]
     result = await _open_components(hass, entry)
     await hass.config_entries.subentries.async_configure(
@@ -236,7 +288,7 @@ async def test_a_contract_that_bills_by_the_hour(
     )
     await hass.async_block_till_done()
     assert _price(hass) == pytest.approx(10.0 + 1)
-    assert "10 ct" in (await _open_components(hass, entry))["description_placeholders"]["example"]
+    assert "0.1 €" in (await _open_components(hass, entry))["description_placeholders"]["example"]
 
     answer = await hass.services.async_call(
         DOMAIN,
@@ -295,7 +347,7 @@ async def test_billing_by_the_hour_with_a_quarter_missing(
 async def test_a_mistake_keeps_the_form_open(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Nothing is stored, and what was entered is still there."""
     result = await _open_components(hass, entry)
-    entered = [*COMPONENTS, {"kind": "grid_fee", "value": 1, "windows": ["5:00-7:00"]}]
+    entered = [*COMPONENTS, {"kind": "grid_fee", "value": 0.01, "windows": ["5:00-7:00"]}]
 
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"components": entered})
 

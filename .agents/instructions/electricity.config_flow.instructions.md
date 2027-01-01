@@ -17,8 +17,12 @@ paths:
 - **The best price and peak price steps share one builder** in `schemas/periods.py`: a new period option is a field of
   `_ElectricityPricesPeriodStep`, set in both `_BEST_PRICE` and `_PEAK_PRICE`.
 - **A new kind of price component goes into `ElectricityPricesComponentKind` (`logic/price/components.py`)**, and its label into
-  `selector.price_component_kind`. Amounts are entered in the display unit and stored in the base unit; a kind with a
+  `selector.price_component_kind`. Amounts are entered, shown and stored in the base unit of the currency, never in the display unit; a kind with a
   percentage goes into `PERCENT_KINDS`.
+- **An amount gets into `logic/price/official_fees.py` only if an official source was opened for it and practically every
+  household of the country or zone pays it**; otherwise the fee stays without one. Append a new amount, never change an
+  old one, then run `python3 script/docs/generate-official-amounts.py`. Nothing may change a saved list but the user.
+  Source: docs/development/decisions/20270101-official-amounts-prefilled.md
 - **Options of a select inside of an `ObjectSelector` need their labels from the backend** (`async_get_translations`): the
   frontend translates neither them nor the values in the list.
 - **A slider comes from `slider()`** in `schemas/selectors.py`.

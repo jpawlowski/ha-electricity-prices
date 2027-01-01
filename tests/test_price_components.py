@@ -1,12 +1,13 @@
 """What a household pays, worked out from the price of the source and what it does not contain."""
 
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from custom_components.electricity_prices.api import ElectricityPricesPricePart, ElectricityPricesTibberProvider
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.config_flow_handler.schemas import from_form, to_form
 from custom_components.electricity_prices.config_flow_handler.validators import validate_price_components
 from custom_components.electricity_prices.logic.price.components import (
@@ -15,9 +16,16 @@ from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesDailyWindow,
     ElectricityPricesPriceModel,
 )
-from custom_components.electricity_prices.logic.price.templates import get_component_template
+from custom_components.electricity_prices.logic.price.official_fees import MARKETS
+from custom_components.electricity_prices.logic.price.templates import (
+    find_ended_amounts,
+    find_new_amounts,
+    find_open_entries,
+    get_component_template,
+)
 
 BERLIN = ZoneInfo("Europe/Berlin")
+TODAY = date(2027, 1, 1)
 TUESDAY = datetime(2026, 12, 29, 12, tzinfo=BERLIN)
 ALL = frozenset({"grid_fee", "energy_tax", "levy", "margin", "vat"})
 
@@ -329,21 +337,27 @@ def test_entries_are_named_after_what_they_are() -> None:
             "months": ["10", "11", "12", "1", "2", "3"],
         }
     ]
-    assert [entry["name"] for entry in to_form(stored, 100, TEXTS)] == ["Grid fee, 17:00-21:00, Sat – Mon, Oct – Mar"]
+    assert [entry["name"] for entry in to_form(stored, TEXTS)] == ["Grid fee, 17:00-21:00, Sat – Mon, Oct – Mar"]
 
 
 @pytest.mark.unit
-def test_the_form_converts_amounts_and_forgets_automatic_names() -> None:
-    """Percentages are the same in every unit. A name the user gave stays."""
+def test_the_form_keeps_amounts_and_forgets_automatic_names() -> None:
+    """However small they are. A name the user gave stays."""
     stored = [
         {"vat": True, "kind": "support", "value": 90, "threshold": 0.79},
         {"vat": False, "kind": "grid_fee", "value": 0.0815, "name": "Grid fee, Elvia"},
+        {"vat": True, "kind": "grid_fee", "value": 0.000071},
     ]
 
-    shown = to_form(stored, 100, TEXTS)
+    shown = to_form(stored, TEXTS)
 
-    assert [(entry["value"], entry.get("threshold")) for entry in shown] == [(90, 79), (8.15, None)]
-    assert from_form(shown, 100, TEXTS, stored) == stored
+    assert [(entry["value"], entry.get("threshold")) for entry in shown] == [
+        (90, 0.79),
+        (0.0815, None),
+        (0.000071, None),
+    ]
+    assert shown[2]["name"] == "Grid fee"
+    assert from_form(shown, TEXTS, stored) == stored
 
 
 @pytest.mark.unit
@@ -351,14 +365,133 @@ def test_templates_leave_out_what_the_source_contains() -> None:
     """They come without amounts, and with nothing to do they are empty."""
     german, swedish = (ElectricityPricesTibberProvider.price_basis(country) for country in ("DE", "SE"))
 
-    assert get_component_template("DE", german.includes) == []
-    assert [entry["kind"] for entry in get_component_template("SE", swedish.includes)] == [
-        "grid_fee",
-        "energy_tax",
-        "levy",
-        "vat",
-    ]
-    for country in ("AT", "DK", "NO", "FI", None):
-        template = get_component_template(country, frozenset())
-        assert validate_price_components(template) is None
-        assert not any("value" in entry for entry in template if entry["kind"] != "vat")
+    assert _template("DE", included=german.includes) == []
+    kinds = [entry["kind"] for entry in _template("SE", "SE3", included=swedish.includes)]
+    assert list(dict.fromkeys(kinds)) == ["grid_fee", "energy_tax", "vat"]
+
+
+def _template(
+    country: str | None, zone: str | None = None, day: date = TODAY, included: frozenset[str] = frozenset()
+) -> list[dict[str, Any]]:
+    currency = MARKETS[country].currency if country in MARKETS else "EUR"
+    return get_component_template(country, zone, currency, included, day)
+
+
+def _added(template: list[dict[str, Any]], moment: datetime) -> float:
+    """Return what a template adds to an exchange price of zero, VAT included."""
+    return model(*template).price(moment, 0, 0)
+
+
+@pytest.mark.unit
+def test_the_official_amounts_fit_together() -> None:
+    """In every zone and around every change: nothing overlaps, and the amounts are in the currency of the zone."""
+    assert {country for zone in ZONES.values() for country in zone.all_countries} >= MARKETS.keys()
+    for zone in ZONES.values():
+        for country in set(zone.all_countries) & MARKETS.keys():
+            market = MARKETS[country]
+            assert market.currency == zone.currency, country
+            fees = [fee for fee in market.fees if fee.zones is None or zone.code in fee.zones]
+            assert [fee.kind for fee in fees].count("vat") == 1, zone.code
+            for fee in fees:
+                starts = [amount.start for amount in fee.amounts]
+                assert all(starts[1:]), (country, fee.name)
+                assert starts[1:] == sorted(set(starts[1:])), (country, fee.name)
+                assert not starts or starts[0] is None or starts == sorted(starts), (country, fee.name)
+                assert not any(amount.end for amount in fee.amounts[:-1]), (country, fee.name)
+                assert all(a.end > (a.start or date.min) for a in fee.amounts if a.end), (country, fee.name)
+                # An amount per MWh or in cents that was not converted would stand out
+                limit = 100 if fee.in_percent else 1
+                assert all(abs(amount.value) < limit for amount in fee.amounts), (country, fee.name)
+                assert all(amount.source.startswith("https://") for amount in fee.amounts), (country, fee.name)
+            changes = {amount.start for fee in fees for amount in fee.amounts if amount.start}
+            for day in {TODAY, *changes, *(change + timedelta(days=30) for change in changes)}:
+                template = _template(country, zone.code, day)
+                assert validate_price_components(template) is None, (zone.code, day)
+                assert find_new_amounts(template, country, zone.code, market.currency, day) == [], (zone.code, day)
+
+
+@pytest.mark.unit
+def test_the_official_amounts_change_with_the_day() -> None:
+    """The list of a new home covers the last days and what is already decided."""
+    template = _template("DE")
+    for day, net in ((date(2026, 12, 31), 4.996), (TODAY, 3.721), (date(2028, 1, 1), 5.671)):
+        moment = datetime.combine(day, time(12), tzinfo=BERLIN)
+        assert _added(template, moment) == pytest.approx(net / 100 * 1.19, abs=1e-6), day
+
+    later = _template("DE", day=date(2027, 3, 1))
+    assert len(later) < len(template)
+    assert _added(later, datetime(2026, 1, 5, 12, tzinfo=BERLIN)) > 0
+
+
+@pytest.mark.unit
+def test_the_tolls_of_spain_and_its_tax_on_them() -> None:
+    """The limited entries replace the general one of their kind, and the tax counts on all of it before VAT."""
+    template, madrid = _template("ES", "ES"), ZoneInfo("Europe/Madrid")
+    for moment, net in (
+        (datetime(2027, 1, 4, 11, tzinfo=madrid), 0.030961 + 0.061581),
+        (datetime(2027, 1, 4, 15, tzinfo=madrid), 0.015197 + 0.012316),
+        (datetime(2027, 1, 4, 3, tzinfo=madrid), 0.000071 + 0.003079),
+        (datetime(2027, 1, 9, 11, tzinfo=madrid), 0.000071 + 0.003079),
+    ):
+        assert _added(template, moment) == pytest.approx(net * 1.0511269632 * 1.21, abs=1e-5), moment
+
+
+@pytest.mark.unit
+def test_what_depends_on_the_place_is_not_guessed() -> None:
+    """Within a country by zone, and nothing in a currency the amounts are not in."""
+
+    def values(template: list[dict[str, Any]], kind: str) -> set[float | None]:
+        return {entry.get("value") for entry in template if entry["kind"] == kind}
+
+    assert values(_template("SE", "SE3"), "energy_tax") == {0.36, 0.362}
+    assert values(_template("SE", "SE2"), "energy_tax") == values(_template("SE"), "energy_tax") == {None}
+    assert values(_template("NO", "NO4"), "energy_tax") == values(_template("NO"), "vat") == {None}
+    assert values(_template("NO", "NO4"), "vat") == {0}
+    foreign = get_component_template("SE", "SE3", "EUR", frozenset(), TODAY)
+    assert values(foreign, "energy_tax") == {None}
+    assert values(foreign, "vat") == {25}
+
+
+@pytest.mark.unit
+def test_newer_official_amounts_are_found_and_the_list_stays() -> None:
+    """Whoever typed in the old amount is told as well, until the old entry ends."""
+    old = {"kind": "energy_tax", "value": 0.0205, "vat": True}
+
+    def found(*entries: dict[str, Any], day: date = TODAY) -> list[tuple[str, float, date]]:
+        return [(new.fee.name, new.value, new.start) for new in find_new_amounts(entries, "DE", "DE-LU", "EUR", day)]
+
+    assert found(old) == [("Stromsteuer", 0.001, TODAY)]
+    assert found({**old, "valid_to": "2026-12-31"}) == []
+    assert found({**old, "value": 0.03}) == found({**old, "vat": False}) == []
+    cut = {**old, "value": 0.001, "valid_from": "2027-01-01"}
+    assert found(cut) == [("Stromsteuer", 0.0205, date(2028, 1, 1))]
+    assert found(old, day=date(2028, 1, 1)) == []
+
+
+@pytest.mark.unit
+def test_an_amount_that_ended_without_a_successor_is_reported() -> None:
+    """Otherwise the cut of the Danish tax would go on unnoticed; ending the entry settles it."""
+    template = _template("DK", "DK1")
+
+    def ended(entries: list[dict[str, Any]], day: date) -> set[str]:
+        return {fee.name for fee, _ in find_ended_amounts(entries, "DK", "DK1", "DKK", day)}
+
+    assert ended(template, date(2027, 12, 31)) == set()
+    assert ended(template, date(2028, 1, 1)) == {"Elafgift", "Energinet systemtarif", "Energinet nettarif"}
+    cut = {"kind": "energy_tax", "value": 0.008, "vat": True}
+    assert ended([cut], date(2028, 1, 1)) == {"Elafgift"}
+    settled = [{**cut, "valid_to": "2027-12-31"}, {**cut, "valid_from": "2028-01-01"}]
+    assert ended(settled, date(2028, 1, 1)) == set()
+
+
+@pytest.mark.unit
+def test_entries_that_wait_for_an_amount() -> None:
+    """The times of a fee may stay empty once one entry of it has an amount; a fee of another name may not."""
+    day = {"kind": "grid_fee", "windows": ["06:00-22:00"]}
+    tax = {"kind": "energy_tax", "value": 0.1}
+    local = {"kind": "levy", "name": "Konzessionsabgabe"}
+
+    assert find_open_entries([{"kind": "grid_fee"}, day, tax], frozenset()) == [{"kind": "grid_fee"}]
+    assert find_open_entries([{"kind": "grid_fee", "value": 0}, day, tax], frozenset()) == []
+    assert find_open_entries([{"kind": "levy", "value": 0.01, "name": "KWKG-Umlage"}, local], frozenset()) == [local]
+    assert find_open_entries([local], frozenset({"levy"})) == []

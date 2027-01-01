@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Fees and taxes for {home}",
-        "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{note}",
+        "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
         "data": {
           "components": "Components",
           "hourly_billing": "My contract bills by the hour"
@@ -273,6 +273,7 @@
       "invalid_window": "Enter each time window as start and end on full quarter hours, for example 17:00-20:00.",
       "invalid_validity": "The last day of an entry is before its first day.",
       "missing_threshold": "State support needs the exchange price above which it starts.",
+      "high_amounts": "One of the amounts is very high. Amounts are in the main unit of your currency, so 2.05 ct is 0.0205 €. Correct it, or submit the page again if it is right.",
       "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap."
     },
     "abort": {
@@ -619,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour",
@@ -634,7 +635,7 @@
         },
         "feed_in": {
           "title": "☀️ Feed-In Price",
-          "description": "**What you get for a kilowatt hour you feed into the grid**, in {unit}. {start} Add what else changes the amount.\n\nWith the saved settings, it is right now: {example}",
+          "description": "**What you get for a kilowatt hour you feed into the grid**, in {unit}. {start} Add what else changes the amount.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\nWith the saved settings, it is right now: {example}",
           "data": {
             "enabled": "I feed electricity into the grid",
             "components": "Components",
@@ -714,7 +715,7 @@
         },
         "fees_components": {
           "title": "Fees and taxes for {home}",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{note}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour"
@@ -837,6 +838,7 @@
         "invalid_window": "Enter each time window as start and end on full quarter hours, for example 17:00-20:00.",
         "invalid_validity": "The last day of an entry is before its first day.",
         "missing_threshold": "State support needs the exchange price above which it starts.",
+        "high_amounts": "One of the amounts is very high. Amounts are in the main unit of your currency, so 2.05 ct is 0.0205 €. Correct it, or submit the page again if it is right.",
         "overlapping_components": "Two entries of the same type apply at the same time, but only one of them can. Give them times or dates that do not overlap.",
         "missing_fixed_price": "{provider} does not tell the exchange price. Add a fixed payment with a value, or turn the feed-in price off.",
         "empty_fixed_price": "Enter the value of the fixed payment, or delete the entry if you get the exchange price.",
@@ -8186,7 +8188,7 @@
         },
         "value": {
           "name": "Value",
-          "description": "Per kWh in the unit above. For percentages, state support and VAT in percent"
+          "description": "Per kWh in the main unit of your currency, for example 0.0205 € for 2.05 ct. For percentages, state support and VAT in percent"
         },
         "threshold": {
           "name": "Starts above",
@@ -8349,6 +8351,11 @@
     "fees": {
       "options": {
         "missing": "⚠️ **No fees and taxes are entered, so all prices are too low.** Enter them under **Price Components**.",
+        "high": "⚠️ **Very high, perhaps entered in the smaller unit: {entries}.** Amounts are in {unit}, so 2.05 {subunit} on the bill is 0.0205. Correct them under **Price Components** or **Feed-In Price**, or leave them if they are right.",
+        "open": "⚠️ **Without an amount, so your prices are too low: {entries}.** Enter the amounts under **Price Components**. Enter 0 or delete what you do not pay.",
+        "defaults": "**The amounts already filled in are official ones, compared with their sources on {date}. Compare them with your bill.** What depends on your supplier, your grid operator or your town has no value yet. Without it, the prices stay too low. Delete what you do not pay.",
+        "outdated": "⚠️ **Newer official amounts are known.** Your list still has the older ones, and nothing changes it but you. Under **Price Components**, give the old entry a last day and add the new amount from its first day on:\n{changes}",
+        "ended": "⚠️ **These official amounts have ended, and the integration does not know what follows.** They still count until you change them, so compare them with your bill. Under **Price Components**, give the old entry the day listed here as its last day, and add the amount on your bill from the next day on. An update of the integration may bring the new amounts:\n{changes}",
         "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes."
       }
     },

@@ -893,7 +893,7 @@ async def test_a_move_to_exchange_prices_asks_for_fees_where_none_are_entered(
         assert components.description["suggested_value"]
         assert "moves to Exchange prices" in result["description_placeholders"]["note"]
         result = await subentries.async_configure(
-            result["flow_id"], {"components": [{"kind": "grid_fee", "value": 10}], "hourly_billing": False}
+            result["flow_id"], {"components": [{"kind": "grid_fee", "value": 0.1}], "hourly_billing": False}
         )
     result = await _finish(hass, result)
 
