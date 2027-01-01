@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Avgifter og nettleie for {home}",
-        "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
+        "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n**Både netto og brutto går an.** I hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
         "data": {
           "components": "Komponenter",
           "hourly_billing": "Avtalen min avregnes per time"
@@ -624,7 +624,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
+          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n**Både netto og brutto går an.** I hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Avtalen min avregnes per time",
@@ -719,7 +719,7 @@
         },
         "fees_components": {
           "title": "Avgifter og nettleie for {home}",
-          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
+          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n**Både netto og brutto går an.** I hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Avtalen min avregnes per time"
@@ -8203,8 +8203,8 @@
           "description": "Bare for prosent av andre komponenter: hva den beregnes av. Tomt betyr delsummen av alt over den i listen, så dra den til riktig plass"
         },
         "vat": {
-          "name": "Legg til merverdiavgift",
-          "description": "Slå av hvis verdien allerede inneholder den, eller hvis det ikke er noen. Bare for beløp; en prosentsats følger det den beregnes av"
+          "name": "Beløpet er netto",
+          "description": "Merverdiavgiften kommer da i tillegg. Slå det av hvis beløpet er brutto, eller hvis det ikke er merverdiavgift på det. En prosentsats følger det den viser til"
         },
         "windows": {
           "name": "Tidsvinduer",

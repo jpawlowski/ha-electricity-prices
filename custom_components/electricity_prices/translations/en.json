@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Fees and taxes for {home}",
-        "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
+        "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n**Net and gross both work.** In each entry, **Amount is net** says whether VAT is still to be added.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
         "data": {
           "components": "Components",
           "hourly_billing": "My contract bills by the hour"
@@ -624,7 +624,7 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n**Net and gross both work.** In each entry, **Amount is net** says whether VAT is still to be added.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour",
@@ -719,7 +719,7 @@
         },
         "fees_components": {
           "title": "Fees and taxes for {home}",
-          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
+          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n**Net and gross both work.** In each entry, **Amount is net** says whether VAT is still to be added.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour"
@@ -8203,8 +8203,8 @@
           "description": "Only for a percentage on other components: what it refers to. Empty means the subtotal of everything above it in the list, so you can drag it to its place"
         },
         "vat": {
-          "name": "Add VAT",
-          "description": "Turn it off if the value already contains VAT, or if there is none on it. For amounts only; a percentage follows what it refers to"
+          "name": "Amount is net",
+          "description": "VAT is then added. Turn it off if the amount is gross, or if there is no VAT on it. A percentage follows what it refers to"
         },
         "windows": {
           "name": "Time windows",

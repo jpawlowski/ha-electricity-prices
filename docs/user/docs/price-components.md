@@ -37,7 +37,7 @@ The amounts filled in are official ones, and the page says when they were last c
 | **Type** | What the entry is, see below |
 | **Name** | Optional. Without one, the entry is named after its type and times |
 | **Value** | The amount per kWh in the main unit of your currency, such as €/kWh or kr/kWh. For some types in percent |
-| **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT. It only matters for amounts, not for percentages |
+| **Amount is net** | On: VAT is added. Turn it off for a gross amount, which already contains VAT, or if there is none on it. So you can enter amounts the way your bill states them. It only matters for amounts, not for percentages |
 | **Time windows**, **Days of the week**, **Months** | Limits the entry to these times. Empty means always |
 | **First day**, **Last day** | When the amount is valid. Empty means no limit |
 
@@ -73,7 +73,7 @@ If an amount is so high that it was most likely entered in cents, the integratio
 
 Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year. What is the same in the whole country is [filled in already](official-amounts.md).
 
-**Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. Look at whether an amount is net or already contains VAT, and set **Add VAT** to match.
+**Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. Look at whether an amount is net or already contains VAT, and set **Amount is net** to match.
 
 **Germany:**
 
