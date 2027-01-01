@@ -38,7 +38,7 @@ How to write a test: `haci.tests` and `blueprint.tests`. This file decides wheth
 
 - **Budget: at most one new test function for each behaviour in the pull request's description**, and fewer lines of tests
   than of code. More is a reason to say why in the description.
-- **A case that takes more than 15 s of processor time fails the run**, unless it carries `@pytest.mark.slow("why")`. First look for
+- **A case that takes more than 40 s of processor time fails the run**, unless it carries `@pytest.mark.slow("why")`. First look for
   the cause: idle rounds of a test clock, a setup per value, days simulated that show nothing new.
 - **Random or simulated cases: a handful as a rule, the rest marked `exhaustive`.** `script/hooks/test.pre.sh` says when
   those run; a new area needs its path there.

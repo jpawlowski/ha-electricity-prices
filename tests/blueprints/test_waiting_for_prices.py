@@ -108,9 +108,9 @@ class Prices:
 
 
 async def _to(hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: datetime) -> None:
-    """Move the clock in steps a time trigger is not skipped by, up to a moment."""
-    while dt_util.now() < moment:
-        step = min(timedelta(minutes=1), moment - dt_util.now())
+    """Move the clock up to a moment, by the minute for the last fifteen and in larger steps before."""
+    while (left := moment - dt_util.now()) > timedelta():
+        step = min(timedelta(minutes=5 if left > timedelta(minutes=15) else 1), left)
         await tick_through(hass, freezer, int(step.total_seconds()), step=int(step.total_seconds()))
     await hass.async_block_till_done()
 
@@ -312,6 +312,8 @@ def _delay(sent: Any) -> int:
     return max((_delay(each) for each in sent.values()), default=0)
 
 
+# For a behaviour in which the blueprints differ. The rest is the same in all three, which test_blueprint_templates.py
+# checks, so one of them is enough there; the tests take turns.
 HOME_CONNECT = ("home_connect_local", "home_connect_alt", "home_connect")
 
 
@@ -351,12 +353,11 @@ async def test_home_connect_holds_the_program_back(
     assert len(appliance.starts) == 1
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_home_connect_after_a_restart(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """A held program is sent after a restart, with what is known then."""
-    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect")
     prices.until = UNTIL_MIDNIGHT + timedelta(days=1)
     freezer.move_to(MORNING.replace(hour=15, minute=2))
     await _restart(hass)
@@ -365,12 +366,11 @@ async def test_home_connect_after_a_restart(
     assert len(appliance.starts) == 1
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_home_connect_started_at_the_appliance_meanwhile(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """A program started by hand is not sent a second time."""
-    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_alt")
     await appliance.set(appliance.operation, appliance.run)
     await tick_through(hass, freezer, 30)
     await appliance.set(appliance.operation, appliance.ready)
