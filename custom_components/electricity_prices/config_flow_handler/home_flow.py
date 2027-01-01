@@ -9,9 +9,9 @@ import probatio
 
 from custom_components.electricity_prices.api import FORECAST_SOURCE, normalize_server_url
 from custom_components.electricity_prices.config_flow_handler.entity_check import (
+    async_get_entity_names,
     check_chart_data_export_enabled,
     check_relevant_entities_enabled,
-    format_sensor_names_for_warning,
 )
 from custom_components.electricity_prices.config_flow_handler.schemas import (
     CONF_COMPONENTS,
@@ -196,7 +196,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             self._get_entry(), subentry, data={**subentry.data, CONF_OPTIONS: deepcopy(self._options)}
         )
 
-    def _get_entity_warning_placeholders(self, step_id: str) -> dict[str, str]:
+    async def _get_entity_warning_placeholders(self, step_id: str) -> dict[str, str]:
         """
         Get description placeholders for entity availability warning.
 
@@ -219,12 +219,9 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             return {"entity_warning": ""}
 
         # Build warning message with example sensor names
-        sensor_names = format_sensor_names_for_warning(example_sensors)
-        return {
-            "entity_warning": f"\n\n⚠️ **Note:** No sensors affected by these settings are currently enabled. "
-            f"To use these settings, first enable relevant sensors like *{sensor_names}* "
-            f"in **Settings → Devices & Services → Electricity Prices → Entities**."
-        }
+        names = await async_get_entity_names(self.hass, example_sensors, self._language)
+        template = get_translation(["common", "no_affected_sensors_warning"], self._language)
+        return {"entity_warning": f"\n\n{template.format(sensors=', '.join(names))}"}
 
     def _get_enabled_config_entities(self) -> set[str]:
         """
@@ -349,23 +346,14 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         override_count = sum(1 for k in enabled_keys if k in keys_to_check)
 
         if override_count > 0:
-            field_word = "field is" if override_count == 1 else "fields are"
-            return {
-                "override_warning": (
-                    f"\n\n🔒 **{override_count} {field_word} managed by configuration entities** "
-                    "(grayed out). Disable the config entity to edit here, "
-                    "or change the value directly via the entity."
-                )
-            }
+            key = "managed_field_warning" if override_count == 1 else "managed_fields_warning"
+            template = get_translation(["common", key], self._language)
+            return {"override_warning": f"\n\n{template.format(count=override_count)}"}
         return {"override_warning": ""}
 
     async def _get_override_translations(self) -> dict[str, Any]:
         """
         Load override translations from common section.
-
-        Uses the system language setting from Home Assistant.
-        Note: HA Options Flow does not provide user_id in context,
-        so we cannot determine the individual user's language preference.
 
         Returns:
             Dictionary with override_warning_template, override_warning_and,
@@ -909,7 +897,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             step_id="current_interval_price_rating",
             data_schema=get_price_rating_schema(self._home_config.options),
             errors=errors,
-            description_placeholders=self._get_entity_warning_placeholders("current_interval_price_rating"),
+            description_placeholders=await self._get_entity_warning_placeholders("current_interval_price_rating"),
         )
 
     async def async_step_price_level(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -928,7 +916,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             step_id="price_level",
             data_schema=get_price_level_schema(self._home_config.options),
             errors=errors,
-            description_placeholders=self._get_entity_warning_placeholders("price_level"),
+            description_placeholders=await self._get_entity_warning_placeholders("price_level"),
         )
 
     async def async_step_best_price(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -988,7 +976,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             return await self.async_step_reconfigure()
 
         overrides = self._get_active_overrides()
-        placeholders = self._get_entity_warning_placeholders("best_price")
+        placeholders = await self._get_entity_warning_placeholders("best_price")
         placeholders.update(self._get_override_warning_placeholder("best_price", overrides))
 
         # Load translations for override warnings only when overrides are active
@@ -1059,7 +1047,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             return await self.async_step_reconfigure()
 
         overrides = self._get_active_overrides()
-        placeholders = self._get_entity_warning_placeholders("peak_price")
+        placeholders = await self._get_entity_warning_placeholders("peak_price")
         placeholders.update(self._get_override_warning_placeholder("peak_price", overrides))
 
         # Load translations for override warnings only when overrides are active
@@ -1153,7 +1141,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
                 price_unit=price_unit,
             ),
             errors=errors,
-            description_placeholders=self._get_entity_warning_placeholders("price_trend"),
+            description_placeholders=await self._get_entity_warning_placeholders("price_trend"),
         )
 
     async def async_step_chart_data_export(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -1236,5 +1224,5 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             step_id="volatility",
             data_schema=get_volatility_schema(self._home_config.options),
             errors=errors,
-            description_placeholders=self._get_entity_warning_placeholders("volatility"),
+            description_placeholders=await self._get_entity_warning_placeholders("volatility"),
         )

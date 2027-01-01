@@ -33,7 +33,11 @@ from custom_components.electricity_prices.utils.home_config import (
     home_reference,
     iter_home_configs,
 )
-from custom_components.electricity_prices.utils.translations import get_custom_translation
+from custom_components.electricity_prices.utils.translations import (
+    async_load_translations,
+    get_custom_translation,
+    get_translation,
+)
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -49,6 +53,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
+from .language import ElectricityPricesDialogLanguage
 from .schemas import get_home_schema
 
 if TYPE_CHECKING:
@@ -61,7 +66,7 @@ if TYPE_CHECKING:
 CONF_TIME_OFFSET = "time_offset"
 
 
-class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
+class ElectricityPricesViewFlowHandler(ElectricityPricesDialogLanguage, ConfigSubentryFlow):
     """
     Handle subentry flows for time-travel views.
 
@@ -179,6 +184,7 @@ class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Update an existing time-travel view."""
+        await async_load_translations(self.hass, self._language)
         parent_entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
         self._home_config = home_config = home_config_of_view(parent_entry, subentry)
@@ -344,7 +350,8 @@ class ElectricityPricesViewFlowHandler(ConfigSubentryFlow):
 
         shifted = shift.resolve(real_now)
         if shifted is None:
-            return f"{real_now:%Y-%m-%d %H:%M} -> unavailable (no such date in the target year)"
+            missing = get_translation(["common", "no_such_date"], self._language)
+            return f"{real_now:%Y-%m-%d %H:%M} -> {missing}"
         return f"{real_now:%Y-%m-%d %H:%M} -> {shifted:%Y-%m-%d %H:%M}"
 
     def _build_unique_id(self, home_config: ElectricityPricesHomeConfig, offsets: _Offsets) -> str:

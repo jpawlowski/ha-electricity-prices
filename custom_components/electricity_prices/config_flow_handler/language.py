@@ -14,6 +14,17 @@ else:
     _Base = object
 
 
+LANGUAGES = ("de", "en", "nb", "nl", "sv")
+"""Those the integration is translated into."""
+
+
+def _translated(language: str) -> str:
+    """Return the translation the frontend shows for a language, English where there is none."""
+    base = language.partition("-")[0].lower()
+    base = "nb" if base == "no" else base
+    return base if base in LANGUAGES else "en"
+
+
 def find_dialog_language(hass: HomeAssistant) -> str:
     """
     Return the language of whoever sent the current request.
@@ -21,9 +32,9 @@ def find_dialog_language(hass: HomeAssistant) -> str:
     It is the one chosen in the profile, else the first one of the browser, as the frontend does it, else the one of
     Home Assistant.
     """
-    fallback = hass.config.language or "en"
+    default = hass.config.language or "en"
     if (request := current_request.get()) is None:
-        return fallback
+        return _translated(default)
     chosen = None
     if (user := request.get("hass_user")) is not None:
         store = hass.data.get(DATA_STORAGE, {}).get(user.id)
@@ -31,8 +42,7 @@ def find_dialog_language(hass: HomeAssistant) -> str:
         if store is not None and store.done() and not store.cancelled() and store.exception() is None:
             chosen = (store.result().data.get("language") or {}).get("language")
     chosen = chosen or request.headers.get("Accept-Language", "").split(",")[0].split(";")[0].strip()
-    base = chosen.partition("-")[0].lower()
-    return {"": fallback, "*": fallback, "no": "nb"}.get(base, base)
+    return _translated(default if chosen in ("", "*") else chosen)
 
 
 class ElectricityPricesDialogLanguage(_Base):
