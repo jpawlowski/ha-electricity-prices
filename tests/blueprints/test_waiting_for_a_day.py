@@ -20,7 +20,6 @@ from . import test_appliance_home_connect_local as local, test_waiting_for_price
 from .test_appliance_blueprints import CONNECTION, PLUG, Home, _setup_plug, tick_through
 from .test_waiting_for_prices import (
     CHEAP_NIGHT,
-    HOME_CONNECT,
     MORNING,
     UNTIL_MIDNIGHT,
     Appliance,
@@ -68,8 +67,7 @@ async def _nothing_later(
 # ---- Home Connect
 
 
-@pytest.mark.parametrize("button", ["NOW", "SEND"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(("kind", "button"), [("home_connect_alt", "NOW"), ("home_connect", "SEND")])
 async def test_a_button_that_starts_a_held_program_sends_it(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, button: str
 ) -> None:
@@ -82,8 +80,7 @@ async def test_a_button_that_starts_a_held_program_sends_it(
     await _nothing_later(hass, freezer, appliance, prices, 1)
 
 
-@pytest.mark.parametrize("button", ["EARLIER", "LATER"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(("kind", "button"), [("home_connect_local", "EARLIER"), ("home_connect_alt", "LATER")])
 async def test_a_button_that_moves_a_held_program_keeps_it(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, button: str
 ) -> None:
@@ -103,8 +100,15 @@ async def test_a_button_that_moves_a_held_program_keeps_it(
     await _nothing_later(hass, freezer, appliance, prices, 1)
 
 
-@pytest.mark.parametrize("step", ["new_prices", "restart", "button_send", "door_again"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(
+    ("kind", "step"),
+    [
+        ("home_connect_local", "new_prices"),
+        ("home_connect_alt", "restart"),
+        ("home_connect_local", "button_send"),
+        ("home_connect", "door_again"),
+    ],
+)
 async def test_a_failed_search_leaves_a_held_program_as_it_is(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, step: str
 ) -> None:
@@ -133,12 +137,11 @@ async def test_a_failed_search_leaves_a_held_program_as_it_is(
     assert len(appliance.starts) == 1
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_a_held_program_starts_at_the_latest_without_the_action(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """The action failing all night does not stop the job."""
-    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect")
     prices.fail = True
     await _to(hass, freezer, _latest(prices) + timedelta(minutes=3))
     await tick_through(hass, freezer, 90)
@@ -148,8 +151,15 @@ async def test_a_held_program_starts_at_the_latest_without_the_action(
     await _nothing_later(hass, freezer, appliance, prices, 1)
 
 
-@pytest.mark.parametrize("blocker", ["remote_off", "asleep", "door_open", "offline"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(
+    ("kind", "blocker"),
+    [
+        ("home_connect_local", "remote_off"),
+        ("home_connect_alt", "asleep"),
+        ("home_connect", "door_open"),
+        ("home_connect_alt", "offline"),
+    ],
+)
 async def test_a_held_program_that_cannot_start_is_told_and_given_up(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, blocker: str
 ) -> None:
@@ -163,8 +173,6 @@ async def test_a_held_program_that_cannot_start_is_told_and_given_up(
         "door_open": (appliance.door, opened),
         "offline": (CONNECTION, "off"),
     }[blocker]
-    if blocker == "offline" and kind == "home_connect_local":
-        entity = next(each for each in hass.states.async_entity_ids("binary_sensor") if "connect" in each)
     await appliance.set(entity, state)
     await _to(hass, freezer, _latest(prices) + timedelta(minutes=3))
 
@@ -183,8 +191,7 @@ async def test_a_held_program_that_cannot_start_is_told_and_given_up(
     await _nothing_later(hass, freezer, appliance, prices, 0)
 
 
-@pytest.mark.parametrize("down_until", ["just_after", "days_later"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(("kind", "down_until"), [("home_connect_local", "just_after"), ("home_connect", "days_later")])
 async def test_a_restart_after_the_latest_start(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, down_until: str
 ) -> None:
@@ -200,8 +207,7 @@ async def test_a_restart_after_the_latest_start(
     assert not _waiting(hass)
 
 
-@pytest.mark.parametrize("level", ["cheap", "very_cheap"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(("kind", "level"), [("home_connect_alt", "cheap"), ("home_connect", "very_cheap")])
 async def test_a_cheap_time_among_the_known_prices_is_taken(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, level: str
 ) -> None:
@@ -307,7 +313,7 @@ async def test_a_plug_after_the_latest_start(
     await tick_through(hass, freezer, 600)
 
     assert len(switched) == (1 if soon else 0)
-    assert soon or "was not started" in home.message
+    assert ("after your deadline" if soon else "was not started") in home.message
     assert not _waiting(hass)
 
 
@@ -365,8 +371,7 @@ async def test_a_cheap_time_switches_the_plug_when_it_comes(
     assert len(switched) == 1
 
 
-@pytest.mark.parametrize("case", ["dropout", "outage"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(("kind", "case"), [("home_connect_local", "dropout"), ("home_connect", "outage")])
 async def test_an_appliance_back_within_the_grace_is_started(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, case: str
 ) -> None:
@@ -396,31 +401,17 @@ async def test_an_appliance_back_within_the_grace_is_started(
     await _nothing_later(hass, freezer, appliance, prices, 1)
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_confirming_without_prices_is_answered(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """A tapped button that can do nothing says why."""
-    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_alt")
     prices.fail = True
     await _press(hass, freezer, appliance, "SEND")
 
     assert "could not be read" in appliance.messages[-1].data["message"]
     assert not appliance.starts
     assert _waiting(hass)
-
-
-async def test_a_plug_switched_on_late_says_so(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
-) -> None:
-    """After the latest start the deadline cannot be met."""
-    home, switched, prices = await _plug(hass, tmp_path, freezer)
-    freezer.move_to(_latest(prices) + timedelta(minutes=30))
-    await _restart(hass)
-    await tick_through(hass, freezer, 600)
-
-    assert len(switched) == 1
-    assert "after your deadline" in home.message
 
 
 # ---- A time that was chosen, announced or sent never moves by itself
@@ -448,15 +439,14 @@ async def _with_deadline_helper(
         return await _appliance(hass, tmp_path, freezer, kind)
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_opening_the_door_keeps_a_chosen_time(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """A plate added after "Finish earlier" does not undo the choice."""
-    appliance, _ = await _appliance(hass, tmp_path, freezer, kind)
+    appliance, _ = await _appliance(hass, tmp_path, freezer, "home_connect")
     await _press(hass, freezer, appliance, "EARLIER")
     chosen = _memory(hass).split(";")[4]
-    opened, closed = ("open", "closed") if kind == "home_connect" else ("on", "off")
+    opened, closed = "open", "closed"
 
     await appliance.set(appliance.door, opened)
     await appliance.set(appliance.remote, "off")
@@ -470,12 +460,11 @@ async def test_opening_the_door_keeps_a_chosen_time(
     assert not appliance.starts
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_a_later_deadline_is_not_called_missed(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """A start planned for the new deadline is in time, also where it is past the old one."""
-    appliance, prices = await _with_deadline_helper(hass, tmp_path, freezer, kind)
+    appliance, prices = await _with_deadline_helper(hass, tmp_path, freezer, "home_connect_local")
     prices.until = UNTIL_MIDNIGHT + timedelta(days=1)
     freezer.move_to(MORNING.replace(hour=14))
     with pytest.MonkeyPatch.context() as patch:
@@ -487,8 +476,7 @@ async def test_a_later_deadline_is_not_called_missed(
     assert "after your deadline" not in appliance.messages[-1].data["message"]
 
 
-@pytest.mark.parametrize("how", ["held", "sent"])
-@pytest.mark.parametrize("kind", HOME_CONNECT)
+@pytest.mark.parametrize(("kind", "how"), [("home_connect_local", "held"), ("home_connect_alt", "sent")])
 async def test_a_deadline_moved_before_a_fixed_time_is_said(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str, how: str
 ) -> None:

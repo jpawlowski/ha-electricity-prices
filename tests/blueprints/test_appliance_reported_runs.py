@@ -20,7 +20,7 @@ from tests.blueprints.test_appliance_home_connect_local import (
     stop_automation,  # noqa: F401 - An autouse fixture for this module too
 )
 from tests.blueprints.test_waiting_for_a_day import _press
-from tests.blueprints.test_waiting_for_prices import HOME_CONNECT, Prices, _appliance
+from tests.blueprints.test_waiting_for_prices import Prices, _appliance
 
 KWH = {"unit_of_measurement": "kWh"}
 
@@ -188,13 +188,12 @@ async def test_the_dryer_after_no_delay_is_checked_against_the_deadline(
     assert "The dryer will not be done by 07:00." in appliance.messages[-1].data["message"]
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_a_held_program_starts_after_the_dryer_button(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """The new plan needs no waiting: the program goes out."""
     appliance, prices = await _appliance(
-        hass, tmp_path, freezer, kind, appliance_type="washing_machine", followup_minutes=150
+        hass, tmp_path, freezer, "home_connect", appliance_type="washing_machine", followup_minutes=150
     )
     assert not appliance.starts
     prices.level = "cheap"

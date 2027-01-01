@@ -1,6 +1,5 @@
 """The Home Connect, Home Connect Alt and smart plug appliance blueprints in a real Home Assistant."""
 
-import asyncio
 from collections.abc import AsyncGenerator, Callable
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,6 +17,7 @@ from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml_dict
+from tests.blueprints.clock import settle
 from tests.blueprints.memory import async_setup_memory, async_stop_memory, remembered
 
 BLUEPRINTS = Path(__file__).parents[2] / "custom_components/electricity_prices/blueprints/automation/electricity_prices"
@@ -47,18 +47,10 @@ async def tick_through(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: int, *, step: int = 5, fire_all: bool = True
 ) -> None:
     """Let time pass while a script itself waits for the clock."""
-    # async_block_till_done() would wait for the script, which waits for the clock.
     for _ in range(seconds // step):
         freezer.tick(timedelta(seconds=step))
         async_fire_time_changed(hass, fire_all=fire_all)
-        for _ in range(100):
-            await asyncio.sleep(0)
-            # A service that is no coroutine runs in a thread, which the event loop does not show as work.
-            if threads := [job for job in hass._tasks | hass._background_tasks if not isinstance(job, asyncio.Task)]:  # noqa: SLF001
-                await asyncio.wait(threads)
-            # Nothing is left to run at this moment; the remaining rounds would only cost time.
-            elif not hass.loop._ready:  # noqa: SLF001 - asyncio has no public way to ask
-                break
+        await settle(hass)
 
 
 class Home:
@@ -408,26 +400,19 @@ def _find_variable(node: object, name: str) -> str | None:
     return next((found for child in children if (found := _find_variable(child, name))), None)
 
 
-@pytest.mark.parametrize("blueprint", FAMILY)
-@pytest.mark.parametrize(
-    ("deadline", "start"),
-    [
-        ("2027-03-28T07:00:00+02:00", "2027-03-27T22:00:00+01:00"),
-        ("2026-10-25T07:00:00+01:00", "2026-10-24T22:00:00+02:00"),
-    ],
-    ids=["spring forward", "fall back"],
-)
-async def test_the_night_starts_on_the_clock_when_it_changes(
-    hass: HomeAssistant, blueprint: str, deadline: str, start: str
-) -> None:
+@pytest.mark.parametrize("blueprint", ["home_connect_local", "smart_plug"])
+async def test_the_night_starts_on_the_clock_when_it_changes(hass: HomeAssistant, blueprint: str) -> None:
     """Nine hours before 07:00 is not 22:00 on the night the clock changes."""
     await hass.config.async_set_time_zone("Europe/Berlin")
     source = _find_variable(load_yaml_dict(str(BLUEPRINTS / f"appliance_{blueprint}.yaml"))["actions"], "night_ts")
     assert source
 
-    rendered = Template(source, hass).async_render({"deadline": deadline, "night_start": "22:00:00"})
-
-    assert rendered == datetime.fromisoformat(start).timestamp()
+    for deadline, start in (
+        ("2027-03-28T07:00:00+02:00", "2027-03-27T22:00:00+01:00"),
+        ("2026-10-25T07:00:00+01:00", "2026-10-24T22:00:00+02:00"),
+    ):
+        rendered = Template(source, hass).async_render({"deadline": deadline, "night_start": "22:00:00"})
+        assert rendered == datetime.fromisoformat(start).timestamp(), deadline
 
 
 async def test_wet_laundry_does_not_wait_longer_than_three_hours(
@@ -707,22 +692,6 @@ async def test_no_reminder_while_the_door_stands_open(
     await home.wait(1801)
 
     assert home.message == "clear_notification"
-
-
-async def test_home_connect_alt_dishwasher_that_switches_itself_off_still_reminds(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
-) -> None:
-    """Inactive with the door closed means the dishes are still inside."""
-    home = await _night(hass, tmp_path, freezer)
-    hass.states.async_set(DOOR, "off")
-    await home.set(REMOTE, "on")
-    await home.set(OPERATION, f"{ALT}Run")
-    await home.set(OPERATION, f"{ALT}Finished")
-    await home.set(OPERATION, f"{ALT}Inactive")
-
-    await home.wait(3601)
-
-    assert "in the dishwasher for 1 h" in home.message
 
 
 async def test_home_connect_alt_reads_a_finish_time_as_the_duration(

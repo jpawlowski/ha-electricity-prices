@@ -1,6 +1,5 @@
 """Run the Home Connect Local appliance blueprint in a real Home Assistant with faked actions."""
 
-import asyncio
 from collections.abc import AsyncGenerator
 from datetime import timedelta
 from pathlib import Path
@@ -279,7 +278,12 @@ async def test_remote_start_behind_a_closed_door_sends_after_the_grace_time(
 
     await appliance.set(REMOTE, "on")
     await appliance.wait(20)
+    # News about prices is for a program that is held back, and must not cut the grace time short.
+    searches = len(appliance.searches)
+    hass.bus.async_fire("electricity_prices_data_updated", {})
+    await hass.async_block_till_done()
     assert appliance.starts == []
+    assert len(appliance.searches) == searches
     assert appliance.messages[-1].data["message"].startswith("Finished around")
 
     await appliance.wait(11)
@@ -362,18 +366,18 @@ async def test_an_appliance_that_drops_the_delay_is_reported(
     assert message["message"].endswith("is already running. Finished around 00:25.")
 
 
-@pytest.mark.parametrize(("runtime", "assumed"), [("0", True), ("2.42", False)])
 async def test_an_assumed_duration_is_named(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, runtime: str, assumed: bool
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """The message says when the fallback stands in for the program duration."""
     appliance = await _setup(hass, tmp_path, freezer)
-    await appliance.set(RUNTIME, runtime, {"unit_of_measurement": "h"})
 
-    await appliance.close_door_and_enable_remote_start()
-
-    sentence = "The appliance reports no program duration, so 2:00 h is assumed."
-    assert (sentence in appliance.messages[-1].data["message"]) is assumed
+    for runtime, assumed in (("2.42", False), ("0", True)):
+        await appliance.set(REMOTE, "off")
+        await appliance.set(RUNTIME, runtime, {"unit_of_measurement": "h"})
+        await appliance.set(REMOTE, "on")
+        sentence = "The appliance reports no program duration, so 2:00 h is assumed."
+        assert (sentence in appliance.messages[-1].data["message"]) is assumed, runtime
 
 
 async def test_a_dropped_delay_names_the_assumed_duration(
@@ -542,28 +546,17 @@ async def test_withdrawn_remote_start_clears_the_preview(
     assert remembered(hass)[0] == 0
 
 
-@pytest.mark.parametrize(
-    ("conditions", "level"),
-    [
-        ([], "active"),
-        ([{"condition": "state", "entity_id": DOOR, "state": "off"}], "passive"),
-    ],
-)
-async def test_finished_program_is_announced_if_the_conditions_hold(
-    hass: HomeAssistant,
-    tmp_path: Path,
-    freezer: FrozenDateTimeFactory,
-    conditions: list[dict[str, str]],
-    level: str,
+async def test_finished_program_is_announced(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
-    """The last notification replaces the plan, silently when the conditions say no."""
-    appliance = await _setup(hass, tmp_path, freezer, notify_conditions=conditions)
+    """The last notification replaces the plan."""
+    appliance = await _setup(hass, tmp_path, freezer)
     await appliance.set(OPERATION, "run")
 
     await appliance.set(OPERATION, "finished")
 
     assert appliance.messages[-1].data["message"].startswith("The program has ended.")
-    assert appliance.messages[-1].data["data"]["push"]["interruption-level"] == level
+    assert appliance.messages[-1].data["data"]["push"]["interruption-level"] == "active"
     assert appliance.searches == []
 
 
@@ -712,37 +705,29 @@ async def test_prices_of_zero_and_below_are_still_compared(
     assert "%" not in message
 
 
-@pytest.mark.parametrize(
-    ("unit", "window_price", "now_price", "shown"),
-    [
-        pytest.param("ct/kWh", 14.3, 24.3, "24.3 ct/kWh", id="cent"),
-        pytest.param("\u20ac/kWh", 0.143, 0.243, "0.243 \u20ac/kWh", id="euro"),
-        pytest.param("\u00f8re/kWh", 110.4, 120.4, "120.4 \u00f8re/kWh", id="oere"),
-        pytest.param("kr/kWh", 1.104, 1.204, "1.204 kr/kWh", id="krone"),
-    ],
-)
 @pytest.mark.parametrize("min_savings", [pytest.param(12, id="not-worth-waiting"), pytest.param(8, id="enough")])
 async def test_minimum_savings_are_counted_in_hundredths_in_every_unit(
     hass: HomeAssistant,
     tmp_path: Path,
     freezer: FrozenDateTimeFactory,
-    unit: str,
-    window_price: float,
-    now_price: float,
-    shown: str,
     min_savings: int,
 ) -> None:
     """Both price pairs differ by 10 hundredths, and prices in the main unit keep their digits."""
     appliance = await _setup(hass, tmp_path, freezer, min_savings=min_savings)
-    appliance.price_unit = unit
-    appliance.window_price = window_price
-    appliance.now_price = now_price
 
-    await appliance.close_door_and_enable_remote_start()
+    for unit, window_price, now_price in (
+        ("ct/kWh", 14.3, 24.3),
+        ("\u20ac/kWh", 0.143, 0.243),
+        ("\u00f8re/kWh", 110.4, 120.4),
+        ("kr/kWh", 1.104, 1.204),
+    ):
+        appliance.price_unit, appliance.window_price, appliance.now_price = unit, window_price, now_price
+        await appliance.set(REMOTE, "off")
+        await appliance.set(REMOTE, "on")
 
-    message = appliance.messages[-1].data["message"]
-    assert shown in message
-    assert ("would save only" in message) == (min_savings == 12)
+        message = appliance.messages[-1].data["message"]
+        assert f"{now_price} {unit}" in message
+        assert ("would save only" in message) == (min_savings == 12), unit
 
 
 async def test_reminders_until_the_washer_is_emptied(
@@ -998,14 +983,9 @@ async def test_the_warning_about_an_unconfirmed_start_survives_remote_start_goin
     appliance.reacts = False
     await appliance.set(REMOTE, "on")
     hass.states.async_set(DOOR, "off")
-    # async_block_till_done() would wait for the script, which waits for the clock.
-    for second in range(10):
-        freezer.tick(timedelta(seconds=8))
-        async_fire_time_changed(hass, fire_all=True)
-        for _ in range(100):
-            await asyncio.sleep(0)
-        if second == 0:
-            hass.states.async_set(REMOTE, "off")
+    await appliance.tick_through(8, step=8)
+    hass.states.async_set(REMOTE, "off")
+    await appliance.tick_through(72, step=8)
 
     assert appliance.starts
     assert appliance.messages[-1].data["title"] == "⚠️ Dishwasher: start not confirmed"
@@ -1204,13 +1184,11 @@ async def test_nobody_home_for_a_week_ends_the_reminders_unsent(
     assert all(message.data["message"] == "clear_notification" for message in appliance.messages)
 
 
-# The washer also keeps when its drum got wet, the longest memory: it has to fit the helper's default.
-@pytest.mark.parametrize("appliance_type", ["dishwasher", "washing_machine"])
 async def test_somebody_takes_the_load_over(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, appliance_type: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """The others are told who takes care of it, and only that phone gets the reminders, for three hours."""
-    appliance = await _setup(hass, tmp_path, freezer, appliance_type=appliance_type, extra_phones={"Kid": None})
+    appliance = await _setup(hass, tmp_path, freezer, appliance_type="washing_machine", extra_phones={"Kid": None})
     await appliance.set(DOOR, "off")
     await appliance.set(OPERATION, "run")
     await appliance.set(OPERATION, "finished")

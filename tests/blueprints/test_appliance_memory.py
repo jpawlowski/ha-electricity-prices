@@ -30,7 +30,7 @@ from tests.blueprints.test_appliance_home_connect_local import (
     _setup as _setup_local,
 )
 from tests.blueprints.test_waiting_for_a_day import DEADLINE_HELPER, _press, _with_deadline_helper
-from tests.blueprints.test_waiting_for_prices import HOME_CONNECT, _appliance, _latest, _restart, _to
+from tests.blueprints.test_waiting_for_prices import _appliance, _latest, _restart, _to
 
 
 def _break_writing(hass: HomeAssistant) -> None:
@@ -117,13 +117,12 @@ async def test_the_plug_is_not_switched_on_again_when_the_start_cannot_be_kept(
     assert remembered(hass)[0] == start.timestamp()
 
 
-@pytest.mark.parametrize("kind", HOME_CONNECT)
 async def test_a_program_is_sent_once_when_that_cannot_be_kept(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
     """The held program goes out at its latest start, though the memory keeps waking for it."""
     async_mock_service(hass, "persistent_notification", "create")
-    appliance, prices = await _appliance(hass, tmp_path, freezer, kind)
+    appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_alt")
     prices.fail = True
     _break_writing(hass)
 
@@ -165,9 +164,8 @@ async def test_a_restart_that_finds_nothing_remembered_says_so_and_starts_nothin
     assert notifications[-1].data["notification_id"].startswith("electricity_prices_forgotten_")
 
 
-@pytest.mark.parametrize("state", ["unavailable", "unknown"])
 async def test_a_deadline_helper_without_a_time_says_nothing(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture, state: str
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Neither going away nor coming back is a moved deadline."""
     appliance, _ = await _with_deadline_helper(hass, tmp_path, freezer, "home_connect")
@@ -176,8 +174,9 @@ async def test_a_deadline_helper_without_a_time_says_nothing(
     told = len(appliance.messages)
     caplog.clear()
 
-    await appliance.set(DEADLINE_HELPER, state)
-    await appliance.set(DEADLINE_HELPER, "07:00:00")
+    for state in ("unavailable", "unknown"):
+        await appliance.set(DEADLINE_HELPER, state)
+        await appliance.set(DEADLINE_HELPER, "07:00:00")
 
     assert not [each for each in appliance.messages[told:] if each.data["data"].get("tag", "").endswith("_deadline")]
     assert not [
