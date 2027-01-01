@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.api.exchange.provider import ElectricityPricesExchangeProvider
@@ -18,7 +18,7 @@ from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import EVENT_DATA_ENTRY_FLOW_PROGRESSED, FlowResultType
 
 from .test_entsoe import TOKEN, document, series
 from .test_exchange_setup import FIRST_DAY, _choose, _serve
@@ -62,16 +62,18 @@ async def _send(hass: HomeAssistant, result: dict[str, Any], user_input: dict[st
 
 
 async def _answer(hass: HomeAssistant, result: dict[str, Any], check: SlowCheck, error: str | None) -> dict[str, Any]:
-    """Answer the check and return what the dialog shows after the progress step."""
+    """Answer the check and return what the dialog shows after the progress step, which it asks for once it is told."""
+    told = async_capture_events(hass, EVENT_DATA_ENTRY_FLOW_PROGRESSED)
     assert check.answer is not None
     check.answer.set_result(error)
     await hass.async_block_till_done()
+    assert [event.data["flow_id"] for event in told] == [result["flow_id"]]
     return await _send(hass, result, None)
 
 
 def _assert_progress(result: dict[str, Any], step: str) -> None:
     assert result["type"] is FlowResultType.SHOW_PROGRESS
-    assert result["step_id"] == step
+    assert result["step_id"] == f"check_{step}"
     assert result["progress_action"] == "check_token"
     assert result["description_placeholders"]["provider"] == "ENTSO-E"
 
