@@ -1,7 +1,7 @@
 ---
 id: 20270101-official-amounts-prefilled
-status: accepted
-rule: .agents/instructions/electricity.config_flow.instructions.md
+status: superseded
+superseded-by: 20270101-price-components-by-owner
 ---
 
 # Official amounts are filled in, and a saved list is never changed

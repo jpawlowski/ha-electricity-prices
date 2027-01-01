@@ -61,7 +61,8 @@ async def test_user_flow_connects_the_account_with_its_home(hass: HomeAssistant,
     assert entry.unique_id == config_entry.unique_id
     [created] = entry.subentries.values()
     [expected] = config_entry.subentries.values()
-    assert {**created.as_dict(), "subentry_id": None} == {**expected.as_dict(), "subentry_id": None}
+    data = {**expected.data, "options": {**expected.data["options"], "automatic_taxes": False}}
+    assert {**created.as_dict(), "subentry_id": None} == {**expected.as_dict(), "subentry_id": None, "data": data}
 
 
 @pytest.mark.integration

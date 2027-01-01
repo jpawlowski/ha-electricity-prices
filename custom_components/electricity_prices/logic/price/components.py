@@ -42,6 +42,24 @@ class ElectricityPricesComponentKind(StrEnum):
 
 KIND = ElectricityPricesComponentKind
 
+
+class ElectricityPricesComponentArea(StrEnum):
+    """
+    What makes a component change, in the order the areas count.
+
+    A percentage of everything above it refers to the areas before its own as well.
+    """
+
+    SUPPLIER = "supplier"
+    GRID = "grid"
+    """The grid, and what else depends on the place of the household."""
+    TAXES = "taxes"
+    """Taxes and levies that are the same for everybody."""
+
+
+AREA = ElectricityPricesComponentArea
+_AREA_ORDER = {area: index for index, area in enumerate(AREA)}
+
 PERCENT_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.PERCENTAGE, KIND.VAT})
 """Kinds whose value is a percentage; that of the others is an amount per kWh."""
 
@@ -55,7 +73,7 @@ BASE_KINDS = (KIND.GRID_FEE, KIND.ENERGY_TAX, KIND.LEVY, KIND.MARGIN, KIND.MARKU
 """Kinds a percentage can refer to by name."""
 
 SINGLE_KINDS = frozenset({KIND.MARKUP, KIND.SUPPORT, KIND.FIXED_ENERGY, KIND.VAT})
-"""Kinds of which only one applies at a time; the amounts of the others add up."""
+"""Kinds of which only one applies at a time, in all areas together; the amounts of the others add up."""
 
 FEED_IN_KINDS = (
     KIND.FIXED_ENERGY,
@@ -108,8 +126,9 @@ class ElectricityPricesComponent:
     """
     One component of a price.
 
-    While an entry limited to some times applies, it replaces the unlimited ones of its kind. Of the kinds that apply once
-    (`SINGLE_KINDS`), one with dates also replaces one without.
+    While an entry limited to some times applies, it replaces the unlimited ones of its kind and area. Of the kinds that
+    apply once (`SINGLE_KINDS`), one with dates also replaces one without, and that of an earlier area those of the later
+    ones: what the user enters for the supplier or the grid comes before an official amount.
 
     Attributes:
         kind: What it is.
@@ -124,6 +143,7 @@ class ElectricityPricesComponent:
         months: The months it is limited to.
         valid_from: The first day it applies.
         valid_to: The last day it applies.
+        area: What makes it change.
 
     """
 
@@ -138,11 +158,12 @@ class ElectricityPricesComponent:
     months: frozenset[int] = frozenset()
     valid_from: date | None = None
     valid_to: date | None = None
+    area: ElectricityPricesComponentArea = AREA.SUPPLIER
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+    def from_dict(cls, data: Mapping[str, Any], area: ElectricityPricesComponentArea = AREA.SUPPLIER) -> Self:
         """
-        Read a stored component.
+        Read a stored component. Its area is that of the list it is in.
 
         Raises:
             ValueError: If a window or a date is none.
@@ -160,6 +181,7 @@ class ElectricityPricesComponent:
             months=frozenset(int(month) for month in data.get("months") or ()),
             valid_from=date.fromisoformat(text) if (text := data.get("valid_from")) else None,
             valid_to=date.fromisoformat(text) if (text := data.get("valid_to")) else None,
+            area=area,
         )
 
     @property
@@ -168,10 +190,16 @@ class ElectricityPricesComponent:
         return bool(self.windows or self.weekdays or self.months)
 
     @property
-    def rank(self) -> int:
-        """Return how specific it is: of the applying entries of a kind, a higher rank replaces a lower one."""
-        dated = self.kind in SINGLE_KINDS and bool(self.valid_from or self.valid_to)
-        return 2 * self.limited + dated
+    def group(self) -> tuple[str, str]:
+        """Return the entries it competes with: those of its kind and area, or of its kind where only one can apply."""
+        return (self.kind, "" if self.kind in SINGLE_KINDS else self.area)
+
+    @property
+    def rank(self) -> tuple[int, int]:
+        """Return how specific it is: of the applying entries of a group, a higher rank replaces a lower one."""
+        single = self.kind in SINGLE_KINDS
+        dated = single and bool(self.valid_from or self.valid_to)
+        return (-_AREA_ORDER[self.area] if single else 0, 2 * self.limited + dated)
 
     def applies_at(self, moment: datetime) -> bool:
         """Return whether it counts at a moment, given in the time of the home, before another one replaces it."""
@@ -211,7 +239,8 @@ class ElectricityPricesPriceModel:
     The price of a kilowatt hour in one direction.
 
     Attributes:
-        components: What the user entered, also what the source contains already; that is kept, but does not count.
+        components: What the household pays, area by area in their order. What the source contains already is kept, but
+            does not count.
         included: The kinds the prices of the source contain.
 
     """
@@ -237,9 +266,15 @@ class ElectricityPricesPriceModel:
             for part in self.counted
         )
 
-    def parts(self, moment: datetime, source_price: float, exchange_price: float | None) -> list[_Part]:
+    def vat_percent(self, moment: datetime) -> float:
+        """Return the VAT at a moment, in the time of the home, in percent."""
+        return sum(part.value or 0 for part in _applying(self.counted, moment) if part.kind == KIND.VAT)
+
+    def parts(
+        self, moment: datetime, source_price: float, exchange_price: float | None, *, with_vat: bool = True
+    ) -> list[_Part]:
         """
-        Return what makes up the price at a moment, VAT included. The first entry is the price of the source.
+        Return what makes up the price at a moment. The first entry is the price of the source.
 
         Markup and support are measured by the exchange price itself, not by what others have made of it. A fixed price
         takes the place of support as well.
@@ -248,10 +283,11 @@ class ElectricityPricesPriceModel:
             moment: The moment, in the time of the home.
             source_price: The price of the source.
             exchange_price: The net price at the exchange, or None where the source does not tell it.
+            with_vat: Whether to add VAT. Without it, what was entered or delivered with VAT still has it.
 
         """
         applying = _applying(self.counted, moment)
-        vat = 1 + sum(part.value or 0 for part in applying if part.kind == KIND.VAT) / 100
+        vat = 1 + (self.vat_percent(moment) if with_vat else 0) / 100
         result: list[_Part] = [(None, source_price if KIND.VAT in self.included else source_price * vat)]
         has_fixed_price = any(part.kind == KIND.FIXED_ENERGY for part in applying)
         for part in applying:
@@ -368,24 +404,24 @@ def _is_in(part: ElectricityPricesComponent | None, base: frozenset[str]) -> boo
 
 
 def _applying(components: Iterable[ElectricityPricesComponent], moment: datetime) -> list[ElectricityPricesComponent]:
-    """Return the components that count at a moment: of each kind, the most specific ones."""
+    """Return the components that count at a moment: of each group, the most specific ones."""
     applying = [part for part in components if part.value is not None and part.applies_at(moment)]
-    ranks = {part.kind: 0 for part in applying}
+    ranks: dict[tuple[str, str], tuple[int, int]] = {}
     for part in applying:
-        ranks[part.kind] = max(ranks[part.kind], part.rank)
-    return [part for part in applying if part.rank == ranks[part.kind]]
+        ranks[part.group] = max(ranks.get(part.group, part.rank), part.rank)
+    return [part for part in applying if part.rank == ranks[part.group]]
 
 
 def find_overlap(
     components: Iterable[ElectricityPricesComponent],
 ) -> tuple[ElectricityPricesComponent, ElectricityPricesComponent] | None:
-    """Return two components of the same kind of which only one can apply, but both do at some moment, or None."""
+    """Return two components of which only one can apply, but both do at some moment, or None."""
     exclusive = [part for part in components if part.value is not None and (part.limited or part.kind in SINGLE_KINDS)]
     return next(
         (
             (first, second)
             for first, second in combinations(exclusive, 2)
-            if first.kind == second.kind and first.rank == second.rank and first.overlaps(second)
+            if first.group == second.group and first.rank == second.rank and first.overlaps(second)
         ),
         None,
     )

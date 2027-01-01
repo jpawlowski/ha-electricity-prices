@@ -378,7 +378,9 @@ async def _async_create_interval_pool(
 
     def wants_history() -> bool:
         return (
-            not home_config.provider.states_levels or home_config.price_model.changes_price or home_config.bills_hourly
+            not home_config.provider.states_levels
+            or home_config.price_model(hass.config.country).changes_price
+            or home_config.bills_hourly
         )
 
     pool_state = await async_load_pool_state(hass, storage_id)

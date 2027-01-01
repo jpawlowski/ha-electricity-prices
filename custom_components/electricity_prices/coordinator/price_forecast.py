@@ -213,7 +213,7 @@ class ElectricityPricesForecastManager:
         completed = complete_prices(
             intervals,
             [],
-            home_config.price_model,
+            home_config.price_model(self._coordinator.hass.config.country),
             zone,
             feed_in=home_config.feed_in_model,
             has_exchange_price=True,

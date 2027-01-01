@@ -1283,7 +1283,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """
         if not intervals:
             return intervals
-        model = self.home_config.price_model
+        model = self.home_config.price_model(self.hass.config.country)
         states_levels = self.home_config.provider.states_levels
         feed_in = self.home_config.feed_in_model
         untouched = "source" not in intervals[0] and not any("feed_in" in interval for interval in intervals)

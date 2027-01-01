@@ -95,27 +95,22 @@ async def test_the_price_components_in_the_language_of_the_profile(
     assert shown_zones["DE-LU"] == "Deutschland und Luxemburg"
 
     texts = result["description_placeholders"]
-    assert texts["provider"] == "Börsenpreise"
-    assert texts["included"] == "nichts außer dem Börsenpreis"
-    assert "amtlich, abgeglichen mit ihren Quellen am 01.01.2027" in texts["defaults"]
-    assert "Abgelaufene Beträge" in texts["defaults"]
-    fields, _ = result["data_schema"].schema
-    shown = fields.description["suggested_value"]
-    assert [part["name"] for part in shown][1:4] == [
-        "✏️ Netzentgelt",
-        "Stromsteuer (– 2026)",
-        "Stromsteuer (2027)",
-    ]
-    kinds = result["data_schema"].schema[fields].config["fields"]["kind"]["selector"].config["options"]
+    assert "2,05 ct/kWh auf der Rechnung" in texts["entering"]
+    assert "abgeglichen" in texts["taxes"] and "am 01.01.2027" in texts["taxes"]
+    assert "- Stromsteuer: 0,001 €/kWh bis 31.12.2027, danach 0,0205 €/kWh" in texts["taxes"]
+    supplier, grid, _ = result["data_schema"].schema
+    shown = {str(key): key.description["suggested_value"] for key in (supplier, grid)}
+    assert [part["name"] for part in shown["grid_components"]] == ["✏️ Netzentgelt", "✏️ Konzessionsabgabe"]
+    kinds = result["data_schema"].schema[grid].config["fields"]["kind"]["selector"].config["options"]
     assert {"value": "grid_fee", "label": "Netzentgelt"} in kinds
 
-    result = dict(await flow.async_configure(result["flow_id"], {"components": shown, CONF_HOURLY_BILLING: False}))
+    result = dict(await flow.async_configure(result["flow_id"], {**shown, CONF_HOURLY_BILLING: False}))
     await hass.async_block_till_done()
     entry = result["result"]
     assert entry.title == "Exchange prices"
     [home] = entry.subentries.values()
     assert home.title == "Germany and Luxembourg"
-    stored = home.data["options"]["price_components"]
-    assert stored[1] == {"kind": "grid_fee", "vat": True}
+    stored = home.data["options"]["grid_components"]
+    assert stored[0] == {"kind": "grid_fee", "vat": True}
     assert not any("✏️" in part.get("name", "") for part in stored)
     await hass.config_entries.async_unload(entry.entry_id)

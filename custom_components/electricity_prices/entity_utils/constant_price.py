@@ -96,14 +96,15 @@ def price_varies(coordinator: ElectricityPricesDataUpdateCoordinator) -> bool | 
     """
     home = coordinator.home_config
     contract = coordinator.contract
-    kinds = {part.kind for part in home.price_model.counted}
+    counted = home.price_model(coordinator.hass.config.country).counted
+    kinds = {part.kind for part in counted}
     # An exchange source has no contract. A supplier that also tells the exchange price has one, and may sell at a
     # fixed price.
     if home.price_basis.has_exchange_price and (
         contract is None or ElectricityPricesComponentKind.FIXED_ENERGY in kinds
     ):
         return True
-    if kinds & _PERCENT_OF_EXCHANGE or any(part.limited for part in home.price_model.counted):
+    if kinds & _PERCENT_OF_EXCHANGE or any(part.limited for part in counted):
         return True
     if coordinator.view is None and contract and contract.varies is not None:
         return contract.varies

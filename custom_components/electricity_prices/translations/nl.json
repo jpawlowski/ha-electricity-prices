@@ -202,23 +202,29 @@
         "menu_options": {
           "fees_components": "Heffingen en belastingen nu invullen",
           "fees_later": "Later invullen",
-          "fees_bare": "De kale beursprijs gebruiken"
+          "fees_bare": "De kale beursprijs gebruiken",
+          "fees_bare_with_vat": "De beursprijs plus btw gebruiken"
         },
         "menu_option_descriptions": {
           "fees_components": "Houd je laatste rekening en de tarievenlijst van je netbeheerder bij de hand.",
           "fees_later": "De instellingen van het huis herinneren je eraan tot je het hebt gedaan.",
-          "fees_bare": "Bij een vaste prijs, als je alleen wilt zien wanneer er veel stroom is."
+          "fees_bare": "Bij een vaste prijs, als je alleen wilt zien wanneer er veel stroom is.",
+          "fees_bare_with_vat": "Zoals de kale beursprijs, alleen met btw."
         }
       },
       "fees_components": {
         "title": "Heffingen en belastingen voor {home}",
-        "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg een regel toe voor elke post op je rekening die per kWh wordt berekend, in {unit}. Vaste kosten per maand of jaar horen er niet bij. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n**Netto en bruto kunnen allebei.** Bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
+        "description": "**Wat je per kWh betaalt boven op de beursprijs.** De bedragen vind je op je laatste rekening en in de tarievenlijst van je netbeheerder. Bij een regel met ✏️ ontbreekt het bedrag nog.\n\n{entering}{taxes}{note}",
         "data": {
-          "components": "Onderdelen",
+          "supplier_components": "Energieleverancier",
+          "grid_components": "Net en woonplaats",
+          "tax_components": "Belastingen en heffingen",
           "hourly_billing": "Mijn contract rekent per uur af"
         },
         "data_description": {
-          "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
+          "supplier_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
+          "grid_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
+          "tax_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
           "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
         },
         "submit": "Doorgaan"
@@ -624,16 +630,106 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg een regel toe voor elke post op je rekening die per kWh wordt berekend, in {unit}. Vaste kosten per maand of jaar horen er niet bij. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n**Netto en bruto kunnen allebei.** Bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "description": "Je prijs nu, met de opgeslagen regels:\n\n{example}\n\nAl in de prijs van {provider}: {included}.{notes}",
+          "menu_options": {
+            "supplier_components": "🔌 Energieleverancier",
+            "supplier_change": "🔀 Nieuwe leverancier of prijs vanaf een dag",
+            "grid_components": "🏠 Net en woonplaats",
+            "grid_change": "📅 Nieuwe netkosten vanaf een dag",
+            "tax_components": "🏛️ Belastingen en heffingen",
+            "bare_price": "📉 Kale beursprijs",
+            "reconfigure": "⬅️ Terug"
+          },
+          "menu_option_descriptions": {
+            "supplier_components": "Opslag, bonus, vaste prijs en afrekening per uur.",
+            "supplier_change": "Wat je hebt ingevuld, telt tot en met de dag ervoor.",
+            "grid_components": "De netkosten en wat van je woonplaats afhangt.",
+            "grid_change": "Bij de jaarwisseling of na een verhuizing. Wat je hebt ingevuld, telt tot en met de dag ervoor.",
+            "tax_components": "Bijgehouden door de integratie, of je eigen lijst.",
+            "bare_price": "Zonder heffingen en belastingen, of alleen met btw.",
+            "reconfigure": "Naar de instellingen van het huis."
+          }
+        },
+        "supplier_components": {
+          "title": "🔌 Energieleverancier",
+          "description": "**Wat je leverancier per kWh rekent.** Voeg een regel toe voor elke post op je rekening. Bij een regel met ✏️ ontbreekt het bedrag nog.\n\n{entering}\n\nVerandert je leverancier of zijn prijs, gebruik dan **Nieuwe leverancier of prijs vanaf een dag** in het menu. Eerdere prijzen blijven dan kloppen.",
           "data": {
-            "components": "Onderdelen",
-            "hourly_billing": "Mijn contract rekent per uur af",
-            "bare_price": "Ik wil alleen de kale beursprijs"
+            "supplier_components": "Regels",
+            "hourly_billing": "Mijn contract rekent per uur af"
           },
           "data_description": {
-            "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
-            "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds.",
-            "bare_price": "Bij een vaste prijs, als je alleen het signaal wilt. De melding over ontbrekende heffingen vervalt dan. Heeft geen effect zolang er naast de btw een bedrag is ingevuld."
+            "supplier_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
+            "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
+          },
+          "submit": "↩ Opslaan en terug"
+        },
+        "grid_components": {
+          "title": "🏠 Net en woonplaats",
+          "description": "**Wat je netbeheerder en je gemeente per kWh rekenen.** De bedragen vind je op je laatste rekening en in de tarievenlijst van je netbeheerder. Bij een regel met ✏️ ontbreekt het bedrag nog.\n\n{entering}\n\nVoor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort in deze lijst.",
+          "data": {
+            "grid_components": "Regels"
+          },
+          "data_description": {
+            "grid_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis."
+          },
+          "submit": "↩ Opslaan en terug"
+        },
+        "tax_components": {
+          "title": "🏛️ Belastingen en heffingen",
+          "description": "{taxes}\n\nAl in de prijs van je prijsbron: {included}. Dat telt geen tweede keer.",
+          "data": {
+            "automatic_taxes": "Belastingen en heffingen automatisch bijhouden",
+            "tax_components": "Regels"
+          },
+          "data_description": {
+            "automatic_taxes": "Nieuwe officiële bedragen komen met updates van de integratie. Zet je dit uit, dan krijg je een lijst met de officiële bedragen en houd je die zelf bij. Zet je het weer aan, dan wordt die lijst verwijderd.",
+            "tax_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis."
+          },
+          "submit": "↩ Opslaan en terug"
+        },
+        "supplier_change": {
+          "title": "🔀 Nieuwe leverancier of prijs",
+          "description": "Vanaf welke dag geldt je nieuwe leverancier of je nieuwe prijs? De waarden vul je op de volgende pagina in.\n\n**Mijn contract rekent per uur af** heeft geen eerste dag. Wijzig dat onder **Energieleverancier** zodra het geldt.",
+          "data": {
+            "first_day": "Eerste dag"
+          },
+          "data_description": {
+            "first_day": "Wat tot dan telt, eindigt op de dag ervoor. Eerdere prijzen blijven zoals ze zijn."
+          },
+          "submit": "Doorgaan"
+        },
+        "grid_change": {
+          "title": "📅 Nieuwe netkosten",
+          "description": "Vanaf welke dag gelden de nieuwe netkosten? De waarden vul je op de volgende pagina in.",
+          "data": {
+            "first_day": "Eerste dag"
+          },
+          "data_description": {
+            "first_day": "Wat tot dan telt, eindigt op de dag ervoor. Eerdere prijzen blijven zoals ze zijn."
+          },
+          "submit": "Doorgaan"
+        },
+        "change_values": {
+          "title": "Nieuwe waarden vanaf {day}",
+          "description": "De lijst bevat alles wat vanaf {day} telt. Wijzig die, voeg toe wat nieuw is en verwijder wat niet meer geldt.{later}\n\n{entering}",
+          "data": {
+            "supplier_components": "Regels",
+            "grid_components": "Regels"
+          },
+          "data_description": {
+            "supplier_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
+            "grid_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis."
+          },
+          "submit": "↩ Opslaan en terug"
+        },
+        "bare_price": {
+          "title": "📉 Kale beursprijs",
+          "description": "Bij een vaste prijs, als je alleen het signaal wilt, of om prijzen te vergelijken. Je regels blijven bewaard, maar tellen niet zolang hier een beursprijs is gekozen.",
+          "data": {
+            "fees_answer": "Prijs die telt"
+          },
+          "data_description": {
+            "fees_answer": "Alle sensoren, periodes en acties rekenen ermee."
           },
           "submit": "↩ Opslaan en terug"
         },
@@ -709,23 +805,29 @@
           "menu_options": {
             "fees_components": "Heffingen en belastingen nu invullen",
             "fees_later": "Later invullen",
-            "fees_bare": "De kale beursprijs gebruiken"
+            "fees_bare": "De kale beursprijs gebruiken",
+            "fees_bare_with_vat": "De beursprijs plus btw gebruiken"
           },
           "menu_option_descriptions": {
             "fees_components": "Houd je laatste rekening en de tarievenlijst van je netbeheerder bij de hand.",
             "fees_later": "De instellingen van het huis herinneren je eraan tot je het hebt gedaan.",
-            "fees_bare": "Bij een vaste prijs, als je alleen wilt zien wanneer er veel stroom is."
+            "fees_bare": "Bij een vaste prijs, als je alleen wilt zien wanneer er veel stroom is.",
+            "fees_bare_with_vat": "Zoals de kale beursprijs, alleen met btw."
           }
         },
         "fees_components": {
           "title": "Heffingen en belastingen voor {home}",
-          "description": "**Wat je betaalt boven op de prijs van je prijsbron ({provider}).** Voeg een regel toe voor elke post op je rekening die per kWh wordt berekend, in {unit}. Vaste kosten per maand of jaar horen er niet bij. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n**Netto en bruto kunnen allebei.** Bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt.\n\n- Al in de prijs van je prijsbron: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
+          "description": "**Wat je per kWh betaalt boven op de beursprijs.** De bedragen vind je op je laatste rekening en in de tarievenlijst van je netbeheerder. Bij een regel met ✏️ ontbreekt het bedrag nog.\n\n{entering}{taxes}{note}",
           "data": {
-            "components": "Onderdelen",
+            "supplier_components": "Energieleverancier",
+            "grid_components": "Net en woonplaats",
+            "tax_components": "Belastingen en heffingen",
             "hourly_billing": "Mijn contract rekent per uur af"
           },
           "data_description": {
-            "components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis. Btw is een eigen onderdeel en telt voor elke regel die daarvoor is gemarkeerd.",
+            "supplier_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
+            "grid_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
+            "tax_components": "Een regel zonder waarde doet niets, een regel met de waarde 0 telt als gratis.",
             "hourly_billing": "Voor contracten die het gemiddelde van elk klokuur rekenen in plaats van de prijs van elk kwartier. Alle prijzen zijn dan uurgemiddelden. Tarieven die binnen een uur veranderen, doen dat nog steeds."
           },
           "submit": "Doorgaan"
@@ -8200,7 +8302,7 @@
         },
         "base": {
           "name": "Berekend over",
-          "description": "Alleen voor een percentage over andere onderdelen: waarover het wordt berekend. Leeg betekent het subtotaal van alles erboven in de lijst, dus sleep het naar de juiste plek"
+          "description": "Alleen voor een percentage over andere onderdelen: waar het over gaat. Leeg betekent het subtotaal van alles wat erboven in de lijst staat. Bij de prijs die je betaalt, tellen ook de lijsten ervoor: eerst de leverancier, dan het net, dan de belastingen"
         },
         "vat": {
           "name": "Bedrag is netto",
@@ -8354,14 +8456,31 @@
     },
     "fees": {
       "options": {
-        "missing": "⚠️ **Er zijn geen heffingen en belastingen ingevuld, daarom zijn alle prijzen te laag.** Vul ze in onder **Prijsonderdelen**.",
+        "missing": "⚠️ **Van je leverancier en je netbeheerder is geen bedrag ingevuld, daarom zijn alle prijzen te laag.** Vul de bedragen in onder **Prijsonderdelen**.",
         "high": "⚠️ **Erg hoog, misschien in de kleinere eenheid ingevuld: {entries}.** Bedragen staan in {unit}, dus 2,05 {subunit} op de rekening is 0,0205. Verbeter ze onder **Prijsonderdelen** of **Terugleverprijs**, of laat ze staan als ze kloppen.",
         "open": "⚠️ **Nog zonder bedrag, daarom zijn je prijzen te laag: {entries}.** Vul de bedragen in onder **Prijsonderdelen**. Wat je niet betaalt, verwijder je of zet je op 0.",
-        "defaults": "**De bedragen die al zijn ingevuld, zijn officieel en op {date} met hun bronnen vergeleken. Vergelijk ze met je rekening.** De posten met ✏️ vul je zelf in, want ze hangen af van je leverancier, je netbeheerder of je woonplaats. Zolang daar een bedrag ontbreekt, zijn de prijzen te laag. Verwijder wat je niet betaalt.",
-        "outdated": "⚠️ **Er zijn nieuwere officiële bedragen.** In je lijst staan nog de oude, en alleen jij wijzigt die. Geef onder **Prijsonderdelen** de oude regel een laatste dag en voeg het nieuwe bedrag toe vanaf de eerste dag:\n{changes}",
-        "ended": "⚠️ **Deze officiële bedragen zijn verlopen, en de integratie kent de volgende nog niet.** Ze tellen mee tot jij ze wijzigt, dus vergelijk ze met je rekening. Geef onder **Prijsonderdelen** de oude regel de dag die hier staat als laatste dag, en voeg vanaf de dag erna het bedrag van je rekening toe. Een update van de integratie kan de nieuwe bedragen ook brengen:\n{changes}",
+        "defaults": "**De lijst is gevuld met de officiële bedragen**, op {date} vergeleken met hun [bronnen]({url}). Ze telt zodra je haar hebt opgeslagen. Vergelijk de bedragen met je rekening en verwijder wat je niet betaalt.",
+        "outdated": "⚠️ **Er zijn nieuwere officiële bedragen.** In je eigen lijst met belastingen staan nog de oude, en alleen jij wijzigt die. Geef onder **Belastingen en heffingen** de oude regel een laatste dag en voeg het nieuwe bedrag toe vanaf de eerste dag, of zet daar automatisch bijhouden aan:\n{changes}",
+        "ended": "⚠️ **Deze officiële bedragen zijn verlopen, en de integratie kent de volgende nog niet.** Ze tellen mee tot jij ze wijzigt, dus vergelijk ze met je rekening. Geef onder **Belastingen en heffingen** de oude regel de dag die hier staat als laatste dag, en voeg vanaf de dag erna het bedrag van je rekening toe:\n{changes}",
         "move": "Het huis stapt over naar {new_provider} zodra je hebt geantwoord. Sluit je dit venster eerder, dan verandert er niets.",
-        "past": "**Verlopen bedragen staan met opzet nog in de lijst.** De prijzen van de afgelopen dagen worden ermee berekend. Twee weken na hun laatste dag kun je ze verwijderen als je geen oudere prijzen meer bekijkt."
+        "past": "**Verlopen bedragen staan met opzet nog in de lijst.** Eerdere prijzen worden ermee berekend. Verwijder ze alleen als je die dagen niet meer bekijkt.",
+        "entering": "**Vul bedragen in {unit} in, niet in {subunit}:** 2,05 {subunit} op de rekening is hier 0,0205 {unit}. Netto en bruto kunnen allebei; bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt. Vaste kosten per maand of jaar horen er niet bij.",
+        "automatic": "**Belastingen en heffingen tellen automatisch.** Deze officiële bedragen gelden vandaag. Ze zijn op {date} met hun [bronnen]({url}) vergeleken; vergelijk ze ook met je rekening:\n{amounts}",
+        "no_table": "**De integratie kent geen officiële belastingen en heffingen voor jouw land en valuta.** Neem ze over van je rekening.",
+        "amount": "{name}: {amount}",
+        "amount_until": "{name}: {amount} tot en met {end}",
+        "amount_then": "{name}: {amount} tot en met {end}, daarna {following}",
+        "ended_automatic": "⚠️ **Deze officiële bedragen zijn verlopen, en de integratie kent de volgende nog niet.** Ze tellen nog mee. Werk de integratie bij en vergelijk de bedragen met je rekening:\n{changes}",
+        "later": "⚠️ **Al ingevuld voor een latere dag: {entries}.** Deze regels tellen ook mee, tot je ze verwijdert.",
+        "bare": "**Nu telt alleen de beursprijs**, zoals gekozen onder **Kale beursprijs**. Je regels blijven bewaard.",
+        "gross": "{name} (met btw)"
+      }
+    },
+    "fees_answer": {
+      "options": {
+        "later": "Prijs met heffingen en belastingen",
+        "bare": "Beursprijs",
+        "bare_with_vat": "Beursprijs plus btw"
       }
     },
     "feed_in_start": {

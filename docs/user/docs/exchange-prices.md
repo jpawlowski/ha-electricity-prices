@@ -70,9 +70,11 @@ The prices of a zone are fetched once for all homes and views in it, so another 
 
 The exchange price comes without fees and taxes. So the setup ends with a question for each zone, as does adding a home later or moving a home here from a source with finished prices:
 
-- **Enter fees and taxes now:** the page of the [price components](price-components.md), filled with what households in your country usually pay. [Official amounts](official-amounts.md) that are the same for everybody are entered already; the grid fee and the margin of your supplier are for you to add. Have your last bill and the price list of your grid operator at hand.
-- **Enter them later:** the settings of the home say at the top that they are missing, until you have entered them. If only some amounts are missing, such as the grid fee, it names those.
-- **Use the bare exchange price:** for a [fixed tariff](fixed-tariff.md), where you only want the signal. Nothing reminds you.
+- **Enter fees and taxes now:** you enter what your supplier and your grid operator charge. [Taxes and levies](price-components.md#taxes-and-levies) that are the same for everybody count automatically. Have your last bill and the price list of your grid operator at hand.
+- **Enter them later:** only the taxes and levies count so far. The settings of the home say at the top that the rest is missing, until you have entered it. If only some amounts are missing, such as the grid fee, it names those.
+- **Use the bare exchange price**, or **the exchange price plus VAT:** for a [fixed tariff](fixed-tariff.md), where you only want the signal. Nothing reminds you.
+
+You can change your answer later under [Price Components](price-components.md).
 
 **Without your fees, all prices are too low**, and percentages and price levels swing far more than what you pay.
 

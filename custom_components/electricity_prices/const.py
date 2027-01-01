@@ -123,18 +123,33 @@ CONF_CREATED_FOR_MOVE = "created_for_move"
 # In the data of a home: the entries of tibber_prices that were taken over by it or by homes it replaced
 CONF_TOOK_OVER = "took_over"
 CONF_OPTIONS = "options"
-CONF_PRICE_COMPONENTS = "price_components"
+# What a household pays besides the price of the source, by what makes it change
+CONF_SUPPLIER_COMPONENTS = "supplier_components"
+CONF_GRID_COMPONENTS = "grid_components"
+CONF_TAX_COMPONENTS = "tax_components"
+# Whether the official amounts of the integration count instead of the list of taxes. None counts as no
+CONF_AUTOMATIC_TAXES = "automatic_taxes"
 CONF_FEED_IN = "feed_in"
 # What the user said when asked for fees and taxes, where the source leaves them out; none counts as later
 CONF_FEES_ANSWER = "fees_answer"
 FEES_LATER = "later"
 FEES_BARE = "bare"
+FEES_BARE_WITH_VAT = "bare_with_vat"
 CONF_PRICE_FORECAST = "price_forecast"
 CONF_FORECAST_SERVER = "forecast_server"
 CONF_WIND_SUN = "wind_sun"
 # A setting of a home, in its options: whether it is the house the Energy dashboard of Home Assistant measures
 CONF_ENERGY_DASHBOARD = "energy_dashboard"
 CONF_HOURLY_BILLING = "hourly_billing"
+# The settings that say what a household pays, which a reset keeps and a move to another source takes along
+PRICE_SETTINGS = (
+    CONF_SUPPLIER_COMPONENTS,
+    CONF_GRID_COMPONENTS,
+    CONF_TAX_COMPONENTS,
+    CONF_AUTOMATIC_TAXES,
+    CONF_HOURLY_BILLING,
+    CONF_FEES_ANSWER,
+)
 CONF_TAKEOVER = "takeover"
 CONF_TAKEOVER_CONCLUSION = "takeover_conclusion"
 

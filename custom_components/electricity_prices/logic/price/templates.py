@@ -1,12 +1,17 @@
-"""The components a household usually pays in a country, to start its list with, and what has changed about them since."""
+"""What a household usually pays in a country: the official amounts, and the lists the user completes."""
 
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import lru_cache
 from math import isclose
 from typing import Any
 
-from .components import ElectricityPricesComponent, ElectricityPricesComponentKind as Kind
+from .components import (
+    ElectricityPricesComponent,
+    ElectricityPricesComponentArea as Area,
+    ElectricityPricesComponentKind as Kind,
+)
 from .official_fees import (
     MARKETS,
     UNKNOWN_MARKET,
@@ -14,9 +19,6 @@ from .official_fees import (
     ElectricityPricesOfficialAmount,
     ElectricityPricesOfficialFee,
 )
-
-PAST = timedelta(days=14)
-"""How long an amount that ended stays in the list. The price levels need the days before today as well."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,29 +30,96 @@ class ElectricityPricesNewAmount:
     start: date
 
 
-def get_component_template(
-    country: str | None, zone: str | None, currency: str, included: Collection[str], today: date
+@dataclass(frozen=True, slots=True)
+class ElectricityPricesCurrentAmount:
+    """
+    What a household pays today of an official fee.
+
+    Attributes:
+        fee: The fee.
+        value: The amount.
+        end: The last day of it, None where none is known.
+        following: The amount from the day after, None where nobody has looked it up.
+
+    """
+
+    fee: ElectricityPricesOfficialFee
+    value: float
+    end: date | None
+    following: float | None
+
+
+def has_official_amounts(country: str | None, currency: str) -> bool:
+    """Return whether the table can price the taxes and levies of a country, in the currency of the prices."""
+    market = MARKETS.get(country or "", UNKNOWN_MARKET)
+    return currency == market.currency and _has_amounts(market)
+
+
+def get_area_template(
+    area: Area, country: str | None, zone: str | None, currency: str, included: Collection[str]
 ) -> list[dict[str, Any]]:
     """
-    Return the usual components of a country that a source does not contain, in the way they are stored.
+    Return the usual components of an area that a source does not contain, in the way they are stored.
 
-    What is the same for everybody has its official amount. The rest has none, so it is for the user to enter.
+    Official amounts come with all their dates, so a list that is filled with them makes the same prices as they do.
 
     Args:
+        area: The area.
         country: ISO 3166-1 alpha-2 code, or None if unknown.
         zone: The code of the price zone, or None if unknown.
         currency: ISO 4217 code of the prices. Amounts in another one are left out.
         included: The kinds the prices of the source contain.
-        today: The day the list is for.
 
     """
     market = MARKETS.get(country or "", UNKNOWN_MARKET)
-    fees = [fee for fee in _fees_in(market, zone) if fee.part == Kind.VAT or fee.part not in included]
-    if all(fee.part == Kind.VAT for fee in fees):
-        return []
     return [
-        entry for fee in fees for entry in _entries(fee, today, known=fee.in_percent or currency == market.currency)
+        entry
+        for fee in _fees_in(market, zone)
+        if (fee.part == Kind.VAT or fee.part not in included) and _area_of(fee, market) == area
+        for entry in _entries(fee, known=fee.in_percent or currency == market.currency)
     ]
+
+
+@lru_cache(maxsize=64)
+def get_official_components(
+    country: str | None, zone: str | None, currency: str, included: frozenset[str]
+) -> tuple[ElectricityPricesComponent, ...]:
+    """Return the official taxes and levies with all their dates, or none without a table, see `get_area_template()`."""
+    if not has_official_amounts(country, currency):
+        return ()
+    entries = get_area_template(Area.TAXES, country, zone, currency, included)
+    return tuple(ElectricityPricesComponent.from_dict(entry, Area.TAXES) for entry in entries)
+
+
+@lru_cache(maxsize=64)
+def get_official_vat(country: str | None, zone: str | None) -> tuple[ElectricityPricesComponent, ...]:
+    """Return the official VAT of a country with all its dates, whatever the currency, or nothing where none is known."""
+    entries = get_area_template(Area.TAXES, country, zone, "", ())
+    return tuple(
+        ElectricityPricesComponent.from_dict(entry, Area.TAXES)
+        for entry in entries
+        if entry["kind"] == Kind.VAT and entry.get("value") is not None
+    )
+
+
+def get_current_amounts(
+    country: str | None, zone: str | None, currency: str, included: Collection[str], today: date
+) -> list[ElectricityPricesCurrentAmount]:
+    """Return the official amounts of a day with what is known to follow, see `get_area_template()`."""
+    if not has_official_amounts(country, currency):
+        return []
+    result = []
+    for fee in _fees_in(MARKETS[country or ""], zone):
+        if fee.part != Kind.VAT and fee.part in included:
+            continue
+        started = [amount for amount in fee.amounts if amount.start is None or amount.start <= today]
+        if not started:
+            continue
+        later = fee.amounts[len(started) :]
+        end = later[0].start - timedelta(days=1) if later and later[0].start else started[-1].end
+        following = later[0].value if later else None
+        result.append(ElectricityPricesCurrentAmount(fee, started[-1].value, end, following))
+    return result
 
 
 def find_new_amounts(
@@ -150,27 +219,32 @@ def _fees_in(market: ElectricityPricesMarket, zone: str | None) -> list[Electric
     return [fee if fee.zones is None else ElectricityPricesOfficialFee(kind=fee.part) for fee in fees.values()]
 
 
-def _entries(fee: ElectricityPricesOfficialFee, today: date, *, known: bool) -> list[dict[str, Any]]:
-    """Return a fee as entries of the list, one for each amount from shortly before today on."""
+def _has_amounts(market: ElectricityPricesMarket) -> bool:
+    """Return whether somebody has looked up amounts of a country."""
+    return any(fee.amounts for fee in market.fees)
+
+
+def _area_of(fee: ElectricityPricesOfficialFee, market: ElectricityPricesMarket) -> Area:
+    """Return the area of a fee. Where the table has amounts, a fee without one depends on the place."""
+    if fee.kind == Kind.MARGIN:
+        return Area.SUPPLIER
+    taxes = bool(fee.amounts) if _has_amounts(market) else fee.kind != Kind.GRID_FEE
+    return Area.TAXES if taxes else Area.GRID
+
+
+def _entries(fee: ElectricityPricesOfficialFee, *, known: bool) -> list[dict[str, Any]]:
+    """Return a fee as entries of a list, one for each amount, or a single one without."""
     entry: dict[str, Any] = {"kind": fee.kind.value, "vat": True, **fee.limits}
     if not fee.amounts or not known:
         return [entry | ({"name": fee.name} if fee.name else {})]
-
-    result = []
     ends = [amount.start - timedelta(days=1) for amount in fee.amounts[1:] if amount.start]
-    for amount, end in zip(fee.amounts, [*ends, None], strict=True):
-        if end and end < today - PAST:
-            continue
-        # The oldest one in the list also stands for the time before it, as far as the fee existed then
-        start = amount.start if result or amount is fee.amounts[0] else None
-        dates = {"valid_from": start, "valid_to": end}
-        result.append(
-            entry
-            | ({"name": f"{fee.name}{_span(start, end)}"} if fee.name else {})
-            | {"value": amount.value}
-            | {key: day.isoformat() for key, day in dates.items() if day}
-        )
-    return result
+    return [
+        entry
+        | ({"name": f"{fee.name}{_span(amount.start, end)}"} if fee.name else {})
+        | {"value": amount.value}
+        | {key: day.isoformat() for key, day in (("valid_from", amount.start), ("valid_to", end)) if day}
+        for amount, end in zip(fee.amounts, [*ends, None], strict=True)
+    ]
 
 
 def _span(start: date | None, end: date | None) -> str:

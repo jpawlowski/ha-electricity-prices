@@ -202,23 +202,29 @@
         "menu_options": {
           "fees_components": "Ange avgifter och skatter nu",
           "fees_later": "Ange dem senare",
-          "fees_bare": "Använd det rena börspriset"
+          "fees_bare": "Använd det rena börspriset",
+          "fees_bare_with_vat": "Använd börspriset plus moms"
         },
         "menu_option_descriptions": {
           "fees_components": "Ha din senaste faktura och elnätsföretagets prislista till hands.",
           "fees_later": "Hemmets inställningar påminner dig tills du har gjort det.",
-          "fees_bare": "Vid fast pris, när du bara vill se när det finns mycket el."
+          "fees_bare": "Vid fast pris, när du bara vill se när det finns mycket el.",
+          "fees_bare_with_vat": "Som det rena börspriset, bara med moms."
         }
       },
       "fees_components": {
         "title": "Avgifter och skatter för {home}",
-        "description": "**Det du betalar utöver priset från din priskälla ({provider}).** Lägg till en post för varje rad på din faktura som beräknas per kWh, i {unit}. Fasta avgifter per månad eller år ska inte med. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n**Både netto och brutto fungerar.** I varje post säger **Beloppet är netto** om momsen ska läggas till.\n\n- Ingår redan i priset från din priskälla: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
+        "description": "**Det du betalar per kWh utöver börspriset.** Beloppen hittar du på din senaste faktura och i elnätsföretagets prislista. En post med ✏️ saknar fortfarande sitt belopp.\n\n{entering}{taxes}{note}",
         "data": {
-          "components": "Komponenter",
+          "supplier_components": "Elleverantör",
+          "grid_components": "Elnät och bostadsort",
+          "tax_components": "Skatter och avgifter",
           "hourly_billing": "Mitt avtal debiterar per timme"
         },
         "data_description": {
-          "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
+          "supplier_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
+          "grid_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
+          "tax_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
           "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
         },
         "submit": "Fortsätt"
@@ -624,16 +630,106 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betalar utöver priset från din priskälla ({provider}).** Lägg till en post för varje rad på din faktura som beräknas per kWh, i {unit}. Fasta avgifter per månad eller år ska inte med. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n**Både netto och brutto fungerar.** I varje post säger **Beloppet är netto** om momsen ska läggas till.\n\n- Ingår redan i priset från din priskälla: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
+          "description": "Ditt pris just nu, med de sparade posterna:\n\n{example}\n\nIngår redan i priset från {provider}: {included}.{notes}",
+          "menu_options": {
+            "supplier_components": "🔌 Elleverantör",
+            "supplier_change": "🔀 Ny leverantör eller nytt pris från en dag",
+            "grid_components": "🏠 Elnät och bostadsort",
+            "grid_change": "📅 Nya elnätsavgifter från en dag",
+            "tax_components": "🏛️ Skatter och avgifter",
+            "bare_price": "📉 Rent börspris",
+            "reconfigure": "⬅️ Tillbaka"
+          },
+          "menu_option_descriptions": {
+            "supplier_components": "Påslag, bonus, fast pris och debitering per timme.",
+            "supplier_change": "Det du har angett räknas till och med dagen före.",
+            "grid_components": "Elnätsavgiften och det som beror på din bostadsort.",
+            "grid_change": "Vid årsskiftet eller efter en flytt. Det du har angett räknas till och med dagen före.",
+            "tax_components": "Hålls aktuella av integrationen, eller din egen lista.",
+            "bare_price": "Utan avgifter och skatter, eller bara med moms.",
+            "reconfigure": "Till hemmets inställningar."
+          }
+        },
+        "supplier_components": {
+          "title": "🔌 Elleverantör",
+          "description": "**Det din elleverantör tar betalt per kWh.** Lägg till en post för varje rad på din faktura. En post med ✏️ saknar fortfarande sitt belopp.\n\n{entering}\n\nOm du byter leverantör eller priset ändras använder du **Ny leverantör eller nytt pris från en dag** i menyn. Då förblir tidigare priser rätt.",
           "data": {
-            "components": "Komponenter",
-            "hourly_billing": "Mitt avtal debiterar per timme",
-            "bare_price": "Jag vill bara ha det rena börspriset"
+            "supplier_components": "Poster",
+            "hourly_billing": "Mitt avtal debiterar per timme"
           },
           "data_description": {
-            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
-            "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande.",
-            "bare_price": "Vid fast pris, när du bara vill ha signalen. Då visas inte påminnelsen om saknade avgifter. Har ingen verkan så länge ett belopp utöver momsen är angivet."
+            "supplier_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
+            "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
+          },
+          "submit": "↩ Spara och gå tillbaka"
+        },
+        "grid_components": {
+          "title": "🏠 Elnät och bostadsort",
+          "description": "**Det ditt elnätsföretag och din kommun tar betalt per kWh.** Beloppen hittar du på din senaste faktura och i elnätsföretagets prislista. En post med ✏️ saknar fortfarande sitt belopp.\n\n{entering}\n\nFör belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen i den här listan.",
+          "data": {
+            "grid_components": "Poster"
+          },
+          "data_description": {
+            "grid_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis."
+          },
+          "submit": "↩ Spara och gå tillbaka"
+        },
+        "tax_components": {
+          "title": "🏛️ Skatter och avgifter",
+          "description": "{taxes}\n\nIngår redan i priset från din priskälla: {included}. Det räknas inte en gång till.",
+          "data": {
+            "automatic_taxes": "Håll skatter och avgifter aktuella automatiskt",
+            "tax_components": "Poster"
+          },
+          "data_description": {
+            "automatic_taxes": "Nya officiella belopp kommer med uppdateringar av integrationen. Stänger du av det får du en lista med de officiella beloppen och håller den aktuell själv. Slår du på det igen tas listan bort.",
+            "tax_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis."
+          },
+          "submit": "↩ Spara och gå tillbaka"
+        },
+        "supplier_change": {
+          "title": "🔀 Ny leverantör eller nytt pris",
+          "description": "Från vilken dag gäller din nya leverantör eller ditt nya pris? Värdena anger du på nästa sida.\n\n**Mitt avtal debiterar per timme** har ingen första dag. Ändra det under **Elleverantör** när det gäller.",
+          "data": {
+            "first_day": "Första dag"
+          },
+          "data_description": {
+            "first_day": "Det som räknas till dess slutar dagen före. Tidigare priser förblir som de är."
+          },
+          "submit": "Fortsätt"
+        },
+        "grid_change": {
+          "title": "📅 Nya elnätsavgifter",
+          "description": "Från vilken dag gäller de nya elnätsavgifterna? Värdena anger du på nästa sida.",
+          "data": {
+            "first_day": "Första dag"
+          },
+          "data_description": {
+            "first_day": "Det som räknas till dess slutar dagen före. Tidigare priser förblir som de är."
+          },
+          "submit": "Fortsätt"
+        },
+        "change_values": {
+          "title": "Nya värden från {day}",
+          "description": "Listan har allt som räknas från {day}. Ändra den, lägg till det som är nytt och ta bort det som inte längre gäller.{later}\n\n{entering}",
+          "data": {
+            "supplier_components": "Poster",
+            "grid_components": "Poster"
+          },
+          "data_description": {
+            "supplier_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
+            "grid_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis."
+          },
+          "submit": "↩ Spara och gå tillbaka"
+        },
+        "bare_price": {
+          "title": "📉 Rent börspris",
+          "description": "Vid fast pris, när du bara vill ha signalen, eller för att jämföra priser. Dina poster finns kvar men räknas inte så länge ett börspris är valt här.",
+          "data": {
+            "fees_answer": "Pris som räknas"
+          },
+          "data_description": {
+            "fees_answer": "Alla sensorer, perioder och åtgärder använder det."
           },
           "submit": "↩ Spara och gå tillbaka"
         },
@@ -709,23 +805,29 @@
           "menu_options": {
             "fees_components": "Ange avgifter och skatter nu",
             "fees_later": "Ange dem senare",
-            "fees_bare": "Använd det rena börspriset"
+            "fees_bare": "Använd det rena börspriset",
+            "fees_bare_with_vat": "Använd börspriset plus moms"
           },
           "menu_option_descriptions": {
             "fees_components": "Ha din senaste faktura och elnätsföretagets prislista till hands.",
             "fees_later": "Hemmets inställningar påminner dig tills du har gjort det.",
-            "fees_bare": "Vid fast pris, när du bara vill se när det finns mycket el."
+            "fees_bare": "Vid fast pris, när du bara vill se när det finns mycket el.",
+            "fees_bare_with_vat": "Som det rena börspriset, bara med moms."
           }
         },
         "fees_components": {
           "title": "Avgifter och skatter för {home}",
-          "description": "**Det du betalar utöver priset från din priskälla ({provider}).** Lägg till en post för varje rad på din faktura som beräknas per kWh, i {unit}. Fasta avgifter per månad eller år ska inte med. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n**Både netto och brutto fungerar.** I varje post säger **Beloppet är netto** om momsen ska läggas till.\n\n- Ingår redan i priset från din priskälla: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
+          "description": "**Det du betalar per kWh utöver börspriset.** Beloppen hittar du på din senaste faktura och i elnätsföretagets prislista. En post med ✏️ saknar fortfarande sitt belopp.\n\n{entering}{taxes}{note}",
           "data": {
-            "components": "Komponenter",
+            "supplier_components": "Elleverantör",
+            "grid_components": "Elnät och bostadsort",
+            "tax_components": "Skatter och avgifter",
             "hourly_billing": "Mitt avtal debiterar per timme"
           },
           "data_description": {
-            "components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis. Momsen är en egen komponent och räknas på varje post som är markerad för det.",
+            "supplier_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
+            "grid_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
+            "tax_components": "En post utan värde gör ingenting, medan en med värdet 0 räknas som gratis.",
             "hourly_billing": "För avtal som tar betalt för genomsnittet av varje klocktimme i stället för priset för varje kvart. Alla priser är då timmedelvärden. Avgifter som ändras inom en timme gör det fortfarande."
           },
           "submit": "Fortsätt"
@@ -8200,7 +8302,7 @@
         },
         "base": {
           "name": "Beräknas på",
-          "description": "Endast för procent på andra komponenter: vad den beräknas på. Tomt betyder delsumman av allt ovanför i listan, så dra den till rätt plats"
+          "description": "Bara för en procentsats på andra komponenter: vad den gäller. Tomt betyder delsumman av allt som står ovanför i listan. I priset du betalar räknas även listorna före: först leverantören, sedan elnätet, sedan skatterna"
         },
         "vat": {
           "name": "Beloppet är netto",
@@ -8354,14 +8456,31 @@
     },
     "fees": {
       "options": {
-        "missing": "⚠️ **Inga avgifter eller skatter är angivna, därför är alla priser för låga.** Ange dem under **Priskomponenter**.",
+        "missing": "⚠️ **Inget belopp från din elleverantör eller ditt elnätsföretag är angivet, därför är alla priser för låga.** Ange beloppen under **Priskomponenter**.",
         "high": "⚠️ **Mycket högt, kanske angivet i den mindre enheten: {entries}.** Belopp anges i {unit}, så 2,05 {subunit} på fakturan är 0,0205. Rätta dem under **Priskomponenter** eller **Inmatningspris**, eller låt dem stå om de stämmer.",
         "open": "⚠️ **Saknar belopp, därför är dina priser för låga: {entries}.** Ange beloppen under **Priskomponenter**. Det du inte betalar tar du bort eller sätter till 0.",
-        "defaults": "**Beloppen som redan är ifyllda är officiella och jämfördes med sina källor {date}. Jämför dem med din faktura.** Posterna med ✏️ fyller du i själv, för de beror på din elleverantör, ditt elnätsföretag eller din bostadsort. Så länge ett belopp saknas där är priserna för låga. Ta bort det du inte betalar.",
-        "outdated": "⚠️ **Det finns nyare officiella belopp.** Din lista har fortfarande de gamla, och bara du ändrar den. Ge den gamla posten en sista dag under **Priskomponenter** och lägg till det nya beloppet från dess första dag:\n{changes}",
-        "ended": "⚠️ **De här officiella beloppen har gått ut, och integrationen känner inte till nästa än.** De räknas tills du ändrar dem, så jämför dem med din faktura. Ge den gamla posten dagen som står här som sista dag under **Priskomponenter** och lägg till beloppet på din faktura från dagen efter. En uppdatering av integrationen kan också komma med de nya beloppen:\n{changes}",
+        "defaults": "**Listan är ifylld med de officiella beloppen**, jämförda med sina [källor]({url}) {date}. Den räknas när du har sparat den. Jämför den med din faktura och ta bort det du inte betalar.",
+        "outdated": "⚠️ **Det finns nyare officiella belopp.** Din egen skattelista har fortfarande de gamla, och bara du ändrar den. Ge den gamla posten en sista dag under **Skatter och avgifter** och lägg till det nya beloppet från dess första dag, eller slå på automatisk uppdatering där:\n{changes}",
+        "ended": "⚠️ **De här officiella beloppen har gått ut, och integrationen känner inte till nästa än.** De räknas tills du ändrar dem, så jämför dem med din faktura. Ge den gamla posten dagen som står här som sista dag under **Skatter och avgifter** och lägg till beloppet på din faktura från dagen efter:\n{changes}",
         "move": "Hemmet flyttas till {new_provider} när du har svarat. Stänger du fönstret innan dess ändras ingenting.",
-        "past": "**Belopp som har gått ut står kvar i listan med avsikt.** Priserna för de senaste dagarna beräknas med dem. Två veckor efter deras sista dag kan du ta bort dem om du inte längre tittar på äldre priser."
+        "past": "**Belopp som har gått ut står kvar i listan med avsikt.** Tidigare priser beräknas med dem. Ta bara bort dem om du inte längre tittar på de dagarna.",
+        "entering": "**Ange belopp i {unit}, inte i {subunit}:** 2,05 {subunit} på fakturan är 0,0205 {unit} här. Både netto och brutto fungerar; i varje post säger **Beloppet är netto** om momsen ska läggas till. Fasta avgifter per månad eller år ska inte med.",
+        "automatic": "**Skatter och avgifter räknas automatiskt.** De här officiella beloppen gäller i dag. De jämfördes med sina [källor]({url}) {date}; jämför dem också med din faktura:\n{amounts}",
+        "no_table": "**Integrationen känner inte till några officiella skatter och avgifter för ditt land och din valuta.** Ange dem från din faktura.",
+        "amount": "{name}: {amount}",
+        "amount_until": "{name}: {amount} till och med {end}",
+        "amount_then": "{name}: {amount} till och med {end}, därefter {following}",
+        "ended_automatic": "⚠️ **De här officiella beloppen har gått ut, och integrationen känner inte till nästa än.** De räknas fortfarande. Uppdatera integrationen och jämför beloppen med din faktura:\n{changes}",
+        "later": "⚠️ **Redan angivet för en senare dag: {entries}.** De räknas också, tills du tar bort dem.",
+        "bare": "**Just nu räknas bara börspriset**, som valt under **Rent börspris**. Dina poster finns kvar.",
+        "gross": "{name} (med moms)"
+      }
+    },
+    "fees_answer": {
+      "options": {
+        "later": "Pris med avgifter och skatter",
+        "bare": "Börspris",
+        "bare_with_vat": "Börspris plus moms"
       }
     },
     "feed_in_start": {

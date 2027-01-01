@@ -22,6 +22,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from . import conftest
+from .fees_question import enter_components
 from .test_price_forecast_source import forecast_answer
 from .test_smard import serve_smard
 from .test_smard_setup import FIRST_DAY, _connect
@@ -228,11 +229,12 @@ async def test_components_and_hourly_billing_count_as_for_published_prices(
     """The same code works both out."""
     await _turn_on(hass, entry, aioclient_mock)
 
-    await _set(
+    await enter_components(
         hass,
         entry,
-        "price_components",
-        {"components": [{"kind": "grid_fee", "value": 0.1}, {"kind": "vat", "value": 19}], "hourly_billing": True},
+        grid=[{"kind": "grid_fee", "value": 0.1}],
+        taxes=[{"kind": "vat", "value": 19}],
+        hourly=True,
     )
 
     first = _data(entry)["priceForecast"][0]
