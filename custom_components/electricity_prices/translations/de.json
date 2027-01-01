@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Entgelte und Steuern für {home}",
-        "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}{note}",
+        "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n**Trage Beträge in {unit} ein, nicht in {subunit}.** Rechnungen nennen oft die kleinere Einheit: 2,05 {subunit} auf der Rechnung sind hier 0,0205 {unit}.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}{note}",
         "data": {
           "components": "Bestandteile",
           "hourly_billing": "Mein Vertrag rechnet stündlich ab"
@@ -273,6 +273,7 @@
       "invalid_window": "Gib jedes Zeitfenster als Anfang und Ende auf vollen Viertelstunden ein, zum Beispiel 17:00-20:00.",
       "invalid_validity": "Der letzte Tag eines Eintrags liegt vor dem ersten.",
       "missing_threshold": "Die staatliche Stützung braucht den Börsenpreis, ab dem sie beginnt.",
+      "high_amounts": "Einer der Beträge ist sehr hoch. Beträge stehen in der Hauptwährung, 2,05 ct sind also 0,0205 €. Korrigiere ihn, oder sende die Seite noch einmal ab, wenn er stimmt.",
       "overlapping_components": "Zwei Einträge gleicher Art gelten zur selben Zeit, es kann aber nur einer von ihnen gelten. Gib ihnen Zeiten oder Tage, die sich nicht überschneiden."
     },
     "abort": {
@@ -619,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Preisbestandteile",
-          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n**Trage Beträge in {unit} ein, nicht in {subunit}.** Rechnungen nennen oft die kleinere Einheit: 2,05 {subunit} auf der Rechnung sind hier 0,0205 {unit}.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
           "data": {
             "components": "Bestandteile",
             "hourly_billing": "Mein Vertrag rechnet stündlich ab",
@@ -634,7 +635,7 @@
         },
         "feed_in": {
           "title": "☀️ Einspeisepreis",
-          "description": "**Was du für eine Kilowattstunde bekommst, die du einspeist**, in {unit}. {start} Füge hinzu, was den Betrag sonst noch ändert.\n\nMit den gespeicherten Einstellungen sind das gerade: {example}",
+          "description": "**Was du für eine Kilowattstunde bekommst, die du einspeist**, in {unit}. {start} Füge hinzu, was den Betrag sonst noch ändert.\n\n**Trage Beträge in {unit} ein, nicht in {subunit}.** Rechnungen nennen oft die kleinere Einheit: 2,05 {subunit} auf der Rechnung sind hier 0,0205 {unit}.\n\nMit den gespeicherten Einstellungen sind das gerade: {example}",
           "data": {
             "enabled": "Ich speise Strom ins Netz ein",
             "components": "Bestandteile",
@@ -714,7 +715,7 @@
         },
         "fees_components": {
           "title": "Entgelte und Steuern für {home}",
-          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}{note}",
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n**Trage Beträge in {unit} ein, nicht in {subunit}.** Rechnungen nennen oft die kleinere Einheit: 2,05 {subunit} auf der Rechnung sind hier 0,0205 {unit}.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}{note}",
           "data": {
             "components": "Bestandteile",
             "hourly_billing": "Mein Vertrag rechnet stündlich ab"
@@ -837,6 +838,7 @@
         "invalid_window": "Gib jedes Zeitfenster als Anfang und Ende auf vollen Viertelstunden ein, zum Beispiel 17:00-20:00.",
         "invalid_validity": "Der letzte Tag eines Eintrags liegt vor dem ersten.",
         "missing_threshold": "Die staatliche Stützung braucht den Börsenpreis, ab dem sie beginnt.",
+        "high_amounts": "Einer der Beträge ist sehr hoch. Beträge stehen in der Hauptwährung, 2,05 ct sind also 0,0205 €. Korrigiere ihn, oder sende die Seite noch einmal ab, wenn er stimmt.",
         "overlapping_components": "Zwei Einträge gleicher Art gelten zur selben Zeit, es kann aber nur einer von ihnen gelten. Gib ihnen Zeiten oder Tage, die sich nicht überschneiden.",
         "missing_fixed_price": "{provider} nennt keinen Börsenpreis. Füge eine feste Vergütung mit einem Wert hinzu oder schalte den Einspeisepreis aus.",
         "empty_fixed_price": "Gib den Wert der festen Vergütung ein, oder lösche den Eintrag, wenn du den Börsenpreis bekommst.",
@@ -8186,7 +8188,7 @@
         },
         "value": {
           "name": "Wert",
-          "description": "Je kWh in der oben genannten Einheit. Bei Prozentsätzen, Stützung und Mehrwertsteuer in Prozent"
+          "description": "Je kWh in der Hauptwährung, zum Beispiel 0,0205 € für 2,05 ct. Bei Prozentsätzen, Stützung und Mehrwertsteuer in Prozent"
         },
         "threshold": {
           "name": "Beginnt über",
@@ -8349,6 +8351,7 @@
     "fees": {
       "options": {
         "missing": "⚠️ **Es sind keine Entgelte und Steuern eingetragen, deshalb sind alle Preise zu niedrig.** Trage sie unter **Preisbestandteile** ein.",
+        "high": "⚠️ **Sehr hoch, vielleicht in der kleineren Einheit eingetragen: {entries}.** Beträge stehen in {unit}, 2,05 {subunit} auf der Rechnung sind also 0,0205. Korrigiere sie unter **Preisbestandteile** oder **Einspeisepreis**, oder lass sie stehen, wenn sie stimmen.",
         "open": "⚠️ **Noch ohne Betrag, deshalb sind deine Preise zu niedrig: {entries}.** Trage die Beträge unter **Preisbestandteile** ein. Was du nicht bezahlst, löschst du oder setzt es auf 0.",
         "defaults": "**Die schon eingetragenen Beträge sind amtlich, abgeglichen mit ihren Quellen am {date}. Vergleiche sie mit deiner Rechnung.** Was von deinem Stromanbieter, deinem Netzbetreiber oder deinem Wohnort abhängt, hat noch keinen Wert. Solange er fehlt, sind die Preise zu niedrig. Lösche, was du nicht bezahlst.",
         "outdated": "⚠️ **Es gibt neuere amtliche Beträge.** In deiner Liste stehen noch die älteren, und nur du änderst sie. Gib unter **Preisbestandteile** dem alten Eintrag einen letzten Tag und trage den neuen Betrag ab seinem ersten Tag ein:\n{changes}",

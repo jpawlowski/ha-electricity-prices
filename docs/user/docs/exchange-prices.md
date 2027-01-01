@@ -76,7 +76,7 @@ The exchange price comes without fees and taxes. So the setup ends with a questi
 
 **Without your fees, all prices are too low**, and percentages and price levels swing far more than what you pay.
 
-**Example for Germany in 2026:** 7.5 ct for margin, tax and levies, 8 ct grid fee and 19 % VAT turn an exchange price of 10 ct into 30.35 ct per kWh.
+**Example for Germany in 2026:** 0.075 € for margin, tax and levies, 0.08 € grid fee and 19 % VAT turn an exchange price of 0.10 € into 0.3035 € per kWh. You enter all amounts in €, also where the sensors show cents.
 
 ## Price levels
 

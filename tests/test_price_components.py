@@ -336,21 +336,27 @@ def test_entries_are_named_after_what_they_are() -> None:
             "months": ["10", "11", "12", "1", "2", "3"],
         }
     ]
-    assert [entry["name"] for entry in to_form(stored, 100, TEXTS)] == ["Grid fee, 17:00-21:00, Sat – Mon, Oct – Mar"]
+    assert [entry["name"] for entry in to_form(stored, TEXTS)] == ["Grid fee, 17:00-21:00, Sat – Mon, Oct – Mar"]
 
 
 @pytest.mark.unit
-def test_the_form_converts_amounts_and_forgets_automatic_names() -> None:
-    """Percentages are the same in every unit. A name the user gave stays."""
+def test_the_form_keeps_amounts_and_forgets_automatic_names() -> None:
+    """However small they are. A name the user gave stays."""
     stored = [
         {"vat": True, "kind": "support", "value": 90, "threshold": 0.79},
         {"vat": False, "kind": "grid_fee", "value": 0.0815, "name": "Grid fee, Elvia"},
+        {"vat": True, "kind": "grid_fee", "value": 0.000071},
     ]
 
-    shown = to_form(stored, 100, TEXTS)
+    shown = to_form(stored, TEXTS)
 
-    assert [(entry["value"], entry.get("threshold")) for entry in shown] == [(90, 79), (8.15, None)]
-    assert from_form(shown, 100, TEXTS, stored) == stored
+    assert [(entry["value"], entry.get("threshold")) for entry in shown] == [
+        (90, 0.79),
+        (0.0815, None),
+        (0.000071, None),
+    ]
+    assert shown[2]["name"] == "Grid fee"
+    assert from_form(shown, TEXTS, stored) == stored
 
 
 @pytest.mark.unit

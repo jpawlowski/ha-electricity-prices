@@ -14,7 +14,7 @@ If you get nothing for what you feed in, as is common with a balcony power plant
 
 ## What you get
 
-The feed-in price starts from the exchange price. A **fixed payment** takes its place, and with a source that does not tell the exchange price, such as [Octopus Energy Germany](octopus-germany.md), you need one. Add entries for everything else, in the same way as for the [price components](price-components.md), also limited to times, days or dates.
+The feed-in price starts from the exchange price. A **fixed payment** takes its place, and with a source that does not tell the exchange price, such as [Octopus Energy Germany](octopus-germany.md), you need one. Add entries for everything else, in the same way as for the [price components](price-components.md), also limited to times, days or dates. Amounts are in the main unit of your currency: a payment of 7.78 ct is `0.0778`, see [Amounts are in euro or kroner, not in cents](price-components.md#amounts-are-in-euro-or-kroner-not-in-cents).
 
 If your [Energy dashboard](https://www.home-assistant.io/docs/energy/) counts a fixed amount for the return to the grid, the page already contains it as a fixed payment the first time you open it. Compare it with your contract.
 

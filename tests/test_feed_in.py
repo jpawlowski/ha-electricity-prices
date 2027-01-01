@@ -122,7 +122,7 @@ async def test_the_entities_come_and_go_with_the_setting(hass: HomeAssistant, en
     """5 ct at the exchange from noon to one, 10 ct otherwise; 6 ct are deducted, so feeding in costs 1 ct now."""
     assert _states(hass, entry) == {}
 
-    result = await _save(hass, entry, enabled=True, components=[{"kind": "margin", "value": 6}])
+    result = await _save(hass, entry, enabled=True, components=[{"kind": "margin", "value": 0.06}])
     assert result["type"] is FlowResultType.MENU
 
     states = _states(hass, entry)
@@ -164,7 +164,7 @@ async def test_actions_can_look_for_the_feed_in_price(hass: HomeAssistant, entry
 
     with pytest.raises(ServiceValidationError, match="no feed-in price"):
         await find("find_most_expensive_block")
-    await _save(hass, entry, enabled=True, components=[{"kind": "bonus", "value": 1}])
+    await _save(hass, entry, enabled=True, components=[{"kind": "bonus", "value": 0.01}])
 
     block = await find("find_most_expensive_block")
     assert (block["price_type"], block["window"]["price_mean"]) == ("feed_in", 11.0)
@@ -230,7 +230,7 @@ async def test_one_change_is_one_reload(
 
     await _save(hass, entry, enabled=True, components=[])
     assert schedule.call_count == 1
-    await _save(hass, entry, enabled=True, components=[{"kind": "bonus", "value": 1}])
+    await _save(hass, entry, enabled=True, components=[{"kind": "bonus", "value": 0.01}])
     assert schedule.call_count == 1, "another amount needs none"
     state = hass.states.get("sensor.germany_and_luxembourg_feed_in_price")
     assert state is not None
@@ -243,9 +243,9 @@ async def test_a_source_without_exchange_prices_needs_a_fixed_payment(
     hass: HomeAssistant, octopus_entry: ConfigEntry
 ) -> None:
     """Octopus only tells what the customer pays."""
-    result = await _save(hass, octopus_entry, enabled=True, components=[{"kind": "bonus", "value": 1}])
+    result = await _save(hass, octopus_entry, enabled=True, components=[{"kind": "bonus", "value": 0.01}])
     assert result["errors"] == {"base": "missing_fixed_price"}
 
-    await _save(hass, octopus_entry, enabled=True, components=[{"kind": "fixed_energy", "value": 7.78, "vat": False}])
+    await _save(hass, octopus_entry, enabled=True, components=[{"kind": "fixed_energy", "value": 0.0778, "vat": False}])
     states = _states(hass, octopus_entry)
     assert (float(states["feed_in_price"]), float(states["feed_in_difference"])) == (7.78, 6.5)

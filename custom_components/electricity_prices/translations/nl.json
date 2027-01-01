@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Heffingen en belastingen voor {home}",
-        "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
+        "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
         "data": {
           "components": "Onderdelen",
           "hourly_billing": "Mijn contract rekent per uur af"
@@ -273,6 +273,7 @@
       "invalid_window": "Voer elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
       "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
       "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
+      "high_amounts": "Een van de bedragen is erg hoog. Bedragen staan in de hoofdeenheid van je valuta, dus 2,05 ct is € 0,0205. Verbeter het, of verzend de pagina nog een keer als het klopt.",
       "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen."
     },
     "abort": {
@@ -619,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af",
@@ -634,7 +635,7 @@
         },
         "feed_in": {
           "title": "☀️ Terugleverprijs",
-          "description": "**Wat je krijgt voor een kilowattuur die je teruglevert**, in {unit}. {start} Voeg toe wat het bedrag verder verandert.\n\nMet de opgeslagen instellingen is dat nu: {example}",
+          "description": "**Wat je krijgt voor een kilowattuur die je teruglevert**, in {unit}. {start} Voeg toe wat het bedrag verder verandert.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\nMet de opgeslagen instellingen is dat nu: {example}",
           "data": {
             "enabled": "Ik lever stroom terug aan het net",
             "components": "Onderdelen",
@@ -714,7 +715,7 @@
         },
         "fees_components": {
           "title": "Heffingen en belastingen voor {home}",
-          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n**Vul bedragen in {unit} in, niet in {subunit}.** Rekeningen gebruiken vaak de kleinere eenheid: 2,05 {subunit} op de rekening is hier 0,0205 {unit}.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af"
@@ -837,6 +838,7 @@
         "invalid_window": "Voer elk tijdvak in als begin en einde op hele kwartieren, bijvoorbeeld 17:00-20:00.",
         "invalid_validity": "De laatste dag van een regel ligt voor de eerste.",
         "missing_threshold": "De overheidssteun heeft de beursprijs nodig waarboven die begint.",
+        "high_amounts": "Een van de bedragen is erg hoog. Bedragen staan in de hoofdeenheid van je valuta, dus 2,05 ct is € 0,0205. Verbeter het, of verzend de pagina nog een keer als het klopt.",
         "overlapping_components": "Twee regels met hetzelfde soort gelden tegelijk, maar er kan er maar één gelden. Geef ze tijden of datums die elkaar niet overlappen.",
         "missing_fixed_price": "{provider} geeft de beursprijs niet door. Voeg een vaste vergoeding met een waarde toe of zet de terugleverprijs uit.",
         "empty_fixed_price": "Voer de waarde van de vaste vergoeding in, of verwijder de regel als je de beursprijs krijgt.",
@@ -8186,7 +8188,7 @@
         },
         "value": {
           "name": "Waarde",
-          "description": "Per kWh in de eenheid hierboven. Voor percentages, overheidssteun en btw in procent"
+          "description": "Per kWh in de hoofdeenheid van je valuta, bijvoorbeeld € 0,0205 voor 2,05 ct. Voor percentages, overheidssteun en btw in procent"
         },
         "threshold": {
           "name": "Begint boven",
@@ -8349,6 +8351,7 @@
     "fees": {
       "options": {
         "missing": "⚠️ **Er zijn geen heffingen en belastingen ingevuld, daarom zijn alle prijzen te laag.** Vul ze in onder **Prijsonderdelen**.",
+        "high": "⚠️ **Erg hoog, misschien in de kleinere eenheid ingevuld: {entries}.** Bedragen staan in {unit}, dus 2,05 {subunit} op de rekening is 0,0205. Verbeter ze onder **Prijsonderdelen** of **Terugleverprijs**, of laat ze staan als ze kloppen.",
         "open": "⚠️ **Nog zonder bedrag, daarom zijn je prijzen te laag: {entries}.** Vul de bedragen in onder **Prijsonderdelen**. Wat je niet betaalt, verwijder je of zet je op 0.",
         "defaults": "**De bedragen die al zijn ingevuld, zijn officieel en op {date} met hun bronnen vergeleken. Vergelijk ze met je rekening.** Wat van je leverancier, je netbeheerder of je woonplaats afhangt, heeft nog geen waarde. Zolang die ontbreekt, zijn de prijzen te laag. Verwijder wat je niet betaalt.",
         "outdated": "⚠️ **Er zijn nieuwere officiële bedragen.** In je lijst staan nog de oude, en alleen jij wijzigt die. Geef onder **Prijsonderdelen** de oude regel een laatste dag en voeg het nieuwe bedrag toe vanaf de eerste dag:\n{changes}",

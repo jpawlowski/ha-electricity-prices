@@ -26,7 +26,7 @@ from .test_smard import serve_smard
 pytestmark = [pytest.mark.integration, pytest.mark.freeze_time("2026-12-29T11:05:00+00:00")]
 
 CHOICES = ["fees_components", "fees_later", "fees_bare"]
-GRID_FEE = {"kind": "grid_fee", "value": 10, "vat": True}
+GRID_FEE = {"kind": "grid_fee", "value": 0.1, "vat": True}
 VAT = {"kind": "vat", "value": 19}
 TRANSLATIONS = Path(__file__).parents[1] / "custom_components" / DOMAIN / "translations"
 MISTAKES = [
@@ -108,11 +108,19 @@ async def test_entering_them_now(hass: HomeAssistant) -> None:
     """The form is that of the home's settings, prefilled for the country, checked, and without an example."""
     result = await _choose(hass, await _setup(hass, "DE-LU"), "fees_components")
     assert result["step_id"] == "fees_components"
-    assert set(result["description_placeholders"]) == {"home", "provider", "unit", "included", "note", "defaults"}
+    assert set(result["description_placeholders"]) == {
+        "home",
+        "provider",
+        "unit",
+        "included",
+        "note",
+        "defaults",
+        "subunit",
+    }
     components, _ = result["data_schema"].schema
     filled = components.description["suggested_value"]
     assert list(dict.fromkeys(part["kind"] for part in filled)) == ["margin", "grid_fee", "energy_tax", "levy", "vat"]
-    assert {part.get("value") for part in filled if part["kind"] == "energy_tax"} == {2.05, 0.1}
+    assert {part.get("value") for part in filled if part["kind"] == "energy_tax"} == {0.0205, 0.001}
 
     result = dict(
         await hass.config_entries.flow.async_configure(
@@ -196,6 +204,23 @@ async def test_official_amounts_do_not_hide_what_is_missing(hass: HomeAssistant)
     assert _options(entry)[0][CONF_FEES_ANSWER] == "bare"
 
 
+async def test_an_amount_in_cents_is_noticed(hass: HomeAssistant) -> None:
+    """The setup asks once and takes it the second time; the settings take it at once and name it."""
+    cents = {"components": [{**GRID_FEE, "value": 8.15}, VAT], CONF_HOURLY_BILLING: False}
+    flow = hass.config_entries.flow
+    result = await _choose(hass, await _setup(hass, "DE-LU"), "fees_components")
+    result = await flow.async_configure(result["flow_id"], cents)
+    assert result["errors"] == {"base": "high_amounts"}
+    assert all("high_amounts" in texts for texts in _texts("config", "error"))
+    assert all("high_amounts" in texts for texts in _texts("config_subentries", "home", "error"))
+    entry = await _created(hass, dict(await flow.async_configure(result["flow_id"], cents)))
+    assert "Grid fee (8.15 €/kWh)" in await _hint(hass, entry)
+
+    assert await _save_components(hass, entry, {**GRID_FEE, "value": 0.0815}, VAT) == ""
+    assert "Grid fee (20.5 €/kWh)" in await _save_components(hass, entry, {**GRID_FEE, "value": 20.5}, VAT)
+    assert _options(entry)[0][CONF_PRICE_COMPONENTS][0]["value"] == 20.5
+
+
 async def test_a_home_in_luxembourg_gets_the_amounts_of_luxembourg(hass: HomeAssistant) -> None:
     """It shares the price zone with Germany, and nothing else."""
     hass.config.country = "LU"
@@ -203,7 +228,7 @@ async def test_a_home_in_luxembourg_gets_the_amounts_of_luxembourg(hass: HomeAss
     components, _ = result["data_schema"].schema
     filled = components.description["suggested_value"]
 
-    assert [part["value"] for part in filled if part["kind"] in ("levy", "vat")] == [-3.71, 8]
+    assert [part["value"] for part in filled if part["kind"] in ("levy", "vat")] == [-0.0371, 8]
 
 
 async def test_each_of_several_zones_is_asked_about(hass: HomeAssistant) -> None:

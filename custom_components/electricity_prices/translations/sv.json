@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Avgifter och skatter för {home}",
-        "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
+        "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
         "data": {
           "components": "Komponenter",
           "hourly_billing": "Mitt avtal debiterar per timme"
@@ -273,6 +273,7 @@
       "invalid_window": "Ange varje tidsfönster som start och slut på hela kvartar, till exempel 17:00-20:00.",
       "invalid_validity": "Den sista dagen för en post ligger före den första.",
       "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
+      "high_amounts": "Ett av beloppen är mycket högt. Belopp anges i valutans huvudenhet, så 2,05 öre är 0,0205 kr. Rätta det, eller skicka sidan en gång till om det stämmer.",
       "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar."
     },
     "abort": {
@@ -619,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
+          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}\n\nMed de sparade posterna är ditt pris just nu:\n\n{example}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Mitt avtal debiterar per timme",
@@ -634,7 +635,7 @@
         },
         "feed_in": {
           "title": "☀️ Inmatningspris",
-          "description": "**Vad du får för en kilowattimme som du matar in på nätet**, i {unit}. {start} Lägg till det som i övrigt ändrar beloppet.\n\nMed de sparade inställningarna är det just nu: {example}",
+          "description": "**Vad du får för en kilowattimme som du matar in på nätet**, i {unit}. {start} Lägg till det som i övrigt ändrar beloppet.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\nMed de sparade inställningarna är det just nu: {example}",
           "data": {
             "enabled": "Jag matar in el på nätet",
             "components": "Komponenter",
@@ -714,7 +715,7 @@
         },
         "fees_components": {
           "title": "Avgifter och skatter för {home}",
-          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
+          "description": "**Det du betalar som {provider} inte räknar med.** Lägg till en post för varje rad på din faktura, i {unit}. Välj en post för att ändra den. Beloppen per kWh hittar du på din senaste faktura och i elnätsföretagets prislista.\n\n**Ange belopp i {unit}, inte i {subunit}.** Fakturor använder ofta den mindre enheten: 2,05 {subunit} på fakturan är 0,0205 {unit} här.\n\n- {provider} räknar redan med: {included}. Poster av dessa typer räknas inte, utom moms på det du lägger till.\n- För belopp som beror på tiden lägger du till posten en gång till med samma typ och begränsar den till sina tider. Så länge den gäller ersätter den den allmänna posten av den typen.{defaults}{note}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Mitt avtal debiterar per timme"
@@ -837,6 +838,7 @@
         "invalid_window": "Ange varje tidsfönster som start och slut på hela kvartar, till exempel 17:00-20:00.",
         "invalid_validity": "Den sista dagen för en post ligger före den första.",
         "missing_threshold": "Det statliga stödet behöver börspriset som det börjar över.",
+        "high_amounts": "Ett av beloppen är mycket högt. Belopp anges i valutans huvudenhet, så 2,05 öre är 0,0205 kr. Rätta det, eller skicka sidan en gång till om det stämmer.",
         "overlapping_components": "Två poster med samma typ gäller samtidigt, men bara en av dem kan göra det. Ge dem tider eller datum som inte överlappar.",
         "missing_fixed_price": "{provider} anger inte börspriset. Lägg till en fast ersättning med ett värde eller stäng av inmatningspriset.",
         "empty_fixed_price": "Ange värdet för den fasta ersättningen, eller ta bort posten om du får börspriset.",
@@ -8186,7 +8188,7 @@
         },
         "value": {
           "name": "Värde",
-          "description": "Per kWh i enheten ovan. För procentsatser, statligt stöd och moms i procent"
+          "description": "Per kWh i valutans huvudenhet, till exempel 0,0205 kr för 2,05 öre. För procentsatser, statligt stöd och moms i procent"
         },
         "threshold": {
           "name": "Börjar över",
@@ -8349,6 +8351,7 @@
     "fees": {
       "options": {
         "missing": "⚠️ **Inga avgifter eller skatter är angivna, därför är alla priser för låga.** Ange dem under **Priskomponenter**.",
+        "high": "⚠️ **Mycket högt, kanske angivet i den mindre enheten: {entries}.** Belopp anges i {unit}, så 2,05 {subunit} på fakturan är 0,0205. Rätta dem under **Priskomponenter** eller **Inmatningspris**, eller låt dem stå om de stämmer.",
         "open": "⚠️ **Saknar belopp, därför är dina priser för låga: {entries}.** Ange beloppen under **Priskomponenter**. Det du inte betalar tar du bort eller sätter till 0.",
         "defaults": "**Beloppen som redan är ifyllda är officiella och jämfördes med sina källor {date}. Jämför dem med din faktura.** Det som beror på din elleverantör, ditt elnätsföretag eller din bostadsort har inget värde än. Så länge det saknas är priserna för låga. Ta bort det du inte betalar.",
         "outdated": "⚠️ **Det finns nyare officiella belopp.** Din lista har fortfarande de gamla, och bara du ändrar den. Ge den gamla posten en sista dag under **Priskomponenter** och lägg till det nya beloppet från dess första dag:\n{changes}",

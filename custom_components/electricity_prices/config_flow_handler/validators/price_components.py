@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, Any
 
 from custom_components.electricity_prices.logic.price.components import (
+    PERCENT_KINDS,
     ElectricityPricesComponent,
     ElectricityPricesComponentKind,
     find_overlap,
@@ -10,6 +11,30 @@ from custom_components.electricity_prices.logic.price.components import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+
+
+# Per kWh in the main unit of the currency. No single item of a bill comes near it, while most amounts in cents do
+_HIGH_AMOUNT = {"CZK": 12, "DKK": 5, "HUF": 200, "NOK": 5, "PLN": 2, "RON": 2.5, "SEK": 5}
+_HIGH_AMOUNT_ELSEWHERE = 0.5
+
+
+def find_high_amounts(components: Iterable[Mapping[str, Any]], currency: str) -> list[tuple[Mapping[str, Any], float]]:
+    """
+    Return the components with an amount too high for a bill, most likely entered in cents, each with that amount.
+
+    Args:
+        components: The stored components.
+        currency: ISO 4217 code of their amounts.
+
+    """
+    limit = _HIGH_AMOUNT.get(currency, _HIGH_AMOUNT_ELSEWHERE)
+    result = []
+    for component in components:
+        amounts = [component.get("threshold"), None if component["kind"] in PERCENT_KINDS else component.get("value")]
+        highest = max((abs(float(amount)) for amount in amounts if amount is not None), default=0.0)
+        if highest > limit:
+            result.append((component, highest))
+    return result
 
 
 def has_empty_fixed_price(components: Iterable[Mapping[str, Any]]) -> bool:

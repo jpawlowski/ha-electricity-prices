@@ -12,7 +12,6 @@ from custom_components.electricity_prices.logic.price.components import (
     BASE_KINDS,
     EXCHANGE_KINDS,
     FEED_IN_KINDS,
-    PERCENT_KINDS,
     ElectricityPricesComponentKind,
 )
 from homeassistant.helpers.selector import (
@@ -111,7 +110,7 @@ def get_price_components_schema(
     Return the form for what the household pays.
 
     Args:
-        entered: The components in the units of the form, see `to_form()`.
+        entered: The components for the form, see `to_form()`.
         hourly: Whether the contract bills by the hour.
         has_exchange_price: Whether the source tells the price at the exchange, which some kinds need.
         texts: The `selector` translations of the integration.
@@ -138,7 +137,7 @@ def get_feed_in_schema(
 
     Args:
         stored: The settings of the feed-in price.
-        entered: Its components in the units of the form.
+        entered: Its components for the form.
         has_exchange_price: Whether the source tells the price at the exchange.
         texts: The `selector` translations of the integration.
 
@@ -211,27 +210,25 @@ def _component_list(
 
 
 def to_form(
-    stored: Iterable[Mapping[str, Any]], display_factor: int, texts: Mapping[str, str], kinds: str = PRICE_KINDS
+    stored: Iterable[Mapping[str, Any]], texts: Mapping[str, str], kinds: str = PRICE_KINDS
 ) -> list[dict[str, Any]]:
-    """Return stored components with their amounts in the display unit, each with a name."""
-    return [{"name": automatic_name(part, texts, kinds), **_convert(part, display_factor)} for part in stored]
+    """Return stored components for the form, each with a name. Their amounts stay in the main unit of the currency."""
+    return [{"name": automatic_name(part, texts, kinds), **part} for part in stored]
 
 
 def from_form(
     entered: Iterable[Mapping[str, Any]],
-    display_factor: int,
     texts: Mapping[str, str],
     stored: Iterable[Mapping[str, Any]],
     kinds: str = PRICE_KINDS,
 ) -> list[dict[str, Any]]:
     """
-    Return entered components with their amounts in the base unit of the currency, without what was left empty.
+    Return entered components the way they are stored, without what was left empty.
 
     An automatic name is not stored, so it follows what the user changes about the entry.
 
     Args:
         entered: The components as the form returns them.
-        display_factor: How many display units one base unit has.
         texts: The `selector` translations of the integration.
         stored: The components the form was opened with, whose automatic names it returns.
         kinds: The selector with the names of the kinds.
@@ -245,11 +242,5 @@ def from_form(
             kept["windows"] = [text for text in kept["windows"] if text.strip()]
         if kept.get("name") in {*shown, automatic_name(kept, texts, kinds)}:
             del kept["name"]
-        result.append(_convert({"vat": True, **kept}, 1 / display_factor))
+        result.append({"vat": True, **kept})
     return result
-
-
-def _convert(component: Mapping[str, Any], factor: float) -> dict[str, Any]:
-    """Multiply the amounts of a component; a percentage stays what it is."""
-    amounts: Collection[str] = ("threshold",) if component["kind"] in PERCENT_KINDS else ("value", "threshold")
-    return {key: round(float(value) * factor, 8) if key in amounts else value for key, value in component.items()}

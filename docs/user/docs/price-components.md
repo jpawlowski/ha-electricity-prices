@@ -36,7 +36,7 @@ The amounts filled in are official ones, and the page says when they were last c
 |-------|---------|
 | **Type** | What the entry is, see below |
 | **Name** | Optional. Without one, the entry is named after its type and times |
-| **Value** | The amount per kWh, in the unit you chose under [Currency Display](config-currency.md). For some types in percent |
+| **Value** | The amount per kWh in the main unit of your currency, such as €/kWh or kr/kWh. For some types in percent |
 | **Add VAT** | On for net amounts. Turn it off if the amount already contains VAT. It only matters for amounts, not for percentages |
 | **Time windows**, **Days of the week**, **Months** | Limits the entry to these times. Empty means always |
 | **First day**, **Last day** | When the amount is valid. Empty means no limit |
@@ -56,6 +56,18 @@ The types that refer to the exchange price are only offered if your source tells
 Monthly fees do not belong here: they do not change with the time of day.
 
 A change applies at once, also to the prices of the past days.
+
+### Amounts are in euro or kroner, not in cents
+
+You always enter amounts in the main unit of your currency: €/kWh, kr/kWh, CHF/kWh and so on. The setting under [Currency Display](config-currency.md) does not change that; it only says how the sensors show prices. Bills and price sheets often state cents, øre or prices per MWh:
+
+| On the bill | What you enter |
+|-------------|----------------|
+| 2.05 ct/kWh | 0.0205 |
+| 36.2 öre/kWh | 0.362 |
+| 20.50 €/MWh | 0.0205 |
+
+If an amount is so high that it was most likely entered in cents, the integration asks: the setup shows the page once more, and submitting it again keeps the amount. Later, the settings of the home name the entry, but save it all the same. The limit is 0.50 per kWh in euro and Swiss francs, 5 in Danish, Norwegian and Swedish kroner, 2 in złoty, 12 in Czech koruna, 200 in forint and 2.50 in lei. It cannot find every mistake: 0.45 is low enough to be an amount in euro.
 
 ## Where to find your amounts
 
@@ -82,16 +94,16 @@ Add the component a second time with the same type and limit it. While the limit
 
 | Type | Value | Time windows | Days of the week |
 |------|-------|--------------|------------------|
-| Grid fee | 21 øre | | |
-| Grid fee | 29 øre | `06:00-22:00` | Monday to Friday |
+| Grid fee | 0.21 kr | | |
+| Grid fee | 0.29 kr | `06:00-22:00` | Monday to Friday |
 
 **Example: module 3 of § 14a EnWG in Germany**, with windows in two quarters:
 
 | Type | Value | Time windows | Months |
 |------|-------|--------------|--------|
-| Grid fee | 8 ct | | |
-| Grid fee | 1.5 ct | `00:00-06:00` | January to March, October to December |
-| Grid fee | 13 ct | `17:00-20:00` | January to March, October to December |
+| Grid fee | 0.08 € | | |
+| Grid fee | 0.015 € | `00:00-06:00` | January to March, October to December |
+| Grid fee | 0.13 € | `17:00-20:00` | January to March, October to December |
 
 - A window can cross midnight (`22:00-06:00`) and starts and ends on a full quarter hour. `24:00` is the end of the day.
 - Times are in the time zone of the home and follow daylight saving time.
@@ -106,7 +118,7 @@ Some charges are a share of other items on the bill. Use the type **Percentage o
 
 | Type | Value | Based on |
 |------|-------|----------|
-| Grid fee | 8 ct | |
+| Grid fee | 0.08 € | |
 | Percentage on other components | 7 % | Grid fee |
 
 Leave **Based on** empty for the subtotal of everything **above** the entry in the list, the energy included. Drag the entry to its place.
@@ -115,8 +127,8 @@ Leave **Based on** empty for the subtotal of everything **above** the entry in t
 
 | Type | Value | Based on |
 |------|-------|----------|
-| Supplier margin | 1 ct | |
-| Grid fee | 3 ct | |
+| Supplier margin | 0.01 € | |
+| Grid fee | 0.03 € | |
 | Percentage on other components | 5.1127 % | |
 | VAT | 21 % | |
 
@@ -142,8 +154,8 @@ Of VAT, state support, a fixed price and a margin in percent, only one can apply
 
 | Type | Value | First day | Last day |
 |------|-------|-----------|----------|
-| Electricity tax | 2.05 ct | | 2026-12-31 |
-| Electricity tax | 0.1 ct | 2027-01-01 | 2027-12-31 |
+| Electricity tax | 0.0205 € | | 2026-12-31 |
+| Electricity tax | 0.001 € | 2027-01-01 | 2027-12-31 |
 
 ### When an official amount changes
 

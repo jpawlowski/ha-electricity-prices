@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Self
 import probatio
 
 from custom_components.electricity_prices.const import (
+    CONF_FEED_IN,
     CONF_FEES_ANSWER,
     CONF_HOME,
     CONF_HOURLY_BILLING,
@@ -23,7 +24,6 @@ from custom_components.electricity_prices.const import (
     format_price_unit_base,
     format_price_unit_subunit,
     get_default_currency_for_country,
-    get_display_unit_factor,
 )
 from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponent,
@@ -45,12 +45,14 @@ from homeassistant.util import dt as dt_util
 from .schemas.price_components import (
     CONF_BARE_PRICE,
     CONF_COMPONENTS,
+    FEED_IN_KINDS_LABELS,
+    PRICE_KINDS,
     from_form,
     get_price_components_schema,
     kind_label,
     to_form,
 )
-from .validators import validate_price_components
+from .validators import find_high_amounts, validate_price_components
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -120,13 +122,12 @@ def price_components_page(
         with_switch: Whether the page also shows and sets that the bare price is wanted.
 
     """
-    display_factor = get_display_unit_factor(options)
     saved = options.get(CONF_PRICE_COMPONENTS)
     # Where the source leaves the fees out, an empty list means that none were entered yet
     prefilled = saved is None or (not saved and lacks_fees(basis))
     if saved is None or prefilled:
         saved = get_component_template(place.country, place.zone, place.currency, basis.includes, dt_util.now().date())
-    entered = to_form(saved, display_factor, texts)
+    entered = to_form(saved, texts)
     hourly = bool(options.get(CONF_HOURLY_BILLING))
     bare = options.get(CONF_FEES_ANSWER) == FEES_BARE if with_switch else None
     errors: dict[str, str] = {}
@@ -135,11 +136,9 @@ def price_components_page(
     if user_input is not None:
         entered = user_input.get(CONF_COMPONENTS) or []
         hourly = user_input[CONF_HOURLY_BILLING]
-        components = from_form(entered, display_factor, texts, saved)
+        components = from_form(entered, texts, saved)
         # Who wants the bare price and has not touched the list did not enter what it was filled with
-        untouched = prefilled and components == from_form(
-            to_form(saved, display_factor, texts), display_factor, texts, saved
-        )
+        untouched = prefilled and components == from_form(to_form(saved, texts), texts, saved)
         if untouched and with_switch and user_input.get(CONF_BARE_PRICE):
             components = []
         if error := validate_price_components(components):
@@ -155,7 +154,7 @@ def price_components_page(
     parts = [kind_label(texts, kind) for kind in ElectricityPricesComponentKind if kind in basis.includes]
     included = ", ".join(parts) or texts[f"{notes}.nothing"]
     if not prefilled:
-        defaults = new_amounts_hint(saved, place, options, texts)
+        defaults = new_amounts_hint(saved, place, texts)
     elif any(part.get("value") is not None for part in saved):
         defaults = texts[f"component.{DOMAIN}.selector.fees.options.defaults"].format(
             date=MARKETS[place.country or ""].checked.isoformat()
@@ -169,7 +168,7 @@ def price_components_page(
         ),
         errors=errors,
         placeholders={
-            "unit": _price_unit(place.currency, display_factor),
+            **unit_placeholders(place.currency),
             "defaults": f"\n\n{defaults}" if defaults else "",
             "included": included if basis.confirmed else f"{included} {texts[f'{notes}.unconfirmed']}",
         },
@@ -195,7 +194,8 @@ def fees_hint(
     """
     Return what the user should know about the fees of a home, or an empty text.
 
-    That is fees that are missing, as a whole or one by one, and official amounts that changed since they were entered.
+    That is fees that are missing, as a whole or one by one, official amounts that changed since they were entered, and
+    amounts so high that they were most likely entered in cents, also those of the feed-in price.
 
     Args:
         options: The settings of the home.
@@ -204,17 +204,26 @@ def fees_hint(
         texts: The `selector` translations of the integration.
 
     """
-    if options.get(CONF_FEES_ANSWER) == FEES_BARE:
-        return ""
     hints = f"component.{DOMAIN}.selector.fees.options"
-    if fees_missing(options, basis):
-        return texts[f"{hints}.missing"]
     components = options.get(CONF_PRICE_COMPONENTS) or []
+    feed_in = (options.get(CONF_FEED_IN) or {}).get("components") or []
+    high = [
+        f"{entry.get('name') or kind_label(texts, entry['kind'], kinds)} ({format_amount(amount, place.currency)})"
+        for entries, kinds in ((components, PRICE_KINDS), (feed_in, FEED_IN_KINDS_LABELS))
+        for entry, amount in find_high_amounts(entries, place.currency)
+    ]
     result = []
+    if high:
+        result.append(texts[f"{hints}.high"].format(entries=", ".join(high), **unit_placeholders(place.currency)))
+    if options.get(CONF_FEES_ANSWER) == FEES_BARE:
+        return "\n\n".join(result)
+    if fees_missing(options, basis):
+        result.append(texts[f"{hints}.missing"])
+        return "\n\n".join(result)
     if lacks_fees(basis) and (waiting := find_open_entries(components, basis.includes)):
         names = dict.fromkeys(entry.get("name") or kind_label(texts, entry["kind"]) for entry in waiting)
         result.append(texts[f"{hints}.open"].format(entries=", ".join(names)))
-    if changed := new_amounts_hint(components, place, options, texts):
+    if changed := new_amounts_hint(components, place, texts):
         result.append(changed)
     return "\n\n".join(result)
 
@@ -222,18 +231,12 @@ def fees_hint(
 def new_amounts_hint(
     components: Iterable[Mapping[str, Any]],
     place: ElectricityPricesFeesPlace,
-    options: Mapping[str, Any],
     texts: Mapping[str, str],
 ) -> str:
     """Return which official amounts follow those in a list, or an empty text. The list itself is never changed."""
-    factor = get_display_unit_factor(options)
     lines = [
         f"- {new.fee.name or kind_label(texts, new.fee.kind)}, {new.start.isoformat()}: "
-        + (
-            f"{new.value:g} %"
-            if new.fee.in_percent
-            else f"{new.value * factor:g} {_price_unit(place.currency, factor)}"
-        )
+        + (f"{new.value:g} %" if new.fee.in_percent else format_amount(new.value, place.currency))
         for new in find_new_amounts(components, place.country, place.zone, place.currency, dt_util.now().date())
     ]
     if not lines:
@@ -241,9 +244,14 @@ def new_amounts_hint(
     return texts[f"component.{DOMAIN}.selector.fees.options.outdated"].format(changes="\n".join(lines))
 
 
-def _price_unit(currency: str, display_factor: int) -> str:
-    """Return the unit amounts are entered and shown in."""
-    return format_price_unit_base(currency) if display_factor == 1 else format_price_unit_subunit(currency)
+def format_amount(amount: float, currency: str) -> str:
+    """Return an amount per kWh in the main unit of its currency, however small, without zeros at the end."""
+    return f"{f'{amount:.6f}'.rstrip('0').rstrip('.')} {format_price_unit_base(currency)}"
+
+
+def unit_placeholders(currency: str) -> dict[str, str]:
+    """Return the unit amounts are entered in, and the one that bills often use instead."""
+    return {"unit": format_price_unit_base(currency), "subunit": format_price_unit_subunit(currency)}
 
 
 def _amounts_missing(options: Mapping[str, Any], basis: ElectricityPricesPriceBasis) -> bool:
@@ -267,6 +275,8 @@ class ElectricityPricesFeesSteps(_Base):
     _fees_provider: type[ElectricityPricesProvider]
     # What the question adds where it stands between the user and something else than a new home
     _fees_note = ""
+    # The components with amounts that look like cents, once the user was asked about them
+    _fees_asked_about: list[dict[str, Any]] | None = None
 
     async def _async_ask_fees(self, provider: type[ElectricityPricesProvider], homes: list[ConfigSubentryData]) -> Any:
         """Ask for the fees of these homes, where their source leaves them out."""
@@ -305,7 +315,12 @@ class ElectricityPricesFeesSteps(_Base):
             user_input,
         )
         if page.saved is not None:
-            return await self._async_answer_fees(page.saved)
+            components = page.saved[CONF_PRICE_COMPONENTS]
+            if components == self._fees_asked_about or not find_high_amounts(components, currency):
+                return await self._async_answer_fees(page.saved)
+            # Nothing after this page would show it. The same amounts a second time are meant
+            self._fees_asked_about = components
+            page.errors["base"] = "high_amounts"
         return self.async_show_form(
             step_id="fees_components",
             data_schema=page.schema,

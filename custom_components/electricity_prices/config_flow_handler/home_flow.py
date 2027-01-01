@@ -128,7 +128,14 @@ from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .fees import ElectricityPricesFeesPlace, fees_hint, lacks_fees, price_components_page
+from .fees import (
+    ElectricityPricesFeesPlace,
+    fees_hint,
+    format_amount,
+    lacks_fees,
+    price_components_page,
+    unit_placeholders,
+)
 from .homes import async_home_options, get_home_error, home_subentry_data, home_title
 from .source_change_flow import ElectricityPricesSourceChangeSteps
 
@@ -589,9 +596,6 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
 
     async def async_step_price_components(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Set what the household pays that the price of the source does not contain."""
-        display_factor = get_display_unit_factor(self._home_config)
-        currency = get_home_currency(self._get_entry(), self._home_config)
-        price_unit = get_display_unit_string(self._home_config, currency)
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
         page = price_components_page(
             self._options,
@@ -613,7 +617,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             description_placeholders=page.placeholders
             | {
                 "provider": self._home_config.source_name(self.hass.config.language),
-                "example": self._price_example(display_factor, price_unit, texts),
+                "example": self._price_example(texts),
             },
         )
 
@@ -629,8 +633,6 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
     async def async_step_feed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Set what the household gets for feeding into the grid."""
         has_exchange_price = self._home_config.price_basis.has_exchange_price
-        display_factor = get_display_unit_factor(self._home_config)
-        price_unit = get_display_unit_string(self._home_config, get_home_currency(self._get_entry(), self._home_config))
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
         errors: dict[str, str] = {}
 
@@ -643,11 +645,11 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
                 if from_dashboard
                 else get_feed_in_template(self._home_config.country, has_exchange_price=has_exchange_price)
             }
-        entered = to_form(stored["components"], display_factor, texts, FEED_IN_KINDS_LABELS)
+        entered = to_form(stored["components"], texts, FEED_IN_KINDS_LABELS)
 
         if user_input is not None:
             entered = user_input.get(CONF_COMPONENTS) or []
-            components = from_form(entered, display_factor, texts, stored["components"], FEED_IN_KINDS_LABELS)
+            components = from_form(entered, texts, stored["components"], FEED_IN_KINDS_LABELS)
             stored = {**user_input, "components": components}
             error = validate_price_components(components)
             if not error and stored["enabled"]:
@@ -667,12 +669,12 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             data_schema=get_feed_in_schema(stored, entered, has_exchange_price=has_exchange_price, texts=texts),
             errors=errors,
             description_placeholders={
-                "unit": price_unit,
+                **unit_placeholders(self._fees_place().currency),
                 "start": texts[
                     f"component.{DOMAIN}.selector.feed_in_start.options."
                     f"{'dashboard' if from_dashboard else 'exchange' if has_exchange_price else 'fixed'}"
                 ],
-                "example": self._feed_in_example(display_factor, price_unit),
+                "example": self._feed_in_example(),
             },
         )
 
@@ -732,7 +734,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             data_schema=probatio.Schema({probatio.Required("enabled", default=enabled): BooleanSelector()}),
         )
 
-    def _feed_in_example(self, display_factor: int, price_unit: str) -> str:
+    def _feed_in_example(self) -> str:
         """Return the feed-in price right now with the saved settings."""
         model = self._home_config.feed_in_model
         current = self._current_interval(hourly=model.hourly) if model else None
@@ -740,24 +742,25 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             return "–"
         moment, _, exchange_price = current
         price = model.price(moment, exchange_price if self._home_config.price_basis.has_exchange_price else None)
-        return "–" if price is None else f"**{round(price * display_factor, 2):g} {price_unit}**"
+        return "–" if price is None else f"**{format_amount(round(price, 5), self._fees_place().currency)}**"
 
-    def _price_example(self, display_factor: int, price_unit: str, texts: Mapping[str, str]) -> str:
+    def _price_example(self, texts: Mapping[str, str]) -> str:
         """Return how the saved components make up the price right now, one line each."""
         current = self._current_interval(hourly=self._home_config.bills_hourly)
         if current is None:
             return "–"
         moment, source_price, exchange_price = current
+        currency = self._fees_place().currency
         parts = self._home_config.price_model.parts(
             moment, source_price, exchange_price if self._home_config.price_basis.has_exchange_price else None
         )
         lines = [
             f"{(part.name or kind_label(texts, part.kind)) if part else self._home_config.source_name(self.hass.config.language)}: "
-            f"{round(amount * display_factor, 2):g} {price_unit}"
+            + format_amount(round(amount, 5), currency)
             for part, amount in parts
         ]
-        total = round(sum(amount for _, amount in parts) * display_factor, 2)
-        return "\n".join(f"- {line}" for line in (*lines, f"**= {total:g} {price_unit}**"))
+        total = format_amount(round(sum(amount for _, amount in parts), 5), currency)
+        return "\n".join(f"- {line}" for line in (*lines, f"**= {total}**"))
 
     def _current_interval(self, *, hourly: bool) -> tuple[datetime, float, float | None] | None:
         """Return the current moment in the time of the home, and what the source said about it or its clock hour."""

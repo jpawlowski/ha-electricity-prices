@@ -17,7 +17,7 @@ paths:
 - **The best price and peak price steps share one builder** in `schemas/periods.py`: a new period option is a field of
   `_ElectricityPricesPeriodStep`, set in both `_BEST_PRICE` and `_PEAK_PRICE`.
 - **A new kind of price component goes into `ElectricityPricesComponentKind` (`logic/price/components.py`)**, and its label into
-  `selector.price_component_kind`. Amounts are entered in the display unit and stored in the base unit; a kind with a
+  `selector.price_component_kind`. Amounts are entered, shown and stored in the base unit of the currency, never in the display unit; a kind with a
   percentage goes into `PERCENT_KINDS`.
 - **An amount gets into `logic/price/official_fees.py` only if an official source was opened for it and practically every
   household of the country or zone pays it**; otherwise the fee stays without one. Append a new amount, never change an
