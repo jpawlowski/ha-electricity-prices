@@ -135,6 +135,19 @@ export function shownChange(value, base, format, baseFormat = format) {
   return shownBase === 0 ? undefined : (shownPrice(format, value) - shownBase) / Math.abs(shownBase);
 }
 
+// The step from one shown price to the next, such as "+3 ct", for where a percentage says nothing:
+// from a price of zero or below, or to one below zero
+export function stepInPrice(language, earlier, later, unit) {
+  const decimals = Math.max(...[earlier, later].map((price) => (String(price).split(".")[1] || "").length));
+  const step = new Intl.NumberFormat(language, { maximumFractionDigits: decimals, signDisplay: "always" }).format(later - earlier);
+  return `${step.replace("-", "\u2212")} ${unit.replace(/\/kWh$/, "")}`;
+}
+
+// Whether a change says more as a difference in price: "+2,200 %" from a price close to zero
+export function isHugeChange(change) {
+  return Math.abs(change) >= 10;
+}
+
 // A time of day, with midnight at the end of a span as 24:00
 export function endTime(clock, time) {
   return clock.format(new Date(time)).replace(/^00:00$/, "24:00");
