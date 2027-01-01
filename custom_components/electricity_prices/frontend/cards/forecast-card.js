@@ -199,13 +199,14 @@ function extremesIn(extremes, start, end) {
 }
 
 // "+12 %": how far a price lies from a base, in percent of the base, from the prices as shown, or
-// the difference in `unit` where that is too much to say anything ("" without a usable base)
+// the difference in `unit` where no percentage says anything: from zero or close to it ("" without
+// both prices, and for two that both show zero)
 function percentFrom(language, value, base, unit, format, baseFormat = format) {
+  if (typeof value !== "number" || typeof base !== "number") return "";
   const change = shownChange(value, base, format, baseFormat);
-  if (change === undefined) return "";
-  return isHugeChange(change)
-    ? stepInPrice(language, shownPrice(baseFormat, base), shownPrice(format, value), unit)
-    : formatPercent(language, change, "always");
+  if (change !== undefined && !isHugeChange(change)) return formatPercent(language, change, "always");
+  const [from, to] = [shownPrice(baseFormat, base), shownPrice(format, value)];
+  return from === to ? "" : stepInPrice(language, from, to, unit);
 }
 
 // A price difference with its sign, e.g. "+0,16 kr/kWh"
@@ -1724,6 +1725,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         this._details.push({
           kind,
           block: published,
+          // The part with its predicted rest, where the published prices end in it
+          whole: predicted ? block : undefined,
           isNow,
           partial: cut,
           until: cut ? endTime(clock, published.end) : "",
@@ -3600,6 +3603,12 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       slots = this._slots(start, end, QUARTER_MS);
     }
     const known = slots.filter((s) => typeof s.price === "number");
+    // The rest of a part the published prices end in, by the forecast; only drawn, as all that is said is
+    // about published prices
+    if (info.whole) {
+      const { predicted, quarters } = this._renderInfo;
+      slots = withPredicted(slots, predicted, quarters.step, averageKind);
+    }
     // A quarter hour picked belongs to its hour: another time shown drops it
     const pickKey = `${info.kind}|${block.start}`;
     if (this._picked && this._picked.key !== pickKey) this._picked = undefined;
@@ -3665,7 +3674,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         prose.push(fill(p.cheapest_quarter, { time: clock.format(new Date(cheapest.start)) }));
       }
     }
-    if (!this._feedIn() && ranged && known.length >= 2) {
+    // (Not beside predicted hours, which may be cheaper or dearer)
+    if (!this._feedIn() && ranged && known.length >= 2 && !info.whole) {
       const pool = ahead.length > 1 ? ahead : known;
       const cheap = cheapestOf(pool, "price");
       const dear = pool.reduce((top, s) => (s.price > top.price ? s : top));
@@ -3679,7 +3689,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         })
       );
     }
-    if (info.partial) prose.push(fill(p.partial, { time: info.until }));
+    if (info.partial) prose.push(fill(info.whole ? p.partial_predicted : p.partial, { time: info.until }));
     if (info.chip) prose.push(`${info.chip.text}.`);
     // Whether waiting pays: the cheapest later hour or part of the day, by the mean like the chips.
     // An earlier one with most of that saving is named first: no waiting longer for a fraction
@@ -3723,7 +3733,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         `${format(block.price_min)}–${format(block.price_max)} ${unit}`,
       ]);
     }
-    if (ranged && known.length && !this._feedIn()) {
+    if (ranged && known.length && !this._feedIn() && !info.whole) {
       const cheap = cheapestOf(known, "price");
       facts.times.push([x.facts.cheapest_hour, `${timeRange(clock, cheap.start, cheap.end)} · ${format(cheap.price)}`]);
     }
@@ -3737,7 +3747,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     for (const e of info.here) {
       facts.times.push([t[`day_${e.kind}`], `${clock.format(new Date(e.at))} · ${format(e.price)} ${unit}`]);
     }
-    for (const period of info.touching) facts.periods.push([d.period[period.k], timeRange(clock, period.a, period.b)]);
+    for (const period of info.touching) facts.periods.push([d.period[period.k], timeRange(clock, period.a, period.b) + guessNote(t, period.predicted)]);
     if (live) {
       const { energy, tax } = this._renderInfo.priceParts;
       // Parts of the current price: with its decimals
@@ -3790,6 +3800,15 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       if (typeof block.price_min === "number") {
         sub = `${ranged ? x.facts.range : x.facts.quarters} ${format(block.price_min)}–${format(block.price_max)} ${unit}`;
       }
+    }
+
+    if (info.whole) {
+      const { whole } = info;
+      nowView.tiles.push({
+        label: `${t.predicted.word} ${timeRange(clock, start, Date.parse(whole.end))}`,
+        value: `${average.label} ${format(whole[key])} ${unit}`,
+        note: `${x.facts.range} ${format(whole.price_min)}–${format(whole.price_max)} ${unit}`,
+      });
     }
 
     this._showDetailCard({

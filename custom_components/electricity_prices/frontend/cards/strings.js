@@ -148,6 +148,7 @@ export const STRINGS = {
         part_spread:
           "The cheapest hour starts at {cheap} ({cheapPrice} {unit}), the most expensive at {dear} ({dearPrice} {unit}).",
         partial: "Prices are known only until {time} so far.",
+        partial_predicted: "Prices are published until {time}; the rest is a forecast.",
         later: "Waiting pays: {when}, it's {percent} cheaper.",
         later_soon: "Waiting pays: {when}, it's already {percent} cheaper, and cheapest {best} ({bestPercent}).",
         nothing_cheaper: {
@@ -483,6 +484,7 @@ export const STRINGS = {
         part_spread:
           "Die günstigste Stunde beginnt um {cheap} ({cheapPrice} {unit}), die teuerste um {dear} ({dearPrice} {unit}).",
         partial: "Die Preise sind bisher nur bis {time} bekannt.",
+        partial_predicted: "Die Preise sind bis {time} veröffentlicht, der Rest ist eine Prognose.",
         later: "Warten lohnt sich: {when} ist es {percent} günstiger.",
         later_soon: "Warten lohnt sich: Schon {when} ist es {percent} günstiger, am günstigsten {best} ({bestPercent}).",
         nothing_cheaper: {
@@ -830,6 +832,7 @@ export const STRINGS = {
         part_spread:
           "Den billigste timen begynner kl. {cheap} ({cheapPrice} {unit}), den dyreste kl. {dear} ({dearPrice} {unit}).",
         partial: "Prisene er foreløpig bare kjent til {time}.",
+        partial_predicted: "Prisene er publisert til {time}; resten er en prognose.",
         later: "Det lønner seg å vente: {when} er det {percent} billigere.",
         later_soon: "Det lønner seg å vente: allerede {when} er det {percent} billigere, og billigst {best} ({bestPercent}).",
         nothing_cheaper: {
@@ -1168,6 +1171,7 @@ export const STRINGS = {
         part_spread:
           "Het goedkoopste uur begint om {cheap} ({cheapPrice} {unit}), het duurste om {dear} ({dearPrice} {unit}).",
         partial: "De prijzen zijn tot nu toe alleen bekend tot {time}.",
+        partial_predicted: "De prijzen zijn gepubliceerd tot {time}; de rest is een voorspelling.",
         later: "Wachten loont: {when} is het {percent} goedkoper.",
         later_soon: "Wachten loont: al {when} is het {percent} goedkoper, en het goedkoopst {best} ({bestPercent}).",
         nothing_cheaper: {
@@ -1508,6 +1512,7 @@ export const STRINGS = {
         part_spread:
           "Den billigaste timmen börjar {cheap} ({cheapPrice} {unit}), den dyraste {dear} ({dearPrice} {unit}).",
         partial: "Priserna är hittills bara kända till {time}.",
+        partial_predicted: "Priserna är publicerade till {time}; resten är en prognos.",
         later: "Det lönar sig att vänta: {when} är det {percent} billigare.",
         later_soon: "Det lönar sig att vänta: redan {when} är det {percent} billigare, och billigast {best} ({bestPercent}).",
         nothing_cheaper: {
