@@ -2515,11 +2515,12 @@ actions:
                 {{ true if prices is mapping and prices.get('success', false) and prices.get('latest_start')
                    and not prices.get('search_range_covered', true) else false }}
           - variables:
-              # The latest moment to start that still meets the deadline, with the dryer's run behind a washer.
+              # The latest moment to start that still meets the deadline, with the dryer's run behind a washer,
+              # but never before the plug may be switched on.
               safe_start: >-
                 {% set behind = (1 + (dry_minutes | int / 15) | round(0, 'ceil') | int) * 900
                      if appliance_type == 'washing_machine' and dry_minutes | int > 0 and latest_ts == 0 else 0 %}
-                {{ as_timestamp(prices.latest_start) - behind if waitable else 0 }}
+                {{ [as_timestamp(prices.latest_start) - behind, from_ts] | max if waitable else 0 }}
           # Predicted prices decide only whether to wait for the published ones, never when to start.
           - variables:
               forecast: {}
@@ -2919,7 +2920,12 @@ actions:
                   {% set tail = tail ~ ' ' ~ line.format(
                        count=loads_left - 1, time=night_ts | timestamp_custom('%H:%M')) %}
                 {% endif %}
-                {% if hold %}{% set tail = (t.probably_later if forecast_waits else t.waiting).format(time=safe_start | float | timestamp_custom('%H:%M')) %}{% endif %}
+                {% if hold %}
+                  {% set tail = (t.probably_later if forecast_waits else t.waiting).format(time=safe_start | float | timestamp_custom('%H:%M')) %}
+                  {% if safe_start | float + duration_seconds > as_timestamp(deadline) %}
+                    {% set tail = t.late.format(deadline=as_timestamp(deadline) | timestamp_custom('%H:%M')) ~ ' ' ~ tail %}
+                  {% endif %}
+                {% endif %}
                 {% if dry_minutes | int > 0 and pinned_end > 0 and dry_offered
                       and as_timestamp(now()) + start_in + duration_seconds + 900 + dry_minutes | int * 60
                           > as_timestamp(deadline) %}
