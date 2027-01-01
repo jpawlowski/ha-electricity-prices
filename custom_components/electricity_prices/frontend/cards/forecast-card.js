@@ -20,7 +20,7 @@ import {
   fixedPriceFormat,
   formatPercent,
   homeEntities,
-  isHugeChange,
+  isStepInPrice,
   levelColor,
   levelOfMany,
   lowerFirst,
@@ -199,14 +199,18 @@ function extremesIn(extremes, start, end) {
 }
 
 // "+12 %": how far a price lies from a base, in percent of the base, from the prices as shown, or
-// the difference in `unit` where no percentage says anything: from zero or close to it ("" without
-// both prices, and for two that both show zero)
-function percentFrom(language, value, base, unit, format, baseFormat = format) {
+// the difference in `unit` where a percentage says nothing ("" without both prices)
+function changeFrom(hass, value, base, unit, format, baseFormat = format) {
   if (typeof value !== "number" || typeof base !== "number") return "";
-  const change = shownChange(value, base, format, baseFormat);
-  if (change !== undefined && !isHugeChange(change)) return formatPercent(language, change, "always");
-  const [from, to] = [shownPrice(baseFormat, base), shownPrice(format, value)];
-  return from === to ? "" : stepInPrice(language, from, to, unit);
+  const [earlier, later] = [shownPrice(baseFormat, base), shownPrice(format, value)];
+  return earlier !== later && isStepInPrice(earlier, later)
+    ? stepInPrice(hass, earlier, later, unit)
+    : formatPercent(hass.language, earlier === later ? 0 : later / earlier - 1, "always");
+}
+
+// The same without its sign, for sentences that say the direction in words
+function distanceFrom(hass, value, base, unit, format) {
+  return changeFrom(hass, value, base, unit, format).replace(/^[+\u2212]/, "");
 }
 
 // A price difference with its sign, e.g. "+0,16 kr/kWh"
@@ -1076,8 +1080,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           // The change from the earlier price to the later one, in percent of the earlier (the
           // arrow's tail): one number per arrow, whichever of its two hours is hovered
           const [earlier, later] = forward ? [value, other] : [other, value];
-          const change = earlier > 0 && later >= 0 ? later / earlier - 1 : undefined;
-          const kind = later === earlier || Math.abs(change) < 0.005 ? "same" : later > earlier ? "up" : "down";
+          const change = later / earlier - 1;
+          const kind = later === earlier || (earlier > 0 && Math.abs(change) < 0.005) ? "same" : later > earlier ? "up" : "down";
           // Where the bars' heights don't say which way the price went, the arrow follows the
           // prices, anchored at the hovered bar: across midnight (each day has a scale of its
           // own) and between bars cut off at the top of their scale
@@ -1114,8 +1118,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
             text:
               kind === "same"
                 ? `±${formatPercent(language, 0, "never")}`
-                : change === undefined || isHugeChange(change)
-                  ? stepInPrice(language, earlier, later, this._renderInfo.unit)
+                : isStepInPrice(earlier, later)
+                  ? stepInPrice(this._hass, earlier, later, this._renderInfo.unit)
                   : formatPercent(language, change, "always"),
             // Over the middle of what shows of the arrow, whole in sight
             x: Math.min(Math.max((start[0] + end[0]) / 2, shownFrom + STEPS_LABEL_HALF), shownTo - STEPS_LABEL_HALF),
@@ -1588,10 +1592,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const change = shownChange(cheapest.price_mean, current.price_mean, format);
       if (change === undefined || change > -0.01) continue;
       chips.set(cheapest, {
-        chip: formatPercent(language, change, "always"),
+        chip: changeFrom(this._hass, cheapest.price_mean, current.price_mean, unit, format),
         // The whole statement, for the tooltip and screen readers
         text: t.cheapest_tip[ranged ? "parts" : "hours"][day === today ? "today" : "tomorrow"]
-          .replace("{percent}", formatPercent(language, -change, "never"))
+          .replace("{percent}", distanceFrom(this._hass, cheapest.price_mean, current.price_mean, unit, format))
           .replace("{price}", format(cheapest.price_mean))
           .replace("{now}", format(current.price_mean))
           .replace("{unit}", unit),
@@ -1953,7 +1957,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           ? ""
           : lowerFirst(
               fill(t.detail.vs_today[trendOf(ratio)], {
-                percent: formatPercent(this._hass.language, Math.abs(ratio), "never"),
+                percent: distanceFrom(this._hass, day[key], todayDay[key], unit, format),
               })
             );
       const left = place(day.price_min);
@@ -1987,10 +1991,12 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       // The line below the span: level, volatility, low and high, as far as not left out
       const vsHtml =
         comparison && besideToday && !hide.has("compare")
-          ? `<div class="day-vs ${trendOf(ratio)}" aria-hidden="true" title="${comparison}">${formatPercent(
-              this._hass.language,
-              ratio,
-              "always"
+          ? `<div class="day-vs ${trendOf(ratio)}" aria-hidden="true" title="${comparison}">${changeFrom(
+              this._hass,
+              day[key],
+              todayDay[key],
+              unit,
+              format
             )}</div>`
           : "";
       const main = [
@@ -2815,12 +2821,12 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // (An hour's details pass theirs: the quarter hours there are shown unrounded)
     const formatNow = givenFormatNow || this._renderInfo.formatNowFor(section, format);
     const parts = [fill(n.valid_until, { time: clock.format(new Date(live.end)) })];
-    // The next quarter hour, with the change in percent (meaningless around a price of zero)
-    if (typeof live.next === "number" && live.price > 0 && !this._feedIn()) {
+    // The next quarter hour, with how far it lies from this one
+    if (typeof live.next === "number" && typeof live.price === "number" && !this._feedIn()) {
       parts.push(
         fill(n.then, {
           price: formatNow(live.next),
-          change: percentFrom(language, live.next, live.price, unit, formatNow),
+          change: changeFrom(this._hass, live.next, live.price, unit, formatNow),
         })
       );
     }
@@ -2838,7 +2844,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         label: t.day_reference[averageKind],
         value: `${format(reference)} ${unit}`,
         level: day && day.level,
-        note: reference && !this._feedIn() ? `${t.now} ${percentFrom(language, live.price, reference, unit, formatNow, format)}` : "",
+        note: !this._feedIn() ? `${t.now} ${changeFrom(this._hass, live.price, reference, unit, formatNow, format)}` : "",
       });
     }
     const status = [];
@@ -3248,10 +3254,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const { unit } = this._renderInfo;
     const diff = shownPrice(format, value) - shownPrice(format, base);
     if (this._feedIn()) return signedPrice(format, unit, diff);
-    const change = shownChange(value, base, format);
     // (The difference itself stands there already)
-    if (change !== undefined && isHugeChange(change)) return signedPrice(format, unit, diff);
-    return `${signedPrice(format, unit, diff)} (${percentFrom(this._hass.language, value, base, unit, format)})`;
+    if (isStepInPrice(shownPrice(format, base), shownPrice(format, value))) return signedPrice(format, unit, diff);
+    return `${signedPrice(format, unit, diff)} (${changeFrom(this._hass, value, base, unit, format)})`;
   }
 
   _openDetailsOf(element) {
@@ -3298,7 +3303,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // against tomorrow)
     const vsOther = !this._feedIn() && other && other[key] > 0 ? shownChange(day[key], other[key], format) : undefined;
     const vsKey = vsOther === undefined ? "" : trendOf(vsOther);
-    const vsPercent = vsOther === undefined ? "" : formatPercent(language, Math.abs(vsOther), "never");
+    const vsPercent = vsOther === undefined ? "" : distanceFrom(this._hass, day[key], other[key], unit, format);
     // Under the big number what it is like itself; comparisons go in the tiles
     const sub = capitalize(t.volatility[day.volatility] || "");
 
@@ -3408,7 +3413,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           label: `${t.today} · ${t.day_reference[this._renderInfo.averageKind]}`,
           value: `${format(other[key])} ${unit}`,
           level: other.level,
-          note: `${info.name} ${formatPercent(language, vsOther, "always")}`,
+          note: `${info.name} ${changeFrom(this._hass, day[key], other[key], unit, format)}`,
         },
       ];
       if (hour) {
@@ -3428,7 +3433,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           value: timeRange(clock, hour.start, hour.end),
           level: hour.level,
           note: `⌀ ${format(hour.price_mean)} ${unit}${
-            live.price > 0 && !this._feedIn() ? ` · ${percentFrom(language, hour.price_mean, live.price, unit, format, formatNow)}` : ""
+            typeof live.price === "number" ? ` · ${changeFrom(this._hass, hour.price_mean, live.price, unit, format, formatNow)}` : ""
           }`,
         });
       }
@@ -3701,8 +3706,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const later = !this._feedIn() && cheapestOf(coming, "price_mean");
       const change = later ? (shownChange(later.price_mean, block.price_mean, format) ?? 0) : 0;
       if (later && change <= -0.05) {
-        const percentOf = (b) =>
-          formatPercent(language, -shownChange(b.price_mean, block.price_mean, format), "never");
+        const percentOf = (b) => distanceFrom(this._hass, b.price_mean, block.price_mean, unit, format);
         const soon = soonEnough(coming, later, block.price_mean, !ranged);
         const values = { when: this._whenText(soon, ranged), percent: percentOf(soon) };
         const bestPercent = percentOf(later);
@@ -3741,7 +3745,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     if (hasReference && !live) {
       facts.compare.push([x.facts.vs_day[averageKind], this._difference(format, block[key], reference)]);
     }
-    if (!info.isNow && current && typeof block[key] === "number" && current[key] > 0) {
+    if (!info.isNow && current && typeof block[key] === "number" && typeof current[key] === "number") {
       facts.compare.push([x.facts.vs_now, this._difference(format, block[key], current[key])]);
     }
     for (const e of info.here) {
@@ -3757,8 +3761,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // Each tile's note says how the big number lies from the tile's value: here the price now
     // from the hour's (or part's) average
     const nowNote =
-      live && !this._feedIn() && typeof block[key] === "number" && block[key] !== 0
-        ? `${t.now} ${percentFrom(language, live.price, block[key], unit, formatNow, format)}`
+      live && !this._feedIn() && typeof block[key] === "number"
+        ? `${t.now} ${changeFrom(this._hass, live.price, block[key], unit, formatNow, format)}`
         : "";
     const nowView = live
       ? this._nowView(live, {
@@ -3777,7 +3781,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const n = x.now;
       const self = ranged ? n.this_part : n.this_hour;
       const share = (base, baseFormat = format) =>
-        this._feedIn() ? "" : percentFrom(language, block[key], base, unit, format, baseFormat);
+        this._feedIn() ? "" : changeFrom(this._hass, block[key], base, unit, format, baseFormat);
       nowView.tiles = [];
       if (hasReference) {
         // The level of the day this line is (none for yesterday's)
@@ -3847,7 +3851,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const language = this._hass.language;
     const pk = t.detail.pick;
     const vs = (template, base, againstFormat = baseFormat) => {
-      const percent = this._feedIn() ? "" : percentFrom(language, slot.price, base, unit, format, againstFormat);
+      const percent = this._feedIn() ? "" : changeFrom(this._hass, slot.price, base, unit, format, againstFormat);
       return percent ? fill(template, { percent }) : "";
     };
     // Its rank among the day's quarter hours, whichever way says more

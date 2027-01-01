@@ -17,6 +17,7 @@ import {
   storeValue,
   storedValue,
   timeRange,
+  withoutMinusZero,
 } from "./util.js";
 import { STRINGS, languageStrings } from "./strings.js";
 import {
@@ -1039,7 +1040,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
     const base = !(d.subunit && unit === d.unit);
     const digits = base ? 2 : Math.abs(value) < 10 ? 1 : 0;
     const text = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: base ? 2 : 0 });
-    return `${text.format(value)} ${unit.split("/")[0]}`;
+    return `${text.format(withoutMinusZero(value, digits))} ${unit.split("/")[0]}`;
   }
 
   // A dot on each solar curve at the cursor's moment. Where the prices are off, the shade of the
