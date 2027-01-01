@@ -218,6 +218,8 @@ PERIOD_TIMING = (
     attribute("remaining_minutes"),
     attribute("next_in_minutes"),
 )
+# Those that name the next period also say whether it comes from predicted prices
+NEXT_PERIOD_TIMING = (*PERIOD_TIMING, attribute("forecast", history=True))
 PHASE_TIMING = (
     *ICON_COLOR,
     attribute("phase_duration_minutes"),

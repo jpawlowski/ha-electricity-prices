@@ -79,7 +79,7 @@ A forecast source predicts exchange prices and is no price source: it has no acc
 `ElectricityPricesForecastSource` (`api/forecast.py`) in a folder of its own, `api/epex_predictor/` so far, names the
 zones it covers and returns intervals per kWh in the currency of the zone. `FORECAST_SOURCE` in `api/__init__.py` is
 the one in use; a second one needs a choice in the settings of a home. `coordinator/price_forecast.py` works out what a
-household pays and keeps it apart: [the decision record](decisions/20261229-price-forecast-apart.md).
+household pays and keeps it apart: [the decision record](decisions/20270101-periods-from-the-forecast.md).
 
 ## Rules for the two requests
 

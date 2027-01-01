@@ -7,6 +7,7 @@ from custom_components.electricity_prices.const import get_display_unit_factor
 from custom_components.electricity_prices.coordinator.helpers import get_tomorrow_coverage
 from custom_components.electricity_prices.entity_utils import add_description_attributes, add_icon_color_attribute
 from custom_components.electricity_prices.entity_utils.helpers import find_current_segment_in_data
+from custom_components.electricity_prices.utils.forecast_periods import upcoming_forecast_periods
 
 # Constants for price display conversion
 _SUBUNIT_FACTOR = 100  # Conversion factor for subunit currency (ct/øre)
@@ -105,6 +106,7 @@ def get_price_intervals_attributes(
     time: ElectricityPricesTimeService,
     reverse_sort: bool,
     home_config: ElectricityPricesHomeConfig,
+    include_forecast: bool = True,
 ) -> dict | None:
     """
     Build attributes for period-based sensors (best/peak price).
@@ -122,6 +124,7 @@ def get_price_intervals_attributes(
         time: ElectricityPricesTimeService instance (required)
         reverse_sort: True for peak_price (highest first), False for best_price (lowest first)
         home_config: Settings of the home for display unit configuration
+        include_forecast: Also list the periods of predicted prices, each marked `forecast`
 
     Returns:
         Attributes dict with current/next period and all periods list
@@ -135,11 +138,13 @@ def get_price_intervals_attributes(
     period_type = "peak_price" if reverse_sort else "best_price"
     period_data = periods_data.get(period_type)
 
-    if not period_data:
+    predicted = upcoming_forecast_periods(coordinator_data, period_type, time=time) if include_forecast else []
+    if not period_data and not predicted:
         return build_no_periods_result(time=time)
 
+    period_data = period_data or {}
     period_metadata = period_data.get("metadata", {})
-    period_summaries = period_data.get("periods", [])
+    period_summaries = [*period_data.get("periods", []), *predicted]
     if not period_summaries:
         return build_no_periods_result(time=time, period_metadata=period_metadata)
 
@@ -161,6 +166,7 @@ def get_price_intervals_attributes(
             "period_position": i,
             "period_count_total": total_filtered,
             "period_count_remaining": total_filtered - i,
+            "forecast": bool(period.get("forecast")),
         }
         for i, period in enumerate(filtered_periods, 1)
     ]
@@ -225,6 +231,7 @@ def add_time_attributes(attributes: dict, current_period: dict, timestamp: datet
         attributes["end"] = current_period["end"]
     if "duration_minutes" in current_period:
         attributes["duration_minutes"] = current_period["duration_minutes"]
+    attributes["forecast"] = bool(current_period.get("forecast"))
 
 
 def add_decision_attributes(attributes: dict, current_period: dict) -> None:

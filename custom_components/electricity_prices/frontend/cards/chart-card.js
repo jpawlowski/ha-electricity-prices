@@ -1550,7 +1550,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
           .filter(([, price, at]) => typeof price === "number" && at)
           .map(([kind, price, at]) => ({ kind, price, at: Date.parse(at) }))
       ),
-      periods: homePeriods(this._hass, entities, stateObj),
+      periods: homePeriods(this._hass, entities, stateObj, this._config),
     };
   }
 
@@ -2200,7 +2200,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
         const a = x(Math.max(p.a, from));
         const b = x(Math.min(p.b, to));
         parts.push(
-          `<rect x="${a}" y="${bottom + 3}" width="${Math.max(b - a, 2)}" height="3" rx="1.5" fill="${MARK_COLORS[p.k]}"${isPast(p.b) ? ' opacity="0.45"' : ""}></rect>`
+          `<rect x="${a}" y="${bottom + 3}" width="${Math.max(b - a, 2)}" height="3" rx="1.5" fill="${MARK_COLORS[p.k]}"${isPast(p.b) || p.predicted ? ' opacity="0.45"' : ""}></rect>`
         );
       }
     }

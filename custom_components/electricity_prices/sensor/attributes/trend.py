@@ -22,6 +22,8 @@ def _add_timing_or_volatility_attributes(
         add_volatility_attributes(attributes=attributes, cached_data=cached_data, time=time)
     else:
         add_period_timing_attributes(attributes=attributes, key=key, state_value=native_value, time=time)
+        if (from_forecast := cached_data.get("from_forecast")) is not None:
+            attributes["forecast"] = from_forecast
 
 
 def _add_cached_trend_attributes(attributes: dict, key: str, cached_data: dict) -> None:

@@ -29,6 +29,7 @@ The server learns nothing about you but your price zone, the address your reques
 
 - The [dashboard cards](dashboard-cards.md#predicted-prices) draw the predicted prices after the published ones, dashed and pale.
 - The sensor **Price Forecast** shows up to when prices are predicted. Its `forecast` attribute lists the predicted prices per kWh in the base currency. The recorder does not keep it.
+- While tomorrow's prices are not published yet, the integration works out tomorrow's best and peak price periods from the forecast, with your period settings. See [below](#best-and-peak-price-periods).
 - The actions `get_price`, `get_chartdata`, `find_cheapest_block`, `find_cheapest_hours`, `find_most_expensive_block`, `find_most_expensive_hours`, `find_cheapest_schedule` and `plan_charging` have the option **Include forecast** (`include_forecast`). Each interval then says `forecast: true` or `false`, and `based_on_forecast` says whether the result contains predicted prices.
 
 Predicted prices have no price level or rating, so `include_forecast` cannot be combined with level, rating or period filters. In `get_chartdata` with `output_format: array_of_arrays`, put `{forecast}` into your own `array_fields` to see the mark; the default fields have it.
@@ -51,6 +52,26 @@ response_variable: window
 
 Plan with it, but act on published prices: ask again once the prices of the day are out, and only then start something you cannot undo.
 
+## Best and peak price periods
+
+In the morning, the sensors can already say when tomorrow will probably be cheap or expensive:
+
+- **Best Price Start**, **Best Price Starts In**, **Best Price End** and **Best Price Duration**, and the same for the peak price, name a predicted period when no published one is left. Their attribute `forecast` is then `true`.
+- **Best Price Period** and **Peak Price Period** list the predicted periods in `periods`, each with `forecast: true`, and count them in `period_count_tomorrow`.
+- The [dashboard cards](dashboard-cards.md#predicted-prices) show their lines pale.
+
+**Best Price Period** and **Peak Price Period** only turn on by published prices. If tomorrow's prices never arrive, they stay off, whatever the forecast said.
+
+The times can change as soon as the published prices are in, usually in the early afternoon. An automation that must not follow a guess checks the attribute first:
+
+```yaml
+condition:
+  - condition: template
+    value_template: "{{ not state_attr('sensor.my_home_best_price_start', 'forecast') }}"
+```
+
+The forecast has to cover the whole day, and a predicted period never begins before midnight.
+
 ## How your price is worked out
 
 A predicted price is a price at the exchange. Your [price components](price-components.md), billing by the hour and your [feed-in price](feed-in-price.md) apply to it as to published prices.
@@ -62,7 +83,7 @@ A fee can also differ between working days and weekends, and the last days alone
 ## Limits
 
 - A forecast can be far off, most of all for unusual days: little wind and sun, holidays, outages of power plants. The further ahead, the less it is worth.
-- Predicted prices never get a price level or rating, never form best or peak price periods, and never change another sensor.
+- Predicted prices never get a price level or rating. Apart from the periods [above](#best-and-peak-price-periods), they change no other sensor.
 - Time-travel views have no forecast.
 - If the server does not answer, the last forecast is kept for up to 12 hours.
 - Swedish and Danish prices are converted from euro with the last known rate of the European Central Bank.

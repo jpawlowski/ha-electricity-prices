@@ -3802,6 +3802,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -3828,6 +3831,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -3906,6 +3912,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -3932,6 +3941,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -3958,6 +3970,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -3984,6 +3999,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -4062,6 +4080,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -4088,6 +4109,9 @@
           },
           "next_in_minutes": {
             "name": "Minutes until next start"
+          },
+          "forecast": {
+            "name": "Forecast"
           }
         }
       },
@@ -5675,6 +5699,9 @@
           "duration_minutes": {
             "name": "Duration (min)"
           },
+          "forecast": {
+            "name": "Forecast"
+          },
           "level": {
             "name": "Price level"
           },
@@ -5811,6 +5838,9 @@
           },
           "duration_minutes": {
             "name": "Duration (min)"
+          },
+          "forecast": {
+            "name": "Forecast"
           },
           "level": {
             "name": "Price level"

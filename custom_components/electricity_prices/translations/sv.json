@@ -3802,6 +3802,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -3828,6 +3831,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -3906,6 +3912,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -3932,6 +3941,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -3958,6 +3970,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -3984,6 +3999,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -4062,6 +4080,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -4088,6 +4109,9 @@
           },
           "next_in_minutes": {
             "name": "Minuter till nästa start"
+          },
+          "forecast": {
+            "name": "Prognos"
           }
         }
       },
@@ -5675,6 +5699,9 @@
           "duration_minutes": {
             "name": "Varaktighet (min)"
           },
+          "forecast": {
+            "name": "Prognos"
+          },
           "level": {
             "name": "Prisnivå"
           },
@@ -5811,6 +5838,9 @@
           },
           "duration_minutes": {
             "name": "Varaktighet (min)"
+          },
+          "forecast": {
+            "name": "Prognos"
           },
           "level": {
             "name": "Prisnivå"

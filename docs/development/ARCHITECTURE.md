@@ -128,8 +128,9 @@ coordinator.data ──► sensor/, binary_sensor/, number/, switch/, service_ac
    periods, cached by a hash of prices and settings ([`PERIODS.md`](PERIODS.md)).
 6. **Publish.** `coordinator.data` holds `priceInfo` (one flat list of enriched intervals, from the day before yesterday to tomorrow),
    `pricePeriods`, `dayPatterns`, `currency` and `home_id`. A home with the price forecast on also has `priceForecast`,
-   the predicted intervals after `priceInfo`, which only the forecast sensor and `include_forecast` read
-   ([decision](decisions/20261229-price-forecast-apart.md)). Entities read only from there.
+   the predicted intervals after `priceInfo`, which only the forecast sensor and `include_forecast` read, and
+   `forecastPeriods`, tomorrow's periods worked out from them, which the period sensors name as a forecast
+   ([decision](decisions/20270101-periods-from-the-forecast.md)). Entities read only from there.
 
 Prices are never used raw: entities, periods and actions all rely on the enriched fields.
 

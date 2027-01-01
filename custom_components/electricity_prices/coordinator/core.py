@@ -258,6 +258,12 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             log=self._log,
             get_config_override_fn=self.get_config_override,
         )
+        # One of its own, so that the forecast and the published prices do not push each other out of the cache
+        self._forecast_period_calculator = ElectricityPricesPeriodCalculator(
+            home_config=self.home_config,
+            log=self._log,
+            get_config_override_fn=self.get_config_override,
+        )
         self._data_transformer = ElectricityPricesDataTransformer(
             home_config=self.home_config,
             log=self._log,
@@ -358,6 +364,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._price_data_manager.time = time_service
         self._data_transformer.time = time_service
         self._period_calculator.time = time_service
+        self._forecast_period_calculator.time = time_service
         if self.is_time_travel:
             self.interval_pool.set_time_service(time_service)
 
@@ -592,7 +599,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self._applied_options = self.home_config.options
         self._log.debug("Options update triggered, re-transforming data")
         self._data_transformer.invalidate_config_cache()
-        self._period_calculator.invalidate_config_cache()
+        self._invalidate_periods()
         self._transform_again()
 
         # New price components can need levels that the source stated until now. The setting shows without them
@@ -603,8 +610,26 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
             return
         if fetched:
             self._data_transformer.invalidate_config_cache()
-            self._period_calculator.invalidate_config_cache()
+            self._invalidate_periods()
             self._transform_again()
+
+    def _invalidate_periods(self) -> None:
+        """Forget the periods and the settings they were worked out with."""
+        self._period_calculator.invalidate_config_cache()
+        self._forecast_period_calculator.invalidate_config_cache()
+
+    def calculate_forecast_periods(
+        self, price_info: list[dict[str, Any]], forecast: list[dict[str, Any]]
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Return tomorrow's best and peak price periods by the predicted prices, each marked `forecast`."""
+        intervals, patterns = self._data_transformer.prepare_forecast(price_info, forecast)
+        if not intervals:
+            return {"best_price": [], "peak_price": []}
+        found = self._forecast_period_calculator.calculate_periods_for_price_info(intervals, patterns)
+        return {
+            kind: [{**period, "forecast": True} for period in found[kind]["periods"]]
+            for kind in ("best_price", "peak_price")
+        }
 
     def _transform_again(self) -> None:
         """Work out everything again from the prices that are there, without a request, and show it."""
@@ -730,7 +755,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         """Drop what was calculated with other settings and transform the prices again."""
         self._log.debug("Config overrides changed, re-transforming data")
         self._data_transformer.invalidate_config_cache()
-        self._period_calculator.invalidate_config_cache()
+        self._invalidate_periods()
         self._transform_again()
 
     @callback
@@ -1202,7 +1227,7 @@ class ElectricityPricesDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any
         self.data = {}
         self._data_transformer.invalidate_cache()
         self._data_transformer.invalidate_config_cache()
-        self._period_calculator.invalidate_config_cache()
+        self._invalidate_periods()
 
         await self._store.async_remove()
 

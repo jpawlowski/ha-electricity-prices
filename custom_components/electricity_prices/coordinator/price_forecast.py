@@ -2,8 +2,8 @@
 The price forecast of a home: fetched rarely and in the background, and kept apart from the published prices.
 
 Forecast intervals only appear in `coordinator.data["priceForecast"]`. They are no part of the interval pool or of
-`priceInfo`, so no sensor, level, rating or period sees them.
-Source: docs/development/decisions/20261229-price-forecast-apart.md
+`priceInfo`, so no level, rating or trend sees them. The periods worked out from them are in `forecastPeriods`.
+Source: docs/development/decisions/20270101-periods-from-the-forecast.md
 """
 
 from datetime import UTC, datetime, timedelta
@@ -139,11 +139,17 @@ class ElectricityPricesForecastManager:
         return self._fetched_at is None or dt_util.utcnow() - self._fetched_at > MAX_AGE
 
     def attach(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Return the data with the forecast, or without the key where the home has the forecast off."""
-        data = {key: value for key, value in data.items() if key != "priceForecast"}
+        """Return the data with the forecast and its periods, or without the keys where the home has the forecast off."""
+        data = {key: value for key, value in data.items() if key not in ("priceForecast", "forecastPeriods")}
         if self._follow_settings() is None:
             return data
-        return {**data, "priceForecast": self._build(data.get("priceInfo") or [])}
+        price_info = data.get("priceInfo") or []
+        forecast = self._build(price_info)
+        data["priceForecast"] = forecast
+        if forecast and self._fetched_at is not None:
+            periods = self._coordinator.calculate_forecast_periods(price_info, forecast)
+            data["forecastPeriods"] = {**periods, "valid_until": self._fetched_at + MAX_AGE}
+        return data
 
     def _build(self, price_info: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """

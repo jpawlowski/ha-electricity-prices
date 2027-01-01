@@ -37,6 +37,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
+from .attribute_sets import NEXT_PERIOD_TIMING
 from .attributes import (
     add_volatility_type_attributes,
     build_extra_state_attributes,
@@ -778,6 +779,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             reverse_sort=False,
             time=self.coordinator.time,
             home_config=self.coordinator.home_config,
+            include_forecast=False,
         )
         if not attrs:
             return False
@@ -803,6 +805,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             reverse_sort=True,
             time=self.coordinator.time,
             home_config=self.coordinator.home_config,
+            include_forecast=False,
         )
         if not attrs:
             return False
@@ -938,6 +941,15 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
             self._screen_attributes(attributes)
         return attributes
 
+    def _period_from_forecast(self) -> bool | None:
+        """Return whether a sensor about the next period names one of predicted prices, None for any other sensor."""
+        description = self.entity_description
+        if description.attributes is not NEXT_PERIOD_TIMING:
+            return None
+        kind = "best_price" if description.key.startswith("best_price_") else "peak_price"
+        value_type = description.key.removeprefix(f"{kind}_")
+        return self._timing_calculator.is_from_forecast(period_type=kind, value_type=value_type)
+
     def _get_sensor_attributes(self) -> dict | None:
         """Get attributes based on sensor type."""
         key = self.entity_description.key
@@ -977,6 +989,7 @@ class ElectricityPricesSensor(ElectricityPricesEntity, RestoreSensor):
                 "last_rating_level": self._interval_calculator.get_last_rating_level(),
                 "data_timestamp": getattr(self, "_data_timestamp", None),
                 "rolling_hour_level": self._get_rolling_hour_level_for_cached_data(key),
+                "from_forecast": self._period_from_forecast(),
             }
         )
 

@@ -32,6 +32,7 @@ from custom_components.electricity_prices.sensor.attribute_sets import (
     HOUR_PRICE_RATING,
     INTERVAL_PRICE,
     NEXT_AVERAGE,
+    NEXT_PERIOD_TIMING,
     PERIOD_TIMING,
     PHASE_TIMING,
     PRICE_FORECAST,
@@ -1007,7 +1008,7 @@ BEST_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="best_price_end_time",
         translation_key="best_price_end_time",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:clock-end",
         device_class=SensorDeviceClass.TIMESTAMP,
         state_class=None,  # Timestamps: no statistics
@@ -1015,7 +1016,7 @@ BEST_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="best_price_period_duration",
         translation_key="best_price_period_duration",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:timer",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
@@ -1047,7 +1048,7 @@ BEST_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="best_price_next_start_time",
         translation_key="best_price_next_start_time",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:clock-start",
         device_class=SensorDeviceClass.TIMESTAMP,
         state_class=None,  # Timestamps: no statistics
@@ -1055,7 +1056,7 @@ BEST_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="best_price_next_in_minutes",
         translation_key="best_price_next_in_minutes",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:timer-outline",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
@@ -1069,7 +1070,7 @@ PEAK_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="peak_price_end_time",
         translation_key="peak_price_end_time",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:clock-end",
         device_class=SensorDeviceClass.TIMESTAMP,
         state_class=None,  # Timestamps: no statistics
@@ -1077,7 +1078,7 @@ PEAK_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="peak_price_period_duration",
         translation_key="peak_price_period_duration",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:timer",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
@@ -1109,7 +1110,7 @@ PEAK_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="peak_price_next_start_time",
         translation_key="peak_price_next_start_time",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:clock-start",
         device_class=SensorDeviceClass.TIMESTAMP,
         state_class=None,  # Timestamps: no statistics
@@ -1117,7 +1118,7 @@ PEAK_PRICE_TIMING_SENSORS = (
     ElectricityPricesSensorDescription(
         key="peak_price_next_in_minutes",
         translation_key="peak_price_next_in_minutes",
-        attributes=PERIOD_TIMING,
+        attributes=NEXT_PERIOD_TIMING,
         fallback_icon="mdi:timer-outline",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,

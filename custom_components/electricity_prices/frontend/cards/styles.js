@@ -477,6 +477,7 @@ export const STYLE = `
   .mark { position: relative; width: 80%; height: 3px; border-radius: 2px; overflow: hidden; }
   .mark.has { background: rgba(127, 127, 127, 0.2); }
   .mark span { position: absolute; top: 0; bottom: 0; }
+  .mark span.guessed { opacity: 0.45; }
   /* Days: one row per day; name, min, span, max and average on one line, details below */
   .days { display: grid; row-gap: 12px; }
   /* (The lines 8 px apart: the median's pointer reaches 6 px under the span) */
