@@ -148,7 +148,7 @@ The prices of the next day are published in the early afternoon. Before that, a 
 | `prices_known_until`   | Up to when prices are published. A [price forecast](price-forecast.md) never counts                            |
 | `search_range_covered` | `true` if published prices reach to the end of the range you asked for                                         |
 | `forecast_covers_range` | `true` if the home has a price forecast that reaches the end of that range: then `include_forecast` can answer for all of it |
-| `latest_start`         | With `must_finish_by`: the latest start that still meets it, else `null`                                      |
+| `latest_start`         | With `must_finish_by`, or with `must_reach_by` of [`plan_charging`](plan-charging-action.md#before-tomorrows-prices-are-published): the latest start that still meets it, else `null` |
 
 The action still returns the best of what is known. If `search_range_covered` is `false` and the job can wait, ask again once the prices are in, and start at `latest_start` at the latest:
 

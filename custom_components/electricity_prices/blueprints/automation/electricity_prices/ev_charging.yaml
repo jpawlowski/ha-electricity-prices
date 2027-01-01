@@ -204,9 +204,6 @@ variables:
   search_start: !input search_start
   _search_end_default: !input search_end
   _search_end_override: !input search_end_override
-  search_end: >
-    {% set o = _search_end_override %}
-    {{ states(o)[-8:] if o and has_value(o) else _search_end_default }}
   notify_service: !input notify_service
 
 actions:
@@ -277,7 +274,7 @@ actions:
   - condition: template
     value_template: >-
       {{ trigger.id | default('plan') != 'restart'
-         or ('values' in memory_response and memory_response['values'].get('waiting', 0) == 1) }}
+         or ('values' in memory_response and memory_response['values'].get('waiting', 0) > 0) }}
   # ════════════════════════════════════════════════════════
   # BATTERY CHECK
   # ════════════════════════════════════════════════════════
@@ -331,17 +328,34 @@ actions:
   # FIND CHEAPEST HOURS
   # ════════════════════════════════════════════════════════
   # The window of this run, as moments: it stays the same however long the prices take. A run taken up after
-  # a restart keeps the deadline of the run it continues, which started with the automation's last trigger.
+  # a restart keeps the plan it continues; the automation's last trigger would be the restart itself.
   - variables:
       planned_at: >-
-        {% set last = this.attributes.last_triggered if this is defined and this else none %}
-        {{ as_timestamp(last) if trigger.id | default('plan') == 'restart' and last else as_timestamp(now()) }}
-  - variables:
-      deadline: >-
+        {{ memory_response['values'].waiting if trigger.id | default('plan') == 'restart' else as_timestamp(now()) }}
+      # Whether the plan is for the window that began the day before it: 1 or 0, -1 while that is open. Kept, so
+      # that neither a restart nor an earlier deadline moves a charge of the running night to the next one.
+      last_night: >-
+        {{ memory_response['values'].get('last_night', 0) if trigger.id | default('plan') == 'restart' else -1 }}
+  # The window that was running at the time of the plan, where the whole charge still fitted into it. Otherwise the
+  # one that starts on the day of the plan, or the one after it where that has ended already.
+  - &window
+    variables:
+      window: >-
+        {% set o = _search_end_override %}
         {% set then = as_datetime(planned_at) | as_local %}
-        {% set parts = search_end.split(':') %}
-        {% set at = then.replace(hour=parts[0] | int, minute=parts[1] | int, second=0, microsecond=0) %}
-        {{ (at if at > then else at + timedelta(days=1)).isoformat() }}
+        {% set from = search_start.split(':') %}
+        {% set to = (states(o)[-8:] if o and has_value(o) else _search_end_default).split(':') %}
+        {% set start = then.replace(hour=from[0] | int, minute=from[1] | int, second=0, microsecond=0) %}
+        {% set end = then.replace(hour=to[0] | int, minute=to[1] | int, second=0, microsecond=0) %}
+        {% set end = end if end > start else end + timedelta(days=1) %}
+        {% set hours, minutes = charge_duration.split(':')[:2] %}
+        {% set fits = then + timedelta(hours=hours | int, minutes=minutes | int) <= end - timedelta(days=1) %}
+        {% set days = -1 if last_night == 1 or (last_night == -1 and fits) else 1 if end <= then else 0 %}
+        {{ {'start': (start + timedelta(days=days)).isoformat(), 'end': (end + timedelta(days=days)).isoformat(),
+            'last_night': 1 if days == -1 else 0} }}
+      last_night: "{{ window.last_night }}"
+      deadline: "{{ window.end }}"
+      earliest: "{{ window.start }}"
   # A marker left over from long ago must not start a charge on a later day.
   - if:
       - condition: template
@@ -353,6 +367,7 @@ actions:
           automation: "{{ this.entity_id }}"
           set:
             waiting: null
+            last_night: null
       - if:
           - condition: template
             value_template: "{{ notify_service | length > 0 }}"
@@ -400,9 +415,6 @@ actions:
                 The deadline of the waiting plan has passed, so it is dropped.
       - stop: "The deadline of the waiting plan has passed"
   - variables:
-      earliest: >-
-        {% set at = today_at(search_start) %}
-        {{ (at - timedelta(days=1) if at >= as_datetime(deadline) else at).isoformat() }}
       began: "{{ as_timestamp(now()) }}"
       began_level: "{{ states(battery_sensor) | float(-1) if battery_sensor else -1 }}"
       told: false
@@ -447,12 +459,14 @@ actions:
           then:
             - variables:
                 memory_written: {}
+            # The time of the plan that waits
             - action: electricity_prices.change_automation_memory
               continue_on_error: true
               data:
                 automation: "{{ this.entity_id }}"
                 set:
-                  waiting: 1
+                  waiting: "{{ planned_at }}"
+                  last_night: "{{ last_night }}"
               response_variable: memory_written
             - if:
                 - condition: template
@@ -518,26 +532,28 @@ actions:
                   {% set on = on_since > 0 and is_state(charger_switch, 'on') and as_timestamp(now()) - on_since >= 300 %}
                   {% set over = woke == 'switched_off' and on_since > 0
                        and as_timestamp(wait.trigger.to_state.last_changed) - on_since >= 300 %}
-                  {# Where the battery level can be read, a charge has to have raised it. #}
-                  {% set flowed = began_level < 0 or states(battery_sensor) | float(101) > began_level %}
+                  {# Where the battery level was read, a charge has to have raised it. #}
+                  {% set flowed = began_level < 0 or states(battery_sensor) | float(-1) > began_level %}
                   {{ (on or over) and flowed }}
                 on_since: >-
                   {{ as_timestamp(wait.trigger.to_state.last_changed) if woke == 'switched_on'
                      else 0 if woke == 'switched_off' else on_since }}
-            # Another deadline moves the window, its start with it
+            # Another deadline moves the window; where that has ended by now, it is the next one from today on
             - if:
                 - condition: template
                   value_template: "{{ woke == 'deadline' }}"
               then:
                 - variables:
-                    deadline: >-
-                      {% set o = _search_end_override %}
-                      {% set at = today_at(states(o)[-8:] if o and has_value(o) else _search_end_default) %}
-                      {{ (at if at > now() else at + timedelta(days=1)).isoformat() }}
-                - variables:
-                    earliest: >-
-                      {% set at = today_at(search_start) %}
-                      {{ (at - timedelta(days=1) if at >= as_datetime(deadline) else at).isoformat() }}
+                    last_night: "{{ 1 if last_night == 1 else -1 }}"
+                - *window
+                - if:
+                    - condition: template
+                      value_template: "{{ as_datetime(deadline) <= now() }}"
+                  then:
+                    - variables:
+                        planned_at: "{{ as_timestamp(now()) }}"
+                        last_night: -1
+                    - *window
       until: "{{ by_hand or wait_seconds | int <= 60 }}"
   - action: electricity_prices.change_automation_memory
     continue_on_error: true
@@ -545,6 +561,7 @@ actions:
       automation: "{{ this.entity_id }}"
       set:
         waiting: null
+        last_night: null
   # Somebody charged while the plan waited: it is not charged a second time.
   - if:
       - condition: template
@@ -719,9 +736,9 @@ actions:
           - repeat:
               for_each: "{{ result.schedule.segments }}"
               sequence:
+                # A search at any moment begins with the quarter hour that is running.
                 - delay: >
-                    {{ ((repeat.item.start | as_datetime | as_local
-                    | as_timestamp) - (now() | as_timestamp)) | int }}
+                    {{ [as_timestamp(repeat.item.start) - as_timestamp(now()), 0] | max | int }}
                 - action: switch.turn_on
                   continue_on_error: true
                   target:
@@ -781,9 +798,7 @@ actions:
                                   The charger did not switch on. Please check it.
                     - sequence:
                         - delay: >
-                            {{ ((repeat.item.end | as_datetime | as_local
-                            | as_timestamp) - (repeat.item.start | as_datetime
-                            | as_local | as_timestamp)) | int }}
+                            {{ [as_timestamp(repeat.item.end) - as_timestamp(now()), 0] | max | int }}
                         - action: switch.turn_off
                           target:
                             entity_id: "{{ charger_switch }}"

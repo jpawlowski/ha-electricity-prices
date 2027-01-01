@@ -1842,14 +1842,16 @@ actions:
                   automation: "{{ this.entity_id }}"
                   set: >-
                     {%- set ns = namespace(out={}) -%}
-                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': m_base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry, 'began': m_began, 'priced': m_priced, 'sun': m_sun, 'gone': m_gone}.items() -%}
+                    {%- set waiting = m_cost | float(0) <= -999999 -%}
+                    {#- While a program is held back, the field holds its latest start and not a price to compare with. -#}
+                    {%- set base = m_base if waiting or m_base | float(0) < 100000000 else 0 -%}
+                    {%- for name, value in {'pinned': m_pinned, 'shown': m_shown, 'kwh': m_kwh, 'cost': m_cost, 'base': base, 'finished': m_finished, 'due': m_due, 'sent': m_sent, 'duration': m_duration, 'wet': m_wet, 'told': m_told, 'owner': m_owner, 'claimed': m_claimed, 'dropped': m_dropped, 'dryer': m_dry, 'began': m_began, 'priced': m_priced, 'sun': m_sun, 'gone': m_gone}.items() -%}
                     {%- set v = value | float(0) -%}
                     {#- The half second marks the shown door hint. -#}
                     {%- set short = v | int + (0.5 if v % 1 == 0.5 else 0) if v > 100000000 or v % 1 == 0
                                     else v | int if v < -100000000 else v | round(4) -%}
                     {%- set ns.out = dict(ns.out, **{name: short if short != 0 else none}) -%}
                     {%- endfor -%}
-                    {%- set waiting = m_cost | float(0) <= -999999 -%}
                     {%- set kept = memory_response['values'] -%}
                     {%- set t = now() -%}
                     {%- set n = t.replace(minute=t.minute - t.minute % 15, second=0, microsecond=0) + timedelta(minutes=15) -%}
@@ -2874,7 +2876,7 @@ actions:
                    if known_seconds | int == 0 else '' }}
           - variables:
               m_dry: >-
-                {{ {'preview': 0, 'without_dryer': 1, 'with_dryer': 2}.get(trigger.id,
+                {{ {'preview': m_dry if held else 0, 'without_dryer': 1, 'with_dryer': 2}.get(trigger.id,
                      m_dry if m_shown < 0 or as_timestamp(now()) - m_shown < 43200 else 0) }}
           # How long the dryer usually takes, where only the helper says that there is one.
           - variables:
@@ -2996,7 +2998,7 @@ actions:
               # A button that was tapped is answered; beside the preview, whose buttons stay.
               - if:
                   - condition: template
-                    value_template: "{{ trigger.id == 'send' }}"
+                    value_template: "{{ trigger.id in ['send', 'without_dryer', 'with_dryer'] }}"
                 then:
                   - variables:
                       tag: "{{ tag ~ '_prices' }}"
@@ -3582,7 +3584,8 @@ actions:
                   m_shown: "{{ as_timestamp(now()) + start_in + duration_seconds }}"
                   # This value marks a program held back until the prices are there, with the latest safe start.
                   m_cost: >-
-                    {% set keep = held and (trigger.id == 'preview' or not is_state(door_sensor, 'off')) %}
+                    {% set keep = held and (trigger.id == 'preview'
+                         or (trigger.id not in ['now', 'earlier', 'later'] and not is_state(door_sensor, 'off'))) %}
                     {{ -origin if (hold and trigger.id != 'preview') or keep else 0 }}
                   m_base: "{{ held_start if hold else m_base }}"
                   m_sun: 0

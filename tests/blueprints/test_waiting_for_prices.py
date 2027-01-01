@@ -17,7 +17,7 @@ import pytest
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
-from tests.blueprints.memory import async_stop_memory, remembered
+from tests.blueprints.memory import async_stop_memory, remembered, values
 
 from . import test_appliance_home_connect_local as local
 from .test_appliance_blueprints import (
@@ -373,6 +373,8 @@ async def test_home_connect_started_at_the_appliance_meanwhile(
     appliance, prices = await _appliance(hass, tmp_path, freezer, "home_connect_alt")
     await appliance.set(appliance.operation, appliance.run)
     await tick_through(hass, freezer, 30)
+    # The latest start it was held until is no price to compare the run with.
+    assert values(hass).get("base", 0) == 0
     await appliance.set(appliance.operation, appliance.ready)
     await _publish(hass, prices)
     await _to(hass, freezer, _latest(prices) + timedelta(minutes=10))

@@ -25,6 +25,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 PLAN = datetime(2026, 12, 15, 10, 0, tzinfo=BERLIN)
 MIDNIGHT = datetime(2026, 12, 16, tzinfo=BERLIN)
 CHEAP_NIGHT = datetime(2026, 12, 16, 2, 0, tzinfo=BERLIN)
+LATE_HOME = datetime(2026, 12, 16, 0, 30, tzinfo=BERLIN)
 DEADLINE = datetime(2026, 12, 16, 7, 0, tzinfo=BERLIN)
 LATEST = DEADLINE - timedelta(hours=2)
 CHARGER = "switch.charger"
@@ -92,9 +93,12 @@ async def _setup(
         assert end is not None
         covered = charger.until >= end
         start = (
-            CHEAP_NIGHT if covered and now < CHEAP_NIGHT else min(now + timedelta(hours=1), end - timedelta(hours=2))
+            CHEAP_NIGHT
+            if covered and now < CHEAP_NIGHT + timedelta(minutes=15)
+            else min(now + timedelta(hours=1), end - timedelta(hours=2))
         )
-        start = max(start, now)
+        # Like the action, which begins with the quarter hour that is running
+        start = max(start, now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0))
         segment = {"start": start.isoformat(), "end": (start + timedelta(hours=2)).isoformat(), "price_mean": 10}
         if charger.none:
             return {
@@ -178,7 +182,7 @@ async def test_charging_waits_for_the_night(
     charger = await _setup(hass, tmp_path, freezer)
     await _to(hass, freezer, PLAN + timedelta(hours=3))
     assert not charger.on
-    assert values(hass).get("waiting") == 1
+    assert values(hass).get("waiting")
 
     if publish:
         await _publish(hass, freezer, charger)
@@ -192,15 +196,21 @@ async def test_charging_waits_for_the_night(
     assert start <= charger.on[0] < start + timedelta(minutes=5)
 
 
+async def _restart(hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: datetime | None = None) -> None:
+    """Stop the automation, and start it with Home Assistant, at once or at a later moment."""
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    hass.set_state(CoreState.not_running)
+    if moment:
+        freezer.move_to(moment)
+    await hass.services.async_call("automation", "turn_on", {"entity_id": "all"}, blocking=True)
+    await hass.async_start()
+    await tick_through(hass, freezer, 30, fire_all=False)
+
+
 async def test_charging_after_a_restart(hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory) -> None:
     """A plan that waited is taken up again; one that had charged is not."""
     charger = await _setup(hass, tmp_path, freezer)
-    for service in ("turn_off", "turn_on"):
-        if service == "turn_on":
-            hass.set_state(CoreState.not_running)
-        await hass.services.async_call("automation", service, {"entity_id": "all"}, blocking=True)
-    await hass.async_start()
-    await tick_through(hass, freezer, 30, fire_all=False)
+    await _restart(hass, freezer)
     assert len(charger.calls) == 2
 
     await _publish(hass, freezer, charger)
@@ -233,7 +243,7 @@ async def test_a_search_that_fails_while_waiting_changes_nothing(
     charger = await _setup(hass, tmp_path, freezer)
     charger.fail = True
     await _publish(hass, freezer, charger)
-    assert values(hass).get("waiting") == 1
+    assert values(hass).get("waiting")
 
     charger.fail = False
     await _publish(hass, freezer, charger)
@@ -291,13 +301,7 @@ async def test_a_marker_left_over_does_not_charge_days_later(
 ) -> None:
     """A plan whose deadline passed while Home Assistant was down is dropped, and that is said."""
     charger = await _setup(hass, tmp_path, freezer)
-    for service in ("turn_off", "turn_on"):
-        if service == "turn_on":
-            hass.set_state(CoreState.not_running)
-            freezer.move_to(PLAN + timedelta(days=3))
-        await hass.services.async_call("automation", service, {"entity_id": "all"}, blocking=True)
-    await hass.async_start()
-    await tick_through(hass, freezer, 30, fire_all=False)
+    await _restart(hass, freezer, PLAN + timedelta(days=3))
 
     # The daily planning time has passed too and plans anew; nothing charges for the old plan
     assert not charger.on
@@ -349,12 +353,14 @@ async def test_a_switch_that_was_on_before_the_plan_is_no_charge_by_hand(
     assert len(charger.on) == 1
 
 
+@pytest.mark.parametrize("later", ["40", "unavailable"])
 async def test_a_charger_on_without_the_battery_rising_is_no_charge(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, later: str
 ) -> None:
-    """Where the level can be read, no energy means no charge."""
+    """Where the level was read, no energy means no charge, also once the car is asleep."""
     hass.states.async_set("sensor.battery", "40")
     charger = await _setup(hass, tmp_path, freezer, battery_sensor="sensor.battery")
+    hass.states.async_set("sensor.battery", later)
     hass.states.async_set(CHARGER, "on")
     await tick_through(hass, freezer, 420, step=60, fire_all=False)
     hass.states.async_set(CHARGER, "off")
@@ -370,7 +376,7 @@ async def test_a_shortened_charge_does_not_end_the_wait(
     """Cheap hours that leave a part out are not taken for the whole."""
     charger = await _setup(hass, tmp_path, freezer, level="cheap", shortened=True)
 
-    assert values(hass).get("waiting") == 1
+    assert values(hass).get("waiting")
     assert not charger.on
 
 
@@ -401,7 +407,7 @@ async def test_a_lost_connection_is_no_charge_by_hand(
     hass.states.async_set(CHARGER, "on")
     await tick_through(hass, freezer, 900, step=60, fire_all=False)
 
-    assert values(hass).get("waiting") == 1
+    assert values(hass).get("waiting")
 
 
 @pytest.mark.parametrize("found", [True, False], ids=["covered", "not_covered"])
@@ -419,6 +425,101 @@ async def test_a_charge_longer_than_the_window_waits_for_it(
     # With the night unknown the latest start is waited for; before the window that is its beginning
     await _to(hass, freezer, window + timedelta(minutes=5))
     assert len(charger.on) == 1
+
+
+async def test_taken_up_inside_the_cheap_hours_it_charges_at_once(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
+) -> None:
+    """The first hours found began a moment ago; the charge still ends with them."""
+    charger = await _setup(hass, tmp_path, freezer)
+    charger.until = MIDNIGHT + timedelta(days=1)
+    await _restart(hass, freezer, CHEAP_NIGHT + timedelta(minutes=10))
+    assert len(charger.on) == 1
+
+    await _to(hass, freezer, CHEAP_NIGHT + timedelta(hours=1, minutes=58))
+    assert hass.states.get(CHARGER).state == "on"
+    await _to(hass, freezer, CHEAP_NIGHT + timedelta(hours=2, minutes=2))
+    assert hass.states.get(CHARGER).state == "off"
+
+
+@pytest.mark.parametrize(
+    ("plan", "start", "begins", "ends"),
+    [
+        pytest.param("06:00", "22:00", PLAN.replace(hour=22), DEADLINE, id="in-the-morning-for-the-night"),
+        pytest.param("18:00", "00:00", MIDNIGHT, DEADLINE, id="window-after-midnight"),
+        pytest.param("03:00", "00:00", PLAN.replace(hour=3), DEADLINE - timedelta(days=1), id="inside-the-window"),
+        pytest.param("00:30", "22:00", LATE_HOME - timedelta(days=1), DEADLINE - timedelta(days=1), id="late-home"),
+    ],
+)
+async def test_the_window_that_follows_the_planning_time(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    plan: str,
+    start: str,
+    begins: datetime,
+    ends: datetime,
+) -> None:
+    """The charge belongs to the running night where it still fits, and to the coming one otherwise."""
+    monkeypatch.setitem(globals(), "PLAN", PLAN.replace(hour=int(plan[:2]), minute=int(plan[3:])))
+    charger = await _setup(hass, tmp_path, freezer, plan_time=f"{plan}:00", search_start=f"{start}:00")
+    searched = dt_util.parse_datetime(charger.calls[0]["search_start"])
+
+    assert searched is not None
+    assert begins <= searched < begins + timedelta(minutes=2)
+    assert dt_util.parse_datetime(charger.calls[0]["must_finish_by"]) == ends
+
+
+@pytest.mark.parametrize(
+    ("plan", "start", "deadline", "hours", "finish", "charged"),
+    [
+        pytest.param(PLAN, "10:00", "07:00:00", "2", DEADLINE, 0, id="as-planned"),
+        # Past by then, so it is the next night's
+        pytest.param(
+            PLAN, "10:00", "01:00:00", "2", DEADLINE.replace(hour=1) + timedelta(days=1), 0, id="deadline-passed"
+        ),
+        # Planned in the running night: it stays there, whatever would fit into it by now
+        pytest.param(LATE_HOME, "22:00", "07:00:00", "7", DEADLINE, 0, id="late-home-longer-charge"),
+        pytest.param(
+            LATE_HOME, "22:00", "02:20:00", "2", DEADLINE.replace(hour=2, minute=20), 1, id="late-home-earlier-deadline"
+        ),
+    ],
+)
+async def test_every_restart_continues_the_same_plan(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    plan: datetime,
+    start: str,
+    deadline: str,
+    hours: str,
+    finish: datetime,
+    charged: int,
+) -> None:
+    """A restart triggers the automation too, which must not make it the plan."""
+    monkeypatch.setitem(globals(), "PLAN", plan)
+    hass.states.async_set("input_datetime.ready_by", "07:00:00")
+    hass.states.async_set("input_number.hours", "2")
+    charger = await _setup(
+        hass,
+        tmp_path,
+        freezer,
+        plan_time=f"{plan:%H:%M:%S}",
+        search_start=f"{start}:00",
+        search_end_override="input_datetime.ready_by",
+        charge_duration_override="input_number.hours",
+    )
+    await _restart(hass, freezer, CHEAP_NIGHT)
+    hass.states.async_set("input_number.hours", hours)
+    hass.states.async_set("input_datetime.ready_by", deadline)
+    await tick_through(hass, freezer, 30, fire_all=False)
+    for minutes in (10, 20):
+        await _restart(hass, freezer, CHEAP_NIGHT + timedelta(minutes=minutes))
+
+        assert dt_util.parse_datetime(charger.calls[-1]["must_finish_by"]) == finish
+        assert len(charger.on) == charged
 
 
 async def test_the_missing_integration_is_named_before_the_memory(

@@ -100,7 +100,9 @@ blueprint:
                   - button
         earliest_start:
           name: Earliest start
-          description: The appliance is not switched on before this time.
+          description: >
+            The appliance is not switched on before this time. A time after
+            midnight means the coming night. At 00:00 it may start at any time.
           default: "22:00:00"
           selector:
             time:
@@ -2324,7 +2326,8 @@ actions:
               m_claimed: "{{ as_timestamp(now()) if tapped > 0 else (0 if trigger.id == 'plan' else m_claimed) }}"
           - variables:
               m_dry: >-
-                {{ {'plan': 0, 'without_dryer': 1, 'with_dryer': 2}.get(trigger.id, m_dry) }}
+                {{ {'plan': m_dry if held and trigger.platform == 'time' else 0,
+                    'without_dryer': 1, 'with_dryer': 2}.get(trigger.id, m_dry) }}
           # How long the dryer usually takes, where only the helper says that there is one.
           - variables:
               dryer_estimate: {}
@@ -2393,13 +2396,13 @@ actions:
                      if must_finish_by_override and has_value(must_finish_by_override)
                      else must_finish_by) %}
                 {{ (at if at > now() else at + timedelta(days=1)).isoformat() }}
-              # The first moment the plug may be switched on.
+              # The first moment the plug may be switched on: the last earliest start before the deadline, 00:00 for none.
               from_ts: >-
-                {% set earliest = today_at(earliest_start) %}
-                {% if earliest >= as_datetime(deadline) %}
-                  {% set earliest = earliest - timedelta(days=1) %}
-                {% endif %}
-                {{ as_timestamp([earliest, now()] | max) }}
+                {% set from = today_at(earliest_start) %}
+                {% set by = as_local(as_datetime(deadline)) %}
+                {% set at = by.replace(hour=from.hour, minute=from.minute, second=from.second, microsecond=0) %}
+                {% set earliest = at - timedelta(days=1) if at >= by else at %}
+                {{ as_timestamp(now() if from == today_at('00:00') else [earliest, now()] | max) }}
               late_wanted: >-
                 {{ appliance_type in ['washing_machine', 'dryer']
                    if finish_late == 'auto' else finish_late in ['yes', true] }}
@@ -2465,10 +2468,6 @@ actions:
                           search_start=(from | as_datetime | as_local).isoformat(),
                           search_end=((from + block_seconds) | as_datetime | as_local).isoformat()) }}
                 {% else %}
-                  {% set earliest = today_at(earliest_start) %}
-                  {% if earliest >= as_datetime(deadline) %}
-                    {% set earliest = earliest - timedelta(days=1) %}
-                  {% endif %}
                   {% set finish_by = deadline %}
                   {% if latest_ts > 0 and latest_ts + block_seconds < as_timestamp(deadline) %}
                     {% set finish_by = ((latest_ts + block_seconds) | as_datetime | as_local).isoformat() %}
@@ -2477,7 +2476,7 @@ actions:
                     {% set finish_by = (series_end | as_datetime | as_local).isoformat() %}
                   {% endif %}
                   {{ dict(data, must_finish_by=finish_by,
-                          search_start=([earliest, now()] | max).isoformat()) }}
+                          search_start=(from_ts | as_datetime | as_local).isoformat()) }}
                 {% endif %}
           - action: electricity_prices.find_cheapest_block
             data: "{{ dict(query, **own) }}"
@@ -2491,6 +2490,19 @@ actions:
                      and not (prices is mapping and prices.get('success', false)) }}
             then:
               - *remember
+              # A button that was tapped is answered; beside the plan, whose buttons stay.
+              - if:
+                  - condition: template
+                    value_template: "{{ held }}"
+                then:
+                  - variables:
+                      tag: "{{ tag ~ '_prices' }}"
+                      title: "⚠️ {{ appliance_name }}"
+                      message: "{{ texts[language].not_read }}"
+                      actions: []
+                      level: time-sensitive
+                  - *remember
+                  - *send
           - condition: template
             value_template: >-
               {{ not (held and trigger.id in ['plan', 'replan', 'restart', 'without_dryer', 'with_dryer']
