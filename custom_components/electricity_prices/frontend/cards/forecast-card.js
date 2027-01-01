@@ -278,8 +278,13 @@ function extremeLabel(t, format, unit, clock, kind, price, at) {
 }
 
 // "Bestpreis-Zeitraum 13:30–15:00"
-function periodLabel(t, clock, kind, start, end) {
-  return `${t.details.period[kind]} ${timeRange(clock, start, end)}`;
+function periodLabel(t, clock, kind, start, end, predicted = false) {
+  return `${t.details.period[kind]} ${timeRange(clock, start, end)}${guessNote(t, predicted)}`;
+}
+
+// What follows a period worked out from predicted prices
+function guessNote(t, predicted) {
+  return predicted ? ` (${t.predicted.word})` : "";
 }
 
 // The marks as drawn in the strips, small, for the legend and details windows
@@ -641,7 +646,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       return;
     }
 
-    const periods = homePeriods(this._hass, entities, stateObj);
+    const periods = homePeriods(this._hass, entities, stateObj, this._config);
     const now = Date.now();
     const calendar = homeCalendar(this._hass, stateObj, this._timeZone());
     const { zone, dateOf, weekday, clock, clockLong } = calendar;
@@ -1677,8 +1682,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       // colored only where a period lies
       const touching = periodsTouching(periods, start, end);
       const drawn = hide.has("periods") ? [] : touching;
-      const segments = drawn.map(({ k, a, b }) => ({
+      const segments = drawn.map(({ k, a, b, predicted: guessed }) => ({
         k,
+        guessed,
         left: ((Math.max(a, start) - start) / (end - start)) * 100,
         width: ((Math.min(b, end) - Math.max(a, start)) / (end - start)) * 100,
       }));
@@ -1776,9 +1782,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         <div class="mark${segments.length ? " has" : ""}" ${[...new Set(drawn.map((p) => p.k))]
           .map((k) => `data-${k}`)
           .join(" ")} aria-hidden="true"${
-          drawn.length ? ` title="${drawn.map((p) => periodLabel(t, clockLong, p.k, p.a, p.b)).join(" · ")}"` : ""
+          drawn.length ? ` title="${drawn.map((p) => periodLabel(t, clockLong, p.k, p.a, p.b, p.predicted)).join(" · ")}"` : ""
         }>${segments
-          .map((sg) => `<span style="left:${sg.left}%;width:${sg.width}%;background:${MARK_COLORS[sg.k]}"></span>`)
+          .map((sg) => `<span${sg.guessed ? ' class="guessed"' : ""} style="left:${sg.left}%;width:${sg.width}%;background:${MARK_COLORS[sg.k]}"></span>`)
           .join("")}</div>
       </div>`;
     });
@@ -2594,7 +2600,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       kind = "peak";
       headline = n.peak;
       lines.push(fill(t.until, { time: at(peak[1]) }));
-      if (nextBest) lines.push(soon(n.next_best, nextBest[0]));
+      if (nextBest) lines.push(soon(n.next_best, nextBest[0]) + guessNote(t, nextBest[2]));
       short = fill(n.short.peak, { time: at(peak[1]) });
     } else {
       // (cheapUntil is only set while it's cheap now)
@@ -2603,12 +2609,12 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       } else if (cheapFrom && (!nextBest || cheapFrom < nextBest[0])) {
         lines.push(soon(n.cheap_from, cheapFrom));
       }
-      if (nextBest) lines.push(soon(n.next_best, nextBest[0]));
+      if (nextBest) lines.push(soon(n.next_best, nextBest[0]) + guessNote(t, nextBest[2]));
       if (peakSoon) {
-        lines.push(soon(n.next_peak, nextPeak[0]));
-        short = fill(n.short.peak_soon, { duration: duration(nextPeak[0]) });
+        lines.push(soon(n.next_peak, nextPeak[0]) + guessNote(t, nextPeak[2]));
+        short = fill(n.short.peak_soon, { duration: duration(nextPeak[0]) }) + guessNote(t, nextPeak[2]);
       } else if (cheapUntil) short = fill(n.short.cheap_until, { time: at(cheapUntil) });
-      else if (nextBest) short = fill(n.short.next_best, { duration: duration(nextBest[0]) });
+      else if (nextBest) short = fill(n.short.next_best, { duration: duration(nextBest[0]) }) + guessNote(t, nextBest[2]);
     }
     const ranged = typeof low === "number" && typeof high === "number";
     const spread = ranged ? high - low : 0;
@@ -2848,10 +2854,11 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         status.push({
           kind: upcoming,
           upcoming: true,
-          text: fill(n[`next_${upcoming}`], {
-            time: at(next[0]),
-            wait: fill(n.wait, { duration: this._duration(next[0] - now) }),
-          }),
+          text:
+            fill(n[`next_${upcoming}`], {
+              time: at(next[0]),
+              wait: fill(n.wait, { duration: this._duration(next[0] - now) }),
+            }) + guessNote(t, next[2]),
         });
       }
     }
@@ -3104,10 +3111,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const touching = periodsTouching(periods, slot.start, slot.end);
       const length = slot.end - slot.start;
       const segments = touching
-        .map(({ k, a, b }) => {
+        .map(({ k, a, b, predicted }) => {
           const left = ((Math.max(a, slot.start) - slot.start) / length) * 100;
           const width = ((Math.min(b, slot.end) - Math.max(a, slot.start)) / length) * 100;
-          return `<span style="left:${left}%;width:${width}%;background:${MARK_COLORS[k]}"></span>`;
+          return `<span${predicted ? ' class="guessed"' : ""} style="left:${left}%;width:${width}%;background:${MARK_COLORS[k]}"></span>`;
         })
         .join("");
       // A period running now: its mark under the slot of now, beside the low and high marks

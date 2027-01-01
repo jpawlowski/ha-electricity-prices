@@ -30,6 +30,7 @@ PRICE_PERIOD = (
     attribute("end", history=True),
     attribute("periods"),
     attribute("duration_minutes", history=True),
+    attribute("forecast", history=True),
     attribute("level", history=True),
     attribute("rating_level", history=True),
     attribute("rating_difference_percent"),

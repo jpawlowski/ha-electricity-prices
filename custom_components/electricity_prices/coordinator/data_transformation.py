@@ -8,6 +8,7 @@ from custom_components.electricity_prices import const as _const
 from custom_components.electricity_prices.coordinator.time_service import get_market_day_end
 from custom_components.electricity_prices.logic.feed_in_periods import find_feed_in_periods
 from custom_components.electricity_prices.logic.period_handlers.day_pattern import detect_day_patterns
+from custom_components.electricity_prices.logic.price.level import calculate_levels
 from custom_components.electricity_prices.logic.price.rating import enrich_price_info_with_differences
 from custom_components.electricity_prices.logic.time import as_utc
 
@@ -310,6 +311,43 @@ class ElectricityPricesDataTransformer:
         self._last_source_data_timestamp = source_data_timestamp
 
         return transformed_data
+
+    def prepare_forecast(
+        self, price_info: list[dict[str, Any]], forecast: list[dict[str, Any]]
+    ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+        """
+        Return tomorrow's predicted intervals with what the period calculation needs, and the shapes of the days.
+
+        Nothing where the forecast does not cover all of tomorrow: a part of a day has a lowest and a highest price of
+        its own. The levels are worked out for this only; nobody gets to see one of a predicted price.
+        """
+        start, end = self.time.get_home_day_boundaries(1)
+        tomorrow = [each for each in forecast if start <= each["startsAt"] < end]
+        if len(tomorrow) != (as_utc(end) - as_utc(start)) // self.time.get_interval_duration():
+            return [], None
+        # Apart from the originals, which the calculation would change
+        intervals = [
+            {**each, "startsAt": moment}
+            for each in (*price_info, *tomorrow)
+            if (moment := self.time.get_interval_time(each)) is not None
+        ]
+        levels = calculate_levels([(as_utc(each["startsAt"]), each["total"]) for each in intervals])
+        for each, level in zip(intervals, levels, strict=True):
+            if each.get("forecast"):
+                each["level"] = level or "NORMAL"
+        thresholds = self.get_threshold_percentages()
+        enriched = enrich_price_info_with_differences(
+            intervals,
+            threshold_low=thresholds["low"],
+            threshold_high=thresholds["high"],
+            hysteresis=float(thresholds["hysteresis"]),
+            gap_tolerance=int(thresholds["gap_tolerance"]),
+            level_gap_tolerance=self.get_level_gap_tolerance(),
+            time=self.time,
+        )
+        patterns = detect_day_patterns(enriched, time=self.time)
+        prepared = _build_period_calculation_intervals([each for each in enriched if each.get("forecast")])
+        return prepared, patterns
 
     def _feed_in_periods(self, intervals: list[dict[str, Any]], currency: str) -> dict[str, Any]:
         """

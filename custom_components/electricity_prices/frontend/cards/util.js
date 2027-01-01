@@ -120,10 +120,10 @@ export function formatPercent(language, value, signDisplay) {
 // The kinds of periods the cards mark
 export const PERIOD_KINDS = ["best", "peak", "feed_in"];
 
-// The periods overlapping a stretch of time, as { k, a, b }
+// The periods overlapping a stretch of time, as { k, a, b, predicted }
 export function periodsTouching(periods, start, end) {
   return PERIOD_KINDS.flatMap((k) =>
-    (periods[k] || []).filter(([a, b]) => a < end && start < b).map(([a, b]) => ({ k, a, b }))
+    (periods[k] || []).filter(([a, b]) => a < end && start < b).map(([a, b, predicted]) => ({ k, a, b, predicted }))
   );
 }
 

@@ -47,8 +47,12 @@ components and the data flow: [`ARCHITECTURE.md`](../../docs/development/ARCHITE
   (`logic/price/rating.py`).** Entities, periods and service actions all expect the enriched fields.
 - **A price forecast stays in `coordinator.data["priceForecast"]`, never in the interval pool or `priceInfo`.** Its
   only readers are the price forecast sensor and the actions called with `include_forecast`, both through
-  `coordinator.price_forecast`, which holds back an old one. No other sensor, no level, rating, trend or period.
-  Source: docs/development/decisions/20261229-price-forecast-apart.md
+  `coordinator.price_forecast`, which holds back an old one. No other sensor, no level, rating or trend.
+  Source: docs/development/decisions/20270101-periods-from-the-forecast.md
+- **Periods of predicted prices stay in `coordinator.data["forecastPeriods"]`, never in `pricePeriods`, and never are the
+  running one.** Read them through `upcoming_forecast_periods()` (`utils/forecast_periods.py`), which leaves out what has
+  begun or is too old. What turns a binary sensor on reads `pricePeriods` only.
+  Source: docs/development/decisions/20270101-periods-from-the-forecast.md
 - **Fetch on the coordinator's own unsynchronised timer; the quarter-hour and 30-second timers only notify
   listeners.** Aligning the fetch to the clock would make every installation hit the source in the same second.
   Source: docs/development/decisions/20261123-fetch-timer-and-boundary-timers.md

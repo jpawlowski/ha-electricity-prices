@@ -1,7 +1,7 @@
 ---
 id: 20261229-price-forecast-apart
-status: accepted
-rule: .agents/instructions/electricity.coordinator.instructions.md
+status: superseded
+superseded-by: 20270101-periods-from-the-forecast
 ---
 
 # Take price forecasts from an outside source and keep them apart from published prices

@@ -787,6 +787,7 @@ duration_minutes: 180                # Duration in minutes
 price_mean: 18.5                     # Arithmetic mean price in the period
 price_median: 18.3                   # Median price in the period
 rating_level: "LOW"                  # All intervals have LOW rating
+forecast: false                      # true: worked out from predicted prices (price forecast)
 
 # The day the period starts on:
 day_price_min: 17.9                  # Lowest price of the day

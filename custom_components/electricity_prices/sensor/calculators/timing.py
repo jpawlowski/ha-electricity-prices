@@ -17,6 +17,7 @@ The calculator provides smart defaults:
 from typing import TYPE_CHECKING
 
 from custom_components.electricity_prices.logic.time import as_utc
+from custom_components.electricity_prices.utils.forecast_periods import upcoming_forecast_periods
 
 from .base import ElectricityPricesBaseCalculator  # Constants
 
@@ -73,27 +74,42 @@ class ElectricityPricesTimingCalculator(ElectricityPricesBaseCalculator):
         if not self.has_data():
             return None
 
-        # Get period data from coordinator
-        if period_type == "best_feed_in":
-            period_data = self.coordinator_data.get("feedInPeriods")
-        else:
-            period_data = self.coordinator_data.get("pricePeriods", {}).get(period_type)
-
-        if not period_data or not period_data.get("periods"):
+        period_summaries = self._published_periods(period_type)
+        predicted = self._predicted_periods(period_type)
+        if not period_summaries and not predicted:
             # Nothing is running, and there is no next period either: 0 minutes until it would read as "starts now"
             return 0 if value_type in ("remaining_minutes", "progress") else None
 
-        period_summaries = period_data["periods"]
-        time = self.coordinator.time
-        now = time.now()
+        now = self.coordinator.time.now()
 
         # Find current, previous and next periods
         current_period = self._find_active_period(period_summaries)
         previous_period = self._find_previous_period(period_summaries)
-        next_period = self._find_next_period(period_summaries, current_period)
+        next_period = self._find_next_period([*period_summaries, *predicted], current_period)
 
         # Delegate to specific calculators
         return self._calculate_timing_value(value_type, current_period, previous_period, next_period, now)
+
+    def _published_periods(self, period_type: str) -> list[dict]:
+        if period_type == "best_feed_in":
+            period_data = self.coordinator_data.get("feedInPeriods")
+        else:
+            period_data = self.coordinator_data.get("pricePeriods", {}).get(period_type)
+        return (period_data or {}).get("periods") or []
+
+    def _predicted_periods(self, period_type: str) -> list[dict]:
+        return upcoming_forecast_periods(self.coordinator_data, period_type, time=self.coordinator.time)
+
+    def is_from_forecast(self, *, period_type: str, value_type: str) -> bool:
+        """Return whether the value comes from a period of predicted prices."""
+        if not self.has_data():
+            return False
+        published = self._published_periods(period_type)
+        current = self._find_active_period(published)
+        if current is not None and value_type in ("end_time", "period_duration"):
+            return False
+        following = self._find_next_period([*published, *self._predicted_periods(period_type)], current)
+        return bool(following and following.get("forecast"))
 
     def _calculate_timing_value(
         self,

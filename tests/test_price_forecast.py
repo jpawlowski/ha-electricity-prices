@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
@@ -150,6 +150,56 @@ async def test_nothing_else_changes(
     assert after == before
     assert _data(entry)["priceInfo"] == published
     assert _data(entry)["pricePeriods"] == periods
+
+
+async def _quarter(hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: datetime) -> None:
+    """Go to a quarter hour, with the timers that refresh the entities then."""
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await _settle(hass)
+
+
+async def test_periods_of_predicted_prices_announce_but_never_run(
+    hass: HomeAssistant, entry: ConfigEntry, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """The sensors name tomorrow's predicted period and mark it, but without published prices it never turns one on."""
+    next_start = "sensor.germany_and_luxembourg_best_price_start"
+    running = "binary_sensor.germany_and_luxembourg_best_price_period"
+    begin = PUBLISHED_UNTIL + timedelta(hours=2)
+    prices = [300.0] * (4 * 96)
+    first = int((begin - NOW.replace(minute=0)) / timedelta(minutes=15))
+    prices[first : first + 12] = [20.0] * 12
+    published = _data(entry)["pricePeriods"]
+    aioclient_mock.get(SERVER, json=forecast_answer(NOW.replace(minute=0).astimezone(ZoneInfo("UTC")), prices))
+    await _set(hass, entry, "price_forecast", {"enabled": True})
+    await _quarter(hass, freezer, NOW.replace(hour=14, minute=0))
+
+    assert _data(entry)["pricePeriods"] == published
+    upcoming = hass.states.get(next_start)
+    assert upcoming is not None
+    assert datetime.fromisoformat(upcoming.state) == begin
+    assert upcoming.attributes["forecast"] is True
+    state = hass.states.get(running)
+    assert state is not None
+    assert [each["start"] for each in state.attributes["periods"] if each["forecast"]] == [begin]
+
+    # A setting changed through its entity counts for them too
+    [home] = entry.runtime_data.homes.values()
+    home.coordinator.set_config_override("best_price_min_period_length", "period_settings", 240)
+    home.coordinator.set_config_override("enable_min_periods_best", "relaxation_and_target_periods", value=False)
+    await home.coordinator.async_handle_config_override_update()
+    assert _data(entry)["forecastPeriods"]["best_price"] == []
+    home.coordinator.remove_config_override("best_price_min_period_length", "period_settings")
+    home.coordinator.remove_config_override("enable_min_periods_best", "relaxation_and_target_periods")
+    await hass.async_block_till_done()
+    assert begin in [each["start"] for each in _data(entry)["forecastPeriods"]["best_price"]]
+
+    # Nobody published anything overnight
+    await _quarter(hass, freezer, begin + timedelta(minutes=30))
+    state = hass.states.get(running)
+    assert state is not None
+    assert state.state == "off"
+    assert not [each for each in state.attributes["periods"] if each["forecast"]]
 
 
 async def test_the_forecast_starts_where_the_published_prices_end(

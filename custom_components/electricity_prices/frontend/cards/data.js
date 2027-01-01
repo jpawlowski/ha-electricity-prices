@@ -252,17 +252,19 @@ export function dayReferences(stateObj, factor, days, key) {
 function periodSpans(hass, entity, past = []) {
   const stateObj = entity && hass.states[entity];
   if (!stateObj) return [];
-  return [...past, ...(stateObj.attributes.periods || [])].map((p) => [Date.parse(p.start), Date.parse(p.end)]);
+  return [...past, ...(stateObj.attributes.periods || [])].map((p) => [Date.parse(p.start), Date.parse(p.end), Boolean(p.forecast)]);
 }
 
 // The home's best and peak price periods, or for the feed-in price its best times to feed in (see
 // periodSpans)
-export function homePeriods(hass, entities, stateObj) {
+export function homePeriods(hass, entities, stateObj, config) {
   const past = stateObj.attributes.outlook_past_periods || {};
   const feedIn = stateObj.attributes.price_source === "feed_in";
+  // (Those of predicted prices only where the card shows these)
+  const shown = (spans) => spans.filter(([, , predicted]) => !predicted || config.price_forecast !== false);
   return {
-    best: feedIn ? [] : periodSpans(hass, entities.best, past.best_price),
-    peak: feedIn ? [] : periodSpans(hass, entities.peak, past.peak_price),
+    best: feedIn ? [] : shown(periodSpans(hass, entities.best, past.best_price)),
+    peak: feedIn ? [] : shown(periodSpans(hass, entities.peak, past.peak_price)),
     feed_in: feedIn ? periodSpans(hass, entities.feedIn, past.best_feed_in) : [],
   };
 }

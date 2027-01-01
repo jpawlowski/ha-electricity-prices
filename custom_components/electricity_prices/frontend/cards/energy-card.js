@@ -1704,7 +1704,7 @@ export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
    * ahead
    */
   _cheapAhead(from, to) {
-    const best = this._data.periods.best.find(([a, b]) => b > from && a < to);
+    const best = this._data.periods.best.find(([a, b, predicted]) => !predicted && b > from && a < to);
     if (best) return [Math.max(best[0], from), Math.min(best[1], to)];
     const span = 3 * HOUR_MS;
     let pick;

@@ -132,6 +132,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             reverse_sort=False,
             time=self.coordinator.time,
             home_config=self.coordinator.home_config,
+            include_forecast=False,
         )
         if not attrs:
             return False  # Should not happen, but safety fallback
@@ -162,6 +163,7 @@ class ElectricityPricesBinarySensor(ElectricityPricesEntity, BinarySensorEntity,
             reverse_sort=True,
             time=self.coordinator.time,
             home_config=self.coordinator.home_config,
+            include_forecast=False,
         )
         if not attrs:
             return False  # Should not happen, but safety fallback
