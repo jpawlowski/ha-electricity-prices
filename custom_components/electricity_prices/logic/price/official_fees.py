@@ -4,6 +4,8 @@ What a household pays per kWh on top of the exchange price, by country, with the
 Only amounts read in a law or at a tax office, regulator or transmission system operator belong here, each with that
 source. What depends on the supplier, the grid operator, the town or the consumption has no amount.
 
+Before adding a tax, look for an exemption of households: the general rate for "non-business use" may not be theirs.
+
 To add a year, append an amount with its first day and set `checked`. Never change or remove the amount before it: it
 prices the past, and it is how `find_new_amounts()` recognizes an entry that is out of date. A fee that ends gets a 0.
 """
@@ -24,12 +26,15 @@ class ElectricityPricesOfficialAmount:
         value: Per kWh in the base unit of the currency, without VAT, or in percent.
         source: Where it was read.
         start: The first day, or None for one that is older than this table.
+        end: The last day, where it was set for a limited time and what follows is not known. Only the last amount of a
+            fee has one. It still counts after that day, but `find_ended_amounts()` reports it.
 
     """
 
     value: float
     source: str
     start: date | None = None
+    end: date | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -90,6 +95,7 @@ _2026 = date(2026, 1, 1)
 _2027 = date(2027, 1, 1)
 _2028 = date(2028, 1, 1)
 _2029 = date(2029, 1, 1)
+_END_2027 = date(2027, 12, 31)
 
 _SUMMER = [str(month) for month in range(4, 10)]
 _WINTER = [str(month) for month in (1, 2, 3, 10, 11, 12)]
@@ -135,17 +141,23 @@ _GERMANY = _Market(
         _Fee(
             kind=Kind.LEVY,
             name="KWKG-Umlage",
-            amounts=(_Amount(0.00446, f"{_KWKG}-2026", _2026), _Amount(0.00451, f"{_KWKG}-2027", _2027)),
+            amounts=(_Amount(0.00446, f"{_KWKG}-2026", _2026), _Amount(0.00451, f"{_KWKG}-2027", _2027, _END_2027)),
         ),
         _Fee(
             kind=Kind.LEVY,
             name="Offshore-Netzumlage",
-            amounts=(_Amount(0.00941, f"{_OFFSHORE}-2026", _2026), _Amount(0.01143, f"{_OFFSHORE}-2027", _2027)),
+            amounts=(
+                _Amount(0.00941, f"{_OFFSHORE}-2026", _2026),
+                _Amount(0.01143, f"{_OFFSHORE}-2027", _2027, _END_2027),
+            ),
         ),
         _Fee(
             kind=Kind.LEVY,
             name="Aufschlag für besondere Netznutzung",
-            amounts=(_Amount(0.01559, f"{_NETZNUTZUNG}-2026", _2026), _Amount(0.02027, f"{_NETZNUTZUNG}-2027", _2027)),
+            amounts=(
+                _Amount(0.01559, f"{_NETZNUTZUNG}-2026", _2026),
+                _Amount(0.02027, f"{_NETZNUTZUNG}-2027", _2027, _END_2027),
+            ),
         ),
         _vat(19, "https://www.gesetze-im-internet.de/ustg_1980/__12.html"),
     )
@@ -171,8 +183,10 @@ _LUXEMBOURG = _Market(
                 ),
                 _Amount(
                     -0.0371,
-                    f"{_LEGILUX}/2026/12/22/a699/jo/fr/html/eli-etat-leg-rilr-2026-12-22-a699-jo-fr-html.html",
+                    # A699 of 2026-12-22 sets the same for 2027
+                    "https://data.legilux.public.lu/eli/etat/leg/rilr/2026/07/16/a353/jo",
                     date(2026, 8, 1),
+                    _END_2027,
                 ),
             ),
         ),
@@ -199,7 +213,7 @@ _AUSTRIA = _Market(
         _Fee(
             kind=Kind.LEVY,
             name="Erneuerbaren-Förderbeitrag",
-            amounts=(_Amount(0.0062, _AT_LEVY_2026, _2026), _Amount(0, _AT_LEVY_2027, _2027)),
+            amounts=(_Amount(0.0062, _AT_LEVY_2026, _2026), _Amount(0, _AT_LEVY_2027, _2027, _END_2027)),
         ),
         _vat(
             20,
@@ -223,12 +237,12 @@ _SWITZERLAND = _Market(
         _Fee(
             kind=Kind.LEVY,
             name="Stromreserve",
-            amounts=(_Amount(0.0041, _SWISSGRID, _2026), _Amount(0.0017, _SWISSGRID, _2027)),
+            amounts=(_Amount(0.0041, _SWISSGRID, _2026), _Amount(0.0017, _SWISSGRID, _2027, _END_2027)),
         ),
         _Fee(
             kind=Kind.LEVY,
             name="Solidarisierte Kosten",
-            amounts=(_Amount(0.0005, _SWISSGRID, _2026), _Amount(0.0019, _SWISSGRID, _2027)),
+            amounts=(_Amount(0.0005, _SWISSGRID, _2026), _Amount(0.0019, _SWISSGRID, _2027, _END_2027)),
         ),
         _vat(8.1, "https://www.fedlex.admin.ch/eli/cc/2009/615/de"),
     ),
@@ -246,7 +260,7 @@ _NETHERLANDS = _Market(
         _Fee(
             kind=Kind.ENERGY_TAX,
             name="Energiebelasting",
-            amounts=(_Amount(0.09161, _BELASTINGDIENST, _2026), _Amount(0.08802, _BELASTINGDIENST, _2027)),
+            amounts=(_Amount(0.09161, _BELASTINGDIENST, _2026), _Amount(0.08802, _BELASTINGDIENST, _2027, _END_2027)),
         ),
         _vat(
             21,
@@ -256,6 +270,11 @@ _NETHERLANDS = _Market(
 )
 
 _BE_EXCISE = "https://www.ejustice.just.fgov.be/eli/wet/2004/12/27/2004021170/justel"
+# The version in force until 2026-10-31, article 419, i), 2), b)
+_BE_EXCISE_2026 = (
+    "https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=nl&arch=071&lg_txt=nl&type=&sort="
+    "&numac_search=2004021170&cn_search=2004122730&caller=eli&&view_numac=2004122730nl"
+)
 
 _BELGIUM = _Market(
     fees=(
@@ -267,7 +286,7 @@ _BELGIUM = _Market(
             kind=Kind.ENERGY_TAX,
             name="Bijzondere accijns / accise spécial",
             amounts=(
-                _Amount(0.046, _BE_EXCISE, date(2026, 8, 1)),
+                _Amount(0.046, _BE_EXCISE_2026, date(2026, 8, 1)),
                 _Amount(0.0422, _BE_EXCISE, date(2026, 11, 1)),
                 _Amount(0.0392, _BE_EXCISE, _2027),
                 _Amount(0.0362, _BE_EXCISE, _2028),
@@ -297,7 +316,7 @@ _FRANCE = _Market(
             amounts=(
                 _Amount(0.02998, _FR_EXCISE, date(2025, 8, 1)),
                 _Amount(0.03085, _FR_EXCISE, date(2026, 2, 1)),
-                _Amount(0.03062, _FR_EXCISE, date(2026, 8, 1)),
+                _Amount(0.03062, _FR_EXCISE, date(2026, 8, 1), date(2027, 1, 31)),
             ),
         ),
         _vat(
@@ -318,14 +337,14 @@ _SWEDEN = _Market(
         _Fee(
             kind=Kind.ENERGY_TAX,
             name="Energiskatt",
-            amounts=(_Amount(0.264, _SKATTEVERKET, _2026), _Amount(0.266, _SKATTEVERKET, _2027)),
+            amounts=(_Amount(0.264, _SKATTEVERKET, _2026), _Amount(0.266, _SKATTEVERKET, _2027, _END_2027)),
             zones=frozenset({"SE1"}),
         ),
         _Fee(kind=Kind.ENERGY_TAX, name="Energiskatt", zones=frozenset({"SE2"})),
         _Fee(
             kind=Kind.ENERGY_TAX,
             name="Energiskatt",
-            amounts=(_Amount(0.36, _SKATTEVERKET, _2026), _Amount(0.362, _SKATTEVERKET, _2027)),
+            amounts=(_Amount(0.36, _SKATTEVERKET, _2026), _Amount(0.362, _SKATTEVERKET, _2027, _END_2027)),
             zones=frozenset({"SE3", "SE4"}),
         ),
         _vat(25, "https://data.riksdagen.se/dokument/sfs-2023-200.text"),
@@ -346,7 +365,7 @@ _NORWAY = _Market(
         _Fee(
             kind=Kind.ENERGY_TAX,
             name="Elavgift",
-            amounts=(_Amount(0.0713, _NO_TAX_2026, _2026), _Amount(0.0732, _NO_TAX_2027, _2027)),
+            amounts=(_Amount(0.0713, _NO_TAX_2026, _2026), _Amount(0.0732, _NO_TAX_2027, _2027, _END_2027)),
             zones=frozenset(_NO_SOUTH),
         ),
         # Households in Finnmark and the north of Troms pay none
@@ -379,18 +398,18 @@ _DENMARK = _Market(
         _Fee(
             kind=Kind.ENERGY_TAX,
             name="Elafgift",
-            amounts=(_Amount(0.008, "https://www.retsinformation.dk/api/pdf/254537", _2026),),
+            amounts=(_Amount(0.008, "https://www.retsinformation.dk/api/pdf/254537", _2026, _END_2027),),
         ),
         # Levies, because the limited grid fees would replace an unlimited one
         _Fee(
             kind=Kind.LEVY,
             name="Energinet systemtarif",
-            amounts=(_Amount(0.072, _DK_TARIFFS_2026, _2026), _Amount(0.049, _DK_TARIFFS_2027, _2027)),
+            amounts=(_Amount(0.072, _DK_TARIFFS_2026, _2026), _Amount(0.049, _DK_TARIFFS_2027, _2027, _END_2027)),
         ),
         _Fee(
             kind=Kind.LEVY,
             name="Energinet nettarif",
-            amounts=(_Amount(0.043, _DK_TARIFFS_2026, _2026), _Amount(0.056, _DK_TARIFFS_2027, _2027)),
+            amounts=(_Amount(0.043, _DK_TARIFFS_2026, _2026), _Amount(0.056, _DK_TARIFFS_2027, _2027, _END_2027)),
         ),
         _vat(25, "https://info.skat.dk/data.aspx?oid=1921136"),
     ),
@@ -441,21 +460,23 @@ _SPAIN = _Market(
                 name=f"{name} {period}",
                 limits=limits,
                 amounts=tuple(
-                    _Amount(value, source, start)
-                    for value, source, start in zip(values, sources, (_2026, _2027), strict=True)
+                    _Amount(value, source, start, end)
+                    for value, source, start, end in zip(values, sources, (_2026, _2027), (None, last_day), strict=True)
                 ),
             )
-            for kind, name, sources, prices in (
+            for kind, name, sources, last_day, prices in (
                 (
                     Kind.GRID_FEE,
                     "Peaje 2.0TD",
                     _ES_TOLLS,
+                    None,
                     ((0.000077, 0.000071), (0.016409, 0.015197), (0.033261, 0.030961)),
                 ),
                 (
                     Kind.LEVY,
                     "Cargos 2.0TD",
                     _ES_CHARGES,
+                    _END_2027,
                     ((0.003215, 0.003079), (0.012858, 0.012316), (0.064292, 0.061581)),
                 ),
             )
@@ -484,7 +505,7 @@ _ITALY = _Market(
             name="Trasmissione (σ3)",
             amounts=(
                 _Amount(0.0119, f"{_ARERA}/25/575-2025-R-eel-TABELLE_TIT.xlsx", _2026),
-                _Amount(0.01211, f"{_ARERA}/26/515-2026-R-eel-TABELLE_TIT.xlsx", _2027),
+                _Amount(0.01211, f"{_ARERA}/26/515-2026-R-eel-TABELLE_TIT.xlsx", _2027, _END_2027),
             ),
         ),
         _Fee(kind=Kind.GRID_FEE, name="UC3", amounts=(_Amount(0.00276, _IT_LEVIES_2026, _2026),)),
@@ -534,7 +555,7 @@ _POLAND = _Market(
                     "https://www.ure.gov.pl/pl/oze/stawki-oplaty-oze/7857,Wysokosci-stawki-oplaty-OZE-na-dany-rok-kalendarzowy.html",
                     _2026,
                 ),
-                _Amount(0.0064, "https://www.ure.gov.pl/download/9/16560/522026.pdf", _2027),
+                _Amount(0.0064, "https://www.ure.gov.pl/download/9/16560/522026.pdf", _2027, _END_2027),
             ),
         ),
         _Fee(
@@ -542,7 +563,7 @@ _POLAND = _Market(
             name="Opłata kogeneracyjna",
             amounts=(
                 _Amount(0.003, f"{_SEJM}/2025/1664/text.pdf", _2026),
-                _Amount(0.00341, f"{_SEJM}/2026/1577/text.pdf", _2027),
+                _Amount(0.00341, f"{_SEJM}/2026/1577/text.pdf", _2027, _END_2027),
             ),
         ),
         _Fee(
@@ -554,7 +575,7 @@ _POLAND = _Market(
                     "https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDSGJY4/i14500-o2.pdf",
                     date(2026, 2, 1),
                 ),
-                _Amount(0.0358, "https://bip.ure.gov.pl/download/3/21395/PSE.pdf", _2027),
+                _Amount(0.0358, "https://bip.ure.gov.pl/download/3/21395/PSE.pdf", _2027, _END_2027),
             ),
         ),
         _vat(23, f"{_SEJM}/2026/1263/text.pdf"),
@@ -578,7 +599,7 @@ _ESTONIA = _Market(
         _Fee(
             kind=Kind.LEVY,
             name="Taastuvenergia tasu",
-            amounts=(_Amount(0.0084, _ELERING, _2026), _Amount(0.0082, _ELERING, _2027)),
+            amounts=(_Amount(0.0084, _ELERING, _2026), _Amount(0.0082, _ELERING, _2027, _END_2027)),
         ),
         # That of 2026 is as Elering rounds it
         _Fee(
@@ -606,7 +627,12 @@ _SLOVAKIA = _Market(
                     "https://data.urso.gov.sk/CISRES/Agenda.nsf/0/971AC1B41B518692C1258D5400329F43/$FILE/0067_2026_E.pdf",
                     _2026,
                 ),
-                _Amount(0.0105, "https://www.sepsas.sk/engine/wp-content/uploads/2026/12/0094_2027_E.pdf.pdf", _2027),
+                _Amount(
+                    0.0105,
+                    "https://www.sepsas.sk/engine/wp-content/uploads/2026/12/0094_2027_E.pdf.pdf",
+                    _2027,
+                    _END_2027,
+                ),
             ),
         ),
         _Fee(kind=Kind.LEVY, name="Prevádzkovanie systému (TPS)"),
@@ -660,9 +686,15 @@ _IRELAND = _Market(
     fees=(
         _MARGIN,
         _GRID_FEE,
-        _vat(
-            9,
-            "https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf",
+        _Fee(
+            kind=Kind.VAT,
+            amounts=(
+                _Amount(
+                    9,
+                    "https://www.revenue.ie/en/tax-professionals/documents/notes-for-guidance/vat/vat-guidance-notes-fa2025.pdf",
+                    end=date(2030, 12, 31),
+                ),
+            ),
         ),
     )
 )
@@ -762,11 +794,6 @@ _CROATIA = _Market(
     fees=(
         _MARGIN,
         _GRID_FEE,
-        _Fee(
-            kind=Kind.ENERGY_TAX,
-            name="Trošarina",
-            amounts=(_Amount(0.001, "https://carina.gov.hr/print.aspx?id=3632&url=print"),),
-        ),
         _Fee(
             kind=Kind.LEVY,
             name="Naknada za OIE",

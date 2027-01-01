@@ -161,7 +161,9 @@ Of VAT, state support, a fixed price and a margin in percent, only one can apply
 
 What you saved is yours: no update of the integration ever changes your list. An amount that is filled in has an end only if the next one is already known, and then both are in the list. Otherwise it stays valid until you change it, because an old amount is closer to your bill than none.
 
-When an update brings a newer official amount and your list still has the old one, the settings of the home and the page **Price Components** say so, with the new amount and its first day. Give the old entry a **last day**, and add the new one with that **first day**. The integration recognizes an entry by its amount, so this also works for what you typed in yourself, but not for amounts that contain VAT.
+When an update brings a newer official amount and your list still has the old one, the settings of the home and the page **Price Components** say so, with the new amount and its first day. Give the old entry a **last day**, and add the new one with that **first day**. Some amounts are set for a limited time, such as a calendar year. Once that is over and the integration does not know the next amount yet, the same places say that the amount **has ended**. It still counts, so compare it with your bill. Give it its last day and add the amount from your bill from the next day on. Do the same if the amount has not changed: then the note goes away.
+
+The integration recognizes an entry by its amount, so this also works for what you typed in yourself, but not for amounts that contain VAT.
 
 ## State support in Norway
 

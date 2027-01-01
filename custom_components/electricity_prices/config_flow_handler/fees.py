@@ -30,8 +30,9 @@ from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponentKind,
     ElectricityPricesPriceModel,
 )
-from custom_components.electricity_prices.logic.price.official_fees import MARKETS
+from custom_components.electricity_prices.logic.price.official_fees import MARKETS, ElectricityPricesOfficialFee
 from custom_components.electricity_prices.logic.price.templates import (
+    find_ended_amounts,
     find_new_amounts,
     find_open_entries,
     get_component_template,
@@ -56,6 +57,7 @@ from .validators import find_high_amounts, validate_price_components
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+    from datetime import date
 
     from custom_components.electricity_prices.api import ElectricityPricesPriceBasis, ElectricityPricesProvider
     from homeassistant.config_entries import ConfigSubentryData
@@ -153,14 +155,12 @@ def price_components_page(
     notes = f"component.{DOMAIN}.selector.price_basis.options"
     parts = [kind_label(texts, kind) for kind in ElectricityPricesComponentKind if kind in basis.includes]
     included = ", ".join(parts) or texts[f"{notes}.nothing"]
-    if not prefilled:
-        defaults = new_amounts_hint(saved, place, texts)
-    elif any(part.get("value") is not None for part in saved):
-        defaults = texts[f"component.{DOMAIN}.selector.fees.options.defaults"].format(
+    defaults = official_amounts_hint(saved, place, texts)
+    if prefilled and any(part.get("value") is not None for part in saved):
+        checked = texts[f"component.{DOMAIN}.selector.fees.options.defaults"].format(
             date=MARKETS[place.country or ""].checked.isoformat()
         )
-    else:
-        defaults = ""
+        defaults = "\n\n".join(filter(None, (checked, defaults)))
     return ElectricityPricesComponentsPage(
         saved=result,
         schema=get_price_components_schema(
@@ -194,8 +194,8 @@ def fees_hint(
     """
     Return what the user should know about the fees of a home, or an empty text.
 
-    That is fees that are missing, as a whole or one by one, official amounts that changed since they were entered, and
-    amounts so high that they were most likely entered in cents, also those of the feed-in price.
+    That is fees that are missing, as a whole or one by one, official amounts that changed or ended since they were
+    entered, and amounts so high that they were most likely entered in cents, also those of the feed-in price.
 
     Args:
         options: The settings of the home.
@@ -223,25 +223,35 @@ def fees_hint(
     if lacks_fees(basis) and (waiting := find_open_entries(components, basis.includes)):
         names = dict.fromkeys(entry.get("name") or kind_label(texts, entry["kind"]) for entry in waiting)
         result.append(texts[f"{hints}.open"].format(entries=", ".join(names)))
-    if changed := new_amounts_hint(components, place, texts):
+    if changed := official_amounts_hint(components, place, texts):
         result.append(changed)
     return "\n\n".join(result)
 
 
-def new_amounts_hint(
+def official_amounts_hint(
     components: Iterable[Mapping[str, Any]],
     place: ElectricityPricesFeesPlace,
     texts: Mapping[str, str],
 ) -> str:
-    """Return which official amounts follow those in a list, or an empty text. The list itself is never changed."""
-    lines = [
-        f"- {new.fee.name or kind_label(texts, new.fee.kind)}, {new.start.isoformat()}: "
-        + (f"{new.value:g} %" if new.fee.in_percent else format_amount(new.value, place.currency))
-        for new in find_new_amounts(components, place.country, place.zone, place.currency, dt_util.now().date())
-    ]
-    if not lines:
-        return ""
-    return texts[f"component.{DOMAIN}.selector.fees.options.outdated"].format(changes="\n".join(lines))
+    """Return which official amounts in a list have a successor or ended without one. The list is never changed."""
+    components = list(components)
+    where = (place.country, place.zone, place.currency, dt_util.now().date())
+
+    def line(fee: ElectricityPricesOfficialFee, day: date, value: float) -> str:
+        amount = f"{value:g} %" if fee.in_percent else format_amount(value, place.currency)
+        return f"- {fee.name or kind_label(texts, fee.kind)}, {day.isoformat()}: {amount}"
+
+    changes = {
+        "outdated": [line(new.fee, new.start, new.value) for new in find_new_amounts(components, *where)],
+        "ended": [
+            line(fee, amount.end, amount.value) for fee, amount in find_ended_amounts(components, *where) if amount.end
+        ],
+    }
+    return "\n\n".join(
+        texts[f"component.{DOMAIN}.selector.fees.options.{hint}"].format(changes="\n".join(lines))
+        for hint, lines in changes.items()
+        if lines
+    )
 
 
 def format_amount(amount: float, currency: str) -> str:

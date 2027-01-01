@@ -8355,6 +8355,7 @@
         "open": "⚠️ **Nog zonder bedrag, daarom zijn je prijzen te laag: {entries}.** Vul de bedragen in onder **Prijsonderdelen**. Wat je niet betaalt, verwijder je of zet je op 0.",
         "defaults": "**De bedragen die al zijn ingevuld, zijn officieel en op {date} met hun bronnen vergeleken. Vergelijk ze met je rekening.** Wat van je leverancier, je netbeheerder of je woonplaats afhangt, heeft nog geen waarde. Zolang die ontbreekt, zijn de prijzen te laag. Verwijder wat je niet betaalt.",
         "outdated": "⚠️ **Er zijn nieuwere officiële bedragen.** In je lijst staan nog de oude, en alleen jij wijzigt die. Geef onder **Prijsonderdelen** de oude regel een laatste dag en voeg het nieuwe bedrag toe vanaf de eerste dag:\n{changes}",
+        "ended": "⚠️ **Deze officiële bedragen zijn verlopen, en de integratie kent de volgende nog niet.** Ze tellen mee tot jij ze wijzigt, dus vergelijk ze met je rekening. Geef onder **Prijsonderdelen** de oude regel de dag die hier staat als laatste dag, en voeg vanaf de dag erna het bedrag van je rekening toe. Een update van de integratie kan de nieuwe bedragen ook brengen:\n{changes}",
         "move": "Het huis stapt over naar {new_provider} zodra je hebt geantwoord. Sluit je dit venster eerder, dan verandert er niets."
       }
     },

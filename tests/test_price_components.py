@@ -18,6 +18,7 @@ from custom_components.electricity_prices.logic.price.components import (
 )
 from custom_components.electricity_prices.logic.price.official_fees import MARKETS
 from custom_components.electricity_prices.logic.price.templates import (
+    find_ended_amounts,
     find_new_amounts,
     find_open_entries,
     get_component_template,
@@ -396,6 +397,8 @@ def test_the_official_amounts_fit_together() -> None:
                 assert all(starts[1:]), (country, fee.name)
                 assert starts[1:] == sorted(set(starts[1:])), (country, fee.name)
                 assert not starts or starts[0] is None or starts == sorted(starts), (country, fee.name)
+                assert not any(amount.end for amount in fee.amounts[:-1]), (country, fee.name)
+                assert all(a.end > (a.start or date.min) for a in fee.amounts if a.end), (country, fee.name)
                 # An amount per MWh or in cents that was not converted would stand out
                 limit = 100 if fee.in_percent else 1
                 assert all(abs(amount.value) < limit for amount in fee.amounts), (country, fee.name)
@@ -463,6 +466,22 @@ def test_newer_official_amounts_are_found_and_the_list_stays() -> None:
     cut = {**old, "value": 0.001, "valid_from": "2027-01-01"}
     assert found(cut) == [("Stromsteuer", 0.0205, date(2028, 1, 1))]
     assert found(old, day=date(2028, 1, 1)) == []
+
+
+@pytest.mark.unit
+def test_an_amount_that_ended_without_a_successor_is_reported() -> None:
+    """Otherwise the cut of the Danish tax would go on unnoticed; ending the entry settles it."""
+    template = _template("DK", "DK1")
+
+    def ended(entries: list[dict[str, Any]], day: date) -> set[str]:
+        return {fee.name for fee, _ in find_ended_amounts(entries, "DK", "DK1", "DKK", day)}
+
+    assert ended(template, date(2027, 12, 31)) == set()
+    assert ended(template, date(2028, 1, 1)) == {"Elafgift", "Energinet systemtarif", "Energinet nettarif"}
+    cut = {"kind": "energy_tax", "value": 0.008, "vat": True}
+    assert ended([cut], date(2028, 1, 1)) == {"Elafgift"}
+    settled = [{**cut, "valid_to": "2027-12-31"}, {**cut, "valid_from": "2028-01-01"}]
+    assert ended(settled, date(2028, 1, 1)) == set()
 
 
 @pytest.mark.unit

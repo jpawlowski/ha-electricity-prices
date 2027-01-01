@@ -8355,6 +8355,7 @@
         "open": "⚠️ **Saknar belopp, därför är dina priser för låga: {entries}.** Ange beloppen under **Priskomponenter**. Det du inte betalar tar du bort eller sätter till 0.",
         "defaults": "**Beloppen som redan är ifyllda är officiella och jämfördes med sina källor {date}. Jämför dem med din faktura.** Det som beror på din elleverantör, ditt elnätsföretag eller din bostadsort har inget värde än. Så länge det saknas är priserna för låga. Ta bort det du inte betalar.",
         "outdated": "⚠️ **Det finns nyare officiella belopp.** Din lista har fortfarande de gamla, och bara du ändrar den. Ge den gamla posten en sista dag under **Priskomponenter** och lägg till det nya beloppet från dess första dag:\n{changes}",
+        "ended": "⚠️ **De här officiella beloppen har gått ut, och integrationen känner inte till nästa än.** De räknas tills du ändrar dem, så jämför dem med din faktura. Ge den gamla posten dagen som står här som sista dag under **Priskomponenter** och lägg till beloppet på din faktura från dagen efter. En uppdatering av integrationen kan också komma med de nya beloppen:\n{changes}",
         "move": "Hemmet flyttas till {new_provider} när du har svarat. Stänger du fönstret innan dess ändras ingenting."
       }
     },

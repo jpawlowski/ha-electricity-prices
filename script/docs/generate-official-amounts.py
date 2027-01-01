@@ -49,26 +49,26 @@ COUNTRIES = {
     "CH": ("Switzerland", "Households buy from their local grid company, whose tariffs are set in advance. The exchange price plus fees is not what you pay, even where the company offers a dynamic tariff. What Swissgrid charges for system services (2027: 0.0019 CHF) is often part of the grid fee, so it is not filled in."),
     "CZ": ("Czechia", "We could not read the electricity tax in an official source."),
     "DE": ("Germany", "The electricity tax is cut for 2027 only. The Konzessionsabgabe depends on the size of your town."),
-    "DK": ("Denmark", "The cut of the electricity tax ends on 2027-12-31. The amount from 2028 on is not published yet, but will be far higher. The two Energinet tariffs can be part of what your bill calls transport. If you enter that as your grid fee, delete the two."),
+    "DK": ("Denmark", "The cut of the electricity tax ends on 2027-12-31. From 2028 on, the law sets 0.609 kr at the price level of 2015, which is adjusted every year. The amount for 2028 is not published yet, but will be far higher than 0.008 kr. The two Energinet tariffs can be part of what your bill calls transport. If you enter that as your grid fee, delete the two."),
     "EE": ("Estonia", "The tax more than doubles on 2027-05-01. Elering can change the Varustuskindluse tasu during the year. What Elering charges for balancing is part of the supplier margin."),
     "ES": ("Spain", "For the tariff 2.0TD, up to 15 kW, on the mainland and the Balearic Islands. National holidays have the cheapest period all day, which the integration does not know. VAT and the electricity tax were lower from 2026-03-22 to 2026-05-31. The tax is at least 0.001 € per kWh."),
     "FI": ("Finland", "No change for 2027 was published when we checked."),
-    "FR": ("France", "For the mainland; Corsica has another VAT. The tax changes again on 2027-02-01, and the new amount was not published when we checked. The grid fee (TURPE) is the same nationwide, but depends on the option of your contract and on local off-peak hours."),
+    "FR": ("France", "For the mainland; Corsica has another VAT. The tax of 0.03062 € ends on 2027-01-31, and the amount from 2027-02-01 on was not published when we checked. The grid fee (TURPE) is the same nationwide, but depends on the option of your contract and on local off-peak hours."),
     "GR": ("Greece", "The ΥΚΩ rises in steps with what you use, and the ΕΤΜΕΑΡ for 2027 was not published when we checked."),
-    "HR": ("Croatia", "The grid fee is the same nationwide, but depends on your tariff model (white, blue, red, black)."),
+    "HR": ("Croatia", "Households pay no electricity tax ([Zakon o trošarinama, article 105](https://narodne-novine.nn.hr/clanci/sluzbeni/2018_11_106_2058.html)). The grid fee is the same nationwide, but depends on your tariff model (white, blue, red, black)."),
     "HU": ("Hungary", "Nearly all households have a regulated price that does not follow the exchange. The grid fee is the same nationwide; we could only read it at a grid operator, not at the regulator, so it is for you to enter."),
     "IE": ("Ireland", "Households pay no electricity tax, and the PSO levy is per month. In Northern Ireland, which is in the same price zone, VAT is 5 %. The 9 % end on 2030-12-31."),
     "IT": ("Italy", "The grid fee has only these parts per kWh. The accisa is 0.0227 €, but main residences up to 3 kW pay none for the first 150 kWh of a month. ARERA can change ASOS and ARIM every quarter. Network losses and dispatching depend on your contract."),
     "LT": ("Lithuania", "We could not read the VIAP at the regulator. The grid fee depends on your plan."),
-    "LU": ("Luxembourg", "Up to 25,000 kWh a year. The amount of the Mécanisme de compensation is negative, because the state pays a part of the price through it. If Home Assistant is set to Luxembourg, a home in the zone Germany and Luxembourg gets these amounts."),
+    "LU": ("Luxembourg", "Up to 25,000 kWh a year. The amount of the Mécanisme de compensation is negative, because the state pays a part of the price through it. If Home Assistant is set to Luxembourg, a home in the zone Germany and Luxembourg gets these amounts. A [second regulation](https://data.legilux.public.lu/eli/etat/leg/rilr/2026/12/22/a699/jo) sets the same amount for 2027."),
     "LV": ("Latvia", "Households pay no electricity tax. The grid fee depends on your plan."),
     "NL": ("Netherlands", "For the first 10,000 kWh a year. The grid is paid by connection, and the tax credit is an amount per year."),
-    "NO": ("Norway", "In NO4, VAT is filled in with 0 %, and the Elavgift is for you to enter: households in Finnmark and seven municipalities in the north of Troms pay none, all others 0.0732 kr in 2027. The grid companies often state their prices with all of these fees included; then enter the grid fee without them."),
+    "NO": ("Norway", "In NO4, VAT is filled in with 0 %, and the Elavgift is for you to enter: households in Finnmark and seven municipalities in the north of Troms pay none, all others 0.0732 kr in 2027. NO4 also reaches into the northeast of Trøndelag, according to the encyclopedia Store norske leksikon. VAT is due there, so enter 25 % if you live there. The grid companies often state their prices with all of these fees included; then enter the grid fee without them."),
     "PL": ("Poland", "Your contract may state the Akcyza as a part of the energy price; then delete it."),
     "PT": ("Portugal", "For the mainland. VAT is 6 % on the first 200 kWh of a month up to 6.9 kVA, otherwise 23 %, so it is for you to enter. The grid fee is the same nationwide, but depends on your tariff option."),
     "RO": ("Romania", "The cogeneration levy changed twice during 2026. We could not read the excise for 2027 in an official source, and the cost of the green certificates differs a little by supplier. The transport tariff of 2026 is missing, so prices before 2027 are too low."),
-    "SE": ("Sweden", "In SE1 with the reduction for the north (0.096 kr). In SE2 it depends on the municipality, so the tax is for you to enter. In SE3, Torsby, Malung-Sälen, Mora, Orsa and Älvdalen have the reduction as well: 0.266 kr in 2027."),
-    "SI": ("Slovenia", "The grid fee is the same nationwide, but has five blocks of hours that differ by season and year."),
+    "SE": ("Sweden", "In SE1 with the reduction for the north (0.096 kr). In SE2 it depends on the municipality, so the tax is for you to enter. In SE3, Torsby, Malung-Sälen, Mora, Orsa and Älvdalen have the reduction as well, so enter 0.266 kr for 2027 there. A bill (Prop. 2026/27:34) would lower the full tax to 0.36 kr from 2027-02-01 on, but was not adopted when we checked."),
+    "SI": ("Slovenia", "The grid fee is the same nationwide, but has five blocks of hours that differ by season and year. A rise of the Prispevek za energetsko učinkovitost to 0.0012 € was announced for December 2026, but no adopted text was found when we checked."),
     "SK": ("Slovakia", "The TPS for 2027 was not to be found in an official source."),
 }  # fmt: skip
 
@@ -82,7 +82,7 @@ These are the amounts the list of [price components](price-components.md) starts
 
 **Compare them with your bill.** They are a starting point, not a promise: laws change during the year, and some households pay other amounts. Entries without an amount depend on your supplier, your grid operator, your town or your contract, or had no official source we could read.
 
-An amount without an end is the last one known. It stays in your list until you change it, see [When an official amount changes](price-components.md#when-an-official-amount-changes).
+An amount without a last day applies until further notice. Where the last row of a fee has one, the amount was set for a limited time and the next one was not known when we checked. In both cases it stays in your list until you change it, and the integration tells you when an amount has ended, see [When an official amount changes](price-components.md#when-an-official-amount-changes).
 
 <!-- Generated by script/docs/generate-official-amounts.py from logic/price/official_fees.py. Do not edit. -->
 """
@@ -110,11 +110,11 @@ def _rows(fee: ElectricityPricesOfficialFee, market: ElectricityPricesMarket) ->
     for index, amount in enumerate(fee.amounts):
         following = fee.amounts[index + 1].start if index + 1 < len(fee.amounts) else None
         value = f"{amount.value:g} %" if fee.in_percent else f"{_decimal(amount.value)} {UNITS[market.currency]}"
-        end = (following - timedelta(days=1)).isoformat() if following else ""
+        end = following - timedelta(days=1) if following else amount.end
         name = f"{fee.name}{zones}"
         source = amount.source.replace("(", "%28").replace(")", "%29")
         rows.append(
-            f"| {KINDS[fee.kind]} | {name.strip()} | {value} | {amount.start or 'before 2026'} | {end} |"
+            f"| {KINDS[fee.kind]} | {name.strip()} | {value} | {amount.start or 'before 2026'} | {end or ''} |"
             f" [Source]({source}) |"
         )
     return rows

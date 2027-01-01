@@ -7,7 +7,13 @@ from math import isclose
 from typing import Any
 
 from .components import ElectricityPricesComponent, ElectricityPricesComponentKind as Kind
-from .official_fees import MARKETS, UNKNOWN_MARKET, ElectricityPricesMarket, ElectricityPricesOfficialFee
+from .official_fees import (
+    MARKETS,
+    UNKNOWN_MARKET,
+    ElectricityPricesMarket,
+    ElectricityPricesOfficialAmount,
+    ElectricityPricesOfficialFee,
+)
 
 PAST = timedelta(days=14)
 """How long an amount that ended stays in the list. The price levels need the days before today as well."""
@@ -82,6 +88,36 @@ def find_new_amounts(
     return list({(new.fee.kind, new.fee.name, new.start): new for new in result}.values())
 
 
+def find_ended_amounts(
+    components: Iterable[Mapping[str, Any]], country: str | None, zone: str | None, currency: str, today: date
+) -> list[tuple[ElectricityPricesOfficialFee, ElectricityPricesOfficialAmount]]:
+    """
+    Return the official amounts in a list whose time is over, while nobody has looked up what follows.
+
+    An entry is known by its amount, as in `find_new_amounts()`. It is settled once the user ends it on the last day of
+    the amount, also where the next entry has the same amount.
+
+    Args:
+        components: The stored components.
+        country: ISO 3166-1 alpha-2 code, or None if unknown.
+        zone: The code of the price zone, or None if unknown.
+        currency: ISO 4217 code of the prices.
+        today: The day to look from.
+
+    """
+    market = MARKETS.get(country or "", UNKNOWN_MARKET)
+    parsed = [ElectricityPricesComponent.from_dict(component) for component in components]
+    return [
+        (fee, amount)
+        for fee in _fees_in(market, zone)
+        if fee.in_percent or currency == market.currency
+        for amount in fee.amounts[-1:]
+        if amount.end
+        and amount.end < today
+        and any(_still_has(part, fee, amount.value, amount.end + timedelta(days=1)) for part in parsed)
+    ]
+
+
 def find_open_entries(components: Iterable[Mapping[str, Any]], included: Collection[str]) -> list[Mapping[str, Any]]:
     """
     Return the entries that wait for an amount, one of each kind and name.
@@ -139,7 +175,7 @@ def _entries(fee: ElectricityPricesOfficialFee, today: date, *, known: bool) -> 
 
 
 def _still_has(part: ElectricityPricesComponent, fee: ElectricityPricesOfficialFee, value: float, end: date) -> bool:
-    """Return whether an entry is this amount of a fee and goes on although another amount follows on a day."""
+    """Return whether an entry is this amount of a fee and still counts on the day from which it does not hold."""
     return (
         part.kind == fee.kind
         and part.value is not None

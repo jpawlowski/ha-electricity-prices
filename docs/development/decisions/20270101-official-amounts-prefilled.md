@@ -17,8 +17,9 @@ that are the same for everybody and that a law or a regulator publishes. The res
 - **`logic/price/official_fees.py` holds the amounts that practically every household of a country or price zone pays**,
   each with its official source. Everything else is an entry without an amount. A source that is not official is no
   source: then the entry stays empty.
-- **A fee is a chain of amounts, each with its first day.** So amounts cannot overlap or leave a gap. The last one has no
-  end, even where the law names one: an old amount is closer to the bill than none.
+- **A fee is a chain of amounts, each with its first day.** So amounts cannot overlap or leave a gap. The last one goes on
+  in a list even where its source names a last day: an old amount is closer to the bill than none. That day is kept in the
+  table, and once it is over, the settings of the home say that the amount has ended.
 - **A saved list belongs to the user.** An update never changes it. Where it still has an amount that another one follows,
   the settings of the home say so.
 - **An outdated entry is recognized by its kind and amount**, not by a mark. The form of Home Assistant does not accept

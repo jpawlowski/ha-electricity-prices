@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
@@ -181,7 +182,9 @@ async def test_the_hint_ends_once_an_amount_besides_vat_counts(hass: HomeAssista
     assert await _save_components(hass, entry, VAT, GRID_FEE) == ""
 
 
-async def test_official_amounts_do_not_hide_what_is_missing(hass: HomeAssistant) -> None:
+async def test_official_amounts_do_not_hide_what_is_missing(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
     """Saving the list as it was filled leaves the grid fee open; with the switch, it means the bare price."""
     result = await _choose(hass, await _setup(hass, "DE-LU"), "fees_components")
     components, _ = result["data_schema"].schema
@@ -193,7 +196,10 @@ async def test_official_amounts_do_not_hide_what_is_missing(hass: HomeAssistant)
 
     hint = await _hint(hass, entry)
     assert "Supplier margin, Grid fee, Konzessionsabgabe." in hint
-    assert "Stromsteuer" not in hint
+    assert "Stromsteuer" not in hint and "2027-12-31" not in hint
+    freezer.move_to("2028-01-01T11:05:00+00:00")
+    assert "- KWKG-Umlage, 2027-12-31: 0.00451 €/kWh" in await _hint(hass, entry)
+    freezer.move_to("2026-12-29T11:05:00+00:00")
 
     [home] = entry.subentries.values()
     options = {key: value for key, value in home.data[CONF_OPTIONS].items() if key != CONF_PRICE_COMPONENTS}

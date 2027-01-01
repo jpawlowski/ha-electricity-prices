@@ -8355,6 +8355,7 @@
         "open": "⚠️ **Noch ohne Betrag, deshalb sind deine Preise zu niedrig: {entries}.** Trage die Beträge unter **Preisbestandteile** ein. Was du nicht bezahlst, löschst du oder setzt es auf 0.",
         "defaults": "**Die schon eingetragenen Beträge sind amtlich, abgeglichen mit ihren Quellen am {date}. Vergleiche sie mit deiner Rechnung.** Was von deinem Stromanbieter, deinem Netzbetreiber oder deinem Wohnort abhängt, hat noch keinen Wert. Solange er fehlt, sind die Preise zu niedrig. Lösche, was du nicht bezahlst.",
         "outdated": "⚠️ **Es gibt neuere amtliche Beträge.** In deiner Liste stehen noch die älteren, und nur du änderst sie. Gib unter **Preisbestandteile** dem alten Eintrag einen letzten Tag und trage den neuen Betrag ab seinem ersten Tag ein:\n{changes}",
+        "ended": "⚠️ **Diese amtlichen Beträge sind abgelaufen, und die Integration kennt die nächsten noch nicht.** Sie zählen weiter, bis du sie änderst. Vergleiche sie deshalb mit deiner Rechnung. Gib unter **Preisbestandteile** dem alten Eintrag den hier genannten Tag als letzten Tag und trage ab dem Tag danach den Betrag von deiner Rechnung ein. Vielleicht bringt auch ein Update der Integration die neuen Beträge:\n{changes}",
         "move": "Das Zuhause wechselt zu {new_provider}, sobald du geantwortet hast. Schließt du das Fenster vorher, ändert sich nichts."
       }
     },

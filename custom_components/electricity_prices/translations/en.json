@@ -8355,6 +8355,7 @@
         "open": "⚠️ **Without an amount, so your prices are too low: {entries}.** Enter the amounts under **Price Components**. Enter 0 or delete what you do not pay.",
         "defaults": "**The amounts already filled in are official ones, compared with their sources on {date}. Compare them with your bill.** What depends on your supplier, your grid operator or your town has no value yet. Without it, the prices stay too low. Delete what you do not pay.",
         "outdated": "⚠️ **Newer official amounts are known.** Your list still has the older ones, and nothing changes it but you. Under **Price Components**, give the old entry a last day and add the new amount from its first day on:\n{changes}",
+        "ended": "⚠️ **These official amounts have ended, and the integration does not know what follows.** They still count until you change them, so compare them with your bill. Under **Price Components**, give the old entry the day listed here as its last day, and add the amount on your bill from the next day on. An update of the integration may bring the new amounts:\n{changes}",
         "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes."
       }
     },
