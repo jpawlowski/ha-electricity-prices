@@ -73,7 +73,7 @@ If an amount is so high that it was most likely entered in cents, the integratio
 
 Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year. What is the same in the whole country is [filled in already](official-amounts.md).
 
-**Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. Look at whether an amount is net or already contains VAT, and set **Amount is net** to match.
+**Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. A base fee is the same however much you use, so it says nothing about when electricity is cheap. From Home Assistant 2027.1 on, you can enter it in the Energy dashboard as a fixed cost. Look at whether an amount is net or already contains VAT, and set **Amount is net** to match.
 
 **Germany:**
 
