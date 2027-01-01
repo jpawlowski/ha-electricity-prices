@@ -200,6 +200,14 @@ function percentFrom(language, value, base, format, baseFormat = format) {
   return change === undefined ? "" : formatPercent(language, change, "always");
 }
 
+// The step from one shown price to the next, such as "+3 ct", for where a percentage says nothing:
+// from a price of zero or below, or to one below zero
+function stepInPrice(language, earlier, later, unit) {
+  const decimals = Math.max(...[earlier, later].map((price) => (String(price).split(".")[1] || "").length));
+  const step = new Intl.NumberFormat(language, { maximumFractionDigits: decimals, signDisplay: "always" }).format(later - earlier);
+  return `${step.replace("-", "\u2212")} ${unit.replace(/\/kWh$/, "")}`;
+}
+
 // A price difference with its sign, e.g. "+0,16 kr/kWh"
 function signedPrice(format, unit, value) {
   return `${value > 0 ? "+" : value < 0 ? "\u2212" : "±"}${format(Math.abs(value))} ${unit}`;
@@ -992,9 +1000,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
   /**
    * Hovering an hour (or focusing it by keyboard): arrows in the direction of time, from the top
    * of the bar before into its bar and from its bar to the one after, each with the price change
-   * in percent of the earlier price (so an arrow reads the same from both its hours). Only then, so the strip itself stays calm; not on touch,
-   * where a tap opens the details. The same in a detail card's chart (`column` and `bar` name
-   * its elements; its columns carry their price as data-value too)
+   * in percent of the earlier price (so an arrow reads the same from both its hours), or in the
+   * price's unit where a percentage says nothing (see stepInPrice). Only then, so the strip itself
+   * stays calm; not on touch, where a tap opens the details. The same in a detail card's chart
+   * (`column` and `bar` name its elements; its columns carry their price as data-value too)
    */
   _bindSteps(strip, { column: columnSelector = ".col", bar: barSelector = ".bar", hover = true } = {}) {
     // The hour shown (or waiting to show), the timer of the wait, the last mouse position, and
@@ -1056,8 +1065,8 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           // The change from the earlier price to the later one, in percent of the earlier (the
           // arrow's tail): one number per arrow, whichever of its two hours is hovered
           const [earlier, later] = forward ? [value, other] : [other, value];
-          const change = earlier > 0 ? later / earlier - 1 : undefined;
-          const kind = change === undefined || Math.abs(change) < 0.005 ? "same" : change > 0 ? "up" : "down";
+          const change = earlier > 0 && later >= 0 ? later / earlier - 1 : undefined;
+          const kind = later === earlier || Math.abs(change) < 0.005 ? "same" : later > earlier ? "up" : "down";
           // Where the bars' heights don't say which way the price went, the arrow follows the
           // prices, anchored at the hovered bar: across midnight (each day has a scale of its
           // own) and between bars cut off at the top of their scale
@@ -1092,10 +1101,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
             head,
             // (No change: "±0 %" rather than a sign it doesn't have)
             text:
-              change === undefined
-                ? ""
-                : kind === "same"
-                  ? `±${formatPercent(language, 0, "never")}`
+              kind === "same"
+                ? `±${formatPercent(language, 0, "never")}`
+                : change === undefined
+                  ? stepInPrice(language, earlier, later, this._renderInfo.unit)
                   : formatPercent(language, change, "always"),
             // Over the middle of what shows of the arrow, whole in sight
             x: Math.min(Math.max((start[0] + end[0]) / 2, shownFrom + STEPS_LABEL_HALF), shownTo - STEPS_LABEL_HALF),
@@ -1121,9 +1130,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const svgArrows = arrows
         .map(
           (a) =>
-            `<g class="${a.kind}"><line x1="${a.start[0]}" y1="${a.start[1]}" x2="${a.end[0]}" y2="${a.end[1]}"></line><path d="M${a.end[0]} ${a.end[1]}L${a.head[0][0]} ${a.head[0][1]}L${a.head[1][0]} ${a.head[1][1]}Z"></path>${
-              a.text ? `<text x="${a.x}" y="${a.y}">${a.text}</text>` : ""
-            }</g>`
+            `<g class="${a.kind}"><line x1="${a.start[0]}" y1="${a.start[1]}" x2="${a.end[0]}" y2="${a.end[1]}"></line><path d="M${a.end[0]} ${a.end[1]}L${a.head[0][0]} ${a.head[0][1]}L${a.head[1][0]} ${a.head[1][1]}Z"></path><text x="${a.x}" y="${a.y}">${a.text}</text></g>`
         )
         .join("");
       if (!svgArrows) return;
@@ -1369,6 +1376,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
   }
 
   connectedCallback() {
+    super.connectedCallback();
     // A card in another card's window stands alone: no other card counts it, it counts none
     if (!inCardWindow(this)) ATTACHED_CARDS.add(this);
     if (this.shadowRoot) this._fadeAll();

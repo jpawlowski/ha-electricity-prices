@@ -13,6 +13,9 @@ export const BASE_STYLE = `
   :host([data-keyboard]) { --focus-ring: 2px solid var(--primary-color, #03a9f4); }
   :host(:not([data-keyboard])) :focus-visible { outline: none; }
   [hidden] { display: none !important; }
+  /* The card picker makes a row of previews as high as its highest card. The cards fill the height they get, as a
+     dashboard wants it, and would be drawn out */
+  :host([data-in-picker]) { height: auto; }
   /* The feed-in price has no levels: what they would color takes one color of its own */
   /* And for what you are paid, the high price is the good one. On what the card draws, not on the card itself: a card
      it opens in a window stands beside these and keeps the colors of the theme */

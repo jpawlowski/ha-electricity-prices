@@ -1053,6 +1053,7 @@ export class ElectricityPricesChartCard extends ElectricityPricesCardBase {
   }
 
   connectedCallback() {
+    super.connectedCallback();
     this._joinCursorGroup();
     // The line of now moves on, and the outlook with it, also while the prices stay the same
     clearInterval(this._ticker);
