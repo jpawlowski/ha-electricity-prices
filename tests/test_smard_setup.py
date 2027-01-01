@@ -151,16 +151,18 @@ def _shown(result: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Without amounts: those are for the user to enter."""
+    """Official amounts are filled in, those of the supplier and the grid are for the user to enter."""
     result = await _open_components(hass, entry)
 
-    assert [(each["name"], each.get("value")) for each in _shown(result)] == [
-        ("Supplier margin", None),
-        ("Grid fee", None),
-        ("Electricity tax", None),
-        ("Levies", None),
-        ("VAT", 19),
+    shown = {each["name"]: each.get("value") for each in _shown(result)}
+    assert [name for name, value in shown.items() if value is None] == [
+        "Supplier margin",
+        "Grid fee",
+        "Konzessionsabgabe",
     ]
+    assert shown["Stromsteuer (– 2026-12-31)"] == 2.05
+    assert shown["VAT"] == 19
+    assert "official" in result["description_placeholders"]["defaults"]
     assert result["description_placeholders"]["included"] == "nothing beyond the exchange price"
     selector, *_ = result["data_schema"].schema.values()
     assert selector.config["fields"]["vat"]["default"] is True, "a new entry shows the switch the way it counts"

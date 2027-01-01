@@ -1,74 +1,102 @@
-"""The components a household usually pays in a country, to start the list with. The values are for the user to enter, except VAT."""
+"""The components a household usually pays in a country, to start its list with, and what has changed about them since."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass
+from datetime import date, timedelta
+from math import isclose
 from typing import Any
 
-from .components import ElectricityPricesComponentKind as Kind
+from .components import ElectricityPricesComponent, ElectricityPricesComponentKind as Kind
+from .official_fees import MARKETS, UNKNOWN_MARKET, ElectricityPricesMarket, ElectricityPricesOfficialFee
 
-# On household electricity, in percent, in December 2026. Households in the north of Norway pay none
-_VAT = {
-    "AT": 20,
-    "BE": 6,
-    "CH": 8.1,
-    "CZ": 21,
-    "DE": 19,
-    "DK": 25,
-    "EE": 24,
-    "FI": 25.5,
-    "FR": 20,
-    "HU": 27,
-    "IT": 10,
-    "LT": 21,
-    "LU": 8,
-    "LV": 21,
-    "NL": 21,
-    "NO": 25,
-    "PL": 23,
-    "SE": 25,
-    "SI": 22,
-}
-
-_SUMMER = [str(month) for month in range(4, 10)]
-_WINTER = [str(month) for month in (1, 2, 3, 10, 11, 12)]
-_WORKDAYS = [str(day) for day in range(5)]
-
-_GRID_FEE: dict[str, tuple[dict[str, Any], ...]] = {
-    # Sommer-Nieder-Arbeitspreis
-    "AT": ({}, {"windows": ["10:00-16:00"], "months": _SUMMER}),
-    # Tarifmodel 3.0: lavlast, højlast and spidslast; the last two differ by season
-    "DK": (
-        {"windows": ["00:00-06:00"]},
-        *(
-            {"windows": windows, "months": months}
-            for months in (_WINTER, _SUMMER)
-            for windows in (["06:00-17:00", "21:00-24:00"], ["17:00-21:00"])
-        ),
-    ),
-    # Day on workdays, the rest is night and weekend; the usual split, though every grid company sets its own
-    "NO": ({}, {"windows": ["06:00-22:00"], "weekdays": _WORKDAYS}),
-}
-"""Grid fees with the same times in most of a country; elsewhere there is one without times."""
+PAST = timedelta(days=14)
+"""How long an amount that ended stays in the list. The price levels need the days before today as well."""
 
 
-def get_component_template(country: str | None, included: Collection[str]) -> list[dict[str, Any]]:
+@dataclass(frozen=True, slots=True)
+class ElectricityPricesNewAmount:
+    """An official amount that follows one in the list of a user."""
+
+    fee: ElectricityPricesOfficialFee
+    value: float
+    start: date
+
+
+def get_component_template(
+    country: str | None, zone: str | None, currency: str, included: Collection[str], today: date
+) -> list[dict[str, Any]]:
     """
-    Return the usual components of a country that a source does not contain, in the units of the form.
+    Return the usual components of a country that a source does not contain, in the way they are stored.
+
+    What is the same for everybody has its official amount. The rest has none, so it is for the user to enter.
 
     Args:
         country: ISO 3166-1 alpha-2 code, or None if unknown.
+        zone: The code of the price zone, or None if unknown.
+        currency: ISO 4217 code of the prices. Amounts in another one are left out.
         included: The kinds the prices of the source contain.
+        today: The day the list is for.
 
     """
-    missing = [kind for kind in (Kind.MARGIN, Kind.GRID_FEE, Kind.ENERGY_TAX, Kind.LEVY) if kind not in included]
-    if not missing:
+    market = MARKETS.get(country or "", UNKNOWN_MARKET)
+    fees = [fee for fee in _fees_in(market, zone) if fee.part == Kind.VAT or fee.part not in included]
+    if all(fee.part == Kind.VAT for fee in fees):
         return []
-    result: list[dict[str, Any]] = []
-    for kind in missing:
-        limits = _GRID_FEE.get(country or "", ({},)) if kind == Kind.GRID_FEE else ({},)
-        result += [{"kind": kind.value, "vat": True, **limit} for limit in limits]
-    if vat := _VAT.get(country or ""):
-        result.append({"kind": Kind.VAT.value, "value": vat})
-    return result
+    return [
+        entry for fee in fees for entry in _entries(fee, today, known=fee.in_percent or currency == market.currency)
+    ]
+
+
+def find_new_amounts(
+    components: Iterable[Mapping[str, Any]], country: str | None, zone: str | None, currency: str, today: date
+) -> list[ElectricityPricesNewAmount]:
+    """
+    Return the official amounts that follow those still in a list.
+
+    An entry is known by its amount, so this also finds what the user typed in. It counts as long as nothing ends it
+    before the next amount starts.
+
+    Args:
+        components: The stored components.
+        country: ISO 3166-1 alpha-2 code, or None if unknown.
+        zone: The code of the price zone, or None if unknown.
+        currency: ISO 4217 code of the prices.
+        today: The day to look from: of several later amounts, the one of today is returned, else the next one.
+
+    """
+    market = MARKETS.get(country or "", UNKNOWN_MARKET)
+    parsed = [ElectricityPricesComponent.from_dict(component) for component in components]
+    result = []
+    for fee in _fees_in(market, zone):
+        if not fee.in_percent and currency != market.currency:
+            continue
+        for index, amount in enumerate(fee.amounts[:-1]):
+            end = fee.amounts[index + 1].start
+            assert end is not None
+            if not any(_still_has(part, fee, amount.value, end) for part in parsed):
+                continue
+            later = fee.amounts[index + 1 :]
+            new = next((each for each in reversed(later) if each.start and each.start <= today), later[0])
+            if new.start and new.value != amount.value:
+                result.append(ElectricityPricesNewAmount(fee, new.value, new.start))
+    return list({(new.fee.kind, new.fee.name, new.start): new for new in result}.values())
+
+
+def find_open_entries(components: Iterable[Mapping[str, Any]], included: Collection[str]) -> list[Mapping[str, Any]]:
+    """
+    Return the entries that wait for an amount, one of each kind and name.
+
+    An entry for some hours or months may stay empty while another one of its kind and name has an amount.
+
+    Args:
+        components: The stored components.
+        included: The kinds the prices of the source contain, which need no entry.
+
+    """
+    entries = [entry for entry in components if entry["kind"] == Kind.VAT or entry["kind"] not in included]
+    filled = {(entry["kind"], entry.get("name")) for entry in entries if entry.get("value") is not None}
+    missing = {(entry["kind"], entry.get("name")): entry for entry in reversed(entries)}
+    return [entry for key, entry in reversed(missing.items()) if key not in filled]
 
 
 def get_feed_in_template(country: str | None, *, has_exchange_price: bool) -> list[dict[str, Any]]:
@@ -76,3 +104,47 @@ def get_feed_in_template(country: str | None, *, has_exchange_price: bool) -> li
     if has_exchange_price and country != "DE":
         return []
     return [{"kind": Kind.FIXED_ENERGY.value, "vat": False}]
+
+
+def _fees_in(market: ElectricityPricesMarket, zone: str | None) -> list[ElectricityPricesOfficialFee]:
+    """Return the fees of a price zone. Where it is unknown, one that depends on it has no amount."""
+    if zone is not None:
+        return [fee for fee in market.fees if fee.zones is None or zone in fee.zones]
+    fees = {(fee.part, fee.name if fee.zones is None else "", str(fee.limits)): fee for fee in market.fees}
+    return [fee if fee.zones is None else ElectricityPricesOfficialFee(kind=fee.part) for fee in fees.values()]
+
+
+def _entries(fee: ElectricityPricesOfficialFee, today: date, *, known: bool) -> list[dict[str, Any]]:
+    """Return a fee as entries of the list, one for each amount from shortly before today on."""
+    entry: dict[str, Any] = {"kind": fee.kind.value, "vat": True, **fee.limits}
+    if not fee.amounts or not known:
+        return [entry | ({"name": fee.name} if fee.name else {})]
+
+    result = []
+    ends = [amount.start - timedelta(days=1) for amount in fee.amounts[1:] if amount.start]
+    for amount, end in zip(fee.amounts, [*ends, None], strict=True):
+        if end and end < today - PAST:
+            continue
+        # The oldest one in the list also stands for the time before it, as far as the fee existed then
+        start = amount.start if result or amount is fee.amounts[0] else None
+        dates = {"valid_from": start, "valid_to": end}
+        span = f" ({start or ''} – {end or ''})".replace("( ", "(").replace(" )", ")") if start or end else ""
+        result.append(
+            entry
+            | ({"name": f"{fee.name}{span}"} if fee.name else {})
+            | {"value": amount.value}
+            | {key: day.isoformat() for key, day in dates.items() if day}
+        )
+    return result
+
+
+def _still_has(part: ElectricityPricesComponent, fee: ElectricityPricesOfficialFee, value: float, end: date) -> bool:
+    """Return whether an entry is this amount of a fee and goes on although another amount follows on a day."""
+    return (
+        part.kind == fee.kind
+        and part.value is not None
+        and isclose(part.value, value, rel_tol=1e-6, abs_tol=1e-9)
+        and (fee.in_percent or part.vat)
+        and (part.valid_from is None or part.valid_from < end)
+        and (part.valid_to is None or part.valid_to >= end)
+    )

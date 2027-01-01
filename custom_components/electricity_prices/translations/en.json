@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Fees and taxes for {home}",
-        "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{note}",
+        "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
         "data": {
           "components": "Components",
           "hourly_billing": "My contract bills by the hour"
@@ -619,7 +619,7 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour",
@@ -714,7 +714,7 @@
         },
         "fees_components": {
           "title": "Fees and taxes for {home}",
-          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{note}",
+          "description": "**What you pay that {provider} does not include.** Add one entry per item on your bill, in {unit}. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n- {provider} already includes: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
           "data": {
             "components": "Components",
             "hourly_billing": "My contract bills by the hour"
@@ -8349,6 +8349,9 @@
     "fees": {
       "options": {
         "missing": "⚠️ **No fees and taxes are entered, so all prices are too low.** Enter them under **Price Components**.",
+        "open": "⚠️ **Without an amount, so your prices are too low: {entries}.** Enter the amounts under **Price Components**. Enter 0 or delete what you do not pay.",
+        "defaults": "**The amounts already filled in are official ones, compared with their sources on {date}. Compare them with your bill.** What depends on your supplier, your grid operator or your town has no value yet. Without it, the prices stay too low. Delete what you do not pay.",
+        "outdated": "⚠️ **Newer official amounts are known.** Your list still has the older ones, and nothing changes it but you. Under **Price Components**, give the old entry a last day and add the new amount from its first day on:\n{changes}",
         "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes."
       }
     },

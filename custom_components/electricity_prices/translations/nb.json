@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Avgifter og nettleie for {home}",
-        "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{note}",
+        "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
         "data": {
           "components": "Komponenter",
           "hourly_billing": "Avtalen min avregnes per time"
@@ -619,7 +619,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
+          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Avtalen min avregnes per time",
@@ -714,7 +714,7 @@
         },
         "fees_components": {
           "title": "Avgifter og nettleie for {home}",
-          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{note}",
+          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Avtalen min avregnes per time"
@@ -8349,6 +8349,9 @@
     "fees": {
       "options": {
         "missing": "⚠️ **Ingen avgifter eller nettleie er lagt inn, derfor er alle prisene for lave.** Legg dem inn under **Priskomponenter**.",
+        "open": "⚠️ **Uten beløp, derfor er prisene dine for lave: {entries}.** Legg inn beløpene under **Priskomponenter**. Det du ikke betaler, sletter du eller setter til 0.",
+        "defaults": "**Beløpene som allerede er fylt ut, er offisielle og ble sammenlignet med kildene {date}. Sammenlign dem med regningen din.** Det som avhenger av strømleverandøren, nettselskapet eller bostedet ditt, har ingen verdi ennå. Så lenge den mangler, er prisene for lave. Slett det du ikke betaler.",
+        "outdated": "⚠️ **Det finnes nyere offisielle beløp.** Listen din har fortsatt de gamle, og bare du endrer den. Gi den gamle oppføringen en siste dag under **Priskomponenter**, og legg til det nye beløpet fra den første dagen det gjelder:\n{changes}",
         "move": "Hjemmet flyttes til {new_provider} når du har svart. Lukker du vinduet før det, endres ingenting."
       }
     },

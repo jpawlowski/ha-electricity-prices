@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Heffingen en belastingen voor {home}",
-        "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{note}",
+        "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
         "data": {
           "components": "Onderdelen",
           "hourly_billing": "Mijn contract rekent per uur af"
@@ -619,7 +619,7 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}\n\nMet de opgeslagen regels is je prijs nu:\n\n{example}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af",
@@ -714,7 +714,7 @@
         },
         "fees_components": {
           "title": "Heffingen en belastingen voor {home}",
-          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{note}",
+          "description": "**Wat je betaalt en {provider} niet meerekent.** Voeg voor elke post op je rekening een regel toe, in {unit}. Selecteer een regel om die te wijzigen. De bedragen per kWh vind je op je laatste rekening en in de tarievenlijst van je netbeheerder.\n\n- {provider} rekent al mee: {included}. Regels van deze soorten tellen niet, behalve btw op wat je toevoegt.\n- Voor bedragen die van de tijd afhangen, voeg je de post nog een keer toe met hetzelfde soort en beperk je die tot de tijden ervan. Zolang die geldt, vervangt die de algemene regel van dat soort.{defaults}{note}",
           "data": {
             "components": "Onderdelen",
             "hourly_billing": "Mijn contract rekent per uur af"
@@ -8349,6 +8349,9 @@
     "fees": {
       "options": {
         "missing": "⚠️ **Er zijn geen heffingen en belastingen ingevuld, daarom zijn alle prijzen te laag.** Vul ze in onder **Prijsonderdelen**.",
+        "open": "⚠️ **Nog zonder bedrag, daarom zijn je prijzen te laag: {entries}.** Vul de bedragen in onder **Prijsonderdelen**. Wat je niet betaalt, verwijder je of zet je op 0.",
+        "defaults": "**De bedragen die al zijn ingevuld, zijn officieel en op {date} met hun bronnen vergeleken. Vergelijk ze met je rekening.** Wat van je leverancier, je netbeheerder of je woonplaats afhangt, heeft nog geen waarde. Zolang die ontbreekt, zijn de prijzen te laag. Verwijder wat je niet betaalt.",
+        "outdated": "⚠️ **Er zijn nieuwere officiële bedragen.** In je lijst staan nog de oude, en alleen jij wijzigt die. Geef onder **Prijsonderdelen** de oude regel een laatste dag en voeg het nieuwe bedrag toe vanaf de eerste dag:\n{changes}",
         "move": "Het huis stapt over naar {new_provider} zodra je hebt geantwoord. Sluit je dit venster eerder, dan verandert er niets."
       }
     },

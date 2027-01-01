@@ -31,6 +31,7 @@ const sidebars: SidebarsConfig = {
             'config-general',
             'config-currency',
             'price-components',
+            'official-amounts',
             'feed-in-price',
             'price-forecast',
                 'wind-and-sun',

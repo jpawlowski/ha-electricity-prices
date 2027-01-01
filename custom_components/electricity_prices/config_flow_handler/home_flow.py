@@ -128,7 +128,7 @@ from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .fees import fees_missing, lacks_fees, price_components_page
+from .fees import ElectricityPricesFeesPlace, fees_hint, lacks_fees, price_components_page
 from .homes import async_home_options, get_home_error, home_subentry_data, home_title
 from .source_change_flow import ElectricityPricesSourceChangeSteps
 
@@ -513,10 +513,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         # Read again each time the menu opens, so it starts from what the last page saved
         self._options = deepcopy(dict(self._home_config.options))
 
-        hint = ""
-        if fees_missing(self._home_config.options, self._home_config.price_basis):
-            texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-            hint = texts[f"component.{DOMAIN}.selector.fees.options.missing"]
+        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        hint = fees_hint(self._home_config.options, self._home_config.price_basis, self._fees_place(), texts)
 
         return self.async_show_menu(
             step_id="reconfigure",
@@ -598,8 +596,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         page = price_components_page(
             self._options,
             self._home_config.price_basis,
-            self._home_config.country,
-            currency,
+            self._fees_place(),
             texts,
             user_input,
             with_switch=lacks_fees(self._home_config.price_basis),
@@ -618,6 +615,15 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
                 "provider": self._home_config.source_name(self.hass.config.language),
                 "example": self._price_example(display_factor, price_unit, texts),
             },
+        )
+
+    def _fees_place(self) -> ElectricityPricesFeesPlace:
+        """Return where the household of the home pays its fees."""
+        return ElectricityPricesFeesPlace.of(
+            self._home_config.home,
+            self._home_config.provider,
+            self.hass.config.country,
+            get_home_currency(self._get_entry(), self._home_config),
         )
 
     async def async_step_feed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

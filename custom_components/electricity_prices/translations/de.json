@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Entgelte und Steuern für {home}",
-        "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{note}",
+        "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}{note}",
         "data": {
           "components": "Bestandteile",
           "hourly_billing": "Mein Vertrag rechnet stündlich ab"
@@ -619,7 +619,7 @@
         },
         "price_components": {
           "title": "🧾 Preisbestandteile",
-          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}\n\nMit den gespeicherten Einträgen ist dein Preis gerade:\n\n{example}",
           "data": {
             "components": "Bestandteile",
             "hourly_billing": "Mein Vertrag rechnet stündlich ab",
@@ -714,7 +714,7 @@
         },
         "fees_components": {
           "title": "Entgelte und Steuern für {home}",
-          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{note}",
+          "description": "**Was du bezahlst und {provider} nicht einrechnet.** Lege für jeden Posten deiner Rechnung einen Eintrag an, in {unit}. Wähle einen Eintrag aus, um ihn zu ändern. Die Beträge pro kWh findest du auf deiner letzten Rechnung und im Preisblatt deines Netzbetreibers.\n\n- {provider} rechnet schon ein: {included}. Einträge dieser Arten zählen nicht, außer der Mehrwertsteuer auf das, was du hinzufügst.\n- Für Beträge, die von der Zeit abhängen, legst du den Posten mit gleicher Art noch einmal an und begrenzt ihn auf seine Zeiten. Solange er gilt, ersetzt er den allgemeinen Eintrag dieser Art.{defaults}{note}",
           "data": {
             "components": "Bestandteile",
             "hourly_billing": "Mein Vertrag rechnet stündlich ab"
@@ -8349,6 +8349,9 @@
     "fees": {
       "options": {
         "missing": "⚠️ **Es sind keine Entgelte und Steuern eingetragen, deshalb sind alle Preise zu niedrig.** Trage sie unter **Preisbestandteile** ein.",
+        "open": "⚠️ **Noch ohne Betrag, deshalb sind deine Preise zu niedrig: {entries}.** Trage die Beträge unter **Preisbestandteile** ein. Was du nicht bezahlst, löschst du oder setzt es auf 0.",
+        "defaults": "**Die schon eingetragenen Beträge sind amtlich, abgeglichen mit ihren Quellen am {date}. Vergleiche sie mit deiner Rechnung.** Was von deinem Stromanbieter, deinem Netzbetreiber oder deinem Wohnort abhängt, hat noch keinen Wert. Solange er fehlt, sind die Preise zu niedrig. Lösche, was du nicht bezahlst.",
+        "outdated": "⚠️ **Es gibt neuere amtliche Beträge.** In deiner Liste stehen noch die älteren, und nur du änderst sie. Gib unter **Preisbestandteile** dem alten Eintrag einen letzten Tag und trage den neuen Betrag ab seinem ersten Tag ein:\n{changes}",
         "move": "Das Zuhause wechselt zu {new_provider}, sobald du geantwortet hast. Schließt du das Fenster vorher, ändert sich nichts."
       }
     },

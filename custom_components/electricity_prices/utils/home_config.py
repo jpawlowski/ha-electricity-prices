@@ -50,6 +50,30 @@ def country_of(home: Mapping[str, Any]) -> str | None:
     return countries[0] if len(countries) == 1 else None
 
 
+def zone_of(home: Mapping[str, Any]) -> str | None:
+    """Return the code of the price zone of a home, or None if its source does not tell it."""
+    return str((home.get("details") or {}).get("price_area_code") or "").upper() or None
+
+
+def household_country(
+    home: Mapping[str, Any], provider: type[ElectricityPricesProvider], ha_country: str | None
+) -> str | None:
+    """
+    Return the country a household is in.
+
+    A price zone of several countries names one of them as the country of its homes. Where Home Assistant says it is in
+    another of them, the home is taken to be there.
+
+    Args:
+        home: The home as its source described it.
+        provider: The source.
+        ha_country: The country set in Home Assistant.
+
+    """
+    zone = ZONES.get(zone_of(home) or "") if provider.offers_zones else None
+    return ha_country if zone and ha_country in zone.further_countries else country_of(home)
+
+
 class ElectricityPricesHomeConfig:
     """
     What Home Assistant stores about one home: which one it is, how its source named it, and its settings.
@@ -177,8 +201,7 @@ class ElectricityPricesHomeConfig:
         """
         if not self.price_basis.has_exchange_price:
             return None
-        code = str((self.home.get("details") or {}).get("price_area_code") or "").upper()
-        if (zone := ZONES.get(code)) is None:
+        if (zone := ZONES.get(zone_of(self.home) or "")) is None:
             of_country = [each for each in ZONES.values() if each.country == self.country]
             zone = of_country[0] if len(of_country) == 1 else None
         if zone is None or zone.code not in FORECAST_SOURCE.zones:
@@ -197,18 +220,11 @@ class ElectricityPricesHomeConfig:
         """
         Return the country whose forecast of wind and sun applies to the home, or None if there is none.
 
-        A price zone of several countries names one of them as the country of its homes. Where Home Assistant says it
-        is in another of them, the home is taken to be there.
-
         Args:
             ha_country: The country set in Home Assistant.
 
         """
-        country = self.country
-        if self.provider.offers_zones:
-            code = str((self.home.get("details") or {}).get("price_area_code") or "").upper()
-            if (zone := ZONES.get(code)) and ha_country in zone.further_countries:
-                country = ha_country
+        country = household_country(self.home, self.provider, ha_country)
         return country if country in WIND_SUN_REGIONS else None
 
     @property

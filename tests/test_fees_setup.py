@@ -108,15 +108,11 @@ async def test_entering_them_now(hass: HomeAssistant) -> None:
     """The form is that of the home's settings, prefilled for the country, checked, and without an example."""
     result = await _choose(hass, await _setup(hass, "DE-LU"), "fees_components")
     assert result["step_id"] == "fees_components"
-    assert set(result["description_placeholders"]) == {"home", "provider", "unit", "included", "note"}
+    assert set(result["description_placeholders"]) == {"home", "provider", "unit", "included", "note", "defaults"}
     components, _ = result["data_schema"].schema
-    assert [part["kind"] for part in components.description["suggested_value"]] == [
-        "margin",
-        "grid_fee",
-        "energy_tax",
-        "levy",
-        "vat",
-    ]
+    filled = components.description["suggested_value"]
+    assert list(dict.fromkeys(part["kind"] for part in filled)) == ["margin", "grid_fee", "energy_tax", "levy", "vat"]
+    assert {part.get("value") for part in filled if part["kind"] == "energy_tax"} == {2.05, 0.1}
 
     result = dict(
         await hass.config_entries.flow.async_configure(
@@ -175,6 +171,39 @@ async def test_the_hint_ends_once_an_amount_besides_vat_counts(hass: HomeAssista
 
     assert await _save_components(hass, entry, VAT, {"kind": "grid_fee", "vat": True})
     assert await _save_components(hass, entry, VAT, GRID_FEE) == ""
+
+
+async def test_official_amounts_do_not_hide_what_is_missing(hass: HomeAssistant) -> None:
+    """Saving the list as it was filled leaves the grid fee open; with the switch, it means the bare price."""
+    result = await _choose(hass, await _setup(hass, "DE-LU"), "fees_components")
+    components, _ = result["data_schema"].schema
+    filled = components.description["suggested_value"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"components": filled, CONF_HOURLY_BILLING: False}
+    )
+    entry = await _created(hass, dict(result))
+
+    hint = await _hint(hass, entry)
+    assert "Supplier margin, Grid fee, Konzessionsabgabe." in hint
+    assert "Stromsteuer" not in hint
+
+    [home] = entry.subentries.values()
+    options = {key: value for key, value in home.data[CONF_OPTIONS].items() if key != CONF_PRICE_COMPONENTS}
+    hass.config_entries.async_update_subentry(entry, home, data={**home.data, CONF_OPTIONS: options})
+    await hass.async_block_till_done()
+    assert await _save_page(hass, entry, *filled, bare=True) == ""
+    assert _options(entry)[0][CONF_PRICE_COMPONENTS] == []
+    assert _options(entry)[0][CONF_FEES_ANSWER] == "bare"
+
+
+async def test_a_home_in_luxembourg_gets_the_amounts_of_luxembourg(hass: HomeAssistant) -> None:
+    """It shares the price zone with Germany, and nothing else."""
+    hass.config.country = "LU"
+    result = await _choose(hass, await _setup(hass, "DE-LU"), "fees_components")
+    components, _ = result["data_schema"].schema
+    filled = components.description["suggested_value"]
+
+    assert [part["value"] for part in filled if part["kind"] in ("levy", "vat")] == [-3.71, 8]
 
 
 async def test_each_of_several_zones_is_asked_about(hass: HomeAssistant) -> None:

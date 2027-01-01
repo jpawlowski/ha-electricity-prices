@@ -7,7 +7,7 @@ as it was put off.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import probatio
 
@@ -30,11 +30,17 @@ from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponentKind,
     ElectricityPricesPriceModel,
 )
-from custom_components.electricity_prices.logic.price.templates import get_component_template
-from custom_components.electricity_prices.utils.home_config import country_of
+from custom_components.electricity_prices.logic.price.official_fees import MARKETS
+from custom_components.electricity_prices.logic.price.templates import (
+    find_new_amounts,
+    find_open_entries,
+    get_component_template,
+)
+from custom_components.electricity_prices.utils.home_config import country_of, household_country, zone_of
 from custom_components.electricity_prices.utils.providers import source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from .schemas.price_components import (
     CONF_BARE_PRICE,
@@ -47,7 +53,7 @@ from .schemas.price_components import (
 from .validators import validate_price_components
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from custom_components.electricity_prices.api import ElectricityPricesPriceBasis, ElectricityPricesProvider
     from homeassistant.config_entries import ConfigSubentryData
@@ -56,6 +62,30 @@ if TYPE_CHECKING:
     _Base = FlowHandler[Any, Any, Any]
 else:
     _Base = object
+
+
+@dataclass(frozen=True, slots=True)
+class ElectricityPricesFeesPlace:
+    """
+    Where a household pays its fees.
+
+    Attributes:
+        country: ISO 3166-1 alpha-2 code, or None if unknown.
+        zone: The code of its price zone, or None if unknown.
+        currency: ISO 4217 code of its prices.
+
+    """
+
+    country: str | None
+    zone: str | None
+    currency: str
+
+    @classmethod
+    def of(
+        cls, home: Mapping[str, Any], provider: type[ElectricityPricesProvider], ha_country: str | None, currency: str
+    ) -> Self:
+        """Return the place of a home, which its source described."""
+        return cls(household_country(home, provider, ha_country), zone_of(home), currency)
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,8 +102,7 @@ class ElectricityPricesComponentsPage:
 def price_components_page(
     options: Mapping[str, Any],
     basis: ElectricityPricesPriceBasis,
-    country: str | None,
-    currency: str,
+    place: ElectricityPricesFeesPlace,
     texts: Mapping[str, str],
     user_input: Mapping[str, Any] | None,
     *,
@@ -85,8 +114,7 @@ def price_components_page(
     Args:
         options: The settings of the home.
         basis: What the prices of its source contain.
-        country: ISO 3166-1 alpha-2 code, or None if unknown.
-        currency: ISO 4217 code of its prices.
+        place: Where the household pays its fees.
         texts: The `selector` translations of the integration.
         user_input: What the form returned, or None to show it for the first time.
         with_switch: Whether the page also shows and sets that the bare price is wanted.
@@ -94,8 +122,10 @@ def price_components_page(
     """
     display_factor = get_display_unit_factor(options)
     saved = options.get(CONF_PRICE_COMPONENTS)
-    if saved is None:
-        saved = get_component_template(country, basis.includes)
+    # Where the source leaves the fees out, an empty list means that none were entered yet
+    prefilled = saved is None or (not saved and lacks_fees(basis))
+    if saved is None or prefilled:
+        saved = get_component_template(place.country, place.zone, place.currency, basis.includes, dt_util.now().date())
     entered = to_form(saved, display_factor, texts)
     hourly = bool(options.get(CONF_HOURLY_BILLING))
     bare = options.get(CONF_FEES_ANSWER) == FEES_BARE if with_switch else None
@@ -106,6 +136,12 @@ def price_components_page(
         entered = user_input.get(CONF_COMPONENTS) or []
         hourly = user_input[CONF_HOURLY_BILLING]
         components = from_form(entered, display_factor, texts, saved)
+        # Who wants the bare price and has not touched the list did not enter what it was filled with
+        untouched = prefilled and components == from_form(
+            to_form(saved, display_factor, texts), display_factor, texts, saved
+        )
+        if untouched and with_switch and user_input.get(CONF_BARE_PRICE):
+            components = []
         if error := validate_price_components(components):
             errors["base"] = error
         else:
@@ -115,10 +151,17 @@ def price_components_page(
                 # Entered amounts say otherwise, so the switch does not count then, and removing them brings the hint back
                 result[CONF_FEES_ANSWER] = FEES_BARE if bare and _amounts_missing(result, basis) else FEES_LATER
 
-    subunit = display_factor != 1
     notes = f"component.{DOMAIN}.selector.price_basis.options"
     parts = [kind_label(texts, kind) for kind in ElectricityPricesComponentKind if kind in basis.includes]
     included = ", ".join(parts) or texts[f"{notes}.nothing"]
+    if not prefilled:
+        defaults = new_amounts_hint(saved, place, options, texts)
+    elif any(part.get("value") is not None for part in saved):
+        defaults = texts[f"component.{DOMAIN}.selector.fees.options.defaults"].format(
+            date=MARKETS[place.country or ""].checked.isoformat()
+        )
+    else:
+        defaults = ""
     return ElectricityPricesComponentsPage(
         saved=result,
         schema=get_price_components_schema(
@@ -126,7 +169,8 @@ def price_components_page(
         ),
         errors=errors,
         placeholders={
-            "unit": format_price_unit_subunit(currency) if subunit else format_price_unit_base(currency),
+            "unit": _price_unit(place.currency, display_factor),
+            "defaults": f"\n\n{defaults}" if defaults else "",
             "included": included if basis.confirmed else f"{included} {texts[f'{notes}.unconfirmed']}",
         },
     )
@@ -140,6 +184,66 @@ def lacks_fees(basis: ElectricityPricesPriceBasis) -> bool:
 def fees_missing(options: Mapping[str, Any], basis: ElectricityPricesPriceBasis) -> bool:
     """Return whether prices are too low with these settings: nothing but VAT is entered, and that was not meant."""
     return lacks_fees(basis) and options.get(CONF_FEES_ANSWER) != FEES_BARE and _amounts_missing(options, basis)
+
+
+def fees_hint(
+    options: Mapping[str, Any],
+    basis: ElectricityPricesPriceBasis,
+    place: ElectricityPricesFeesPlace,
+    texts: Mapping[str, str],
+) -> str:
+    """
+    Return what the user should know about the fees of a home, or an empty text.
+
+    That is fees that are missing, as a whole or one by one, and official amounts that changed since they were entered.
+
+    Args:
+        options: The settings of the home.
+        basis: What the prices of its source contain.
+        place: Where the household pays its fees.
+        texts: The `selector` translations of the integration.
+
+    """
+    if options.get(CONF_FEES_ANSWER) == FEES_BARE:
+        return ""
+    hints = f"component.{DOMAIN}.selector.fees.options"
+    if fees_missing(options, basis):
+        return texts[f"{hints}.missing"]
+    components = options.get(CONF_PRICE_COMPONENTS) or []
+    result = []
+    if lacks_fees(basis) and (waiting := find_open_entries(components, basis.includes)):
+        names = dict.fromkeys(entry.get("name") or kind_label(texts, entry["kind"]) for entry in waiting)
+        result.append(texts[f"{hints}.open"].format(entries=", ".join(names)))
+    if changed := new_amounts_hint(components, place, options, texts):
+        result.append(changed)
+    return "\n\n".join(result)
+
+
+def new_amounts_hint(
+    components: Iterable[Mapping[str, Any]],
+    place: ElectricityPricesFeesPlace,
+    options: Mapping[str, Any],
+    texts: Mapping[str, str],
+) -> str:
+    """Return which official amounts follow those in a list, or an empty text. The list itself is never changed."""
+    factor = get_display_unit_factor(options)
+    lines = [
+        f"- {new.fee.name or kind_label(texts, new.fee.kind)}, {new.start.isoformat()}: "
+        + (
+            f"{new.value:g} %"
+            if new.fee.in_percent
+            else f"{new.value * factor:g} {_price_unit(place.currency, factor)}"
+        )
+        for new in find_new_amounts(components, place.country, place.zone, place.currency, dt_util.now().date())
+    ]
+    if not lines:
+        return ""
+    return texts[f"component.{DOMAIN}.selector.fees.options.outdated"].format(changes="\n".join(lines))
+
+
+def _price_unit(currency: str, display_factor: int) -> str:
+    """Return the unit amounts are entered and shown in."""
+    return format_price_unit_base(currency) if display_factor == 1 else format_price_unit_subunit(currency)
 
 
 def _amounts_missing(options: Mapping[str, Any], basis: ElectricityPricesPriceBasis) -> bool:
@@ -190,18 +294,13 @@ class ElectricityPricesFeesSteps(_Base):
         home = self._fees_homes[0]
         data = home["data"]
         place = data[CONF_HOME]
-        country = country_of(place)
+        currency = place.get("currency") or get_default_currency_for_country(place.get("country"))
         await async_load_translations(self.hass, self.hass.config.language)
         texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-        options = dict(data[CONF_OPTIONS])
-        # An empty list starts with that of the country, as a page that was never saved does
-        if not options.get(CONF_PRICE_COMPONENTS):
-            options.pop(CONF_PRICE_COMPONENTS, None)
         page = price_components_page(
-            options,
-            self._fees_provider.price_basis(country),
-            country,
-            place.get("currency") or get_default_currency_for_country(place.get("country")),
+            data[CONF_OPTIONS],
+            self._fees_provider.price_basis(country_of(place)),
+            ElectricityPricesFeesPlace.of(place, self._fees_provider, self.hass.config.country, currency),
             texts,
             user_input,
         )

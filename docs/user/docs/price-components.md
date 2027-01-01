@@ -23,7 +23,14 @@ If your source includes everything, leave the list empty. The prices then stay e
 
 ## Adding components
 
-The list starts with what households in your country usually pay, without amounts. Select an entry to fill it in, delete what does not apply to you, and add what is missing. An entry without a value does not count; one with the value 0 counts as free. The page shows how the saved entries make up your price right now, so you can compare it with your bill.
+The list starts with what households in your country usually pay. What is the same for everybody already has its amount, for example the electricity tax and nationwide levies. What depends on your supplier, your grid operator or your town is for you to fill in.
+
+Select an entry to fill it in, delete what does not apply to you, and add what is missing. An entry without a value does not count; one with the value 0 counts as free. As long as an entry waits for its amount, the settings of the home name it.
+
+:::warning Compare the amounts with your bill
+The amounts filled in are official ones, and the page says when they were last compared with their sources. [Official amounts per country](official-amounts.md) lists them all, with sources and exceptions. They still need not fit you: some households pay a reduced rate, and laws change during the year.
+:::
+ The page shows how the saved entries make up your price right now, so you can compare it with your bill.
 
 | Field | Meaning |
 |-------|---------|
@@ -52,7 +59,7 @@ A change applies at once, also to the prices of the past days.
 
 ## Where to find your amounts
 
-Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year.
+Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year. What is the same in the whole country is [filled in already](official-amounts.md).
 
 **Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. Look at whether an amount is net or already contains VAT, and set **Add VAT** to match.
 
@@ -63,7 +70,7 @@ Grid fees and local charges depend on where you live. There is no public list fo
 
 **Austria:** the regulator [E-Control](https://www.e-control.at) sets the grid fees for each grid area. Your grid operator and your bill state them. From 2027 on, a part depends on your highest power. The integration cannot take that part into account, because it is no amount per kWh.
 
-**Netherlands:** the [Belastingdienst](https://www.belastingdienst.nl) publishes the energy tax (energiebelasting) for each year, and your contract has the supplier's margin (inkoopvergoeding). The grid is paid by connection, so there is no grid fee per kWh. When the tax changes, give the old entry a **last day** and add the new amount with a **first day**: past prices stay right.
+**Netherlands:** the [Belastingdienst](https://www.belastingdienst.nl) publishes the energy tax (energiebelasting) for each year, which is filled in, and your contract has the supplier's margin (inkoopvergoeding). The grid is paid by connection, so there is no grid fee per kWh. When the tax changes, give the old entry a **last day** and add the new amount with a **first day**: past prices stay right.
 
 **Other countries:** the price list of your grid company has the grid fee, often with cheaper hours, and the tax office or the regulator has the electricity tax.
 
@@ -138,6 +145,12 @@ Of VAT, state support, a fixed price and a margin in percent, only one can apply
 | Electricity tax | 2.05 ct | | 2026-12-31 |
 | Electricity tax | 0.1 ct | 2027-01-01 | 2027-12-31 |
 
+### When an official amount changes
+
+What you saved is yours: no update of the integration ever changes your list. An amount that is filled in has an end only if the next one is already known, and then both are in the list. Otherwise it stays valid until you change it, because an old amount is closer to your bill than none.
+
+When an update brings a newer official amount and your list still has the old one, the settings of the home and the page **Price Components** say so, with the new amount and its first day. Give the old entry a **last day**, and add the new one with that **first day**. The integration recognizes an entry by its amount, so this also works for what you typed in yourself, but not for amounts that contain VAT.
+
 ## State support in Norway
 
 - **Strømstøtte:** type **State support above a price**, value 90 %, **Starts above** the threshold without VAT.
@@ -153,4 +166,4 @@ Once you add components or turn on billing by the hour, the integration works ou
 
 - Public holidays count as the day of the week they are on.
 - Prices per kW (demand charges) and monthly fees are not covered.
-- VAT rates and times in the lists for the countries are a starting point from December 2026. Check them against your bill.
+- The [amounts filled in](official-amounts.md) and the times in the lists for the countries are a starting point. Check them against your bill.
