@@ -218,17 +218,17 @@ export const STYLE = `
       opacity: var(--ha-ripple-hover-opacity, 0.04); }
   }
   /* Columns that open their details are buttons of their own: they light up, not the card */
-  ha-card.column-details .col[data-detail], ha-card.column-details .day-row[data-day] { cursor: pointer; }
+  ha-card.column-details .col[data-detail], ha-card.column-details [data-day] { cursor: pointer; }
   /* Room around a day row for its hover and focus, without moving anything */
   .day-row[data-day] { margin: -4px -8px; padding: 4px 8px; border-radius: 12px; }
   @media (hover: hover) {
     ha-card.column-details .col[data-detail]:hover,
-    ha-card.column-details .day-row[data-day]:hover { background: rgba(127, 127, 127, 0.08); }
+    ha-card.column-details [data-day]:hover { background: rgba(127, 127, 127, 0.08); }
     ha-card.column-details .col.current[data-detail]:hover { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.18); }
-    ha-card.is-interactive.column-details:hover:has(.col[data-detail]:hover, .day-row[data-day]:hover)::before { opacity: 0; }
+    ha-card.is-interactive.column-details:hover:has(.col[data-detail]:hover, [data-day]:hover)::before { opacity: 0; }
   }
   ha-card.column-details .col[data-detail]:focus-visible,
-  ha-card.column-details .day-row[data-day]:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  ha-card.column-details [data-day]:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   ha-card.is-interactive:active:not(:has(button:active)):not(.column-details:has(.col:active, .day-row[data-day]:active))::before {
     background: var(--ha-ripple-pressed-color, var(--ha-ripple-color, var(--state-icon-color, #44739e)));
     opacity: var(--ha-ripple-pressed-opacity, 0.12); }
@@ -447,6 +447,11 @@ export const STYLE = `
   /* Partly known: pale like what's past (mixed, not transparent, so the day's line stays hidden
      behind it) and outlined dashed */
   .partial .span { outline: 1.5px dashed var(--secondary-text-color); outline-offset: 1px; }
+  /* Predicted, not published: an empty dashed shape without a level's color */
+  .is-predicted :is(.bar, .span, .zbar), .bar.is-predicted { box-sizing: border-box; box-shadow: none; border: 1.5px dashed var(--secondary-text-color);
+    background: color-mix(in srgb, var(--secondary-text-color) 14%, var(--fade-bg)); }
+  .is-predicted .tick-line { background: var(--primary-text-color); }
+  .col.is-predicted > :is(.value, .range) { color: var(--secondary-text-color); }
   /* The dashed outline lies 2.5 px around the span: the pointers touch it from outside, like
      the span itself otherwise */
   .partial .tick { margin-left: calc(var(--span-w) / 2 + 3px); }
