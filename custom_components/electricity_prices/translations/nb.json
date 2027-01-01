@@ -212,7 +212,7 @@
       },
       "fees_components": {
         "title": "Avgifter og nettleie for {home}",
-        "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
+        "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
         "data": {
           "components": "Komponenter",
           "hourly_billing": "Avtalen min avregnes per time"
@@ -620,7 +620,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
+          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Avtalen min avregnes per time",
@@ -715,7 +715,7 @@
         },
         "fees_components": {
           "title": "Avgifter og nettleie for {home}",
-          "description": "**Det du betaler som {provider} ikke tar med.** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- {provider} tar allerede med: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
+          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen, i {unit}. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
           "data": {
             "components": "Komponenter",
             "hourly_billing": "Avtalen min avregnes per time"
@@ -8353,10 +8353,11 @@
         "missing": "⚠️ **Ingen avgifter eller nettleie er lagt inn, derfor er alle prisene for lave.** Legg dem inn under **Priskomponenter**.",
         "high": "⚠️ **Svært høyt, kanskje lagt inn i den minste enheten: {entries}.** Beløp er i {unit}, så 2,05 {subunit} på regningen er 0,0205. Rett dem under **Priskomponenter** eller **Innmatingspris**, eller la dem stå hvis de stemmer.",
         "open": "⚠️ **Uten beløp, derfor er prisene dine for lave: {entries}.** Legg inn beløpene under **Priskomponenter**. Det du ikke betaler, sletter du eller setter til 0.",
-        "defaults": "**Beløpene som allerede er fylt ut, er offisielle og ble sammenlignet med kildene {date}. Sammenlign dem med regningen din.** Det som avhenger av strømleverandøren, nettselskapet eller bostedet ditt, har ingen verdi ennå. Så lenge den mangler, er prisene for lave. Slett det du ikke betaler.",
+        "defaults": "**Beløpene som allerede er fylt ut, er offisielle og ble sammenlignet med kildene {date}. Sammenlign dem med regningen din.** Postene med ✏️ fyller du ut selv, for de avhenger av strømleverandøren, nettselskapet eller bostedet ditt. Så lenge et beløp mangler der, er prisene for lave. Slett det du ikke betaler.",
         "outdated": "⚠️ **Det finnes nyere offisielle beløp.** Listen din har fortsatt de gamle, og bare du endrer den. Gi den gamle oppføringen en siste dag under **Priskomponenter**, og legg til det nye beløpet fra den første dagen det gjelder:\n{changes}",
         "ended": "⚠️ **Disse offisielle beløpene er utløpt, og integrasjonen kjenner ikke de neste ennå.** De teller fortsatt til du endrer dem, så sammenlign dem med regningen din. Gi den gamle oppføringen dagen som står her, som siste dag under **Priskomponenter**, og legg til beløpet fra regningen din fra dagen etter. En oppdatering av integrasjonen kan også komme med de nye beløpene:\n{changes}",
-        "move": "Hjemmet flyttes til {new_provider} når du har svart. Lukker du vinduet før det, endres ingenting."
+        "move": "Hjemmet flyttes til {new_provider} når du har svart. Lukker du vinduet før det, endres ingenting.",
+        "past": "**Utløpte beløp står fortsatt i listen med hensikt.** Prisene for de siste dagene beregnes med dem. To uker etter den siste dagen kan du slette dem hvis du ikke lenger ser på eldre priser."
       }
     },
     "feed_in_start": {
@@ -8409,6 +8410,13 @@
         "washing_machine": "Vaskemaskin",
         "dryer": "Tørketrommel",
         "dishwasher": "Oppvaskmaskin"
+      }
+    },
+    "home_contract": {
+      "options": {
+        "none": "Ingen aktiv avtale",
+        "ended": "Avtalen er utløpt",
+        "pending": "Avtalen starter snart"
       }
     }
   }

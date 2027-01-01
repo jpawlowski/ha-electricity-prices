@@ -372,8 +372,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             and override_field_label_* keys for each config field.
 
         """
-        # Use system language - HA Options Flow context doesn't include user_id
-        language = self.hass.config.language or "en"
+        language = self._language
         _LOGGER.debug("Loading override translations for language: %s", language)
         translations: dict[str, Any] = {}
         await async_load_translations(self.hass, language)
@@ -417,8 +416,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         entry = self._get_entry()
         if (provider := find_provider(entry)) is None:
             return self.async_abort(reason="source_gone")
-        await async_load_translations(self.hass, self.hass.config.language)
-        placeholders = {"provider": source_name(provider, self.hass.config.language)}
+        await async_load_translations(self.hass, self._language)
+        placeholders = {"provider": source_name(provider, self._language)}
         if self._account is None:
             account, error = await async_check_credentials(self.hass, provider, entry.data)
             if account is None:
@@ -447,7 +446,9 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
 
         return self.async_show_form(
             step_id="zone" if provider.offers_zones else "user",
-            data_schema=get_home_schema(await async_home_options(self.hass, provider, entry.data, homes)),
+            data_schema=get_home_schema(
+                await async_home_options(self.hass, provider, entry.data, homes, self._language)
+            ),
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -516,12 +517,14 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         """Show the menu with the settings of the home."""
         if find_provider(self._get_entry()) is None:
             return self.async_abort(reason="source_gone")
-        await async_load_translations(self.hass, self.hass.config.language)
+        await async_load_translations(self.hass, self._language)
         # Read again each time the menu opens, so it starts from what the last page saved
         self._options = deepcopy(dict(self._home_config.options))
 
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
-        hint = fees_hint(self._home_config.options, self._home_config.price_basis, self._fees_place(), texts)
+        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
+        hint = fees_hint(
+            self._home_config.options, self._home_config.price_basis, self._fees_place(), texts, self._language
+        )
 
         return self.async_show_menu(
             step_id="reconfigure",
@@ -596,12 +599,13 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
 
     async def async_step_price_components(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Set what the household pays that the price of the source does not contain."""
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
         page = price_components_page(
             self._options,
             self._home_config.price_basis,
             self._fees_place(),
             texts,
+            self._language,
             user_input,
             with_switch=lacks_fees(self._home_config.price_basis),
         )
@@ -616,7 +620,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             errors=page.errors,
             description_placeholders=page.placeholders
             | {
-                "provider": self._home_config.source_name(self.hass.config.language),
+                "provider": self._home_config.source_name(self._language),
                 "example": self._price_example(texts),
             },
         )
@@ -633,7 +637,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
     async def async_step_feed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Set what the household gets for feeding into the grid."""
         has_exchange_price = self._home_config.price_basis.has_exchange_price
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
         errors: dict[str, str] = {}
 
         stored = self._options.get(CONF_FEED_IN)
@@ -742,7 +746,11 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             return "–"
         moment, _, exchange_price = current
         price = model.price(moment, exchange_price if self._home_config.price_basis.has_exchange_price else None)
-        return "–" if price is None else f"**{format_amount(round(price, 5), self._fees_place().currency)}**"
+        return (
+            "–"
+            if price is None
+            else f"**{format_amount(round(price, 5), self._fees_place().currency, self._language)}**"
+        )
 
     def _price_example(self, texts: Mapping[str, str]) -> str:
         """Return how the saved components make up the price right now, one line each."""
@@ -755,11 +763,11 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             moment, source_price, exchange_price if self._home_config.price_basis.has_exchange_price else None
         )
         lines = [
-            f"{(part.name or kind_label(texts, part.kind)) if part else self._home_config.source_name(self.hass.config.language)}: "
-            + format_amount(round(amount, 5), currency)
+            f"{(part.name or kind_label(texts, part.kind)) if part else self._home_config.source_name(self._language)}: "
+            + format_amount(round(amount, 5), currency, self._language)
             for part, amount in parts
         ]
-        total = format_amount(round(sum(amount for _, amount in parts), 5), currency)
+        total = format_amount(round(sum(amount for _, amount in parts), 5), currency, self._language)
         return "\n".join(f"- {line}" for line in (*lines, f"**= {total}**"))
 
     def _current_interval(self, *, hourly: bool) -> tuple[datetime, float, float | None] | None:
@@ -1163,7 +1171,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
     async def _get_chart_export_status_info(self, *, is_enabled: bool) -> str:
         """Get the status info block for chart data export sensor."""
         key = "chart_data_export_status_enabled" if is_enabled else "chart_data_export_status_disabled"
-        language = self.hass.config.language or "en"
+        language = self._language
         await async_load_translations(self.hass, language)
         return get_translation(["common", key], language) or ""
 

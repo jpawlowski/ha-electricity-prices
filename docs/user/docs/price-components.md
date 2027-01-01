@@ -23,7 +23,7 @@ If your source includes everything, leave the list empty. The prices then stay e
 
 ## Adding components
 
-The list starts with what households in your country usually pay. What is the same for everybody already has its amount, for example the electricity tax and nationwide levies. What depends on your supplier, your grid operator or your town is for you to fill in.
+The list starts with what households in your country usually pay. What is the same for everybody already has its amount, for example the electricity tax and nationwide levies. What depends on your supplier, your grid operator or your town is for you to fill in. The list marks these entries with ✏️. Amounts that ended within the last two weeks are still listed, because the prices of those days are calculated with them.
 
 Select an entry to fill it in, delete what does not apply to you, and add what is missing. An entry without a value does not count; one with the value 0 counts as free. As long as an entry waits for its amount, the settings of the home name it.
 

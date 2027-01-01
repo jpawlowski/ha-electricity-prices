@@ -213,7 +213,7 @@ class ElectricityPricesConfigFlowHandler(
             if error is None:
                 return await self._async_create_source_entry(selected)
 
-        options = await async_home_options(self.hass, self._provider, self._credentials, homes)
+        options = await async_home_options(self.hass, self._provider, self._credentials, homes, self._language)
         return self.async_show_form(
             step_id="zones" if self._provider.offers_zones else "homes",
             data_schema=self.add_suggested_values_to_schema(
@@ -239,8 +239,8 @@ class ElectricityPricesConfigFlowHandler(
 
     async def _async_source_name(self) -> str:
         """Return what users call the price source that is being set up."""
-        await async_load_translations(self.hass, self.hass.config.language)
-        return source_name(self._provider, self.hass.config.language)
+        await async_load_translations(self.hass, self._language)
+        return source_name(self._provider, self._language)
 
     def _has_homes(self) -> bool:
         """Return whether any price source has a home set up."""

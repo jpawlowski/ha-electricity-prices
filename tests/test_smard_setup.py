@@ -157,11 +157,11 @@ async def test_the_form_starts_with_the_components_of_the_country(hass: HomeAssi
 
     shown = {each["name"]: each.get("value") for each in _shown(result)}
     assert [name for name, value in shown.items() if value is None] == [
-        "Supplier margin",
-        "Grid fee",
-        "Konzessionsabgabe",
+        "✏️ Supplier margin",
+        "✏️ Grid fee",
+        "✏️ Konzessionsabgabe",
     ]
-    assert shown["Stromsteuer (– 2026-12-31)"] == 0.0205
+    assert shown["Stromsteuer (– 2026)"] == 0.0205
     assert shown["VAT"] == 19
     assert "official" in result["description_placeholders"]["defaults"]
     assert result["description_placeholders"]["included"] == "nothing beyond the exchange price"

@@ -62,3 +62,6 @@ paths:
 - **Which home the Energy dashboard describes is a setting of the home** (`CONF_ENERGY_DASHBOARD`): read it with
   `uses_energy_dashboard()` (`utils/home_config.py`), never from a battery or an action's own setting.
   Source: docs/development/decisions/20261230-battery-own-subentry.md
+- **Text a flow puts into a dialog itself (placeholders, labels of options, numbers, dates) uses `self._language`**
+  (`language.py`), the language of the person who sees it. `hass.config.language` is only for what is stored, such as
+  titles. Load the translations of the one you use.

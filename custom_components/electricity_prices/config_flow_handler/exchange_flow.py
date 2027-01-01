@@ -20,6 +20,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
+from .language import ElectricityPricesDialogLanguage
 from .schemas import CONF_CONFIRM, CONF_SERVICE_SLOT, get_credentials_schema, get_services_schema
 from .validators import async_check_service
 
@@ -40,7 +41,7 @@ CHECK_STEP = "check_"
 """What goes before the name of a step while its token is checked."""
 
 
-class ElectricityPricesExchangeSteps(_Base):
+class ElectricityPricesExchangeSteps(ElectricityPricesDialogLanguage):
     """
     The services of exchange prices and what each needs.
 
@@ -129,7 +130,7 @@ class ElectricityPricesExchangeSteps(_Base):
 
     async def _async_describe_services(self, offered: list[str]) -> dict[str, str]:
         """Return what the step says about the services on offer: each in a line, and which zone one lacks."""
-        texts = await async_get_translations(self.hass, self.hass.config.language, "selector", {DOMAIN})
+        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
 
         def text(key: str) -> str:
             return texts[f"component.{DOMAIN}.selector.{key}"]
@@ -265,12 +266,10 @@ class ElectricityPricesExchangeEntrySteps(ElectricityPricesExchangeSteps, Config
     async def _async_start_exchange(self) -> ConfigFlowResult:
         """Start a new setup with the zones, then choose the services that have them."""
         await self.async_set_unique_id(f"{ElectricityPricesExchangeProvider.key}_public")
-        await async_load_translations(self.hass, self.hass.config.language)
+        await async_load_translations(self.hass, self._language)
         self._abort_if_unique_id_configured(
             error="source_already_configured",
-            description_placeholders={
-                "provider": source_name(ElectricityPricesExchangeProvider, self.hass.config.language)
-            },
+            description_placeholders={"provider": source_name(ElectricityPricesExchangeProvider, self._language)},
         )
         self._reason = "service"
         self._credentials = {}
