@@ -3,10 +3,15 @@
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import lru_cache
 from math import isclose
 from typing import Any
 
-from .components import ElectricityPricesComponent, ElectricityPricesComponentKind as Kind
+from .components import (
+    ElectricityPricesComponent,
+    ElectricityPricesComponentArea as Area,
+    ElectricityPricesComponentKind as Kind,
+)
 from .official_fees import (
     MARKETS,
     UNKNOWN_MARKET,
@@ -51,6 +56,48 @@ def get_component_template(
     return [
         entry for fee in fees for entry in _entries(fee, today, known=fee.in_percent or currency == market.currency)
     ]
+
+
+def has_official_amounts(country: str | None, currency: str) -> bool:
+    """Return whether the table can price the taxes and levies of a country, in the currency of the prices."""
+    market = MARKETS.get(country or "", UNKNOWN_MARKET)
+    return currency == market.currency and _has_amounts(market)
+
+
+def get_area_template(
+    area: Area, country: str | None, zone: str | None, currency: str, included: Collection[str]
+) -> list[dict[str, Any]]:
+    """
+    Return the usual components of an area that a source does not contain, in the way they are stored.
+
+    Official amounts come with all their dates, so a list that is filled with them makes the same prices as they do.
+
+    Args:
+        area: The area.
+        country: ISO 3166-1 alpha-2 code, or None if unknown.
+        zone: The code of the price zone, or None if unknown.
+        currency: ISO 4217 code of the prices. Amounts in another one are left out.
+        included: The kinds the prices of the source contain.
+
+    """
+    market = MARKETS.get(country or "", UNKNOWN_MARKET)
+    return [
+        entry
+        for fee in _fees_in(market, zone)
+        if (fee.part == Kind.VAT or fee.part not in included) and _area_of(fee, market) == area
+        for entry in _dated_entries(fee, known=fee.in_percent or currency == market.currency)
+    ]
+
+
+@lru_cache(maxsize=64)
+def get_official_components(
+    country: str | None, zone: str | None, currency: str, included: frozenset[str]
+) -> tuple[ElectricityPricesComponent, ...]:
+    """Return the official taxes and levies with all their dates, or none without a table, see `get_area_template()`."""
+    if not has_official_amounts(country, currency):
+        return ()
+    entries = get_area_template(Area.TAXES, country, zone, currency, included)
+    return tuple(ElectricityPricesComponent.from_dict(entry, Area.TAXES) for entry in entries)
 
 
 def find_new_amounts(
@@ -148,6 +195,34 @@ def _fees_in(market: ElectricityPricesMarket, zone: str | None) -> list[Electric
         return [fee for fee in market.fees if fee.zones is None or zone in fee.zones]
     fees = {(fee.part, fee.name if fee.zones is None else "", str(fee.limits)): fee for fee in market.fees}
     return [fee if fee.zones is None else ElectricityPricesOfficialFee(kind=fee.part) for fee in fees.values()]
+
+
+def _has_amounts(market: ElectricityPricesMarket) -> bool:
+    """Return whether somebody has looked up amounts of a country."""
+    return any(fee.amounts for fee in market.fees)
+
+
+def _area_of(fee: ElectricityPricesOfficialFee, market: ElectricityPricesMarket) -> Area:
+    """Return the area of a fee. Where the table has amounts, a fee without one depends on the place."""
+    if fee.kind == Kind.MARGIN:
+        return Area.SUPPLIER
+    taxes = bool(fee.amounts) if _has_amounts(market) else fee.kind != Kind.GRID_FEE
+    return Area.TAXES if taxes else Area.GRID
+
+
+def _dated_entries(fee: ElectricityPricesOfficialFee, *, known: bool) -> list[dict[str, Any]]:
+    """Return a fee as entries of a list, one for each amount, or a single one without."""
+    entry: dict[str, Any] = {"kind": fee.kind.value, "vat": True, **fee.limits}
+    if not fee.amounts or not known:
+        return [entry | ({"name": fee.name} if fee.name else {})]
+    ends = [amount.start - timedelta(days=1) for amount in fee.amounts[1:] if amount.start]
+    return [
+        entry
+        | ({"name": f"{fee.name}{_span(amount.start, end)}"} if fee.name else {})
+        | {"value": amount.value}
+        | {key: day.isoformat() for key, day in (("valid_from", amount.start), ("valid_to", end)) if day}
+        for amount, end in zip(fee.amounts, [*ends, None], strict=True)
+    ]
 
 
 def _entries(fee: ElectricityPricesOfficialFee, today: date, *, known: bool) -> list[dict[str, Any]]:

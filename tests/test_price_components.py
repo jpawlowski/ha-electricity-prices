@@ -12,6 +12,7 @@ from custom_components.electricity_prices.config_flow_handler.schemas import fro
 from custom_components.electricity_prices.config_flow_handler.validators import validate_price_components
 from custom_components.electricity_prices.logic.price.components import (
     ElectricityPricesComponent,
+    ElectricityPricesComponentArea,
     ElectricityPricesComponentKind,
     ElectricityPricesDailyWindow,
     ElectricityPricesPriceModel,
@@ -21,9 +22,14 @@ from custom_components.electricity_prices.logic.price.templates import (
     find_ended_amounts,
     find_new_amounts,
     find_open_entries,
+    get_area_template,
     get_component_template,
+    get_official_components,
+    has_official_amounts,
 )
+from custom_components.electricity_prices.logic.price.value_change import change_from, get_entries_from
 
+AREA = ElectricityPricesComponentArea
 BERLIN = ZoneInfo("Europe/Berlin")
 TODAY = date(2027, 1, 1)
 TUESDAY = datetime(2026, 12, 29, 12, tzinfo=BERLIN)
@@ -170,6 +176,119 @@ NORWAY = (
 def test_a_limited_entry_replaces_the_general_one(moment: datetime, fee: float) -> None:
     """By time of day, day of the week and month."""
     assert model(*NORWAY).price(moment.replace(tzinfo=BERLIN), 0, 0) == pytest.approx(fee)
+
+
+def _home(
+    country: str, zone: str, *, manual: bool = False, **lists: list[dict[str, Any]]
+) -> ElectricityPricesPriceModel:
+    """Return the model of a home with these lists and the official taxes, automatic or as the list they fill."""
+    currency = MARKETS[country].currency
+    entered = [
+        ElectricityPricesComponent.from_dict(entry, area)
+        for area in ElectricityPricesComponentArea
+        for entry in lists.get(area, [])
+    ]
+    taxes = get_official_components(country, zone, currency, frozenset())
+    if manual:
+        template = get_area_template(AREA.TAXES, country, zone, currency, frozenset())
+        taxes = [ElectricityPricesComponent.from_dict(entry, AREA.TAXES) for entry in template]
+    return ElectricityPricesPriceModel(components=(*entered, *taxes))
+
+
+@pytest.mark.unit
+def test_an_entry_replaces_only_what_is_in_its_area() -> None:
+    """An own levy for the evening leaves the official ones. Of VAT only one counts, and that of the user wins."""
+    evening = {"kind": "levy", "value": 0.01, "windows": ["12:00-13:00"]}
+    official = 0.0205 + 0.00446 + 0.00941 + 0.01559
+    assert _home("DE", "DE-LU", grid=[evening]).price(TUESDAY, 0, 0) == pytest.approx(
+        (official + 0.01) * 1.19, abs=1e-6
+    )
+    assert _home("DE", "DE-LU", grid=[{"kind": "vat", "value": 7}]).price(TUESDAY, 0, 0) == pytest.approx(
+        official * 1.07, abs=1e-6
+    )
+    # The Irish VAT has a date, which must not let it win
+    assert _home("IE", "IE-SEM", grid=[{"kind": "vat", "value": 0}]).price(TUESDAY, 1, 1) == 1
+
+
+@pytest.mark.unit
+def test_automatic_taxes_follow_the_year_and_count_on_all_that_was_entered() -> None:
+    """Without anything saved. The Spanish tax is a share of the margin as well."""
+    germany = _home("DE", "DE-LU")
+    for day, net in ((date(2026, 12, 31), 4.996), (TODAY, 3.721), (date(2028, 1, 1), 5.671)):
+        moment = datetime.combine(day, time(12), tzinfo=BERLIN)
+        assert germany.price(moment, 0, 0) == pytest.approx(net / 100 * 1.19, abs=1e-6), day
+
+    spain = _home("ES", "ES", supplier=[{"kind": "margin", "value": 0.02}])
+    moment = datetime(2027, 1, 9, 11, tzinfo=ZoneInfo("Europe/Madrid"))
+    net = 0.02 + 0.000071 + 0.003079
+    assert spain.price(moment, 0, 0) == pytest.approx(net * 1.0511269632 * 1.21, abs=1e-6)
+
+
+@pytest.mark.unit
+def test_every_fee_is_in_one_area_and_switching_automatic_off_keeps_every_price() -> None:
+    """Also for the past. What has no amount is not among the taxes, unless nobody has looked up the country."""
+    for zone in ZONES.values():
+        for country in set(zone.all_countries) & MARKETS.keys():
+            currency = MARKETS[country].currency
+            lists = {
+                area: get_area_template(area, country, zone.code, currency, frozenset())
+                for area in ElectricityPricesComponentArea
+            }
+            assert [entry["kind"] for entry in lists["supplier"]] == ["margin"], country
+            assert all(entry.get("value") is None for entry in lists["grid"]), country
+            assert validate_price_components(lists["taxes"]) is None, zone.code
+            if has_official_amounts(country, currency):
+                assert all(entry.get("value") is not None for entry in lists["taxes"]), zone.code
+            for day in (date(2025, 9, 1), date(2026, 9, 1), TODAY, date(2029, 1, 1)):
+                moment = datetime.combine(day, time(12), tzinfo=BERLIN)
+                prices = [_home(country, zone.code, manual=manual).price(moment, 0.1, 0.1) for manual in (False, True)]
+                assert prices[0] == prices[1], (zone.code, day)
+    assert not get_official_components("SE", "SE3", "EUR", frozenset())
+    assert not get_official_components(None, None, "EUR", frozenset())
+    assert {part.kind for part in get_official_components("ES", "ES", "EUR", frozenset({"energy_tax"}))} == {
+        "grid_fee",
+        "levy",
+        "vat",
+    }
+
+
+@pytest.mark.unit
+def test_new_values_from_a_day() -> None:
+    """The day before keeps its price, later entries stay as long as the user leaves them, and equal ones stay whole."""
+    day = date(2027, 3, 1)
+    stored = [
+        {"kind": "margin", "value": 0.01, "vat": True, "valid_to": "2026-06-30"},
+        {"kind": "margin", "value": 0.02, "vat": True, "valid_from": "2026-07-01", "valid_to": "2027-06-30"},
+        {"kind": "margin", "value": 0.03, "vat": True, "valid_from": "2027-07-01"},
+        {"kind": "bonus", "value": 0.005, "vat": True},
+        {"kind": "other", "vat": True},
+    ]
+    entered = get_entries_from(stored, day)
+    assert entered == stored[1:]
+    assert change_from(stored, entered, day) == stored
+
+    entered[0]["value"] = 0.04
+    changed = change_from(stored, entered, day)
+
+    def price(entries: list[dict[str, Any]], at: date) -> float:
+        return model(*entries).price(datetime.combine(at, time(12), tzinfo=BERLIN), 0.1, 0.1)
+
+    for before in (date(2026, 6, 30), date(2026, 7, 1), date(2027, 2, 28), date(2027, 7, 1)):
+        assert price(changed, before) == price(stored, before), before
+    assert price(changed, day) == price(changed, date(2027, 6, 30)) == pytest.approx(0.135)
+    assert changed.count(stored[3]) == 1
+    assert price(change_from(stored, [], day), date(2027, 7, 1)) == 0.1
+
+
+@pytest.mark.unit
+def test_new_values_keep_a_percentage_of_everything_above_it_right() -> None:
+    """Before and after the day, whichever of the two changed."""
+    margin = {"kind": "margin", "value": 0.1, "vat": True}
+    share = {"kind": "percentage", "value": 10, "vat": True}
+    for entered, after in (([{**margin, "value": 0.2}, share], 0.22), ([margin, {**share, "value": 20}], 0.12)):
+        prices = model(*change_from([margin, share], entered, TODAY))
+        assert prices.price(TUESDAY, 0, 0) == pytest.approx(0.11)
+        assert prices.price(datetime(2027, 1, 1, tzinfo=BERLIN), 0, 0) == pytest.approx(after)
 
 
 @pytest.mark.unit
