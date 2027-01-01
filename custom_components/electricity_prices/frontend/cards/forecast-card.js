@@ -7,6 +7,7 @@
 import {
   HOUR_MS,
   LEVEL_COLORS,
+  PERIOD_KINDS,
   QUARTER_MS,
   aggregate,
   averageOf,
@@ -19,16 +20,17 @@ import {
   fixedPriceFormat,
   formatPercent,
   homeEntities,
+  isHugeChange,
   levelColor,
   levelOfMany,
   lowerFirst,
   periodsTouching,
-  PERIOD_KINDS,
   priceFormatter,
   rankAmong,
   rankText,
   shownChange,
   shownPrice,
+  stepInPrice,
   storeValue,
   storedValue,
   timeRange,
@@ -196,19 +198,14 @@ function extremesIn(extremes, start, end) {
   return extremes.filter((x) => start <= x.at && x.at < end);
 }
 
-// "+12 %": how far a price lies from a base, in percent of the base, from the prices as shown
-// ("" without a usable base)
-function percentFrom(language, value, base, format, baseFormat = format) {
+// "+12 %": how far a price lies from a base, in percent of the base, from the prices as shown, or
+// the difference in `unit` where that is too much to say anything ("" without a usable base)
+function percentFrom(language, value, base, unit, format, baseFormat = format) {
   const change = shownChange(value, base, format, baseFormat);
-  return change === undefined ? "" : formatPercent(language, change, "always");
-}
-
-// The step from one shown price to the next, such as "+3 ct", for where a percentage says nothing:
-// from a price of zero or below, or to one below zero
-function stepInPrice(language, earlier, later, unit) {
-  const decimals = Math.max(...[earlier, later].map((price) => (String(price).split(".")[1] || "").length));
-  const step = new Intl.NumberFormat(language, { maximumFractionDigits: decimals, signDisplay: "always" }).format(later - earlier);
-  return `${step.replace("-", "\u2212")} ${unit.replace(/\/kWh$/, "")}`;
+  if (change === undefined) return "";
+  return isHugeChange(change)
+    ? stepInPrice(language, shownPrice(baseFormat, base), shownPrice(format, value), unit)
+    : formatPercent(language, change, "always");
 }
 
 // A price difference with its sign, e.g. "+0,16 kr/kWh"
@@ -1116,7 +1113,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
             text:
               kind === "same"
                 ? `±${formatPercent(language, 0, "never")}`
-                : change === undefined
+                : change === undefined || isHugeChange(change)
                   ? stepInPrice(language, earlier, later, this._renderInfo.unit)
                   : formatPercent(language, change, "always"),
             // Over the middle of what shows of the arrow, whole in sight
@@ -2820,7 +2817,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       parts.push(
         fill(n.then, {
           price: formatNow(live.next),
-          change: percentFrom(language, live.next, live.price, formatNow),
+          change: percentFrom(language, live.next, live.price, unit, formatNow),
         })
       );
     }
@@ -2838,7 +2835,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         label: t.day_reference[averageKind],
         value: `${format(reference)} ${unit}`,
         level: day && day.level,
-        note: reference && !this._feedIn() ? `${t.now} ${percentFrom(language, live.price, reference, formatNow, format)}` : "",
+        note: reference && !this._feedIn() ? `${t.now} ${percentFrom(language, live.price, reference, unit, formatNow, format)}` : "",
       });
     }
     const status = [];
@@ -3248,7 +3245,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const { unit } = this._renderInfo;
     const diff = shownPrice(format, value) - shownPrice(format, base);
     if (this._feedIn()) return signedPrice(format, unit, diff);
-    return `${signedPrice(format, unit, diff)} (${percentFrom(this._hass.language, value, base, format)})`;
+    const change = shownChange(value, base, format);
+    // (The difference itself stands there already)
+    if (change !== undefined && isHugeChange(change)) return signedPrice(format, unit, diff);
+    return `${signedPrice(format, unit, diff)} (${percentFrom(this._hass.language, value, base, unit, format)})`;
   }
 
   _openDetailsOf(element) {
@@ -3425,7 +3425,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           value: timeRange(clock, hour.start, hour.end),
           level: hour.level,
           note: `⌀ ${format(hour.price_mean)} ${unit}${
-            live.price > 0 && !this._feedIn() ? ` · ${percentFrom(language, hour.price_mean, live.price, format, formatNow)}` : ""
+            live.price > 0 && !this._feedIn() ? ` · ${percentFrom(language, hour.price_mean, live.price, unit, format, formatNow)}` : ""
           }`,
         });
       }
@@ -3748,7 +3748,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // from the hour's (or part's) average
     const nowNote =
       live && !this._feedIn() && typeof block[key] === "number" && block[key] !== 0
-        ? `${t.now} ${percentFrom(language, live.price, block[key], formatNow, format)}`
+        ? `${t.now} ${percentFrom(language, live.price, block[key], unit, formatNow, format)}`
         : "";
     const nowView = live
       ? this._nowView(live, {
@@ -3767,7 +3767,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const n = x.now;
       const self = ranged ? n.this_part : n.this_hour;
       const share = (base, baseFormat = format) =>
-        this._feedIn() ? "" : percentFrom(language, block[key], base, format, baseFormat);
+        this._feedIn() ? "" : percentFrom(language, block[key], base, unit, format, baseFormat);
       nowView.tiles = [];
       if (hasReference) {
         // The level of the day this line is (none for yesterday's)
@@ -3828,7 +3828,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const language = this._hass.language;
     const pk = t.detail.pick;
     const vs = (template, base, againstFormat = baseFormat) => {
-      const percent = this._feedIn() ? "" : percentFrom(language, slot.price, base, format, againstFormat);
+      const percent = this._feedIn() ? "" : percentFrom(language, slot.price, base, unit, format, againstFormat);
       return percent ? fill(template, { percent }) : "";
     };
     // Its rank among the day's quarter hours, whichever way says more
