@@ -410,18 +410,6 @@ function sampleSolar(from, to, now) {
 }
 
 export class ElectricityPricesEnergyCard extends ElectricityPricesChartCard {
-  // Whether this is the card picker's preview, not the one beside a card's editor or on a
-  // dashboard, which show the home's own data: the picker's element surrounds it (the picker sets
-  // no `preview` on the card)
-  _inCardPicker() {
-    let node = this;
-    for (let depth = 0; node && depth < 40; depth += 1) {
-      if (node.localName === "hui-card-picker") return true;
-      node = node.parentNode || node.host;
-    }
-    return false;
-  }
-
   setConfig(config) {
     // The defaults where a key is unset (an explicit undefined or null is unset too)
     const merged = { ...config };

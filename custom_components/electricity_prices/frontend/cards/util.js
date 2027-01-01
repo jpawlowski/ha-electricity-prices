@@ -87,6 +87,8 @@ export function fixedPriceFormat(hass, decimals, maxDecimals = decimals) {
     const number = new Intl.NumberFormat(locale, {
       minimumFractionDigits: decimals,
       maximumFractionDigits: maxDecimals,
+      // No minus on a price rounded to zero
+      signDisplay: "negative",
     });
     const format = (value) => (typeof value === "number" ? number.format(value) : "–");
     format.decimals = maxDecimals;
