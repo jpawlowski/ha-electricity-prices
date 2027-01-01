@@ -32,7 +32,6 @@ from custom_components.electricity_prices.config_flow_handler.schemas import (
     get_price_trend_schema,
     get_reset_to_defaults_schema,
     get_volatility_schema,
-    kind_label,
     to_form,
 )
 from custom_components.electricity_prices.config_flow_handler.validators import (
@@ -68,10 +67,8 @@ from custom_components.electricity_prices.const import (
     CONF_CURRENCY_DISPLAY_MODE,
     CONF_ENERGY_DASHBOARD,
     CONF_FEED_IN,
-    CONF_FEES_ANSWER,
     CONF_FORECAST_SERVER,
     CONF_HOME_ID,
-    CONF_HOURLY_BILLING,
     CONF_MIN_PERIODS_BEST,
     CONF_MIN_PERIODS_PEAK,
     CONF_OPTIONS,
@@ -79,7 +76,6 @@ from custom_components.electricity_prices.const import (
     CONF_PEAK_PRICE_MAX_LEVEL_GAP_COUNT,
     CONF_PEAK_PRICE_MIN_DISTANCE_FROM_AVG,
     CONF_PEAK_PRICE_MIN_PERIOD_LENGTH,
-    CONF_PRICE_COMPONENTS,
     CONF_PRICE_FORECAST,
     CONF_PRICE_RATING_THRESHOLD_HIGH,
     CONF_PRICE_RATING_THRESHOLD_LOW,
@@ -99,6 +95,7 @@ from custom_components.electricity_prices.const import (
     DEFAULT_VOLATILITY_THRESHOLD_MODERATE,
     DEFAULT_VOLATILITY_THRESHOLD_VERY_HIGH,
     DOMAIN,
+    PRICE_SETTINGS,
     get_default_options,
     get_display_unit_factor,
     get_display_unit_string,
@@ -128,26 +125,18 @@ from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .fees import (
-    ElectricityPricesFeesPlace,
-    fees_hint,
-    format_amount,
-    lacks_fees,
-    price_components_page,
-    unit_placeholders,
-)
+from .fee_texts import format_amount, unit_placeholders
 from .homes import async_home_options, get_home_error, home_subentry_data, home_title
+from .price_steps import ElectricityPricesPriceSteps
 from .source_change_flow import ElectricityPricesSourceChangeSteps
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from custom_components.electricity_prices.api import ElectricityPricesAccount, ElectricityPricesHome
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
+class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityPricesSourceChangeSteps):
     """Add a home of the connected account, or change the settings of one."""
 
     def __init__(self) -> None:
@@ -515,14 +504,9 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         # Read again each time the menu opens, so it starts from what the last page saved
         self._options = deepcopy(dict(self._home_config.options))
 
-        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
-        hint = fees_hint(
-            self._home_config.options, self._home_config.price_basis, self._fees_place(), texts, self._language
-        )
-
         return self.async_show_menu(
             step_id="reconfigure",
-            description_placeholders={"fees_hint": hint},
+            description_placeholders={"fees_hint": await self._async_fees_hint()},
             menu_options=[
                 "general_settings",
                 "display_settings",
@@ -552,9 +536,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
                 contract = {
                     key: self._options[key]
                     for key in (
-                        CONF_PRICE_COMPONENTS,
-                        CONF_HOURLY_BILLING,
-                        CONF_FEES_ANSWER,
+                        *PRICE_SETTINGS,
                         CONF_FEED_IN,
                         CONF_PRICE_FORECAST,
                         CONF_WIND_SUN,
@@ -590,43 +572,6 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
         """Close the menu."""
         # Use empty reason to close without any message
         return self.async_abort(reason="finished")
-
-    async def async_step_price_components(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Set what the household pays that the price of the source does not contain."""
-        texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
-        page = price_components_page(
-            self._options,
-            self._home_config.price_basis,
-            self._fees_place(),
-            texts,
-            self._language,
-            user_input,
-            with_switch=lacks_fees(self._home_config.price_basis),
-        )
-        if page.saved is not None:
-            self._options.update(page.saved)
-            self._save_options_if_changed()
-            return await self.async_step_reconfigure()
-
-        return self.async_show_form(
-            step_id="price_components",
-            data_schema=page.schema,
-            errors=page.errors,
-            description_placeholders=page.placeholders
-            | {
-                "provider": self._home_config.source_name(self._language),
-                "example": self._price_example(texts),
-            },
-        )
-
-    def _fees_place(self) -> ElectricityPricesFeesPlace:
-        """Return where the household of the home pays its fees."""
-        return ElectricityPricesFeesPlace.of(
-            self._home_config.home,
-            self._home_config.provider,
-            self.hass.config.country,
-            get_home_currency(self._get_entry(), self._home_config),
-        )
 
     async def async_step_feed_in(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Set what the household gets for feeding into the grid."""
@@ -745,24 +690,6 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesSourceChangeSteps):
             if price is None
             else f"**{format_amount(round(price, 5), self._fees_place().currency, self._language)}**"
         )
-
-    def _price_example(self, texts: Mapping[str, str]) -> str:
-        """Return how the saved components make up the price right now, one line each."""
-        current = self._current_interval(hourly=self._home_config.bills_hourly)
-        if current is None:
-            return "–"
-        moment, source_price, exchange_price = current
-        currency = self._fees_place().currency
-        parts = self._home_config.price_model.parts(
-            moment, source_price, exchange_price if self._home_config.price_basis.has_exchange_price else None
-        )
-        lines = [
-            f"{(part.name or kind_label(texts, part.kind)) if part else self._home_config.source_name(self._language)}: "
-            + format_amount(round(amount, 5), currency, self._language)
-            for part, amount in parts
-        ]
-        total = format_amount(round(sum(amount for _, amount in parts), 5), currency, self._language)
-        return "\n".join(f"- {line}" for line in (*lines, f"**= {total}**"))
 
     def _current_interval(self, *, hourly: bool) -> tuple[datetime, float, float | None] | None:
         """Return the current moment in the time of the home, and what the source said about it or its clock hour."""

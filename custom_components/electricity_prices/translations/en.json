@@ -202,23 +202,29 @@
         "menu_options": {
           "fees_components": "Enter fees and taxes now",
           "fees_later": "Enter them later",
-          "fees_bare": "Use the bare exchange price"
+          "fees_bare": "Use the bare exchange price",
+          "fees_bare_with_vat": "Use the exchange price plus VAT"
         },
         "menu_option_descriptions": {
           "fees_components": "Have your last bill and the price list of your grid operator at hand.",
           "fees_later": "The settings of the home remind you until you have.",
-          "fees_bare": "For a fixed price, where you only want to see when there is much electricity."
+          "fees_bare": "For a fixed price, where you only want to see when there is much electricity.",
+          "fees_bare_with_vat": "Like the bare exchange price, with only VAT on top."
         }
       },
       "fees_components": {
         "title": "Fees and taxes for {home}",
-        "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry for each item on your bill that is charged per kWh, in {unit}. Leave out base fees per month or year. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n**Net and gross both work.** In each entry, **Amount is net** says whether VAT is still to be added.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
+        "description": "**What you pay per kWh on top of the exchange price.** You find the amounts on your last bill and in the price list of your grid operator. An entry with ✏️ still waits for its amount.\n\n{entering}{taxes}{note}",
         "data": {
-          "components": "Components",
+          "supplier_components": "Electricity supplier",
+          "grid_components": "Grid and location",
+          "tax_components": "Taxes and levies",
           "hourly_billing": "My contract bills by the hour"
         },
         "data_description": {
-          "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
+          "supplier_components": "An entry without a value does nothing; one with the value 0 counts as free.",
+          "grid_components": "An entry without a value does nothing; one with the value 0 counts as free.",
+          "tax_components": "An entry without a value does nothing; one with the value 0 counts as free.",
           "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
         },
         "submit": "Continue"
@@ -624,16 +630,106 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry for each item on your bill that is charged per kWh, in {unit}. Leave out base fees per month or year. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n**Net and gross both work.** In each entry, **Amount is net** says whether VAT is still to be added.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}\n\nWith the saved entries, your price right now is:\n\n{example}",
+          "description": "Your price right now, with the saved entries:\n\n{example}\n\nAlready in the price of {provider}: {included}.{notes}",
+          "menu_options": {
+            "supplier_components": "🔌 Electricity Supplier",
+            "supplier_change": "🔀 New Supplier or Price from a Day on",
+            "grid_components": "🏠 Grid and Location",
+            "grid_change": "📅 New Grid Fees from a Day on",
+            "tax_components": "🏛️ Taxes and Levies",
+            "bare_price": "📉 Bare Exchange Price",
+            "reconfigure": "⬅️ Back"
+          },
+          "menu_option_descriptions": {
+            "supplier_components": "Margin, bonus, fixed price and billing by the hour.",
+            "supplier_change": "What you have entered counts up to the day before.",
+            "grid_components": "The grid fee, and what depends on your town.",
+            "grid_change": "For a new year or after you have moved. What you have entered counts up to the day before.",
+            "tax_components": "Kept up to date by the integration, or your own list.",
+            "bare_price": "Without fees and taxes, or only with VAT.",
+            "reconfigure": "To the settings of the home."
+          }
+        },
+        "supplier_components": {
+          "title": "🔌 Electricity Supplier",
+          "description": "**What your supplier charges per kWh.** Add one entry for each item on your bill. An entry with ✏️ still waits for its amount.\n\n{entering}\n\nIf your supplier or its price changes, use **New Supplier or Price from a Day on** in the menu. Past prices then stay right.",
           "data": {
-            "components": "Components",
-            "hourly_billing": "My contract bills by the hour",
-            "bare_price": "I only want the bare exchange price"
+            "supplier_components": "Entries",
+            "hourly_billing": "My contract bills by the hour"
           },
           "data_description": {
-            "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
-            "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do.",
-            "bare_price": "For a fixed price, where you only want the signal. No hint about missing fees then. Has no effect while an amount besides VAT is entered."
+            "supplier_components": "An entry without a value does nothing; one with the value 0 counts as free.",
+            "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "grid_components": {
+          "title": "🏠 Grid and Location",
+          "description": "**What your grid operator and your town charge per kWh.** You find the amounts on your last bill and in the price list of your grid operator. An entry with ✏️ still waits for its amount.\n\n{entering}\n\nFor amounts that depend on the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type in this list.",
+          "data": {
+            "grid_components": "Entries"
+          },
+          "data_description": {
+            "grid_components": "An entry without a value does nothing; one with the value 0 counts as free."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "tax_components": {
+          "title": "🏛️ Taxes and Levies",
+          "description": "{taxes}\n\nAlready in the price of your price source: {included}. That does not count a second time.",
+          "data": {
+            "automatic_taxes": "Keep taxes and levies up to date automatically",
+            "tax_components": "Entries"
+          },
+          "data_description": {
+            "automatic_taxes": "New official amounts come with updates of the integration. If you turn this off, you get a list filled with the official amounts and keep it up to date yourself. Turning it on again deletes that list.",
+            "tax_components": "An entry without a value does nothing; one with the value 0 counts as free."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "supplier_change": {
+          "title": "🔀 New Supplier or Price",
+          "description": "From which day on does your new supplier or your new price count? You enter the values on the next page.\n\n**My contract bills by the hour** has no first day. Change it under **Electricity Supplier** once it applies.",
+          "data": {
+            "first_day": "First day"
+          },
+          "data_description": {
+            "first_day": "What counts until then ends on the day before. Past prices stay as they are."
+          },
+          "submit": "Continue"
+        },
+        "grid_change": {
+          "title": "📅 New Grid Fees",
+          "description": "From which day on do the new grid fees count? You enter the values on the next page.",
+          "data": {
+            "first_day": "First day"
+          },
+          "data_description": {
+            "first_day": "What counts until then ends on the day before. Past prices stay as they are."
+          },
+          "submit": "Continue"
+        },
+        "change_values": {
+          "title": "New values from {day}",
+          "description": "The list has everything that counts from {day} on. Change it, add what is new and delete what no longer applies.{later}\n\n{entering}",
+          "data": {
+            "supplier_components": "Entries",
+            "grid_components": "Entries"
+          },
+          "data_description": {
+            "supplier_components": "An entry without a value does nothing; one with the value 0 counts as free.",
+            "grid_components": "An entry without a value does nothing; one with the value 0 counts as free."
+          },
+          "submit": "↩ Save & Back"
+        },
+        "bare_price": {
+          "title": "📉 Bare Exchange Price",
+          "description": "For a fixed price, where you only want the signal, or to compare prices. Your entries are kept, but do not count while an exchange price is chosen here.",
+          "data": {
+            "fees_answer": "Price that counts"
+          },
+          "data_description": {
+            "fees_answer": "Every sensor, period and action works with it."
           },
           "submit": "↩ Save & Back"
         },
@@ -709,23 +805,29 @@
           "menu_options": {
             "fees_components": "Enter fees and taxes now",
             "fees_later": "Enter them later",
-            "fees_bare": "Use the bare exchange price"
+            "fees_bare": "Use the bare exchange price",
+            "fees_bare_with_vat": "Use the exchange price plus VAT"
           },
           "menu_option_descriptions": {
             "fees_components": "Have your last bill and the price list of your grid operator at hand.",
             "fees_later": "The settings of the home remind you until you have.",
-            "fees_bare": "For a fixed price, where you only want to see when there is much electricity."
+            "fees_bare": "For a fixed price, where you only want to see when there is much electricity.",
+            "fees_bare_with_vat": "Like the bare exchange price, with only VAT on top."
           }
         },
         "fees_components": {
           "title": "Fees and taxes for {home}",
-          "description": "**What you pay on top of the price of your price source ({provider}).** Add one entry for each item on your bill that is charged per kWh, in {unit}. Leave out base fees per month or year. Select an entry to change it. You find the amounts per kWh on your last bill and in the price list of your grid operator.\n\n**Enter amounts in {unit}, not in {subunit}.** Bills often use the smaller unit: 2.05 {subunit} on the bill is 0.0205 {unit} here.\n\n**Net and gross both work.** In each entry, **Amount is net** says whether VAT is still to be added.\n\n- Already in the price of your price source: {included}. Entries of these types do not count, except VAT for what you add.\n- For amounts that change with the time, add the item again with the same type and limit it to its times. While it applies, it replaces the general entry of that type.{defaults}{note}",
+          "description": "**What you pay per kWh on top of the exchange price.** You find the amounts on your last bill and in the price list of your grid operator. An entry with ✏️ still waits for its amount.\n\n{entering}{taxes}{note}",
           "data": {
-            "components": "Components",
+            "supplier_components": "Electricity supplier",
+            "grid_components": "Grid and location",
+            "tax_components": "Taxes and levies",
             "hourly_billing": "My contract bills by the hour"
           },
           "data_description": {
-            "components": "An entry without a value does nothing; one with the value 0 counts as free. VAT is a component of its own and counts on every entry that is marked for it.",
+            "supplier_components": "An entry without a value does nothing; one with the value 0 counts as free.",
+            "grid_components": "An entry without a value does nothing; one with the value 0 counts as free.",
+            "tax_components": "An entry without a value does nothing; one with the value 0 counts as free.",
             "hourly_billing": "For contracts that charge the average of each clock hour instead of the price of each quarter hour. All prices then are hourly averages. Fees that change within an hour still do."
           },
           "submit": "Continue"
@@ -8200,7 +8302,7 @@
         },
         "base": {
           "name": "Based on",
-          "description": "Only for a percentage on other components: what it refers to. Empty means the subtotal of everything above it in the list, so you can drag it to its place"
+          "description": "Only for a percentage on other components: what it refers to. Empty means the subtotal of everything above it in the list. In the price you pay, the lists before it count as well: first the supplier, then the grid, then taxes"
         },
         "vat": {
           "name": "Amount is net",
@@ -8354,14 +8456,31 @@
     },
     "fees": {
       "options": {
-        "missing": "⚠️ **No fees and taxes are entered, so all prices are too low.** Enter them under **Price Components**.",
+        "missing": "⚠️ **No amount of your supplier or your grid operator is entered, so all prices are too low.** Enter them under **Price Components**.",
         "high": "⚠️ **Very high, perhaps entered in the smaller unit: {entries}.** Amounts are in {unit}, so 2.05 {subunit} on the bill is 0.0205. Correct them under **Price Components** or **Feed-In Price**, or leave them if they are right.",
         "open": "⚠️ **Without an amount, so your prices are too low: {entries}.** Enter the amounts under **Price Components**. Enter 0 or delete what you do not pay.",
-        "defaults": "**The amounts already filled in are official ones, compared with their sources on {date}. Compare them with your bill.** Fill in the items with ✏️ yourself, as they depend on your supplier, your grid operator or your town. As long as an amount is missing there, the prices are too low. Delete what you do not pay.",
-        "outdated": "⚠️ **Newer official amounts are known.** Your list still has the older ones, and nothing changes it but you. Under **Price Components**, give the old entry a last day and add the new amount from its first day on:\n{changes}",
-        "ended": "⚠️ **These official amounts have ended, and the integration does not know what follows.** They still count until you change them, so compare them with your bill. Under **Price Components**, give the old entry the day listed here as its last day, and add the amount on your bill from the next day on. An update of the integration may bring the new amounts:\n{changes}",
+        "defaults": "**The list is filled with the official amounts**, which were compared with their [sources]({url}) on {date}. It counts once you have saved it. Compare it with your bill and delete what you do not pay.",
+        "outdated": "⚠️ **Newer official amounts are known.** Your own list of taxes still has the older ones, and nothing changes it but you. Under **Taxes and Levies**, give the old entry a last day and add the new amount from its first day on, or turn on automatic updates:\n{changes}",
+        "ended": "⚠️ **These official amounts have ended, and the integration does not know what follows.** They still count until you change them, so compare them with your bill. Under **Taxes and Levies**, give the old entry the day listed here as its last day, and add the amount on your bill from the next day on:\n{changes}",
         "move": "The home moves to {new_provider} once you have answered. If you close this window before, nothing changes.",
-        "past": "**Amounts that have ended are still in the list on purpose.** The prices of the last days are calculated with them. Two weeks after their last day, you can delete them if you no longer look at older prices."
+        "past": "**Amounts that have ended are still in the list on purpose.** Past prices are calculated with them. Delete them only if you no longer look at those days.",
+        "entering": "**Enter amounts in {unit}, not in {subunit}:** 2.05 {subunit} on the bill is 0.0205 {unit} here. Net and gross both work; in each entry, **Amount is net** says whether VAT is still to be added. Leave out base fees per month or year.",
+        "automatic": "**Taxes and levies count automatically.** These official amounts apply today. They were compared with their [sources]({url}) on {date}; compare them with your bill as well:\n{amounts}",
+        "no_table": "**The integration knows no official taxes and levies for your country in your currency.** Enter them from your bill.",
+        "amount": "{name}: {amount}",
+        "amount_until": "{name}: {amount} until {end}",
+        "amount_then": "{name}: {amount} until {end}, then {following}",
+        "ended_automatic": "⚠️ **These official amounts have ended, and the integration does not know yet what follows.** They still count. Update the integration and compare them with your bill:\n{changes}",
+        "later": "⚠️ **Already entered for a later day: {entries}.** They count as well until you delete them.",
+        "bare": "**Only the exchange price counts right now**, as chosen under **Bare Exchange Price**. Your entries are kept.",
+        "gross": "{name} (with VAT)"
+      }
+    },
+    "fees_answer": {
+      "options": {
+        "later": "Price with fees and taxes",
+        "bare": "Exchange price",
+        "bare_with_vat": "Exchange price plus VAT"
       }
     },
     "feed_in_start": {

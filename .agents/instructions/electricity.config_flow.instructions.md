@@ -20,9 +20,14 @@ paths:
   `selector.price_component_kind`. Amounts are entered, shown and stored in the base unit of the currency, never in the display unit; a kind with a
   percentage goes into `PERCENT_KINDS`.
 - **An amount gets into `logic/price/official_fees.py` only if an official source was opened for it and practically every
-  household of the country or zone pays it**; otherwise the fee stays without one. Append a new amount, never change an
-  old one, then run `python3 script/docs/generate-official-amounts.py`. Nothing may change a saved list but the user.
-  Source: docs/development/decisions/20270101-official-amounts-prefilled.md
+  household of the country or zone pays it**; otherwise the fee stays without one and is for the user to enter. Append a
+  new amount, never change an old one: it prices the past. Then run `python3 script/docs/generate-official-amounts.py`.
+  Every December, and before each release, go through the amounts whose `end` is near.
+  Source: docs/development/decisions/20270101-price-components-by-owner.md
+- **What a household pays is stored in three lists by what makes it change** (`AREA_KEYS` in `utils/price_settings.py`),
+  and the price model is built only by `price_model_of()`. Automatic taxes are never stored, and nothing may change a saved
+  list but the user.
+  Source: docs/development/decisions/20270101-price-components-by-owner.md
 - **Options of a select inside of an `ObjectSelector` need their labels from the backend** (`async_get_translations`): the
   frontend translates neither them nor the values in the list.
 - **A slider comes from `slider()`** in `schemas/selectors.py`.
@@ -36,7 +41,7 @@ paths:
   holds only what applies to the whole integration. New credentials must belong to the account the entry is connected to.
   Source: docs/development/decisions/20261216-account-entry-home-subentry.md
 - **Every flow that creates a home asks for fees and taxes through `config_flow_handler/fees.py`** where the source's
-  `price_basis` includes nothing; the page of the price components is built there once, for the setup and the menu.
+  `price_basis` includes nothing; `component_pages.py` builds the pages with price components for the setup and the menu.
 - Callers import from the `schemas` and `validators` packages, so export a new function in their `__init__.py`.
 - **A home changes its price source through `config_flow_handler/source_change.py`**, and `utils/registry_move.py`
   moves its devices and registry entries; whatever else belongs to a home or a view has to move there too.

@@ -1,19 +1,28 @@
 """Form for the list of price components, and its way to and from what is stored."""
 
 from collections.abc import Collection, Iterable, Mapping
+from datetime import date
 from typing import Any
 
 import probatio
 
-from custom_components.electricity_prices.const import CONF_FORECAST_SERVER, CONF_HOURLY_BILLING, DOMAIN
+from custom_components.electricity_prices.const import (
+    CONF_AUTOMATIC_TAXES,
+    CONF_FEES_ANSWER,
+    CONF_FORECAST_SERVER,
+    CONF_HOURLY_BILLING,
+    DOMAIN,
+)
 from custom_components.electricity_prices.logic.feed_in_periods import DEFAULT_MIN_PERIOD_LENGTH, DEFAULT_SHARE
 from custom_components.electricity_prices.logic.price.components import (
     BASE_ENERGY,
     BASE_KINDS,
     EXCHANGE_KINDS,
     FEED_IN_KINDS,
-    ElectricityPricesComponentKind,
+    ElectricityPricesComponentArea as Area,
+    ElectricityPricesComponentKind as Kind,
 )
+from custom_components.electricity_prices.utils.price_settings import AREA_KEYS
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
@@ -34,7 +43,16 @@ from homeassistant.helpers.selector import (
 )
 
 CONF_COMPONENTS = "components"
-CONF_BARE_PRICE = "bare_price"
+CONF_FIRST_DAY = "first_day"
+
+_EVERYWHERE = frozenset({Kind.PERCENTAGE, Kind.OTHER})
+AREA_KINDS = {
+    Area.SUPPLIER: _EVERYWHERE | {Kind.MARGIN, Kind.MARKUP, Kind.BONUS, Kind.FIXED_ENERGY},
+    # In Norway, the grid company settles the support and the fixed price of the state, whoever the supplier is
+    Area.GRID: _EVERYWHERE | {Kind.GRID_FEE, Kind.ENERGY_TAX, Kind.LEVY, Kind.SUPPORT, Kind.FIXED_ENERGY},
+    Area.TAXES: _EVERYWHERE | {Kind.ENERGY_TAX, Kind.LEVY, Kind.GRID_FEE, Kind.SUPPORT, Kind.VAT},
+}
+"""The kinds each list offers."""
 
 PRICE_KINDS = "price_component_kind"
 FEED_IN_KINDS_LABELS = "feed_in_component_kind"
@@ -101,32 +119,60 @@ def _select_base(kinds: Iterable[str], kinds_labels: str, texts: Mapping[str, st
 
 
 def get_price_components_schema(
-    entered: list[dict[str, Any]],
+    entered: Mapping[Area, list[dict[str, Any]]],
     *,
-    hourly: bool,
+    automatic: bool | None,
+    hourly: bool | None,
     has_exchange_price: bool,
+    vat_in_grid: bool,
     texts: Mapping[str, str],
-    bare: bool | None = None,
 ) -> probatio.Schema:
     """
     Return the form for what the household pays.
 
     Args:
-        entered: The components for the form, see `to_form()`.
-        hourly: Whether the contract bills by the hour.
+        entered: The areas to show with their components for the form, see `to_form()`.
+        automatic: Whether the official taxes count, or None for a page without that switch.
+        hourly: Whether the contract bills by the hour, or None for a page without that switch.
         has_exchange_price: Whether the source tells the price at the exchange, which some kinds need.
+        vat_in_grid: Whether the VAT depends on the household, so its list for the grid offers it.
         texts: The `selector` translations of the integration.
-        bare: Whether the bare price is wanted, or None for a page without that switch.
 
     """
-    kinds = [kind for kind in ElectricityPricesComponentKind if has_exchange_price or kind not in EXCHANGE_KINDS]
+    offered = [kind for kind in Kind if has_exchange_price or kind not in EXCHANGE_KINDS]
+
+    def component_list(area: Area) -> ObjectSelector:
+        kinds = AREA_KINDS[area] | ({Kind.VAT} if area == Area.GRID and vat_in_grid else set())
+        return _component_list([kind for kind in offered if kind in kinds], PRICE_KINDS, texts, offered)
+
     return probatio.Schema(
         {
-            probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): _component_list(
-                kinds, PRICE_KINDS, texts, with_threshold=has_exchange_price
+            **(
+                {}
+                if automatic is None
+                else {probatio.Required(CONF_AUTOMATIC_TAXES, default=automatic): BooleanSelector()}
             ),
-            probatio.Required(CONF_HOURLY_BILLING, default=hourly): BooleanSelector(),
-            **({} if bare is None else {probatio.Required(CONF_BARE_PRICE, default=bare): BooleanSelector()}),
+            **{
+                probatio.Optional(AREA_KEYS[area], description={"suggested_value": entries}): component_list(area)
+                for area, entries in entered.items()
+            },
+            **({} if hourly is None else {probatio.Required(CONF_HOURLY_BILLING, default=hourly): BooleanSelector()}),
+        }
+    )
+
+
+def get_first_day_schema(day: date) -> probatio.Schema:
+    """Return the form for the day from which new values count."""
+    return probatio.Schema({probatio.Required(CONF_FIRST_DAY, default=day.isoformat()): DateSelector()})
+
+
+def get_bare_price_schema(answers: list[str], chosen: str) -> probatio.Schema:
+    """Return the form that says whether only the price at the exchange counts."""
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_FEES_ANSWER, default=chosen): SelectSelector(
+                SelectSelectorConfig(options=answers, translation_key="fees_answer", mode=SelectSelectorMode.LIST)
+            )
         }
     )
 
@@ -144,13 +190,13 @@ def get_feed_in_schema(
         texts: The `selector` translations of the integration.
 
     """
-    kinds = [kind for kind in FEED_IN_KINDS if has_exchange_price or kind != ElectricityPricesComponentKind.MARKUP]
+    kinds = [kind for kind in FEED_IN_KINDS if has_exchange_price or kind != Kind.MARKUP]
     switches = ("hourly", "stops_when_negative", "never_negative") if has_exchange_price else ("never_negative",)
     return probatio.Schema(
         {
             probatio.Required("enabled", default=bool(stored.get("enabled"))): BooleanSelector(),
             probatio.Optional(CONF_COMPONENTS, description={"suggested_value": entered}): _component_list(
-                kinds, FEED_IN_KINDS_LABELS, texts, with_threshold=False
+                kinds, FEED_IN_KINDS_LABELS, texts, kinds
             ),
             **{probatio.Required(key, default=bool(stored.get(key))): BooleanSelector() for key in switches},
             probatio.Required(
@@ -180,17 +226,17 @@ def get_price_forecast_schema(*, enabled: bool, server: str) -> probatio.Schema:
 
 
 def _component_list(
-    kinds: Collection[str], kinds_labels: str, texts: Mapping[str, str], *, with_threshold: bool
+    kinds: Collection[str], kinds_labels: str, texts: Mapping[str, str], bases: Collection[str]
 ) -> ObjectSelector:
-    """Return the list of components."""
+    """Return the list of components of these kinds, whose percentages can refer to the kinds in `bases`."""
     number = NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
     selectors: dict[str, Selector] = {
         "kind": _select(kinds, kinds_labels, texts),
         "name": TextSelector(),
         "value": number,
         "vat": BooleanSelector(),
-        **({"threshold": number} if with_threshold else {}),
-        "base": _select_base([kind for kind in BASE_KINDS if kind in kinds], kinds_labels, texts),
+        **({"threshold": number} if Kind.SUPPORT in kinds else {}),
+        "base": _select_base([kind for kind in BASE_KINDS if kind in bases], kinds_labels, texts),
         "windows": TextSelector(TextSelectorConfig(multiple=True)),
         "weekdays": _select(map(str, range(7)), "weekdays", texts, multiple=True),
         "months": _select(map(str, range(1, 13)), "months", texts, multiple=True),

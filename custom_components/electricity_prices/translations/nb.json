@@ -202,23 +202,29 @@
         "menu_options": {
           "fees_components": "Legg inn avgifter og nettleie nå",
           "fees_later": "Legg dem inn senere",
-          "fees_bare": "Bruk den rene børsprisen"
+          "fees_bare": "Bruk den rene børsprisen",
+          "fees_bare_with_vat": "Bruk børsprisen pluss merverdiavgift"
         },
         "menu_option_descriptions": {
           "fees_components": "Ha den siste regningen og prislisten til nettselskapet for hånden.",
           "fees_later": "Innstillingene til hjemmet minner deg på det til du har gjort det.",
-          "fees_bare": "Ved fast pris, når du bare vil se når det er mye strøm."
+          "fees_bare": "Ved fast pris, når du bare vil se når det er mye strøm.",
+          "fees_bare_with_vat": "Som den rene børsprisen, bare med merverdiavgift."
         }
       },
       "fees_components": {
         "title": "Avgifter og nettleie for {home}",
-        "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen som beregnes per kWh, i {unit}. Fastbeløp per måned eller år hører ikke med. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n**Både netto og brutto går an.** I hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
+        "description": "**Det du betaler per kWh i tillegg til børsprisen.** Beløpene finner du på den siste regningen og i prislisten til nettselskapet. En oppføring med ✏️ mangler fortsatt beløpet.\n\n{entering}{taxes}{note}",
         "data": {
-          "components": "Komponenter",
+          "supplier_components": "Strømleverandør",
+          "grid_components": "Nett og bosted",
+          "tax_components": "Skatter og avgifter",
           "hourly_billing": "Avtalen min avregnes per time"
         },
         "data_description": {
-          "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
+          "supplier_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
+          "grid_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
+          "tax_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
           "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
         },
         "submit": "Fortsett"
@@ -624,16 +630,106 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen som beregnes per kWh, i {unit}. Fastbeløp per måned eller år hører ikke med. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n**Både netto og brutto går an.** I hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}\n\nMed de lagrede oppføringene er prisen din akkurat nå:\n\n{example}",
+          "description": "Prisen din akkurat nå, med de lagrede oppføringene:\n\n{example}\n\nAllerede med i prisen fra {provider}: {included}.{notes}",
+          "menu_options": {
+            "supplier_components": "🔌 Strømleverandør",
+            "supplier_change": "🔀 Ny leverandør eller pris fra en dag",
+            "grid_components": "🏠 Nett og bosted",
+            "grid_change": "📅 Ny nettleie fra en dag",
+            "tax_components": "🏛️ Skatter og avgifter",
+            "bare_price": "📉 Ren børspris",
+            "reconfigure": "⬅️ Tilbake"
+          },
+          "menu_option_descriptions": {
+            "supplier_components": "Påslag, bonus, fast pris og avregning per time.",
+            "supplier_change": "Det du har lagt inn, teller til og med dagen før.",
+            "grid_components": "Nettleien og det som avhenger av bostedet ditt.",
+            "grid_change": "Ved årsskiftet eller etter flytting. Det du har lagt inn, teller til og med dagen før.",
+            "tax_components": "Holdes oppdatert av integrasjonen, eller din egen liste.",
+            "bare_price": "Uten avgifter og nettleie, eller bare med merverdiavgift.",
+            "reconfigure": "Til innstillingene for hjemmet."
+          }
+        },
+        "supplier_components": {
+          "title": "🔌 Strømleverandør",
+          "description": "**Det strømleverandøren din tar betalt per kWh.** Legg til én oppføring for hver post på regningen. En oppføring med ✏️ mangler fortsatt beløpet.\n\n{entering}\n\nHvis du bytter leverandør eller prisen endres, bruker du **Ny leverandør eller pris fra en dag** i menyen. Da forblir tidligere priser riktige.",
           "data": {
-            "components": "Komponenter",
-            "hourly_billing": "Avtalen min avregnes per time",
-            "bare_price": "Jeg vil bare ha den rene børsprisen"
+            "supplier_components": "Oppføringer",
+            "hourly_billing": "Avtalen min avregnes per time"
           },
           "data_description": {
-            "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
-            "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt.",
-            "bare_price": "Ved fast pris, når du bare vil ha signalet. Da vises ikke varselet om manglende avgifter. Har ingen virkning så lenge det er lagt inn et beløp utenom merverdiavgift."
+            "supplier_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
+            "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
+          },
+          "submit": "↩ Lagre og gå tilbake"
+        },
+        "grid_components": {
+          "title": "🏠 Nett og bosted",
+          "description": "**Det nettselskapet og kommunen din tar betalt per kWh.** Beløpene finner du på den siste regningen og i prislisten til nettselskapet. En oppføring med ✏️ mangler fortsatt beløpet.\n\n{entering}\n\nFor beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen i denne listen.",
+          "data": {
+            "grid_components": "Oppføringer"
+          },
+          "data_description": {
+            "grid_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis."
+          },
+          "submit": "↩ Lagre og gå tilbake"
+        },
+        "tax_components": {
+          "title": "🏛️ Skatter og avgifter",
+          "description": "{taxes}\n\nAllerede med i prisen fra priskilden din: {included}. Det telles ikke en gang til.",
+          "data": {
+            "automatic_taxes": "Hold skatter og avgifter oppdatert automatisk",
+            "tax_components": "Oppføringer"
+          },
+          "data_description": {
+            "automatic_taxes": "Nye offisielle beløp kommer med oppdateringer av integrasjonen. Slår du dette av, får du en liste med de offisielle beløpene og holder den oppdatert selv. Slår du det på igjen, slettes listen.",
+            "tax_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis."
+          },
+          "submit": "↩ Lagre og gå tilbake"
+        },
+        "supplier_change": {
+          "title": "🔀 Ny leverandør eller pris",
+          "description": "Fra hvilken dag gjelder den nye leverandøren eller den nye prisen? Verdiene legger du inn på neste side.\n\n**Avtalen min avregnes per time** har ingen første dag. Endre det under **Strømleverandør** når det gjelder.",
+          "data": {
+            "first_day": "Første dag"
+          },
+          "data_description": {
+            "first_day": "Det som teller frem til da, slutter dagen før. Tidligere priser forblir som de er."
+          },
+          "submit": "Fortsett"
+        },
+        "grid_change": {
+          "title": "📅 Ny nettleie",
+          "description": "Fra hvilken dag gjelder den nye nettleien? Verdiene legger du inn på neste side.",
+          "data": {
+            "first_day": "Første dag"
+          },
+          "data_description": {
+            "first_day": "Det som teller frem til da, slutter dagen før. Tidligere priser forblir som de er."
+          },
+          "submit": "Fortsett"
+        },
+        "change_values": {
+          "title": "Nye verdier fra {day}",
+          "description": "Listen har alt som teller fra {day}. Endre den, legg til det som er nytt, og slett det som ikke gjelder lenger.{later}\n\n{entering}",
+          "data": {
+            "supplier_components": "Oppføringer",
+            "grid_components": "Oppføringer"
+          },
+          "data_description": {
+            "supplier_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
+            "grid_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis."
+          },
+          "submit": "↩ Lagre og gå tilbake"
+        },
+        "bare_price": {
+          "title": "📉 Ren børspris",
+          "description": "Ved fast pris, når du bare vil ha signalet, eller for å sammenligne priser. Oppføringene dine beholdes, men teller ikke så lenge en børspris er valgt her.",
+          "data": {
+            "fees_answer": "Prisen som teller"
+          },
+          "data_description": {
+            "fees_answer": "Alle sensorer, perioder og handlinger bruker den."
           },
           "submit": "↩ Lagre og gå tilbake"
         },
@@ -709,23 +805,29 @@
           "menu_options": {
             "fees_components": "Legg inn avgifter og nettleie nå",
             "fees_later": "Legg dem inn senere",
-            "fees_bare": "Bruk den rene børsprisen"
+            "fees_bare": "Bruk den rene børsprisen",
+            "fees_bare_with_vat": "Bruk børsprisen pluss merverdiavgift"
           },
           "menu_option_descriptions": {
             "fees_components": "Ha den siste regningen og prislisten til nettselskapet for hånden.",
             "fees_later": "Innstillingene til hjemmet minner deg på det til du har gjort det.",
-            "fees_bare": "Ved fast pris, når du bare vil se når det er mye strøm."
+            "fees_bare": "Ved fast pris, når du bare vil se når det er mye strøm.",
+            "fees_bare_with_vat": "Som den rene børsprisen, bare med merverdiavgift."
           }
         },
         "fees_components": {
           "title": "Avgifter og nettleie for {home}",
-          "description": "**Det du betaler i tillegg til prisen fra priskilden din ({provider}).** Legg til én oppføring for hver post på regningen som beregnes per kWh, i {unit}. Fastbeløp per måned eller år hører ikke med. Velg en oppføring for å endre den. Beløpene per kWh finner du på den siste regningen og i prislisten til nettselskapet ditt.\n\n**Legg inn beløp i {unit}, ikke i {subunit}.** Regninger bruker ofte den minste enheten: 2,05 {subunit} på regningen er 0,0205 {unit} her.\n\n**Både netto og brutto går an.** I hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg.\n\n- Allerede med i prisen fra priskilden din: {included}. Oppføringer av disse typene telles ikke, bortsett fra merverdiavgift på det du legger til.\n- For beløp som varierer med tiden, legger du til posten på nytt med samme type og begrenser den til tidene sine. Så lenge den gjelder, erstatter den den generelle oppføringen av den typen.{defaults}{note}",
+          "description": "**Det du betaler per kWh i tillegg til børsprisen.** Beløpene finner du på den siste regningen og i prislisten til nettselskapet. En oppføring med ✏️ mangler fortsatt beløpet.\n\n{entering}{taxes}{note}",
           "data": {
-            "components": "Komponenter",
+            "supplier_components": "Strømleverandør",
+            "grid_components": "Nett og bosted",
+            "tax_components": "Skatter og avgifter",
             "hourly_billing": "Avtalen min avregnes per time"
           },
           "data_description": {
-            "components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis. Merverdiavgiften er en egen komponent og gjelder for hver oppføring som er merket for det.",
+            "supplier_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
+            "grid_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
+            "tax_components": "En oppføring uten verdi gjør ingenting, mens en med verdien 0 teller som gratis.",
             "hourly_billing": "For avtaler som bruker gjennomsnittet for hver klokketime i stedet for prisen for hvert kvarter. Alle priser er da timesgjennomsnitt. Avgifter som endres innenfor en time, gjør det fortsatt."
           },
           "submit": "Fortsett"
@@ -8200,7 +8302,7 @@
         },
         "base": {
           "name": "Beregnes av",
-          "description": "Bare for prosent av andre komponenter: hva den beregnes av. Tomt betyr delsummen av alt over den i listen, så dra den til riktig plass"
+          "description": "Bare for en prosent av andre komponenter: hva den gjelder. Tomt betyr delsummen av alt som står over den i listen. I prisen du betaler, teller også listene før den: først leverandøren, så nettet, så skattene"
         },
         "vat": {
           "name": "Beløpet er netto",
@@ -8354,14 +8456,31 @@
     },
     "fees": {
       "options": {
-        "missing": "⚠️ **Ingen avgifter eller nettleie er lagt inn, derfor er alle prisene for lave.** Legg dem inn under **Priskomponenter**.",
+        "missing": "⚠️ **Ingen beløp fra strømleverandøren eller nettselskapet er lagt inn, derfor er alle prisene for lave.** Legg dem inn under **Priskomponenter**.",
         "high": "⚠️ **Svært høyt, kanskje lagt inn i den minste enheten: {entries}.** Beløp er i {unit}, så 2,05 {subunit} på regningen er 0,0205. Rett dem under **Priskomponenter** eller **Innmatingspris**, eller la dem stå hvis de stemmer.",
         "open": "⚠️ **Uten beløp, derfor er prisene dine for lave: {entries}.** Legg inn beløpene under **Priskomponenter**. Det du ikke betaler, sletter du eller setter til 0.",
-        "defaults": "**Beløpene som allerede er fylt ut, er offisielle og ble sammenlignet med kildene {date}. Sammenlign dem med regningen din.** Postene med ✏️ fyller du ut selv, for de avhenger av strømleverandøren, nettselskapet eller bostedet ditt. Så lenge et beløp mangler der, er prisene for lave. Slett det du ikke betaler.",
-        "outdated": "⚠️ **Det finnes nyere offisielle beløp.** Listen din har fortsatt de gamle, og bare du endrer den. Gi den gamle oppføringen en siste dag under **Priskomponenter**, og legg til det nye beløpet fra den første dagen det gjelder:\n{changes}",
-        "ended": "⚠️ **Disse offisielle beløpene er utløpt, og integrasjonen kjenner ikke de neste ennå.** De teller fortsatt til du endrer dem, så sammenlign dem med regningen din. Gi den gamle oppføringen dagen som står her, som siste dag under **Priskomponenter**, og legg til beløpet fra regningen din fra dagen etter. En oppdatering av integrasjonen kan også komme med de nye beløpene:\n{changes}",
+        "defaults": "**Listen er fylt ut med de offisielle beløpene**, sammenlignet med [kildene]({url}) {date}. Den teller når du har lagret den. Sammenlign den med regningen din, og slett det du ikke betaler.",
+        "outdated": "⚠️ **Det finnes nyere offisielle beløp.** Din egen liste over skatter har fortsatt de gamle, og bare du endrer den. Gi den gamle oppføringen en siste dag under **Skatter og avgifter**, og legg til det nye beløpet fra den første dagen det gjelder, eller slå på automatisk oppdatering der:\n{changes}",
+        "ended": "⚠️ **Disse offisielle beløpene er utløpt, og integrasjonen kjenner ikke de neste ennå.** De teller fortsatt til du endrer dem, så sammenlign dem med regningen din. Gi den gamle oppføringen dagen som står her, som siste dag under **Skatter og avgifter**, og legg til beløpet fra regningen din fra dagen etter:\n{changes}",
         "move": "Hjemmet flyttes til {new_provider} når du har svart. Lukker du vinduet før det, endres ingenting.",
-        "past": "**Utløpte beløp står fortsatt i listen med hensikt.** Prisene for de siste dagene beregnes med dem. To uker etter den siste dagen kan du slette dem hvis du ikke lenger ser på eldre priser."
+        "past": "**Utløpte beløp står fortsatt i listen med hensikt.** Tidligere priser beregnes med dem. Slett dem bare hvis du ikke lenger ser på de dagene.",
+        "entering": "**Legg inn beløp i {unit}, ikke i {subunit}:** 2,05 {subunit} på regningen er 0,0205 {unit} her. Både netto og brutto går an; i hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg. Fastbeløp per måned eller år hører ikke med.",
+        "automatic": "**Skatter og avgifter telles automatisk.** Disse offisielle beløpene gjelder i dag. De ble sammenlignet med [kildene]({url}) {date}; sammenlign dem også med regningen din:\n{amounts}",
+        "no_table": "**Integrasjonen kjenner ingen offisielle skatter og avgifter for landet og valutaen din.** Legg dem inn fra regningen din.",
+        "amount": "{name}: {amount}",
+        "amount_until": "{name}: {amount} til og med {end}",
+        "amount_then": "{name}: {amount} til og med {end}, deretter {following}",
+        "ended_automatic": "⚠️ **Disse offisielle beløpene er utløpt, og integrasjonen kjenner ikke de neste ennå.** De teller fortsatt. Oppdater integrasjonen, og sammenlign beløpene med regningen din:\n{changes}",
+        "later": "⚠️ **Allerede lagt inn for en senere dag: {entries}.** De teller også, til du sletter dem.",
+        "bare": "**Akkurat nå teller bare børsprisen**, slik det er valgt under **Ren børspris**. Oppføringene dine beholdes.",
+        "gross": "{name} (med mva.)"
+      }
+    },
+    "fees_answer": {
+      "options": {
+        "later": "Pris med avgifter og nettleie",
+        "bare": "Børspris",
+        "bare_with_vat": "Børspris pluss merverdiavgift"
       }
     },
     "feed_in_start": {

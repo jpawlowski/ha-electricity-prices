@@ -63,11 +63,11 @@ COUNTRIES = {
     "LU": ("Luxembourg", "Up to 25,000 kWh a year. The amount of the Mécanisme de compensation is negative, because the state pays a part of the price through it. If Home Assistant is set to Luxembourg, a home in the zone Germany and Luxembourg gets these amounts. A [second regulation](https://data.legilux.public.lu/eli/etat/leg/rilr/2026/12/22/a699/jo) sets the same amount for 2027."),
     "LV": ("Latvia", "Households pay no electricity tax. The grid fee depends on your plan."),
     "NL": ("Netherlands", "For the first 10,000 kWh a year. The grid is paid by connection, and the tax credit is an amount per year."),
-    "NO": ("Norway", "In NO4, VAT is filled in with 0 %, and the Elavgift is for you to enter: households in Finnmark and seven municipalities in the north of Troms pay none, all others 0.0732 kr in 2027. NO4 also reaches into the northeast of Trøndelag, according to the encyclopedia Store norske leksikon. VAT is due there, so enter 25 % if you live there. The grid companies often state their prices with all of these fees included; then enter the grid fee without them."),
+    "NO": ("Norway", "In NO4, VAT counts with 0 %, and the Elavgift is for you to enter: households in Finnmark and seven municipalities in the north of Troms pay none, all others 0.0732 kr in 2027. NO4 also reaches into the northeast of Trøndelag, according to the encyclopedia Store norske leksikon. VAT is due there, so turn automatic updates off and enter 25 % if you live there. The grid companies often state their prices with all of these fees included; then enter the grid fee without them."),
     "PL": ("Poland", "Your contract may state the Akcyza as a part of the energy price; then delete it."),
     "PT": ("Portugal", "For the mainland. VAT is 6 % on the first 200 kWh of a month up to 6.9 kVA, otherwise 23 %, so it is for you to enter. The grid fee is the same nationwide, but depends on your tariff option."),
     "RO": ("Romania", "The cogeneration levy changed twice during 2026. We could not read the excise for 2027 in an official source, and the cost of the green certificates differs a little by supplier. The transport tariff of 2026 is missing, so prices before 2027 are too low."),
-    "SE": ("Sweden", "In SE1 with the reduction for the north (0.096 kr). In SE2 it depends on the municipality, so the tax is for you to enter. In SE3, Torsby, Malung-Sälen, Mora, Orsa and Älvdalen have the reduction as well, so enter 0.266 kr for 2027 there. A bill (Prop. 2026/27:34) would lower the full tax to 0.36 kr from 2027-02-01 on, but was not adopted when we checked."),
+    "SE": ("Sweden", "In SE1 with the reduction for the north (0.096 kr). In SE2 it depends on the municipality, so the tax is for you to enter. In SE3, Torsby, Malung-Sälen, Mora, Orsa and Älvdalen have the reduction as well, so turn automatic updates off and enter 0.266 kr for 2027 there. A bill (Prop. 2026/27:34) would lower the full tax to 0.36 kr from 2027-02-01 on, but was not adopted when we checked."),
     "SI": ("Slovenia", "The grid fee is the same nationwide, but has five blocks of hours that differ by season and year. A rise of the Prispevek za energetsko učinkovitost to 0.0012 € was announced for December 2026, but no adopted text was found when we checked."),
     "SK": ("Slovakia", "The TPS for 2027 was not to be found in an official source."),
 }  # fmt: skip
@@ -78,11 +78,11 @@ comments: false
 
 # Official amounts per country
 
-These are the amounts the list of [price components](price-components.md) starts with in each country. All are **without VAT** and per kWh, in the main unit of the currency, the way you enter them. Each was read at the office, regulator, transmission system operator or in the law that the last column links.
+These are the taxes, levies and nationwide grid charges that the integration counts [automatically](price-components.md#taxes-and-levies), or fills your own list with. All are **without VAT** and per kWh, in the main unit of the currency, the way you enter them. Each was read at the office, regulator, transmission system operator or in the law that the last column links.
 
-**Compare them with your bill.** They are a starting point, not a promise: laws change during the year, and some households pay other amounts. Entries without an amount depend on your supplier, your grid operator, your town or your contract, or had no official source we could read.
+**Compare them with your bill.** They are no promise: laws change during the year, and some households pay other amounts. What is for you to enter depends on your supplier, your grid operator, your town or your contract, or had no official source we could read. You enter it under **Electricity Supplier** and **Grid and Location**.
 
-An amount without a last day applies until further notice. Where the last row of a fee has one, the amount was set for a limited time and the next one was not known when we checked. In both cases it stays in your list until you change it, and the integration tells you when an amount has ended, see [When an official amount changes](price-components.md#when-an-official-amount-changes).
+An amount without a last day applies until further notice. Where the last row of a fee has one, the amount was set for a limited time and the next one was not known when we checked. It goes on counting after that day, and the integration tells you, see [When an official amount has ended](price-components.md#when-an-official-amount-has-ended).
 
 {/* Generated by script/docs/generate-official-amounts.py from logic/price/official_fees.py. Do not edit. */}
 """
@@ -123,7 +123,7 @@ def _rows(fee: ElectricityPricesOfficialFee, market: ElectricityPricesMarket) ->
 def generate() -> str:
     """Return the page."""
     countries = sorted(MARKETS, key=lambda code: COUNTRIES[code][0])
-    lines = [HEADER, "## Overview", "", "| Country | Filled in | For you to enter | Checked on |", "|---|---|---|---|"]
+    lines = [HEADER, "## Overview", "", "| Country | Automatic | For you to enter | Checked on |", "|---|---|---|---|"]
     for code in countries:
         market = MARKETS[code]
         filled = _unique([_name(fee) for fee in market.fees if fee.amounts])

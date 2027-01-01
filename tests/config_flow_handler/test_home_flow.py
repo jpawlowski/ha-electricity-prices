@@ -86,7 +86,7 @@ async def test_a_second_home_is_added_and_set_up(
     assert dict(added.data) == {
         "home_id": "home-2",
         "home": {**home_subentry(home_id="home-2")["data"]["home"], "name": "Cabin"},
-        "options": get_default_options("EUR"),
+        "options": {**get_default_options("EUR"), "automatic_taxes": False},
     }
     assert init_integration.state is ConfigEntryState.LOADED
     assert added.subentry_id in init_integration.runtime_data.homes

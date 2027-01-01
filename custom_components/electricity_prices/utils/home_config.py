@@ -14,12 +14,12 @@ from custom_components.electricity_prices.const import (
     CONF_HOME_KEY,
     CONF_HOURLY_BILLING,
     CONF_OPTIONS,
-    CONF_PRICE_COMPONENTS,
     CONF_PRICE_FORECAST,
     CONF_WIND_SUN,
     COUNTRY_CURRENCY,
     DOMAIN,
     SUBENTRY_TYPE_HOME,
+    get_default_currency_for_country,
 )
 from custom_components.electricity_prices.logic.feed_in_periods import DEFAULT_MIN_PERIOD_LENGTH, DEFAULT_SHARE
 from custom_components.electricity_prices.logic.price.components import (
@@ -30,6 +30,7 @@ from custom_components.electricity_prices.logic.price.components import (
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util, ulid as ulid_util
 
+from .price_settings import ElectricityPricesFeesPlace, price_model_of
 from .providers import get_provider, source_name
 
 if TYPE_CHECKING:
@@ -72,6 +73,17 @@ def household_country(
     """
     zone = ZONES.get(zone_of(home) or "") if provider.offers_zones else None
     return ha_country if zone and ha_country in zone.further_countries else country_of(home)
+
+
+def fees_place(
+    home: Mapping[str, Any], provider: type[ElectricityPricesProvider], ha_country: str | None
+) -> ElectricityPricesFeesPlace:
+    """Return where a home, as its source described it, pays its fees; the arguments are those of `household_country()`."""
+    return ElectricityPricesFeesPlace(
+        household_country(home, provider, ha_country),
+        zone_of(home),
+        home.get("currency") or get_default_currency_for_country(home.get("country")),
+    )
 
 
 class ElectricityPricesHomeConfig:
@@ -151,13 +163,13 @@ class ElectricityPricesHomeConfig:
         """Return the country of the home, from its currency where the source does not tell it."""
         return country_of(self.home)
 
-    @property
-    def price_model(self) -> ElectricityPricesPriceModel:
-        """Return how the price to pay follows from the one of the source."""
-        return ElectricityPricesPriceModel(
-            components=tuple(map(ElectricityPricesComponent.from_dict, self.options.get(CONF_PRICE_COMPONENTS) or ())),
-            included=frozenset(self.price_basis.includes),
-        )
+    def fees_place(self, ha_country: str | None) -> ElectricityPricesFeesPlace:
+        """Return where the household pays its fees, given the country set in Home Assistant."""
+        return fees_place(self.home, self.provider, ha_country)
+
+    def price_model(self, ha_country: str | None) -> ElectricityPricesPriceModel:
+        """Return how the price to pay follows from the one of the source, given the country set in Home Assistant."""
+        return price_model_of(self.options, self.price_basis, self.fees_place(ha_country))
 
     @property
     def bills_hourly(self) -> bool:

@@ -22,7 +22,7 @@ from custom_components.electricity_prices.api.octopus_germany.tariff import (
     price_varies as tariff_varies,
 )
 from custom_components.electricity_prices.config_flow_handler.entity_check import check_relevant_entities_enabled
-from custom_components.electricity_prices.const import CONF_OPTIONS, CONF_PRICE_COMPONENTS, DOMAIN
+from custom_components.electricity_prices.const import CONF_GRID_COMPONENTS, CONF_OPTIONS, DOMAIN
 from custom_components.electricity_prices.coordinator.time_service import ElectricityPricesTimeService
 from custom_components.electricity_prices.entity_utils.constant_price import KEYS_WITHOUT_MEANING, MARKER, price_varies
 from homeassistant.config_entries import ConfigEntry
@@ -164,7 +164,7 @@ async def test_a_component_with_a_time_window_enables_them_again(hass: HomeAssis
     [subentry_id] = fixed_home.subentries
     subentry = fixed_home.subentries[subentry_id]
     options = dict(subentry.data[CONF_OPTIONS])
-    options[CONF_PRICE_COMPONENTS] = [{"kind": "other", "value": 0.05, "windows": ["17:00-20:00"]}]
+    options[CONF_GRID_COMPONENTS] = [{"kind": "other", "value": 0.05, "windows": ["17:00-20:00"]}]
 
     hass.config_entries.async_update_subentry(fixed_home, subentry, data={**subentry.data, CONF_OPTIONS: options})
     await hass.async_block_till_done()
@@ -369,7 +369,10 @@ def _stub(prices: dict[int, list[float]], *, view: str | None = None, varies: bo
         time=time,
         data={"priceInfo": intervals},
         contract=None if varies is None else ElectricityPricesContract(varies=varies),
-        home_config=SimpleNamespace(price_basis=ElectricityPricesPriceBasis(), price_model=SimpleNamespace(counted=())),
+        hass=SimpleNamespace(config=SimpleNamespace(country="DE")),
+        home_config=SimpleNamespace(
+            price_basis=ElectricityPricesPriceBasis(), price_model=lambda _country: SimpleNamespace(counted=())
+        ),
     )
 
 

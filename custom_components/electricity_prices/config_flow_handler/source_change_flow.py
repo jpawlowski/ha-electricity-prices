@@ -18,18 +18,17 @@ import probatio
 from custom_components.electricity_prices.api import PROVIDERS, ElectricityPricesExchangeProvider
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import (
-    CONF_FEES_ANSWER,
     CONF_HOME,
     CONF_HOME_ID,
-    CONF_HOURLY_BILLING,
     CONF_OPTIONS,
-    CONF_PRICE_COMPONENTS,
     DOMAIN,
     LOGGER,
+    PRICE_SETTINGS,
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.utils.currency import get_home_currency
 from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
+from custom_components.electricity_prices.utils.price_settings import needs_fees
 from custom_components.electricity_prices.utils.providers import find_provider, source_name
 from custom_components.electricity_prices.utils.translations import async_load_translations
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData, ConfigSubentryFlow
@@ -46,7 +45,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .credential_steps import ElectricityPricesCredentialSteps, new_entry
 from .exchange_flow import ElectricityPricesExchangeSteps
-from .fees import ElectricityPricesFeesSteps, fees_missing
+from .fees import ElectricityPricesFeesSteps
 from .homes import get_home_error, home_option
 from .schemas import CONF_CONFIRM_REPLACE, CONF_SOURCE_HOME, CONF_SOURCE_TARGET, get_home_schema, get_source_home_schema
 from .source_change import (
@@ -382,7 +381,7 @@ class ElectricityPricesSourceChangeSteps(
         home_config = self._moving_home
         options = home_config.options
         place = target.home.as_dict(include_raw=False)
-        if not fees_missing(options, target.price_basis):
+        if not needs_fees(options, target.price_basis):
             return await self._async_move_home({})
         texts = await self._async_selector_texts()
         note = texts[f"component.{DOMAIN}.selector.fees.options.move"]
@@ -403,11 +402,7 @@ class ElectricityPricesSourceChangeSteps(
 
     async def _async_move_home(self, options: Mapping[str, Any]) -> SubentryFlowResult:
         """Move the home to the chosen account, with the given options on top of its own."""
-        answers = {
-            key: options[key]
-            for key in (CONF_PRICE_COMPONENTS, CONF_HOURLY_BILLING, CONF_FEES_ANSWER)
-            if key in options
-        }
+        answers = {key: options[key] for key in PRICE_SETTINGS if key in options}
         entry = self._get_entry()
         subentry_id = self._get_reconfigure_subentry().subentry_id
         target = self._target

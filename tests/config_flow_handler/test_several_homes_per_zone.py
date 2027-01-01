@@ -13,12 +13,15 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.electricity_prices.const import (
+    CONF_AUTOMATIC_TAXES,
+    CONF_FEES_ANSWER,
+    CONF_GRID_COMPONENTS,
     CONF_HOME_ID,
     CONF_HOME_KEY,
     CONF_OPTIONS,
-    CONF_PRICE_COMPONENTS,
     CONF_VIRTUAL_TIME_OFFSET_DAYS,
     DOMAIN,
+    FEES_LATER,
     SUBENTRY_TYPE_HOME,
 )
 from custom_components.electricity_prices.time_travel import SUBENTRY_TYPE_TIME_TRAVEL
@@ -125,7 +128,9 @@ async def _add_view(hass: HomeAssistant, entry: ConfigEntry, home: str) -> str:
 
 def _set_grid_fee(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str, euro: float) -> None:
     subentry = entry.subentries[subentry_id]
-    options = {**subentry.data[CONF_OPTIONS], CONF_PRICE_COMPONENTS: [{"kind": "grid_fee", "value": euro}]}
+    options = {**subentry.data[CONF_OPTIONS], CONF_GRID_COMPONENTS: [{"kind": "grid_fee", "value": euro}]}
+    options[CONF_FEES_ANSWER] = FEES_LATER
+    options[CONF_AUTOMATIC_TAXES] = False
     hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, CONF_OPTIONS: options})
 
 

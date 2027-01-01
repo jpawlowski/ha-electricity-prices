@@ -33,9 +33,11 @@ from custom_components.electricity_prices.config_flow_handler import source_chan
 from custom_components.electricity_prices.const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
+    CONF_AUTOMATIC_TAXES,
+    CONF_GRID_COMPONENTS,
     CONF_HOME_ID,
-    CONF_PRICE_COMPONENTS,
     CONF_PROVIDER,
+    CONF_TAX_COMPONENTS,
     CONF_VIRTUAL_TIME_OFFSET_DAYS,
     DOMAIN,
     SUBENTRY_TYPE_HOME,
@@ -857,27 +859,33 @@ def test_the_translation_key_of_every_entity_is_its_key() -> None:
     assert [item.key for item in descriptions if item.translation_key != item.key] == []
 
 
+GRID_FEE = {"kind": "grid_fee", "value": 0.1}
+VAT = {"kind": "vat", "value": 19}
+
+
 @pytest.mark.parametrize(
-    ("saved", "asked"),
+    ("saved", "asked", "automatic"),
     [
-        pytest.param(None, True, id="never-saved"),
-        pytest.param([], True, id="saved-empty"),
-        pytest.param([{"kind": "vat", "value": 19}], True, id="only-vat"),
-        pytest.param([{"kind": "grid_fee", "value": 0.1}], False, id="amounts"),
+        pytest.param({}, True, True, id="never-saved"),
+        pytest.param({CONF_GRID_COMPONENTS: [], CONF_TAX_COMPONENTS: [VAT]}, True, False, id="only-own-taxes"),
+        pytest.param({CONF_GRID_COMPONENTS: [GRID_FEE]}, True, True, id="taxes-never-settled"),
+        pytest.param({CONF_GRID_COMPONENTS: [GRID_FEE], CONF_TAX_COMPONENTS: [VAT]}, False, False, id="own-amounts"),
+        pytest.param({CONF_GRID_COMPONENTS: [GRID_FEE], CONF_AUTOMATIC_TAXES: True}, False, True, id="automatic"),
     ],
 )
 async def test_a_move_to_exchange_prices_asks_for_fees_where_none_are_entered(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
     exchange: ConfigEntry,
-    saved: list[dict[str, Any]] | None,
+    saved: dict[str, Any],
     asked: bool,
+    automatic: bool,
 ) -> None:
     """The answer moves with the home; what was entered is not asked for again."""
     tibber = init_integration
     home = tibber.subentries[TEST_HOME_SUBENTRY_ID]
-    if saved is not None:
-        options = {**home.data["options"], CONF_PRICE_COMPONENTS: saved}
+    if saved:
+        options = {**home.data["options"], **saved}
         hass.config_entries.async_update_subentry(tibber, home, data={**home.data, "options": options})
         await hass.async_block_till_done()
     subentries = hass.config_entries.subentries
@@ -889,14 +897,16 @@ async def test_a_move_to_exchange_prices_asks_for_fees_where_none_are_entered(
         assert not exchange.subentries
         assert "moves to Exchange prices once you have answered" in result["description_placeholders"]["note"]
         result = await subentries.async_configure(result["flow_id"], {"next_step_id": "fees_components"})
-        components, _ = result["data_schema"].schema
-        assert components.description["suggested_value"]
+        assert all(field in result["data_schema"].schema for field in ("supplier_components", "grid_components"))
+        assert ("tax_components" in result["data_schema"].schema) is not automatic
         assert "moves to Exchange prices" in result["description_placeholders"]["note"]
         result = await subentries.async_configure(
-            result["flow_id"], {"components": [{"kind": "grid_fee", "value": 0.1}], "hourly_billing": False}
+            result["flow_id"],
+            {"grid_components": [GRID_FEE], "hourly_billing": False} | ({} if automatic else {"tax_components": [VAT]}),
         )
     result = await _finish(hass, result)
 
     assert result["reason"] == "source_changed"
     [moved] = exchange.subentries.values()
-    assert [part["value"] for part in moved.data["options"][CONF_PRICE_COMPONENTS]] == [0.1]
+    assert [part["value"] for part in moved.data["options"][CONF_GRID_COMPONENTS]] == [0.1]
+    assert bool(moved.data["options"].get(CONF_AUTOMATIC_TAXES)) is automatic

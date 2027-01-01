@@ -266,9 +266,15 @@ class ElectricityPricesPriceModel:
             for part in self.counted
         )
 
-    def parts(self, moment: datetime, source_price: float, exchange_price: float | None) -> list[_Part]:
+    def vat_percent(self, moment: datetime) -> float:
+        """Return the VAT at a moment, in the time of the home, in percent."""
+        return sum(part.value or 0 for part in _applying(self.counted, moment) if part.kind == KIND.VAT)
+
+    def parts(
+        self, moment: datetime, source_price: float, exchange_price: float | None, *, with_vat: bool = True
+    ) -> list[_Part]:
         """
-        Return what makes up the price at a moment, VAT included. The first entry is the price of the source.
+        Return what makes up the price at a moment. The first entry is the price of the source.
 
         Markup and support are measured by the exchange price itself, not by what others have made of it. A fixed price
         takes the place of support as well.
@@ -277,10 +283,11 @@ class ElectricityPricesPriceModel:
             moment: The moment, in the time of the home.
             source_price: The price of the source.
             exchange_price: The net price at the exchange, or None where the source does not tell it.
+            with_vat: Whether to add VAT. Without it, what was entered or delivered with VAT still has it.
 
         """
         applying = _applying(self.counted, moment)
-        vat = 1 + sum(part.value or 0 for part in applying if part.kind == KIND.VAT) / 100
+        vat = 1 + (self.vat_percent(moment) if with_vat else 0) / 100
         result: list[_Part] = [(None, source_price if KIND.VAT in self.included else source_price * vat)]
         has_fixed_price = any(part.kind == KIND.FIXED_ENERGY for part in applying)
         for part in applying:

@@ -23,7 +23,6 @@ from custom_components.electricity_prices.logic.price.templates import (
     find_new_amounts,
     find_open_entries,
     get_area_template,
-    get_component_template,
     get_official_components,
     has_official_amounts,
 )
@@ -484,16 +483,20 @@ def test_templates_leave_out_what_the_source_contains() -> None:
     """They come without amounts, and with nothing to do they are empty."""
     german, swedish = (ElectricityPricesTibberProvider.price_basis(country) for country in ("DE", "SE"))
 
-    assert _template("DE", included=german.includes) == []
+    assert [entry["kind"] for entry in _template("DE", included=german.includes)] == ["vat"]
     kinds = [entry["kind"] for entry in _template("SE", "SE3", included=swedish.includes)]
     assert list(dict.fromkeys(kinds)) == ["grid_fee", "energy_tax", "vat"]
 
 
 def _template(
-    country: str | None, zone: str | None = None, day: date = TODAY, included: frozenset[str] = frozenset()
+    country: str | None, zone: str | None = None, included: frozenset[str] = frozenset()
 ) -> list[dict[str, Any]]:
     currency = MARKETS[country].currency if country in MARKETS else "EUR"
-    return get_component_template(country, zone, currency, included, day)
+    return [
+        entry
+        for area in ElectricityPricesComponentArea
+        for entry in get_area_template(area, country, zone, currency, included)
+    ]
 
 
 def _added(template: list[dict[str, Any]], moment: datetime) -> float:
@@ -524,22 +527,8 @@ def test_the_official_amounts_fit_together() -> None:
                 assert all(amount.source.startswith("https://") for amount in fee.amounts), (country, fee.name)
             changes = {amount.start for fee in fees for amount in fee.amounts if amount.start}
             for day in {TODAY, *changes, *(change + timedelta(days=30) for change in changes)}:
-                template = _template(country, zone.code, day)
-                assert validate_price_components(template) is None, (zone.code, day)
+                template = _template(country, zone.code)
                 assert find_new_amounts(template, country, zone.code, market.currency, day) == [], (zone.code, day)
-
-
-@pytest.mark.unit
-def test_the_official_amounts_change_with_the_day() -> None:
-    """The list of a new home covers the last days and what is already decided."""
-    template = _template("DE")
-    for day, net in ((date(2026, 12, 31), 4.996), (TODAY, 3.721), (date(2028, 1, 1), 5.671)):
-        moment = datetime.combine(day, time(12), tzinfo=BERLIN)
-        assert _added(template, moment) == pytest.approx(net / 100 * 1.19, abs=1e-6), day
-
-    later = _template("DE", day=date(2027, 3, 1))
-    assert len(later) < len(template)
-    assert _added(later, datetime(2026, 1, 5, 12, tzinfo=BERLIN)) > 0
 
 
 @pytest.mark.unit
@@ -566,7 +555,7 @@ def test_what_depends_on_the_place_is_not_guessed() -> None:
     assert values(_template("SE", "SE2"), "energy_tax") == values(_template("SE"), "energy_tax") == {None}
     assert values(_template("NO", "NO4"), "energy_tax") == values(_template("NO"), "vat") == {None}
     assert values(_template("NO", "NO4"), "vat") == {0}
-    foreign = get_component_template("SE", "SE3", "EUR", frozenset(), TODAY)
+    foreign = get_area_template(AREA.TAXES, "SE", "SE3", "EUR", frozenset())
     assert values(foreign, "energy_tax") == {None}
     assert values(foreign, "vat") == {25}
 

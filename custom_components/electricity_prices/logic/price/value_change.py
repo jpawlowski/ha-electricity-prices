@@ -34,12 +34,8 @@ def change_from(
     """
     stored = [dict(entry) for entry in stored]
     new = [dict(entry) for entry in entered]
-    # A percentage of everything above it depends on the order, which one entry for both times could not keep for both
-    ordered = any(
-        entry["kind"] == ElectricityPricesComponentKind.PERCENTAGE and not entry.get("base")
-        for entry in (*stored, *new)
-    )
-    unchanged = [] if ordered else [entry for entry in stored if entry in new]
+    # One entry for both times could not keep the order for both
+    unchanged = [] if _needs_order([*stored, *new]) else [entry for entry in stored if entry in new]
 
     result = []
     for entry in stored:
@@ -51,6 +47,19 @@ def change_from(
         starts_earlier = entry not in unchanged and _starts_before(entry, day)
         result.append(entry | ({"valid_from": day.isoformat()} if starts_earlier else {}))
     return result
+
+
+def put_ended_last(stored: Iterable[Mapping[str, Any]], today: date) -> list[dict[str, Any]]:
+    """Return a list with what has ended at its end, unless a percentage of everything above it needs the order."""
+    entries = [dict(entry) for entry in stored]
+    return entries if _needs_order(entries) else sorted(entries, key=lambda entry: _ended_before(entry, today))
+
+
+def _needs_order(entries: Iterable[Mapping[str, Any]]) -> bool:
+    """Return whether one of the components is a percentage of everything above it."""
+    return any(
+        entry["kind"] == ElectricityPricesComponentKind.PERCENTAGE and not entry.get("base") for entry in entries
+    )
 
 
 def _starts_before(entry: Mapping[str, Any], day: date) -> bool:

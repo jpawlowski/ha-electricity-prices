@@ -6,7 +6,15 @@ sidebar_label: 🧾 Price Components
 
 Price sources deliver different prices. One states everything you pay per kWh, another only the price at the exchange. Under **Price Components** you add what yours does not include, so that all sensors, periods and actions work with the price you really pay.
 
-Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**. With [exchange prices](exchange-prices.md), the setup already asks for them; if you put them off, the settings of the home remind you. If you only want the bare exchange price, turn on **I only want the bare exchange price** on this page, and the reminder ends.
+Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**. The menu shows how your price adds up right now and has one page for each of the three areas:
+
+| Page | What is in it | When it changes |
+|------|---------------|-----------------|
+| **🔌 Electricity Supplier** | Margin, bonus, fixed price, billing by the hour | With your supplier or its price |
+| **🏠 Grid and Location** | Grid fee, and what depends on your town or region | At the turn of the year, or when you move |
+| **🏛️ Taxes and Levies** | What is the same for everybody, including VAT | When the law changes; the integration can [keep it up to date](#taxes-and-levies) |
+
+With [exchange prices](exchange-prices.md), the setup already asks for the first two. If you put them off, the settings of the home remind you.
 
 ## What your source includes
 
@@ -19,18 +27,13 @@ Open them at **Settings → Devices & Services → Electricity Prices**, then th
 | Tibber in Sweden | Exchange price, Tibber's margin (with its certificates), VAT | Grid fee and energy tax, which the grid company bills |
 | Tibber in other countries | Exchange price, Tibber's margin, VAT | Not checked yet. Compare with your bill |
 
-If your source includes everything, leave the list empty. The prices then stay exactly as the source states them.
+If your source includes everything, leave the lists empty. The prices then stay exactly as the source states them.
 
 ## Adding components
 
-The list starts with what households in your country usually pay. What is the same for everybody already has its amount, for example the electricity tax and nationwide levies. What depends on your supplier, your grid operator or your town is for you to fill in. The list marks these entries with ✏️. Amounts that ended within the last two weeks are still listed, because the prices of those days are calculated with them.
+The lists start with what households in your country usually pay. What depends on your supplier, your grid operator or your town is for you to fill in, and is marked with ✏️.
 
 Select an entry to fill it in, delete what does not apply to you, and add what is missing. An entry without a value does not count; one with the value 0 counts as free. As long as an entry waits for its amount, the settings of the home name it.
-
-:::warning Compare the amounts with your bill
-The amounts filled in are official ones, and the page says when they were last compared with their sources. [Official amounts per country](official-amounts.md) lists them all, with sources and exceptions. They still need not fit you: some households pay a reduced rate, and laws change during the year.
-:::
- The page shows how the saved entries make up your price right now, so you can compare it with your bill.
 
 | Field | Meaning |
 |-------|---------|
@@ -51,11 +54,53 @@ The amounts filled in are official ones, and the page says when they were last c
 | **Percentage on other components** | Percent of what you select in **Based on**, see [below](#percentages-on-a-subtotal) |
 | **VAT** | Percent on the exchange price and every entry marked for it. If your source includes VAT, it only counts on what you add |
 
-The types that refer to the exchange price are only offered if your source tells it. Types your source already includes stay in the list, but do not count. They apply again if you use a source without them.
+Each list offers the types that belong there. The types that refer to the exchange price are only offered if your source tells it. Types your source already includes stay in the list, but do not count. They apply again if you use a source without them.
 
 Monthly fees do not belong here: they do not change with the time of day.
 
-A change applies at once, also to the prices of the past days.
+A change applies at once, also to the prices of the past days. To keep those, use [new values from a day on](#new-values-from-a-day-on).
+
+### How your price adds up
+
+The menu lists every item without VAT, the way you enter it, and the VAT as a line of its own. What you entered as a gross amount, or what your source delivers with VAT, is marked **(with VAT)** and is not part of that line. Compare the result with your bill.
+
+## Taxes and levies
+
+With exchange prices, **Keep taxes and levies up to date automatically** is on. The official amounts of your country then count without you entering anything, and new ones come with updates of the integration. Each amount counts on the days it applies to, so past prices keep the old one. The page shows the amounts of today, until when they apply and what follows if that is known. [Official amounts per country](official-amounts.md) lists them all, with sources and exceptions.
+
+:::warning Compare the amounts with your bill
+Official amounts need not fit you: some households pay a reduced rate, and laws change during the year. An update can change your prices.
+:::
+
+**To enter them yourself,** turn the switch off. You get a list filled with the same amounts, so your price stays the same until you change something. From then on, nothing but you changes the list. When you turn the switch on again, your list is deleted.
+
+If your source contains a part of the price already, such as Tibber in Sweden, the switch is off at first. Turn it on to add what is missing. What your source includes never counts twice.
+
+There is no switch if the integration knows no amounts for your country, or if your prices are in another currency. You then only have the list.
+
+### When an official amount has ended
+
+Some amounts are set for a limited time, such as a calendar year. Once that is over and the integration does not know the next amount, the last one goes on counting, because an old amount is closer to your bill than none. The settings of the home say so:
+
+- **With automatic updates,** update the integration and compare the amount with your bill. If yours has changed before an update brings it, you can turn the switch off and enter it.
+- **With your own list,** give the old entry its **last day** and add the amount from your bill from the next day on, even if it is the same. Then the note goes away. The same note tells you when a newer official amount is known.
+
+The integration recognizes an entry of your list by its amount, so this also works for what you typed in, but not for amounts that contain VAT.
+
+## New values from a day on
+
+If you change your supplier, move, or get a new price sheet, do not overwrite the old amounts: past prices would change as well. Select **New Supplier or Price from a Day on** or **New Grid Fees from a Day on** instead.
+
+1. Enter the first day of the new values. It can be in the future or in the past.
+2. The list shows everything that counts from that day on. Change the amounts, delete what no longer applies and add what is new.
+
+What counted until then ends on the day before and stays in the list. Entries you leave as they are go on. If you had already entered something for a later day, the page names it: it stays unless you delete it. You can do this as often as you like.
+
+**My contract bills by the hour** has no first day. Change it on the page **Electricity Supplier** once it applies.
+
+## Only the exchange price
+
+With exchange prices, the page **📉 Bare Exchange Price** says which price counts: the one with fees and taxes, the exchange price, or the exchange price plus VAT. This helps with a [fixed tariff](fixed-tariff.md), where you only want the signal. Your entries are kept, and the reminder about missing fees ends. **Exchange price plus VAT** is only offered if the VAT is known, from the official amounts or from your list.
 
 ### Amounts are in euro or kroner, not in cents
 
@@ -71,7 +116,7 @@ If an amount is so high that it was most likely entered in cents, the integratio
 
 ## Where to find your amounts
 
-Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year. What is the same in the whole country is [filled in already](official-amounts.md).
+Grid fees and local charges depend on where you live. There is no public list for all of Europe that the integration could read, so you look them up once, and again when they change, usually at the turn of the year. What is the same in the whole country [counts by itself](official-amounts.md).
 
 **Everywhere:** your last bill lists what you pay per kWh. Only amounts per kWh belong here, not those per month or year. A base fee is the same however much you use, so it says nothing about when electricity is cheap. From Home Assistant 2027.1 on, you can enter it in the Energy dashboard as a fixed cost. Look at whether an amount is net or already contains VAT, and set **Amount is net** to match.
 
@@ -82,13 +127,13 @@ Grid fees and local charges depend on where you live. There is no public list fo
 
 **Austria:** the regulator [E-Control](https://www.e-control.at) sets the grid fees for each grid area. Your grid operator and your bill state them. From 2027 on, a part depends on your highest power. The integration cannot take that part into account, because it is no amount per kWh.
 
-**Netherlands:** the [Belastingdienst](https://www.belastingdienst.nl) publishes the energy tax (energiebelasting) for each year, which is filled in, and your contract has the supplier's margin (inkoopvergoeding). The grid is paid by connection, so there is no grid fee per kWh. When the tax changes, give the old entry a **last day** and add the new amount with a **first day**: past prices stay right.
+**Netherlands:** the [Belastingdienst](https://www.belastingdienst.nl) publishes the energy tax (energiebelasting) for each year, which counts automatically, and your contract has the supplier's margin (inkoopvergoeding). The grid is paid by connection, so there is no grid fee per kWh.
 
 **Other countries:** the price list of your grid company has the grid fee, often with cheaper hours, and the tax office or the regulator has the electricity tax.
 
 ## Amounts that depend on the time
 
-Add the component a second time with the same type and limit it. While the limited entry applies, it replaces the general one of its type.
+Add the component a second time with the same type and limit it. While the limited entry applies, it replaces the general one of its type in the same list. An own levy for the evening does not replace the official ones.
 
 **Example: grid fee in Norway**, cheaper at night and on weekends:
 
@@ -108,7 +153,7 @@ Add the component a second time with the same type and limit it. While the limit
 - A window can cross midnight (`22:00-06:00`) and starts and ends on a full quarter hour. `24:00` is the end of the day.
 - Times are in the time zone of the home and follow daylight saving time.
 - Two limited entries of one type must not overlap.
-- A limited entry replaces **all** general entries of its type. If you have several, add up their amounts.
+- A limited entry replaces **all** general entries of its type in its list. If you have several, add up their amounts.
 
 ## Percentages on a subtotal
 
@@ -121,9 +166,9 @@ Some charges are a share of other items on the bill. Use the type **Percentage o
 | Grid fee | 0.08 € | |
 | Percentage on other components | 7 % | Grid fee |
 
-Leave **Based on** empty for the subtotal of everything **above** the entry in the list, the energy included. Drag the entry to its place.
+Leave **Based on** empty for the subtotal of everything **above** the entry, the energy included. Drag the entry to its place. The lists count one after the other: supplier, grid and location, taxes and levies. So a percentage in a later list also counts on what is in the lists before it.
 
-**Example: electricity tax in Spain**, 5.1127 % on the energy and everything above it, before VAT:
+**Example: electricity tax in Spain**, 5.1127 % on the energy and everything above it, before VAT. It is one of the official amounts, so you do not have to enter it:
 
 | Type | Value | Based on |
 |------|-------|----------|
@@ -140,32 +185,26 @@ If your source already includes several items, **Energy** is its whole price.
 
 ## Contracts that bill by the hour
 
-The exchange has a price for every quarter hour, but some contracts charge the average of each clock hour. Turn on **My contract bills by the hour** at the end of the form, and every price becomes that of its hour, in all sensors, periods, actions and cards.
+The exchange has a price for every quarter hour, but some contracts charge the average of each clock hour. Turn on **My contract bills by the hour** on the page **Electricity Supplier**, and every price becomes that of its hour, in all sensors, periods, actions and cards.
 
 The fees come on top of the average. If your grid fee changes at 17:30, so does your price.
 
 If you feed in, the [feed-in price](feed-in-price.md) has a switch of its own.
 
-## Amounts that change with the year
+## Amounts with a first and a last day
 
-Add the component once per period, with its first and last day. You can enter the new amounts as soon as you know them, and prices of the past keep the amounts of their time. Give **both** entries dates: amounts of one type add up while they are valid at the same time.
+[New values from a day on](#new-values-from-a-day-on) sets the days for you. You can also enter them yourself: add the component once per period, and prices of the past keep the amounts of their time. Give **both** entries dates: amounts of one type add up while they are valid at the same time.
 
-Of VAT, state support, a fixed price and a margin in percent, only one can apply. There, an entry with dates replaces one without, for example for a temporary VAT rate.
+Of VAT, state support, a fixed price and a margin in percent, only one can apply, in all lists together. Your own entry comes before an official amount, and within a list, an entry with dates replaces one without, for example for a temporary VAT rate.
 
 | Type | Value | First day | Last day |
 |------|-------|-----------|----------|
 | Electricity tax | 0.0205 € | | 2026-12-31 |
 | Electricity tax | 0.001 € | 2027-01-01 | 2027-12-31 |
 
-### When an official amount changes
-
-What you saved is yours: no update of the integration ever changes your list. An amount that is filled in has an end only if the next one is already known, and then both are in the list. Otherwise it stays valid until you change it, because an old amount is closer to your bill than none.
-
-When an update brings a newer official amount and your list still has the old one, the settings of the home and the page **Price Components** say so, with the new amount and its first day. Give the old entry a **last day**, and add the new one with that **first day**. Some amounts are set for a limited time, such as a calendar year. Once that is over and the integration does not know the next amount yet, the same places say that the amount **has ended**. It still counts, so compare it with your bill. Give it its last day and add the amount from your bill from the next day on. Do the same if the amount has not changed: then the note goes away.
-
-The integration recognizes an entry by its amount, so this also works for what you typed in yourself, but not for amounts that contain VAT.
-
 ## State support in Norway
+
+Enter it under **Grid and Location**, because the grid company settles it, whoever your supplier is.
 
 - **Strømstøtte:** type **State support above a price**, value 90 %, **Starts above** the threshold without VAT.
 - **Norgespris:** type **Fixed price instead of the exchange price**, with the price without VAT. It then takes the place of strømstøtte as well.
@@ -180,4 +219,4 @@ Once you add components or turn on billing by the hour, the integration works ou
 
 - Public holidays count as the day of the week they are on.
 - Prices per kW (demand charges) and monthly fees are not covered.
-- The [amounts filled in](official-amounts.md) and the times in the lists for the countries are a starting point. Check them against your bill.
+- The [official amounts](official-amounts.md) and the entries the lists start with are a starting point. Check them against your bill.
