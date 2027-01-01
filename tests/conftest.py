@@ -39,8 +39,8 @@ from homeassistant.util import dt as dt_util
 # slugify looks for unidecode first and searches the whole path again for every name with an umlaut or an ß.
 sys.modules.setdefault("unidecode", text_unidecode)
 
-# Of processor time, which other programs on the machine do not add to; the runners in CI need about twice that of a Mac
-SECONDS_PER_TEST = 15
+# Of processor time. The runners in CI need three to six times that of a Mac, depending on the day, so there is room for it.
+SECONDS_PER_TEST = 40
 _STARTED = pytest.StashKey[float]()
 
 TEST_TOKEN = "test-access-token"
