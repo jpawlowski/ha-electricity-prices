@@ -19,7 +19,7 @@ The page only shows where a forecast can be turned into your price:
 
 ### The server
 
-By default the public server `https://epexpredictor.batzill.com` is asked. A volunteer runs it, **without any guarantee**: it can be slow, wrong or gone at any time. Please use it fairly. The integration asks about every three hours and after new prices arrived.
+By default the public server `https://epexpredictor.batzill.com` is asked. A volunteer runs it, **without any guarantee**: it can be slow, wrong or gone at any time. Please use it fairly. The integration asks about every three hours and after new prices arrived. A restart of Home Assistant does not ask again before that.
 
 You can run your own, with Docker or as a Home Assistant app, as the [project describes](https://github.com/b3nn0/EpexPredictor#self-hosting). Then enter its address, for example `http://192.168.1.20:8000`. A free ENTSO-E key makes its forecasts better and is needed for Sweden. Its port has no password, so do not open it to the internet.
 
@@ -85,7 +85,7 @@ A fee can also differ between working days and weekends, and the last days alone
 - A forecast can be far off, most of all for unusual days: little wind and sun, holidays, outages of power plants. The further ahead, the less it is worth.
 - Predicted prices never get a price level or rating. Apart from the periods [above](#best-and-peak-price-periods), they change no other sensor.
 - Time-travel views have no forecast.
-- If the server does not answer, the last forecast is kept for up to 12 hours.
+- If the server does not answer, the last forecast is kept for up to 24 hours, also over a restart.
 - Swedish and Danish prices are converted from euro with the last known rate of the European Central Bank.
 
 ## Credit

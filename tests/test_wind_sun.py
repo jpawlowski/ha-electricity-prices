@@ -12,6 +12,8 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
+from custom_components.electricity_prices.coordinator.forecast_store import DATA_FORECAST_STORE
+from custom_components.electricity_prices.coordinator.wind_sun import DATA_WIND_SUN
 from custom_components.electricity_prices.logic.wind_sun import find_best_stretch
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -233,6 +235,23 @@ async def test_asked_a_few_times_a_day_and_kept_through_failures(
     await refresh(hours=29)
     assert not coordinator.wind_sun.shares
     assert hass.states.get(_sensor(hass)).state == "unavailable"
+
+
+async def test_a_restart_keeps_the_forecast(
+    hass: HomeAssistant, home: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Nobody is asked before it is due."""
+    before = _coordinator(home).wind_sun.shares
+    asked = len(_requests(aioclient_mock))
+    await hass.config_entries.async_unload(home.entry_id)
+    del hass.data[DATA_FORECAST_STORE], hass.data[DATA_WIND_SUN]
+
+    await hass.config_entries.async_setup(home.entry_id)
+    await _settle(hass)
+
+    assert before
+    assert _coordinator(home).wind_sun.shares == before
+    assert len(_requests(aioclient_mock)) == asked
 
 
 async def test_the_prices_do_not_matter(

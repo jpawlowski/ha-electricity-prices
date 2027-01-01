@@ -309,6 +309,7 @@ class TestStorageCleanup:
                 return_value=mock_store,
             ),
             patch("custom_components.electricity_prices.async_forget_appliance_runs") as forget_runs,
+            patch("custom_components.electricity_prices.async_forget_forecasts") as forget_forecasts,
         ):
             # Call removal
             await async_remove_entry(hass, config_entry)
@@ -316,3 +317,4 @@ class TestStorageCleanup:
             # Verify storage was removed
             mock_store.async_remove.assert_called_once()
             forget_runs.assert_awaited_once_with(hass)
+            forget_forecasts.assert_awaited_once_with(hass)
