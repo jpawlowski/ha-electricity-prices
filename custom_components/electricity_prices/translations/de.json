@@ -8355,7 +8355,8 @@
     "feed_in_start": {
       "options": {
         "exchange": "Grundlage ist der Börsenpreis, eine feste Vergütung tritt an seine Stelle.",
-        "fixed": "Deine Preisquelle nennt den Börsenpreis nicht, trage deshalb als feste Vergütung ein, was du bekommst."
+        "fixed": "Deine Preisquelle nennt den Börsenpreis nicht, trage deshalb als feste Vergütung ein, was du bekommst.",
+        "dashboard": "Die feste Vergütung aus deinem Energie-Dashboard ist eingetragen. Vergleiche sie mit deinem Vertrag."
       }
     },
     "takeover": {

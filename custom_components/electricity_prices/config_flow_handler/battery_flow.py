@@ -26,6 +26,10 @@ from custom_components.electricity_prices.const import (
     get_display_unit_factor,
     get_display_unit_string,
 )
+from custom_components.electricity_prices.coordinator.dashboard_suggestions import (
+    ElectricityPricesBatterySuggestion,
+    async_suggest_battery,
+)
 from custom_components.electricity_prices.coordinator.household import async_get_household
 from custom_components.electricity_prices.logic.household import Origin
 from custom_components.electricity_prices.utils.battery_config import default_min_advantage, iter_batteries
@@ -55,6 +59,8 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from custom_components.electricity_prices.utils.home_config import ElectricityPricesHomeConfig
 
 CONF_HOME_SUBENTRY = "home"
@@ -79,6 +85,17 @@ def _fields() -> dict[Any, Any]:
         probatio.Required(CONF_GRID_CHARGING, default=False): BooleanSelector(),
         probatio.Required(CONF_BATTERY_FEED_IN, default=False): BooleanSelector(),
     }
+
+
+def _suggested_values(suggestion: ElectricityPricesBatterySuggestion) -> dict[str, Any]:
+    """Return what the Energy dashboard knows of the fields, without those it does not."""
+    values = {
+        CONF_SOC_ENTITY: suggestion.soc_entity,
+        CONF_BATTERY_CAPACITY: suggestion.capacity_kwh,
+        CONF_CHARGE_POWER: suggestion.charge_power_w,
+        CONF_DISCHARGE_POWER: suggestion.discharge_power_w,
+    }
+    return {field: value for field, value in values.items() if value is not None}
 
 
 class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
@@ -135,14 +152,18 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
                 )
 
         schema = _fields()
+        uses_dashboard = uses_energy_dashboard(self.hass, home)
         if several_homes(self.hass):
-            current = uses_energy_dashboard(self.hass, home)
-            schema[probatio.Required(CONF_ENERGY_DASHBOARD, default=current)] = BooleanSelector()
+            schema[probatio.Required(CONF_ENERGY_DASHBOARD, default=uses_dashboard)] = BooleanSelector()
+        # The battery of another house is none of this home's business
+        suggested: dict[str, Any] = {}
+        if uses_dashboard and user_input is None:
+            suggested = _suggested_values(await async_suggest_battery(self.hass))
         return self.async_show_form(
             step_id="battery",
-            data_schema=self.add_suggested_values_to_schema(probatio.Schema(schema), user_input or {}),
+            data_schema=self.add_suggested_values_to_schema(probatio.Schema(schema), user_input or suggested),
             errors=errors,
-            description_placeholders={"dashboard": await self._async_describe_dashboard()},
+            description_placeholders={"dashboard": await self._async_describe_dashboard(suggested)},
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -229,8 +250,8 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
         name = get_translation(["battery", "device_name"], language) or "Battery"
         return f"{name} {home.title}" if several else name
 
-    async def _async_describe_dashboard(self) -> str:
-        """Return what the Energy dashboard tells about the house, and what it lacks."""
+    async def _async_describe_dashboard(self, suggested: Mapping[str, Any] | None = None) -> str:
+        """Return what the Energy dashboard tells about the house, what it lacks and what it filled in."""
         language = self.hass.config.language or "en"
         await async_load_translations(self.hass, language)
         household = await async_get_household(self.hass).async_get(
@@ -250,4 +271,8 @@ class ElectricityPricesBatteryFlowHandler(ConfigSubentryFlow):
         ]
         lines = [text("found").format(parts=", ".join(found)) if found else text("nothing")]
         lines += [f"- {text(kind)}" for kind in dict.fromkeys(problem.kind.value for problem in household.problems)]
+        if suggested:
+            lines += ["", text("prefilled")]
+        if suggested and {CONF_CHARGE_POWER, CONF_DISCHARGE_POWER} & suggested.keys():
+            lines[-1] += f" {text('measured_power')}"
         return "\n".join(lines)

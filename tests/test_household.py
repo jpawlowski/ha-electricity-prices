@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -10,11 +10,19 @@ from zoneinfo import ZoneInfo
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.electricity_prices.coordinator import household as module
+from custom_components.electricity_prices.coordinator.dashboard_suggestions import (
+    ElectricityPricesBatterySuggestion,
+    async_suggest_battery,
+    async_suggest_feed_in_price,
+)
 from custom_components.electricity_prices.coordinator.household import async_get_household, read_dashboard
 from custom_components.electricity_prices.logic.household import Household, Origin, Problem, ProblemKind as Kind
 from homeassistant.components.recorder import Recorder
+from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -316,3 +324,41 @@ def test_every_form_of_a_source_is_read() -> None:
     assert not {"sensor.water", "sensor.gas"} & meters.all
     assert found.forecasts == ("roof",)
     assert found.problems == (Problem(Kind.SUN_WITHOUT_FORECAST, "sensor.balcony"),)
+
+
+async def test_what_a_form_would_ask_for_again(hass: HomeAssistant, dashboard: Any) -> None:
+    """The battery is described as it is measured, without the one false reading, and a fixed payment as it is."""
+    powers = [(-1204.0, 0.0)] * 5 + [(0.0, 797.0)] * 5 + [(-9000.0, 9000.0)]
+    start = NOW.astimezone(UTC).replace(minute=0) - timedelta(days=2)
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.power",
+            "unit_class": "power",
+            "unit_of_measurement": "W",
+        },
+        [
+            {"start": start + index * HOUR, "min": low, "mean": (low + high) / 2, "max": high}
+            for index, (low, high) in enumerate(powers)
+        ],
+    )
+    await async_wait_recording_done(hass)
+    hass.states.async_set("sensor.charge", "47", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.size", "3840", {"unit_of_measurement": "Wh", "device_class": "energy_storage"})
+    told = {"stat_rate": "sensor.power", "stat_soc": "sensor.charge", "entity_capacity": "sensor.size"}
+    await dashboard(GRID | {"number_energy_price_export": 0.0811}, BATTERY | told)
+
+    assert await async_suggest_battery(hass) == ElectricityPricesBatterySuggestion(
+        soc_entity="sensor.charge", capacity_kwh=3.84, charge_power_w=1200, discharge_power_w=790
+    )
+    assert await async_suggest_feed_in_price(hass, hass.config.currency) == 0.0811
+    assert await async_suggest_feed_in_price(hass, "XXX") is None
+
+    # Nobody can say which of two batteries is meant
+    await dashboard(GRID, BATTERY | told, BATTERY | {"stat_energy_from": "sensor.out2", "stat_energy_to": "sensor.in2"})
+    assert await async_suggest_battery(hass) == ElectricityPricesBatterySuggestion()
+    assert await async_suggest_feed_in_price(hass, hass.config.currency) is None

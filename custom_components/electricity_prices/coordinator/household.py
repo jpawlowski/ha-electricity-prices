@@ -173,16 +173,7 @@ class ElectricityPricesHousehold:
 
     async def _async_read_dashboard(self) -> ElectricityPricesDashboard | None:
         """Return what the dashboard names, or None without one."""
-        if not {_ENERGY, _RECORDER} <= self._hass.config.components:
-            return None
-        # Loaded already, as both components are; without them their requirements may not be installed
-        from homeassistant.components.energy import async_get_manager  # noqa: PLC0415 - See above
-
-        preferences = (await async_get_manager(self._hass)).data
-        sources = None
-        if isinstance(preferences, Mapping):
-            # `sources` from 2027.1 on, `energy_sources` before
-            sources = preferences.get("sources", preferences.get("energy_sources"))
+        sources = await _async_get_preferences(self._hass)
         return read_dashboard(sources) if sources else None
 
     async def _async_get_profile(self, meters: Meters, *, has_battery: bool) -> ConsumptionProfile:
@@ -271,6 +262,25 @@ def async_get_household(hass: HomeAssistant) -> ElectricityPricesHousehold:
     if _HOUSEHOLD not in hass.data:
         hass.data[_HOUSEHOLD] = ElectricityPricesHousehold(hass)
     return hass.data[_HOUSEHOLD]
+
+
+async def _async_get_preferences(hass: HomeAssistant) -> list[Any]:
+    """Return the sources of the dashboard as Home Assistant keeps them, none without a dashboard."""
+    if not {_ENERGY, _RECORDER} <= hass.config.components:
+        return []
+    # Loaded already, as both components are; without them their requirements may not be installed
+    from homeassistant.components.energy import async_get_manager  # noqa: PLC0415 - See above
+
+    preferences = (await async_get_manager(hass)).data
+    if not isinstance(preferences, Mapping):
+        return []
+    # `sources` from 2027.1 on, `energy_sources` before
+    return preferences.get("sources", preferences.get("energy_sources")) or []
+
+
+async def async_read_sources(hass: HomeAssistant) -> dict[str, list[Mapping[str, Any]]]:
+    """Return the sources of electricity in the dashboard as grid, solar, battery and home."""
+    return _sources_by_kind(await _async_get_preferences(hass))
 
 
 def _sources_by_kind(sources: list[Any]) -> dict[str, list[Mapping[str, Any]]]:

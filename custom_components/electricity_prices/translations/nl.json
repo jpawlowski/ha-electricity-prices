@@ -8355,7 +8355,8 @@
     "feed_in_start": {
       "options": {
         "exchange": "Uitgangspunt is de beursprijs, een vaste vergoeding komt ervoor in de plaats.",
-        "fixed": "Je prijsbron noemt de beursprijs niet, vul daarom als vaste vergoeding in wat je krijgt."
+        "fixed": "Je prijsbron noemt de beursprijs niet, vul daarom als vaste vergoeding in wat je krijgt.",
+        "dashboard": "De vaste vergoeding uit je energiedashboard is ingevuld. Vergelijk die met je contract."
       }
     },
     "takeover": {

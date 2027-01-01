@@ -8355,7 +8355,8 @@
     "feed_in_start": {
       "options": {
         "exchange": "Utgångspunkten är börspriset, en fast ersättning träder i dess ställe.",
-        "fixed": "Din priskälla anger inte börspriset, så ange det du får som en fast ersättning."
+        "fixed": "Din priskälla anger inte börspriset, så ange det du får som en fast ersättning.",
+        "dashboard": "Den fasta ersättningen från Energipanelen är ifylld. Jämför den med ditt avtal."
       }
     },
     "takeover": {

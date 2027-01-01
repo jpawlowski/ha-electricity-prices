@@ -903,7 +903,9 @@
       "forecast_ends_early": "Solprognosen slutar före priserna.",
       "meter_stopped": "En mätare har inte gett värden på flera dagar.",
       "meter_counts_both_ways": "En mätare för en riktning räknar även bakåt, så något kan räknas två gånger.",
-      "forecast_outdated": "En solprognos har inte svarat på flera timmar; den senaste används."
+      "forecast_outdated": "En solprognos har inte svarat på flera timmar; den senaste används.",
+      "prefilled": "Det som Energipanelen vet om ditt batteri är ifyllt nedan. Jämför innan du skickar in.",
+      "measured_power": "Effekterna är de högsta som uppmätts de senaste veckorna; ditt batteri klarar kanske mer."
     }
   }
 }

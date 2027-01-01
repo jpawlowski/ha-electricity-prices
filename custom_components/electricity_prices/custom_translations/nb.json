@@ -903,7 +903,9 @@
       "forecast_ends_early": "Solprognosen slutter før prisene.",
       "meter_stopped": "En måler har ikke gitt verdier på flere dager.",
       "meter_counts_both_ways": "En måler for én retning teller også bakover, så noe kan bli talt to ganger.",
-      "forecast_outdated": "En solprognose har ikke svart på flere timer; den siste brukes."
+      "forecast_outdated": "En solprognose har ikke svart på flere timer; den siste brukes.",
+      "prefilled": "Det Energi-dashbordet vet om batteriet ditt, er fylt inn nedenfor. Sammenlign før du sender inn.",
+      "measured_power": "Effektene er de høyeste som er målt de siste ukene; batteriet ditt klarer kanskje mer."
     }
   }
 }
