@@ -36,6 +36,8 @@ else:
 
 SERVICE_STEPS = ("service", "reconfigure", "reauth")
 """What the step of a service is called: the reason, then its key."""
+CHECK_STEP = "check_"
+"""What goes before the name of a step while its token is checked."""
 
 
 class ElectricityPricesExchangeSteps(_Base):
@@ -58,8 +60,8 @@ class ElectricityPricesExchangeSteps(_Base):
     _check_shown = False
 
     def exchange_service_step(self, step: str) -> Callable[..., Any] | None:
-        """Return the step of a service, which Home Assistant looks up by name."""
-        reason, _, key = step.partition("_")
+        """Return the step of a service, which Home Assistant looks up by name; the check of its token is part of it."""
+        reason, _, key = step.removeprefix(CHECK_STEP).partition("_")
         if reason not in SERVICE_STEPS or (service := EXCHANGE_SERVICES.get(key)) is None:
             return None
         return partial(self._async_step_service, service)
@@ -234,8 +236,10 @@ class ElectricityPricesExchangeSteps(_Base):
         task, entered = self._check
         if not task.done():
             self._check_shown = True
+            # Under another name than the form: Home Assistant tells the dialog that a progress step has ended only if
+            # the next one is called differently, and it would wait forever
             return self.async_show_progress(
-                step_id=step_id,
+                step_id=f"{CHECK_STEP}{step_id}",
                 progress_action="check_token",
                 progress_task=task,
                 description_placeholders=_placeholders(service),
@@ -253,7 +257,7 @@ class ElectricityPricesExchangeEntrySteps(ElectricityPricesExchangeSteps, Config
 
     def exchange_service_step(self, step: str) -> Callable[..., Any] | None:
         """Return the step of a service, which Home Assistant looks up by name."""
-        reason, _, key = step.partition("_")
+        reason, _, key = step.removeprefix(CHECK_STEP).partition("_")
         if reason == "reauth" and (service := EXCHANGE_SERVICES.get(key)) is not None:
             return partial(self._async_step_reauth_service, service)
         return super().exchange_service_step(step)
