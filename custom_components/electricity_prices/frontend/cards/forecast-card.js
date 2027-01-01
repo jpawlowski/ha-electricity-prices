@@ -82,6 +82,7 @@ import {
   quarterSeries,
   quarterSlots,
   scalePrices,
+  withPredicted,
 } from "./data.js";
 import { REPEAT_MARKS, dayBounds, homeCalendar } from "./time.js";
 import { STYLE } from "./styles.js";
@@ -100,6 +101,7 @@ const LEGEND_ORDER = [
   "bar",
   "span",
   "partial",
+  "predicted",
   "times",
   "level",
   "reference",
@@ -145,6 +147,7 @@ const DETAIL_LEGEND_ORDER = [
   "znow",
   "zpast",
   "zmissing",
+  "predicted",
   "times",
 ];
 
@@ -285,6 +288,7 @@ const SWATCH = {
     `<div class="graph"><div class="bar${cut ? " cut" : ""}" style="height:${cut ? 85 : 70}%;--c:${color}"></div></div>`,
   span: (color, partial = false) =>
     `<div class="graph${partial ? " partial" : ""}"><div class="span" style="bottom:15%;height:70%;--c:${color}"></div><div class="tick" style="bottom:45%"></div><div class="tick-line" style="bottom:45%"></div></div>`,
+  predicted: `<div class="graph is-predicted"><div class="bar" style="height:70%"></div></div>`,
   ref: `<div class="graph"><div class="ref" style="bottom:50%"></div></div>`,
   chip: (text) => `<span class="chip">${text}</span>`,
   line: (kind) => `<span class="line" style="background:${MARK_COLORS[kind]}"></span>`,
@@ -671,9 +675,10 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           // A day before yesterday (the night that began then) has no word of its own: its weekday
           // names it, also where the weekdays are left out
           const word = date > today ? t.tomorrow : date === today ? t.today : date === yesterday ? t.yesterday : "";
+          // (Over predicted prices, that they are stands in the weekday's place)
           const words = [
             !hide.includes("tomorrow") && word,
-            (!hide.includes("weekday") || !word) && weekday.format(new Date(at)),
+            block.predicted ? t.predicted.word : (!hide.includes("weekday") || !word) && weekday.format(new Date(at)),
           ].filter(Boolean);
           day = words.join(" · ");
           // Drawn with each word in a span: a narrow card stacks them, centered
@@ -775,7 +780,9 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       priceParts: { energy: inUnit(stateObj.attributes.energy_price), tax: inUnit(stateObj.attributes.tax) },
     };
     this._dayPartHours = stateObj.attributes.outlook_day_part_hours || {};
-    this._renderInfo.predictedTomorrow = this._predictedTomorrow(entities, stateObj, quarters, calendar, today);
+    const predicted = this._predicted(entities, stateObj, quarters, calendar, today);
+    this._renderInfo.predicted = predicted;
+    this._renderInfo.predictedTomorrow = [...predicted.values()];
     // A best or peak price period running right now (best first, should both overlap)
     const running = PERIOD_KINDS
       .map((kind) => ({ kind, span: periodAt(periods[kind], now) }))
@@ -795,7 +802,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     let hoursHtml;
     const hoursStrip = () => {
       if (hoursHtml === undefined)
-        hoursHtml = this._strip(hours, "hours", naming(hourName, true, "hours", true), context);
+        hoursHtml = this._strip([...hours, ...this._predictedHours(predicted, hours)], "hours", naming(hourName, true, "hours", true), context);
       return hoursHtml;
     };
     if (this._renderStandalone(card, hoursStrip)) return;
@@ -824,7 +831,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       hours: hoursStrip,
       day_parts: () =>
         this._strip(
-          parts,
+          this._withPredictedParts(predicted, parts),
           "parts",
           naming((block) => t[block.part] || block.part, false, "day_parts", true),
           context
@@ -874,6 +881,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       if (strips.includes('class="low"')) marks.push("low");
       if (strips.includes('class="high"')) marks.push("high");
       if (strips.includes(" partial")) marks.push("partial");
+      if (strips.includes(" is-predicted")) marks.push("predicted");
       if (strips.includes(' cut"')) marks.push("cut");
       if (strips.includes('class="tick-now"')) marks.push("day_now");
       if (sections.includes("day_parts")) marks.push("times");
@@ -1566,7 +1574,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // once tomorrow's prices are in. Always by the mean, whatever average is shown: what using
     // power across a block costs follows its mean (the median leaves out how high the dear
     // quarter hours are)
-    const upcoming = blocks.filter((b) => isAhead(b, now, "price_mean"));
+    const upcoming = blocks.filter((b) => !b.predicted && isAhead(b, now, "price_mean"));
     const chips = new Map();
     for (const day of new Set(upcoming.map((b) => dayOfBlock(dateOf, b)))) {
       const cheapest = cheapestOf(
@@ -1600,6 +1608,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       // Cut off where the known prices end: say how far it goes, and draw it as unfinished
       const partial = block.complete === false;
       const until = partial ? endTime(clock, block.end) : "";
+      const { predicted } = block;
       const day = partial ? t.until.replace("{time}", until) : named.day;
       const dayHtml = partial ? day : named.dayHtml;
       // The day's name (or how far it's known) goes into the strip's day row, over this column
@@ -1702,9 +1711,31 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       ]
         .filter(Boolean)
         .join(" · ");
-      const detail = this._details.length;
-      this._details.push({ kind, block, isNow, partial, until, time, chip, here, touching, reference, strip });
-      this._detailIndex.set(`${kind}|${start}`, detail);
+      // A predicted block opens tomorrow as a whole: its own details would all be about published
+      // prices. The part they end in opens with what is published of it
+      const published = predicted ? block.published : block;
+      let target = "";
+      if (published) {
+        const detail = this._details.length;
+        const cut = published.complete === false;
+        this._details.push({
+          kind,
+          block: published,
+          isNow,
+          partial: cut,
+          until: cut ? endTime(clock, published.end) : "",
+          time: timeRange(clock, start, Date.parse(published.end)),
+          chip,
+          here,
+          touching,
+          reference,
+          strip,
+        });
+        this._detailIndex.set(`${kind}|${start}`, detail);
+        target = `data-detail="${detail}"`;
+      } else {
+        target = `data-day="${this._pendingDay()}"`;
+      }
       // Both in one block (e.g. a long day part): arrows only, the times in the tooltip
       const extremeHtml = here
         .filter((x) => !hide.has(x.kind))
@@ -1720,6 +1751,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         name,
         isNow && t.now,
         partial && t.partial_note.replace("{time}", until),
+        predicted && (block.published ? t.predicted.included : t.predicted.title),
         t.levels[block.level],
         `${format(block[key])} ${unit}`,
         range && `${range} ${unit}`,
@@ -1730,14 +1762,14 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
         .filter(Boolean)
         .join(", ");
       // A column that opens its details is a button of its own (the strip then a group of them)
-      return `<div class="col${isNow ? " current" : ""}${index === homeIndex ? " home" : ""}${end <= now ? " past" : ""}${partial ? " partial" : ""}${named.divider ? " new-day" : ""}" aria-label="${label}"${
+      return `<div class="col${isNow ? " current" : ""}${index === homeIndex ? " home" : ""}${end <= now ? " past" : ""}${partial ? " partial" : ""}${predicted ? " is-predicted" : ""}${named.divider ? " new-day" : ""}" aria-label="${label}"${
         !ranged && typeof block[key] === "number" ? ` data-value="${shownPrice(format, block[key])}"` : ""
-      }${tappable ? ` role="button" tabindex="0" aria-haspopup="dialog" data-detail="${detail}"` : ' role="listitem"'}>
+      }${tappable ? ` role="button" tabindex="0" aria-haspopup="dialog" ${target}` : ' role="listitem"'}>
         ${active ? periodBadge(active.kind, active.title) : ""}
         <div class="name" aria-hidden="true"${hoursOf(block) ? ` title="${hoursOf(block)}"` : ""}>${name}</div>
         <div class="graph" aria-hidden="true" title="${graphHint}${
           partial ? ` · ${t.partial_note.replace("{time}", until)}` : ""
-        }">${graph}${chipHtml}</div>
+        }${predicted ? ` · ${block.published ? t.predicted.included : t.predicted.title}` : ""}">${graph}${chipHtml}</div>
         <div class="value" aria-hidden="true">${format(block[key])}</div>
         <div class="range" aria-hidden="true">${hide.has("range") ? "" : range}</div>
         <div class="extreme" aria-hidden="true">${extremeHtml}</div>
@@ -1769,17 +1801,88 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     }">${columns.join("")}${dayNames.join("")}</div>${button("forward", t.later, CHEVRON_RIGHT)}</div>`;
   }
 
-  // Tomorrow's predicted prices in the unit shown (none where its published ones are in, the home
-  // has no forecast or the card leaves it out)
-  _predictedTomorrow(entities, stateObj, quarters, { zone, dateOf }, today) {
+  // Tomorrow's predicted prices by quarter hour, in the unit shown (none where its published ones
+  // are in, the home has no forecast or the card leaves it out)
+  _predicted(entities, stateObj, quarters, { zone, dateOf }, today) {
     const forecast = this._config.price_forecast !== false && entities.forecast && this._hass.states[entities.forecast];
-    if (!forecast || !quarters) return [];
+    if (!forecast || !quarters) return new Map();
     let last = quarters.prices.length - 1;
     while (last >= 0 && quarters.prices[last] === null) last -= 1;
     const end = quarters.start + (last + 1) * quarters.step;
     const predicted = predictedPrices(forecast, stateObj, this._config.price_unit, this._priceSource(), end);
     const [from, to] = dayBounds(dateOf(dayBounds(today, zone)[1]), zone);
-    return [...(predicted?.prices ?? [])].filter(([at]) => at >= from && at < to).map(([, price]) => price);
+    return new Map([...(predicted?.prices ?? [])].filter(([at]) => at >= from && at < to).sort(([a], [b]) => a - b));
+  }
+
+  // Blocks like the sensor's, but predicted: no level, as it would pass for a published price's
+  _predictedBlock(start, end, prices, part) {
+    return {
+      start: new Date(start).toISOString(),
+      end: new Date(end).toISOString(),
+      part,
+      price_mean: aggregate(prices, "mean"),
+      price_median: aggregate(prices, "median"),
+      price_min: Math.min(...prices),
+      price_max: Math.max(...prices),
+      predicted: true,
+    };
+  }
+
+  // The hours after the published ones, as far as the forecast knows them whole
+  _predictedHours(predicted, hours) {
+    const { quarters } = this._renderInfo;
+    const from = hours.length ? Date.parse(hours[hours.length - 1].end) : 0;
+    const blocks = [];
+    for (const at of predicted.keys()) {
+      if (at < from || at % HOUR_MS) continue;
+      const prices = [];
+      for (let time = at; time < at + HOUR_MS; time += quarters.step) {
+        if (predicted.has(time)) prices.push(predicted.get(time));
+      }
+      if (prices.length === HOUR_MS / quarters.step) blocks.push(this._predictedBlock(at, at + HOUR_MS, prices));
+    }
+    return blocks;
+  }
+
+  // The parts of the day with the forecast: the one the published prices end in goes on with
+  // predicted ones, and tomorrow's others follow. Only whole parts: the night from tomorrow on
+  // ends after the day the card shows
+  _withPredictedParts(predicted, parts) {
+    const { quarters, calendar } = this._renderInfo;
+    if (!predicted.size || !parts.length) return parts;
+    const partAt = (time) => {
+      const hour = calendar.homeHour(time);
+      const found = Object.entries(this._dayPartHours).find(([, [from, to]]) =>
+        from < to ? from <= hour && hour < to : hour >= from || hour < to
+      );
+      return found && found[0];
+    };
+    const last = parts[parts.length - 1];
+    const cut = last.complete === false ? last : undefined;
+    const known = Date.parse(last.end);
+    const blocks = [];
+    let run;
+    const begin = (start, prices) => ({ start, prices, part: partAt(start), end: known });
+    if (cut) {
+      run = begin(Date.parse(cut.start), []);
+      for (let time = run.start; time < known; time += quarters.step) {
+        const price = quarters.prices[Math.round((time - quarters.start) / quarters.step)];
+        if (typeof price === "number") run.prices.push(price);
+      }
+    }
+    for (const [at, price] of predicted) {
+      if (at < known) continue;
+      // A gap in the forecast ends a part unfinished, and so does its own beginning within one
+      if (!run || run.end !== at) run = partAt(at - quarters.step) === partAt(at) ? undefined : begin(at, []);
+      if (!run) continue;
+      run.prices.push(price);
+      run.end = at + quarters.step;
+      if (partAt(run.end) === run.part) continue;
+      blocks.push({ ...this._predictedBlock(run.start, run.end, run.prices, run.part), published: blocks.length ? undefined : cut });
+      run = begin(run.end, []);
+    }
+    const replaced = blocks.length > 0 && blocks[0].published;
+    return [...(replaced ? parts.slice(0, -1) : parts), ...blocks];
   }
 
   /**
@@ -1934,9 +2037,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     });
     if (pending) {
       // Opens like a day: tomorrow without prices yet, filled in once they arrive
-      const { calendar } = this._renderInfo;
-      const detail = this._dayDetails.length;
-      this._dayDetails.push({ day: { date: calendar.dateOf(dayBounds(today, calendar.zone)[1]) }, name: t.tomorrow, pending: true });
+      const detail = this._pendingDay();
       // With a forecast, what it predicts, in words: not on today's scale, without level, low or high
       const predicted = this._renderInfo.predictedTomorrow;
       let note = t.tomorrow_pending;
@@ -1958,6 +2059,15 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       </div>`);
     }
     return `<div class="days" role="${tappable ? "group" : "list"}" aria-label="${t.days}">${rows.join("")}</div>`;
+  }
+
+  // Tomorrow without its prices among the days' details, for its row and its predicted hours
+  _pendingDay() {
+    const known = this._dayDetails.findIndex((day) => day.pending);
+    if (known >= 0) return known;
+    const { t, today, calendar } = this._renderInfo;
+    const date = calendar.dateOf(dayBounds(today, calendar.zone)[1]);
+    return this._dayDetails.push({ day: { date }, name: t.tomorrow, pending: true }) - 1;
   }
 
   // When the day's low and high occur, with the same arrow-to-line marks as in the strips (the
@@ -1998,7 +2108,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     const details = (event) => {
       const zoneTap = this._actionZone() && this._configured("tap") && !this._config.action_button;
       return (
-        event.target.closest(".col[data-detail], .day-row[data-day]") ||
+        event.target.closest(".col[data-detail], [data-day]") ||
         (!zoneTap && event.target.closest(".now-block[data-detail]"))
       );
     };
@@ -2040,7 +2150,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           this._action("tap");
           return;
         }
-        const column = event.target.closest(".col[data-detail], .day-row[data-day], .now-block[data-detail]");
+        const column = event.target.closest(".col[data-detail], [data-day], .now-block[data-detail]");
         if (column) {
           this._openDetailsOf(column);
           return;
@@ -2172,6 +2282,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       low: [SWATCH.extreme("low"), t.day_low, l.low],
       high: [SWATCH.extreme("high"), t.day_high, l.high],
       partial: [SWATCH.span(LEVEL_COLORS.normal, true), ...l.partial],
+      predicted: [SWATCH.predicted, t.predicted.word, t.predicted.title],
       cut: [SWATCH.bar(LEVEL_COLORS.very_expensive, true), ...l.cut],
       zbar: [SWATCH.bar(LEVEL_COLORS.cheap), ...l.zbar],
       zref_off: [`<span class="zref-off swatch-ref-off">${REF_OFF_ICONS.up}</span>`, ...l.zref_off],
@@ -2964,7 +3075,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
     // Without any price only as empty slots, where asked for (a day still to come)
     if (!values.length && !empty) return { html: "", marks: [] };
     if (values.length) marks.add("zbar");
-    if (values.length && !this._feedIn()) marks.add("level");
+    if (!this._feedIn() && slots.some((s) => typeof s.price === "number" && !s.predicted)) marks.add("level");
     if (bands) marks.add("times");
     // Scaled to the bars alone, so the quarter hours of an hour show their differences; the
     // day's line only where it falls inside (the hero and tiles say how far off it is)
@@ -2987,7 +3098,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       const known = typeof slot.price === "number";
       const isNow = slot.start <= now && now < slot.end;
       const time = timeRange(clock, slot.start, slot.end);
-      const value = known ? [t.levels[slot.level], `${format(slot.price)} ${unit}`].filter(Boolean).join(" · ") : t.detail.unknown;
+      const value = known ? [slot.predicted ? t.predicted.word : t.levels[slot.level], `${format(slot.price)} ${unit}`].filter(Boolean).join(" · ") : t.detail.unknown;
       spoken.push(`${time}: ${value}`);
       const here = extremesIn(extremes, slot.start, slot.end);
       const touching = periodsTouching(periods, slot.start, slot.end);
@@ -3005,6 +3116,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       if (isNow) marks.add("znow");
       if (slot.end <= now && known) marks.add("zpast");
       if (!known) marks.add("zmissing");
+      if (slot.predicted) marks.add("predicted");
       if (active) marks.add(`${active.kind}_now`);
       for (const x of here) marks.add(x.kind);
       for (const { k } of touching) marks.add(k);
@@ -3030,7 +3142,7 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
           : pick && known
             ? ` data-pick="${slot.start}" role="button" tabindex="0" aria-pressed="${picked}" aria-label="${time}: ${value}"`
             : "";
-      return `<div class="zcol${isNow ? " current" : ""}${slot.end <= now ? " past" : ""}${known ? "" : " missing"}${
+      return `<div class="zcol${isNow ? " current" : ""}${slot.end <= now ? " past" : ""}${known ? "" : " missing"}${slot.predicted ? " is-predicted" : ""}${
         target !== undefined ? " drill" : ""
       }${picked ? " is-picked" : ""}" title="${time} · ${value}"${open}${known && !dense ? ` data-value="${shown}"` : ""}>
         ${active ? periodBadge(active.kind, active.title) : ""}${
@@ -3366,18 +3478,21 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
 
   /**
    * Tomorrow before its prices are in, opened like a day: when they usually come, and its tiles
-   * and hours as empty placeholders. Once the prices arrive, the window shows the day itself
+   * and hours as empty placeholders, with a forecast its predicted hours and average. Once the prices arrive, the window shows the day itself
    */
   _openPendingDay(index, opener, info) {
-    const { t, averageKind } = this._renderInfo;
+    const { t, averageKind, unit, quarters, predicted, predictedTomorrow } = this._renderInfo;
     const head = this._dayHead(info.day.date);
-    // Its hours as empty slots: no price is known for any of them yet
-    const slots = [];
+    // Its hours as empty slots: no price is published for any of them yet
+    let slots = [];
     for (let at = head.start; at < head.end; at += HOUR_MS) {
       slots.push({ start: at, end: Math.min(at + HOUR_MS, head.end), price: null, level: undefined });
     }
+    if (predicted.size) slots = withPredicted(slots, predicted, quarters.step, averageKind);
     const todayInfo = this._dayDetails.find((d) => d.isToday);
-    const format = (todayInfo && todayInfo.format) || priceFormatter(this._hass, []);
+    const format = predicted.size
+      ? priceFormatter(this._hass, predictedTomorrow)
+      : (todayInfo && todayInfo.format) || priceFormatter(this._hass, []);
     // Tomorrow's own tiles, as placeholders: the same as once its prices are in, still empty
     const labels = [t.day_reference[averageKind], !this._feedIn() && t.day_details.cheapest_hour.other];
     const tiles = labels.filter(Boolean).map((label) => ({
@@ -3386,6 +3501,13 @@ export class ElectricityPricesForecastCard extends ElectricityPricesCardBase {
       note: t.detail.unknown,
       placeholder: true,
     }));
+    if (predicted.size) {
+      tiles[0] = {
+        label: labels[0],
+        value: `${format(aggregate(predictedTomorrow, averageKind))} ${unit}`,
+        note: t.predicted.title,
+      };
+    }
     this._showDetailCard({
       title: head.title,
       opener,
