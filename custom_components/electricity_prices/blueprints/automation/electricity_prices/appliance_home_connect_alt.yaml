@@ -3018,11 +3018,10 @@ actions:
                 {{ true if prices is mapping and prices.get('success', false) and prices.get('latest_start')
                    and not prices.get('search_range_covered', true) else false }}
           - variables:
-              # The latest moment to start that still meets the deadline, with the dryer's run behind a washer.
+              # The latest moment to start that still meets the deadline. A dryer behind a washer does not count:
+              # it runs in the hours after the deadline.
               safe_start: >-
-                {% set behind = (1 + (dry_minutes | int / 15) | round(0, 'ceil') | int) * 900
-                     if appliance_type == 'washing_machine' and dry_minutes | int > 0 and latest_ts == 0 else 0 %}
-                {{ as_timestamp(prices.latest_start) - behind if waitable else 0 }}
+                {{ as_timestamp(prices.latest_start) if waitable else 0 }}
           # Predicted prices decide only whether to wait for the published ones, never when to start.
           - variables:
               forecast: {}

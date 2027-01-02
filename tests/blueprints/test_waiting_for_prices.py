@@ -353,6 +353,25 @@ async def test_home_connect_holds_the_program_back(
     assert len(appliance.starts) == 1
 
 
+@pytest.mark.parametrize("kind", [*HOME_CONNECT, "plug"])
+async def test_a_dryer_does_not_make_a_waiting_washer_start_earlier(
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, kind: str
+) -> None:
+    """The deadline is that of the washer; the dryer runs in the hours after, when somebody is awake."""
+    inputs = {"appliance_type": "washing_machine", "followup_minutes": 150}
+    if kind == "plug":
+        home, _ = await _setup_plug(hass, tmp_path, freezer, plan_time="09:00:00", **inputs)
+        prices = Prices(hass)
+        freezer.move_to(MORNING)
+        await home.set("input_button.plan", "2026-12-15T09:00:00+00:00")
+        messages = home.messages
+    else:
+        appliance, prices = await _appliance(hass, tmp_path, freezer, kind, **inputs)
+        messages = appliance.messages
+
+    assert f"{_latest(prices):%H:%M}" in messages[-1].data["message"]
+
+
 async def test_home_connect_after_a_restart(
     hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory
 ) -> None:
