@@ -597,9 +597,12 @@ async def test_a_waiting_plug_plan_keeps_the_choice_about_the_dryer(
     assert _planned_start(hass) == latest
 
     prices.fail = False
+    searches = len(prices.calls)
     await _to(hass, freezer, MORNING.replace(hour=11, minute=1))
-    # Without the dryer's run and the quarter hour to move the laundry over
-    assert _planned_start(hass) == latest + timedelta(minutes=165)
+    assert len(prices.calls) > searches
+    without_dryer = 1
+    assert values(hass)["dryer"] == without_dryer
+    assert _planned_start(hass) == latest
     assert _waiting(hass)
     assert not switched
 
@@ -624,13 +627,16 @@ async def test_the_daily_planning_time_leaves_a_fixed_time_alone(
 
 
 @pytest.mark.parametrize(
-    ("earliest_start", "late"),
-    [pytest.param("04:00:00", False, id="only_the_dryer"), pytest.param("06:00:00", True, id="the_program")],
+    ("earliest_start", "start", "late"),
+    [
+        pytest.param("04:00:00", 5, False, id="before_the_latest_start"),
+        pytest.param("06:00:00", 6, True, id="after_the_latest_start"),
+    ],
 )
 async def test_a_waiting_plug_plan_keeps_the_earliest_start(
-    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, earliest_start: str, late: bool
+    hass: HomeAssistant, tmp_path: Path, freezer: FrozenDateTimeFactory, earliest_start: str, start: int, late: bool
 ) -> None:
-    """Neither the dryer nor the deadline moves it before the plug may be switched on, and a late end is told."""
+    """The deadline does not move it before the plug may be switched on, and a late end is told."""
     home, switched = await _setup_plug(
         hass, tmp_path, freezer, plan_time="11:00:00", earliest_start=earliest_start, followup_minutes=150
     )
@@ -639,7 +645,7 @@ async def test_a_waiting_plug_plan_keeps_the_earliest_start(
     await home.set("input_button.plan", "2026-12-15T09:00:00+00:00")
 
     assert _waiting(hass)
-    expected = (MORNING + timedelta(days=1)).replace(hour=int(earliest_start[:2]), minute=0, second=0)
+    expected = (MORNING + timedelta(days=1)).replace(hour=start, minute=0, second=0)
     assert _planned_start(hass) == expected
     assert ("after your deadline at 07:00" in home.message) is late
     assert not switched
