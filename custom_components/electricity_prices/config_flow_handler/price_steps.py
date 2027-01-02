@@ -102,7 +102,6 @@ class ElectricityPricesPriceSteps(ElectricityPricesDialogLanguage):
                 "reconfigure",
             ],
             description_placeholders={
-                "provider": home.source_name(self._language),
                 "included": included_text(home.price_basis, texts),
                 "example": price_example(
                     home.price_model(self.hass.config.country),

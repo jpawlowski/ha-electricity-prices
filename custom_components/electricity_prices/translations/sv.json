@@ -630,7 +630,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "Ditt pris just nu, med de sparade posterna:\n\n{example}\n\nIngår redan i priset från {provider}: {included}.{notes}",
+          "description": "Ditt pris just nu, med de sparade posterna:\n\n{example}\n\nIngår redan i priset från din priskälla: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Elleverantör",
             "supplier_change": "🔀 Ny leverantör eller nytt pris från en dag",

@@ -630,7 +630,7 @@
         },
         "price_components": {
           "title": "🧾 Priskomponenter",
-          "description": "Prisen din akkurat nå, med de lagrede oppføringene:\n\n{example}\n\nAllerede med i prisen fra {provider}: {included}.{notes}",
+          "description": "Prisen din akkurat nå, med de lagrede oppføringene:\n\n{example}\n\nAllerede med i prisen fra priskilden din: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Strømleverandør",
             "supplier_change": "🔀 Ny leverandør eller pris fra en dag",

@@ -630,7 +630,7 @@
         },
         "price_components": {
           "title": "🧾 Preisbestandteile",
-          "description": "Dein Preis gerade, mit den gespeicherten Einträgen:\n\n{example}\n\nIm Preis von {provider} schon enthalten: {included}.{notes}",
+          "description": "Dein Preis gerade, mit den gespeicherten Einträgen:\n\n{example}\n\nIm Preis deiner Preisquelle schon enthalten: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Stromanbieter",
             "supplier_change": "🔀 Neuer Anbieter oder Preis ab einem Tag",

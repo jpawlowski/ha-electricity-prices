@@ -630,7 +630,7 @@
         },
         "price_components": {
           "title": "🧾 Prijsonderdelen",
-          "description": "Je prijs nu, met de opgeslagen regels:\n\n{example}\n\nAl in de prijs van {provider}: {included}.{notes}",
+          "description": "Je prijs nu, met de opgeslagen regels:\n\n{example}\n\nAl in de prijs van je prijsbron: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Energieleverancier",
             "supplier_change": "🔀 Nieuwe leverancier of prijs vanaf een dag",
