@@ -1,8 +1,7 @@
 """Offering the homes of an account and turning the chosen ones into subentries, for setup and for adding one later."""
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from custom_components.electricity_prices.api import ElectricityPricesExchangeProvider
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import (
     CONF_HOME,
@@ -29,7 +28,7 @@ from homeassistant.util import dt as dt_util
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from custom_components.electricity_prices.api import ElectricityPricesHome, ElectricityPricesProvider
+    from custom_components.electricity_prices.api import ElectricityPricesHome
     from homeassistant.core import HomeAssistant
 
 
@@ -78,30 +77,12 @@ def home_option(
 
 
 async def async_home_options(
-    hass: HomeAssistant,
-    provider: type[ElectricityPricesProvider],
-    data: Mapping[str, Any],
-    homes: Sequence[ElectricityPricesHome],
-    language: str,
+    hass: HomeAssistant, homes: Sequence[ElectricityPricesHome], language: str
 ) -> list[SelectOptionDict]:
-    """Return the homes as options; a price zone says which of the chosen services do not have it."""
+    """Return the homes as options to select."""
     await async_load_translations(hass, language)
     texts = await async_get_translations(hass, language, "selector", {DOMAIN})
-    if not issubclass(provider, ElectricityPricesExchangeProvider):
-        return [home_option(home, language, texts) for home in homes]
-    note = texts[f"component.{DOMAIN}.selector.exchange_zone.options.lacking"]
-    services = provider.chosen(data)
-    return [
-        home_option(
-            home,
-            language,
-            texts,
-            f" – {note.format(services=', '.join(lacking))}"
-            if (lacking := provider.lacking(services, home.id))
-            else "",
-        )
-        for home in homes
-    ]
+    return [home_option(home, language, texts) for home in homes]
 
 
 def get_home_error(home: ElectricityPricesHome) -> str | None:

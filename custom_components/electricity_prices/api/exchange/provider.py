@@ -160,11 +160,6 @@ class ElectricityPricesExchangeProvider(ElectricityPricesProvider):
                 missing -= cls.services[key].zones
         return chosen
 
-    @classmethod
-    def lacking(cls, services: list[str], zone: str) -> list[str]:
-        """Return the names of the services that do not have a zone."""
-        return [cls.services[key].name for key in services if zone not in cls.services[key].zones]
-
     @override
     def __init__(
         self,

@@ -29,7 +29,7 @@ All services publish the results of the same auction, so the price is the same w
 6. If you chose ENTSO-E, enter your [token](entsoe.md#get-a-token). If you chose Nord Pool, confirm that you [take the risk](nord-pool.md)
 7. Say whether to enter your [fees and taxes](#price-components) now or later
 
-To add another zone or another home later, select **Add home** on the page of the integration. There is one entry for exchange prices.
+To add another zone or another home later, select **Add home** on the page of the integration. If none of your services has the zone, the next step offers those that do; the one you choose is added behind the others. There is one entry for exchange prices.
 
 To change the services, their order or the token later, select **Reconfigure** in the menu of the entry. Your homes, entities, history and settings stay as they are.
 

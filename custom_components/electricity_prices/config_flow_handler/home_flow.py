@@ -7,7 +7,13 @@ from typing import TYPE_CHECKING, Any
 
 import probatio
 
-from custom_components.electricity_prices.api import FORECAST_SOURCE, normalize_server_url
+from custom_components.electricity_prices.api import (
+    CONF_SERVICES,
+    FORECAST_SOURCE,
+    ElectricityPricesExchangeProvider,
+    normalize_server_url,
+)
+from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.config_flow_handler.entity_check import (
     async_get_entity_names,
     check_chart_data_export_enabled,
@@ -148,6 +154,8 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityP
         self._zone: ElectricityPricesHome | None = None
         # The new home and the name the user gave it, while fees and taxes are asked for
         self._new_home: tuple[ElectricityPricesHome, str | None] | None = None
+        # The services chosen for it where the entry has none with its zone, with their tokens
+        self._added_services: dict[str, Any] = {}
 
     def _merge_section_data(self, user_input: dict[str, Any]) -> None:
         """
@@ -403,7 +411,11 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityP
 
         configured = {home_config.home_id for home_config in iter_home_configs(entry)}
         # A price zone can be there any number of times, a home of an account once
-        homes = [home for home in self._account.homes if provider.offers_zones or home.id not in configured]
+        homes = (
+            [zone.as_home() for zone in ZONES.values()]
+            if provider.offers_zones
+            else [home for home in self._account.homes if home.id not in configured]
+        )
         if not homes:
             return self.async_abort(reason="already_configured", description_placeholders=placeholders)
 
@@ -423,9 +435,7 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityP
 
         return self.async_show_form(
             step_id="zone" if provider.offers_zones else "user",
-            data_schema=get_home_schema(
-                await async_home_options(self.hass, provider, entry.data, homes, self._language)
-            ),
+            data_schema=get_home_schema(await async_home_options(self.hass, homes, self._language)),
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -469,13 +479,40 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityP
         }
 
     async def _async_create_home(self, home: ElectricityPricesHome, *, title: str | None = None) -> SubentryFlowResult:
-        """Ask for what the source leaves out, then add the home to the entry."""
+        """Ask for what is missing, a service that has the price zone included, then add the home to the entry."""
         self._new_home = (home, title)
         provider = get_provider(self._get_entry())
+        if provider.offers_zones and not self._added_services and not self._has_zone(home.id):
+            self._zones = [home.id]
+            self._reason = "service"
+            self._credentials = ElectricityPricesExchangeProvider.config_from(self._get_entry().data)
+            return await self.async_step_exchange()
         subentry = home_subentry_data(
             home, title=title or (self._free_title(home) if provider.offers_zones else self._title(home))
         )
         return await self._async_ask_fees(provider, [subentry])
+
+    def _has_zone(self, zone: str) -> bool:
+        """Return whether a service of the entry has a price zone."""
+        services = ElectricityPricesExchangeProvider.chosen(self._get_entry().data)
+        return zone in ElectricityPricesExchangeProvider.zones_of(services)
+
+    async def _async_finish_exchange(self) -> SubentryFlowResult:
+        """Go on with the services chosen: for a home that is added, or for one that moves."""
+        if self._new_home is None:
+            return await super()._async_finish_exchange()
+        self._added_services = self._credentials
+        home, title = self._new_home
+        return await self._async_create_home(home, title=title)
+
+    def _add_services(self) -> None:
+        """Put the services chosen for the new home behind those the entry has."""
+        entry = self._get_entry()
+        services = ElectricityPricesExchangeProvider.chosen(entry.data)
+        services += [key for key in self._added_services[CONF_SERVICES] if key not in services]
+        self.hass.config_entries.async_update_entry(
+            entry, data={**entry.data, **self._added_services, CONF_SERVICES: services}
+        )
 
     async def _async_fees_done(self, homes: list[ConfigSubentryData]) -> SubentryFlowResult:
         """Add the new home, or move the one being changed, with the answers."""
@@ -486,6 +523,9 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityP
         home, title = self._new_home
         # Settled only now: another dialog may have added a home of the same zone while the question was open
         offers_zones = get_provider(self._get_entry()).offers_zones
+        if offers_zones and not self._added_services and not self._has_zone(home.id):
+            # Another dialog took out the service that had the zone
+            return await self._async_create_home(home, title=title)
         title = title or (self._free_title(home) if offers_zones else self._title(home))
         created = home_subentry_data(home, title=title, key=new_home_key(self._get_entry(), home.id))
         subentry = ConfigSubentryData(
@@ -494,6 +534,9 @@ class ElectricityPricesHomeFlowHandler(ElectricityPricesPriceSteps, ElectricityP
             unique_id=created["unique_id"],
             data={**created["data"], CONF_OPTIONS: subentry["data"][CONF_OPTIONS]},
         )
+        if self._added_services:
+            # The entry reloads with its new home and then asks them
+            self._add_services()
         return self.async_create_entry(title=subentry["title"], data=subentry["data"], unique_id=subentry["unique_id"])
 
     async def async_step_reconfigure(self, _user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

@@ -135,7 +135,7 @@
       },
       "exchange": {
         "title": "Börsenpreise",
-        "description": "{note}\n\n{services}{lacking}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Der letzte Schritt der Einrichtung fragt danach. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
+        "description": "{note}\n\n{services}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Der letzte Schritt der Einrichtung fragt danach. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
         "data": {
           "service_1": "Erster Dienst",
           "service_2": "Zweiter Dienst (optional)",
@@ -858,7 +858,7 @@
         },
         "exchange": {
           "title": "Börsenpreise",
-          "description": "{note}\n\n{services}{lacking}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Der letzte Schritt der Einrichtung fragt danach. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
+          "description": "{note}\n\n{services}\n\nDas sind **Börsenpreise ohne Entgelte und Steuern**. Der letzte Schritt der Einrichtung fragt danach. Mit einem festen Preis und ohne Einspeisevergütung zum Börsenpreis spart Planen kein Geld, zeigt aber, wann viel Strom da ist.",
           "data": {
             "service_1": "Erster Dienst",
             "service_2": "Zweiter Dienst (optional)",
@@ -8418,12 +8418,6 @@
         "smard": "SMARD (kein Konto)",
         "entsoe": "ENTSO-E (kostenloser Token)",
         "nord_pool": "Nord Pool (laut Nutzungsbedingungen nicht erlaubt)"
-      }
-    },
-    "exchange_zone": {
-      "options": {
-        "lacking": "nicht bei {services}",
-        "missing": "Bei {service} fehlt: {zones}."
       }
     },
     "exchange_service_info": {
