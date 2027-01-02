@@ -8472,6 +8472,7 @@
         "past": "**Utløpte beløp står fortsatt i listen med hensikt.** Tidligere priser beregnes med dem. Slett dem bare hvis du ikke lenger ser på de dagene.",
         "entering": "**Legg inn beløp i {unit}, ikke i {subunit}:** 2,05 {subunit} på regningen er 0,0205 {unit} her. Både netto og brutto går an; i hver oppføring sier **Beløpet er netto** om merverdiavgiften kommer i tillegg. Fastbeløp per måned eller år hører ikke med.",
         "automatic": "**Skatter og avgifter telles automatisk.** Disse offisielle beløpene gjelder i dag. De ble sammenlignet med [kildene]({url}) {date}; sammenlign dem også med regningen din:\n{amounts}",
+        "own_taxes_later": "Vil du heller vedlikeholde dem selv? Slå av automatikken etter oppsettet: i innstillingene for hjemmet, under **Priskomponenter** > **Skatter og avgifter**.",
         "no_table": "**Integrasjonen kjenner ingen offisielle skatter og avgifter for landet og valutaen din.** Legg dem inn fra regningen din.",
         "amount": "{name}: {amount}",
         "amount_until": "{name}: {amount} til og med {end}",

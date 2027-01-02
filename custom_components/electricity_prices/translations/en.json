@@ -8472,6 +8472,7 @@
         "past": "**Amounts that have ended are still in the list on purpose.** Past prices are calculated with them. Delete them only if you no longer look at those days.",
         "entering": "**Enter amounts in {unit}, not in {subunit}:** 2.05 {subunit} on the bill is 0.0205 {unit} here. Net and gross both work; in each entry, **Amount is net** says whether VAT is still to be added. Leave out base fees per month or year.",
         "automatic": "**Taxes and levies count automatically.** These official amounts apply today. They were compared with their [sources]({url}) on {date}; compare them with your bill as well:\n{amounts}",
+        "own_taxes_later": "Would you rather maintain them yourself? Turn off the automatic updates after the setup: in the settings of the home, under **Price Components** > **Taxes and Levies**.",
         "no_table": "**The integration knows no official taxes and levies for your country in your currency.** Enter them from your bill.",
         "amount": "{name}: {amount}",
         "amount_until": "{name}: {amount} until {end}",

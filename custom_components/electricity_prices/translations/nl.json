@@ -8472,6 +8472,7 @@
         "past": "**Verlopen bedragen staan met opzet nog in de lijst.** Eerdere prijzen worden ermee berekend. Verwijder ze alleen als je die dagen niet meer bekijkt.",
         "entering": "**Vul bedragen in {unit} in, niet in {subunit}:** 2,05 {subunit} op de rekening is hier 0,0205 {unit}. Netto en bruto kunnen allebei; bij elke regel zegt **Bedrag is netto** of de btw er nog bij komt. Vaste kosten per maand of jaar horen er niet bij.",
         "automatic": "**Belastingen en heffingen tellen automatisch.** Deze officiële bedragen gelden vandaag. Ze zijn op {date} met hun [bronnen]({url}) vergeleken; vergelijk ze ook met je rekening:\n{amounts}",
+        "own_taxes_later": "Wil je ze liever zelf bijhouden? Schakel de automatische updates na de installatie uit: in de instellingen van het huis, onder **Prijsonderdelen** > **Belastingen en heffingen**.",
         "no_table": "**De integratie kent geen officiële belastingen en heffingen voor jouw land en valuta.** Neem ze over van je rekening.",
         "amount": "{name}: {amount}",
         "amount_until": "{name}: {amount} tot en met {end}",

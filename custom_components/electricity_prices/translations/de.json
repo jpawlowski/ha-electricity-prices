@@ -8472,6 +8472,7 @@
         "past": "**Abgelaufene Beträge stehen mit Absicht noch in der Liste.** Vergangene Preise werden mit ihnen berechnet. Lösche sie nur, wenn du diese Tage nicht mehr ansiehst.",
         "entering": "**Trage Beträge in {unit} ein, nicht in {subunit}:** 2,05 {subunit} auf der Rechnung sind hier 0,0205 {unit}. Netto und brutto gehen beide; bei jedem Eintrag sagt **Betrag ist netto**, ob die Mehrwertsteuer noch dazukommt. Grundgebühren pro Monat oder Jahr gehören nicht dazu.",
         "automatic": "**Steuern und Umlagen zählen automatisch.** Heute gelten diese amtlichen Beträge. Sie wurden am {date} mit ihren [Quellen]({url}) abgeglichen; vergleiche sie auch mit deiner Rechnung:\n{amounts}",
+        "own_taxes_later": "Du willst sie lieber selbst pflegen? Schalte die Automatik nach der Einrichtung aus: in den Einstellungen des Zuhauses unter **Preisbestandteile** > **Steuern und Umlagen**.",
         "no_table": "**Für dein Land und deine Währung kennt die Integration keine amtlichen Steuern und Umlagen.** Übernimm sie von deiner Rechnung.",
         "amount": "{name}: {amount}",
         "amount_until": "{name}: {amount} bis {end}",
