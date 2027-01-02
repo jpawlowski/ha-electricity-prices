@@ -135,7 +135,7 @@
       },
       "exchange": {
         "title": "Börspriser",
-        "description": "{note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Installationens sista steg frågar efter dem. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
+        "description": "{note}\n\n{services}\n\nDet här är **börspriser utan avgifter och skatter**. Installationens sista steg frågar efter dem. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
         "data": {
           "service_1": "Första tjänsten",
           "service_2": "Andra tjänsten (valfritt)",
@@ -858,7 +858,7 @@
         },
         "exchange": {
           "title": "Börspriser",
-          "description": "{note}\n\n{services}{lacking}\n\nDet här är **börspriser utan avgifter och skatter**. Installationens sista steg frågar efter dem. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
+          "description": "{note}\n\n{services}\n\nDet här är **börspriser utan avgifter och skatter**. Installationens sista steg frågar efter dem. Med fast pris och utan inmatningsersättning till börspris sparar du inga pengar på att planera, men du ser när det finns mycket el.",
           "data": {
             "service_1": "Första tjänsten",
             "service_2": "Andra tjänsten (valfritt)",
@@ -8418,12 +8418,6 @@
         "smard": "SMARD (inget konto)",
         "entsoe": "ENTSO-E (kostnadsfri token)",
         "nord_pool": "Nord Pool (inte tillåtet enligt villkoren)"
-      }
-    },
-    "exchange_zone": {
-      "options": {
-        "lacking": "inte hos {services}",
-        "missing": "Hos {service} saknas: {zones}."
       }
     },
     "exchange_service_info": {

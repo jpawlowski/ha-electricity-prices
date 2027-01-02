@@ -135,7 +135,7 @@
       },
       "exchange": {
         "title": "Beursprijzen",
-        "description": "{note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. De laatste stap van het instellen vraagt ernaar. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
+        "description": "{note}\n\n{services}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. De laatste stap van het instellen vraagt ernaar. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
         "data": {
           "service_1": "Eerste dienst",
           "service_2": "Tweede dienst (optioneel)",
@@ -858,7 +858,7 @@
         },
         "exchange": {
           "title": "Beursprijzen",
-          "description": "{note}\n\n{services}{lacking}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. De laatste stap van het instellen vraagt ernaar. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
+          "description": "{note}\n\n{services}\n\nDit zijn **beursprijzen zonder heffingen en belastingen**. De laatste stap van het instellen vraagt ernaar. Met een vaste prijs en zonder terugleververgoeding tegen de beursprijs bespaart plannen geen geld, maar je ziet wel wanneer er veel stroom is.",
           "data": {
             "service_1": "Eerste dienst",
             "service_2": "Tweede dienst (optioneel)",
@@ -8418,12 +8418,6 @@
         "smard": "SMARD (geen account)",
         "entsoe": "ENTSO-E (gratis token)",
         "nord_pool": "Nord Pool (niet toegestaan volgens de voorwaarden)"
-      }
-    },
-    "exchange_zone": {
-      "options": {
-        "lacking": "niet bij {services}",
-        "missing": "Bij {service} ontbreekt: {zones}."
       }
     },
     "exchange_service_info": {

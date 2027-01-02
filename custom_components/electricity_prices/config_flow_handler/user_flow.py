@@ -214,7 +214,7 @@ class ElectricityPricesConfigFlowHandler(
             if error is None:
                 return await self._async_create_source_entry(selected)
 
-        options = await async_home_options(self.hass, self._provider, self._credentials, homes, self._language)
+        options = await async_home_options(self.hass, homes, self._language)
         return self.async_show_form(
             step_id="zones" if self._provider.offers_zones else "homes",
             data_schema=self.add_suggested_values_to_schema(

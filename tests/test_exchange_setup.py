@@ -18,6 +18,7 @@ from custom_components.electricity_prices.api import ElectricityPricesApiClientE
 from custom_components.electricity_prices.api.zones import ZONES
 from custom_components.electricity_prices.const import DOMAIN, SUBENTRY_TYPE_HOME
 from custom_components.electricity_prices.diagnostics import async_get_config_entry_diagnostics
+from custom_components.electricity_prices.utils.providers import zone_name
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -189,12 +190,9 @@ async def test_the_services_of_the_zones(
     assert [value for value in _suggested(result) if value] == preselected
 
 
-async def test_the_step_says_which_zone_a_service_lacks(hass: HomeAssistant) -> None:
+async def test_a_zone_no_chosen_service_has_is_named(hass: HomeAssistant) -> None:
     result = await _start(hass, "SE3", "SE4")
 
-    assert (
-        "Not available from SMARD: Sweden South-Central (Stockholm)." in result["description_placeholders"]["lacking"]
-    )
     result = await _step(hass, result, {"service_1": "smard"})
     assert result["errors"] == {"base": "zone_not_covered"}
     assert result["description_placeholders"]["homes"] == "Sweden South-Central (Stockholm)"
@@ -206,7 +204,6 @@ async def test_one_service_is_shown_as_what_it_is(hass: HomeAssistant) -> None:
     said = result["description_placeholders"]
     assert said["note"] == "Only one service has your price zone."
     assert said["services"].startswith("- **ENTSO-E:**")
-    assert said["lacking"] == ""
 
 
 async def test_no_zone_is_an_error(hass: HomeAssistant) -> None:
@@ -216,12 +213,70 @@ async def test_no_zone_is_an_error(hass: HomeAssistant) -> None:
     assert result["errors"] == {"homes": "no_zone_selected"}
 
 
-async def test_add_home_says_which_services_lack_a_zone(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    result = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER}
-    )
+async def _add_home(hass: HomeAssistant, entry: ConfigEntry, zone: str) -> dict[str, Any]:
+    """Add a home in a zone, and return what comes after the zone."""
+    subentries = hass.config_entries.subentries
+    result = await subentries.async_init((entry.entry_id, SUBENTRY_TYPE_HOME), context={"source": SOURCE_USER})
+    assert _options(dict(result)) == {code: zone_name(code, "en") for code in ZONES}, "every zone, by its name alone"
+    return dict(await subentries.async_configure(result["flow_id"], {"home_id": zone}))
 
-    assert _options(dict(result))["SE3"] == "Sweden South-Central (Stockholm) – not at SMARD"
+
+async def test_add_home_in_a_zone_the_services_have_asks_for_none(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    result = await _add_home(hass, entry, "SE3")
+
+    assert result["step_id"] == "fees"
+
+
+async def test_add_home_in_another_zone_asks_for_a_service_that_has_it(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """It comes behind those the entry has, and nothing is stored before the home is."""
+    _serve(aioclient_mock)
+    hass.config.country = "DE"
+    created = await _create(hass, await _choose(hass, "smard"))
+    subentries = hass.config_entries.subentries
+
+    result = await _add_home(hass, created, "FI")
+    assert result["step_id"] == "exchange"
+    assert _options_of_first(result) == ["entsoe", "nord_pool"]
+    assert [value for value in _suggested(result) if value] == ["entsoe"]
+    result = dict(await subentries.async_configure(result["flow_id"], {"service_1": "entsoe"}))
+    assert result["step_id"] == "service_entsoe"
+    result = dict(await subentries.async_configure(result["flow_id"], {"security_token": TOKEN}))
+    if result["type"] is FlowResultType.SHOW_PROGRESS:
+        await hass.async_block_till_done()
+        result = dict(await subentries.async_configure(result["flow_id"]))
+    assert created.data["services"] == ["smard"]
+    result = await answer_fees(subentries, result)
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert created.data["services"] == ["smard", "entsoe"]
+    assert created.data["security_token"] == TOKEN
+    assert created.data["account_id"] == "public"
+    assert created.state is ConfigEntryState.LOADED
+    assert [home.data["home_id"] for home in created.subentries.values()] == ["DE-LU", "FI"]
+    assert set(created.runtime_data.homes) == set(created.subentries), "the home is set up with the new service"
+    await hass.config_entries.async_unload(created.entry_id)
+
+
+async def test_a_service_taken_out_while_a_home_is_added_is_asked_for_again(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    subentries = hass.config_entries.subentries
+    result = await _add_home(hass, entry, "FI")
+    assert result["step_id"] == "fees"
+    await _reconfigure(hass, entry, "smard")
+    await hass.async_block_till_done()
+
+    result = await answer_fees(subentries, result)
+
+    assert result["step_id"] == "exchange"
+    result = dict(await subentries.async_configure(result["flow_id"], {"service_1": "nord_pool"}))
+    result = dict(await subentries.async_configure(result["flow_id"], {"confirm": True}))
+    assert (await answer_fees(subentries, result))["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.data["services"] == ["smard", "nord_pool"]
 
 
 async def test_the_choice_is_stored_in_its_order(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -604,16 +659,16 @@ async def test_an_older_day_nobody_has_is_no_outage(
 
 
 @pytest.mark.parametrize(
-    ("country", "preselected", "missing"),
+    ("country", "offered", "preselected"),
     [
-        pytest.param("SE", ["smard", "entsoe"], "Sweden North", id="some-zones-need-another"),
-        pytest.param("FI", ["entsoe"], "Finland", id="no-zone-at-smard"),
-        pytest.param("DE", ["smard"], None, id="smard-has-it"),
-        pytest.param("US", ["smard"], None, id="country-without-zone"),
+        pytest.param("SE", ["smard", "entsoe", "nord_pool"], ["smard", "entsoe"], id="some-zones-need-another"),
+        pytest.param("FI", ["entsoe", "nord_pool"], ["entsoe"], id="no-zone-at-smard"),
+        pytest.param("DE", ["smard", "entsoe", "nord_pool"], ["smard"], id="smard-has-it"),
+        pytest.param("US", ["smard", "entsoe", "nord_pool"], ["smard"], id="country-without-zone"),
     ],
 )
 async def test_without_a_zone_the_country_decides(
-    hass: HomeAssistant, entry_elsewhere: None, country: str, preselected: list[str], missing: str | None
+    hass: HomeAssistant, entry_elsewhere: None, country: str, offered: list[str], preselected: list[str]
 ) -> None:
     """As when a home is about to move here: its country has to be served."""
     hass.config.country = country
@@ -621,8 +676,7 @@ async def test_without_a_zone_the_country_decides(
     result = await _start(hass)
 
     assert [value for value in _suggested(result) if value] == preselected
-    assert (missing or "") in result["description_placeholders"]["lacking"]
-    assert bool(result["description_placeholders"]["lacking"]) is bool(missing)
+    assert _options_of_first(result) == offered
 
 
 @pytest.mark.parametrize(("home_country", "preselected"), [("NO", ["smard", "entsoe"]), ("DE", ["smard"])])

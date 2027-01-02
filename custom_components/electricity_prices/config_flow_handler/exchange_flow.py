@@ -72,8 +72,9 @@ class ElectricityPricesExchangeSteps(ElectricityPricesDialogLanguage):
         if self._zones is None:
             return await self._async_start_exchange()
 
-        offered = ElectricityPricesExchangeProvider.services_for(self._zones)
-        preselected = ElectricityPricesExchangeProvider.preselect(self._zones or self._likely_zones())
+        zones = self._zones or self._likely_zones()
+        offered = ElectricityPricesExchangeProvider.services_for(zones)
+        preselected = ElectricityPricesExchangeProvider.preselect(zones)
         return await self._async_step_services("exchange", offered, preselected, user_input)
 
     async def _async_start_exchange(self) -> Any:
@@ -129,7 +130,7 @@ class ElectricityPricesExchangeSteps(ElectricityPricesDialogLanguage):
         return [zone_name(zone, self._language) for zone in self._zones or () if zone not in zones]
 
     async def _async_describe_services(self, offered: list[str]) -> dict[str, str]:
-        """Return what the step says about the services on offer: each in a line, and which zone one lacks."""
+        """Return what the step says about the services on offer, each in a line."""
         await async_load_translations(self.hass, self._language)
         texts = await async_get_translations(self.hass, self._language, "selector", {DOMAIN})
 
@@ -138,18 +139,10 @@ class ElectricityPricesExchangeSteps(ElectricityPricesDialogLanguage):
 
         zones = self._zones or self._likely_zones()
         lines = [f"- {text(f'exchange_service_info.options.{key}')}" for key in offered]
-        lacking = [
-            text("exchange_zone.options.missing").format(
-                service=EXCHANGE_SERVICES[key].name,
-                zones=", ".join(zone_name(zone, self._language) for zone in missing),
-            )
-            for key in offered
-            if (missing := [zone for zone in zones if zone not in EXCHANGE_SERVICES[key].zones])
-        ]
         only_one = "only_one_zones" if len(zones) > 1 else "only_one"
         several = "several_with_smard" if "smard" in offered else "several"
         note = text(f"exchange_note.options.{several if len(offered) > 1 else only_one}")
-        return {"note": note, "services": "\n".join(lines), "lacking": "".join(f"\n\n{line}" for line in lacking)}
+        return {"note": note, "services": "\n".join(lines)}
 
     def _needs_step(self, key: str) -> bool:
         """Return whether a chosen service asks for something: a token, or a tick if it is new to the entry."""
