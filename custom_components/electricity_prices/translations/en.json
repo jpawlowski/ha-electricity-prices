@@ -630,7 +630,7 @@
         },
         "price_components": {
           "title": "🧾 Price Components",
-          "description": "Your price right now, with the saved entries:\n\n{example}\n\nAlready in the price of {provider}: {included}.{notes}",
+          "description": "Your price right now, with the saved entries:\n\n{example}\n\nAlready in the price of your price source: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Electricity Supplier",
             "supplier_change": "🔀 New Supplier or Price from a Day on",
