@@ -8472,6 +8472,7 @@
         "past": "**Belopp som har gått ut står kvar i listan med avsikt.** Tidigare priser beräknas med dem. Ta bara bort dem om du inte längre tittar på de dagarna.",
         "entering": "**Ange belopp i {unit}, inte i {subunit}:** 2,05 {subunit} på fakturan är 0,0205 {unit} här. Både netto och brutto fungerar; i varje post säger **Beloppet är netto** om momsen ska läggas till. Fasta avgifter per månad eller år ska inte med.",
         "automatic": "**Skatter och avgifter räknas automatiskt.** De här officiella beloppen gäller i dag. De jämfördes med sina [källor]({url}) {date}; jämför dem också med din faktura:\n{amounts}",
+        "own_taxes_later": "Vill du hellre sköta dem själv? Stäng av automatiken efter konfigurationen: i hemmets inställningar, under **Priskomponenter** > **Skatter och avgifter**.",
         "no_table": "**Integrationen känner inte till några officiella skatter och avgifter för ditt land och din valuta.** Ange dem från din faktura.",
         "amount": "{name}: {amount}",
         "amount_until": "{name}: {amount} till och med {end}",

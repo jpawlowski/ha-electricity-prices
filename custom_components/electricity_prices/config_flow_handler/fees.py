@@ -114,7 +114,7 @@ class ElectricityPricesFeesSteps(ElectricityPricesDialogLanguage):
             self._fees_asked_about = entered
             page.errors["base"] = "high_amounts"
         taxes = (
-            automatic_taxes_text(basis, place, texts, self._language)
+            f"{automatic_taxes_text(basis, place, texts, self._language)}\n\n{fees_text(texts, 'own_taxes_later')}"
             if automatic
             else ""
             if place.has_official_amounts
