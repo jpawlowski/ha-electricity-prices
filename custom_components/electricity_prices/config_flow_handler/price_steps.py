@@ -1,4 +1,4 @@
-"""The menu of the price components of a home: one page for each area, new values from a day on, and the bare price."""
+"""The menus of the price components of a home: one page for each area, and what guides through a change."""
 
 from datetime import date
 from typing import TYPE_CHECKING, Any
@@ -94,11 +94,9 @@ class ElectricityPricesPriceSteps(ElectricityPricesDialogLanguage):
             step_id="price_components",
             menu_options=[
                 "supplier_components",
-                "supplier_change",
                 "grid_components",
-                "grid_change",
                 "tax_components",
-                *(["bare_price"] if lacks_fees(home.price_basis) else []),
+                "price_changes",
                 "reconfigure",
             ],
             description_placeholders={
@@ -113,6 +111,18 @@ class ElectricityPricesPriceSteps(ElectricityPricesDialogLanguage):
                 ),
                 "notes": "".join(f"\n\n{note}" for note in notes if note),
             },
+        )
+
+    async def async_step_price_changes(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Show what guides through a change, apart from the pages with the entries."""
+        return self.async_show_menu(
+            step_id="price_changes",
+            menu_options=[
+                "supplier_change",
+                "grid_change",
+                *(["bare_price"] if lacks_fees(self._home_config.price_basis) else []),
+                "price_components",
+            ],
         )
 
     async def async_step_supplier_components(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

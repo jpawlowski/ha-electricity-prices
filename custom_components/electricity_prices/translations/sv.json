@@ -633,26 +633,38 @@
           "description": "Ditt pris just nu, med de sparade posterna:\n\n{example}\n\nIngår redan i priset från din priskälla: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Elleverantör",
-            "supplier_change": "🔀 Ny leverantör eller nytt pris från en dag",
             "grid_components": "🏠 Elnät och bostadsort",
-            "grid_change": "📅 Nya elnätsavgifter från en dag",
             "tax_components": "🏛️ Skatter och avgifter",
-            "bare_price": "📉 Rent börspris",
+            "price_changes": "🪄 Något ändras",
             "reconfigure": "⬅️ Tillbaka"
           },
           "menu_option_descriptions": {
-            "supplier_components": "Påslag, bonus, fast pris och debitering per timme.",
-            "supplier_change": "Det du har angett räknas till och med dagen före.",
-            "grid_components": "Elnätsavgiften och det som beror på din bostadsort.",
-            "grid_change": "Vid årsskiftet eller efter en flytt. Det du har angett räknas till och med dagen före.",
-            "tax_components": "Hålls aktuella av integrationen, eller din egen lista.",
-            "bare_price": "Utan avgifter och skatter, eller bara med moms.",
+            "supplier_components": "Visa och redigera: påslag, bonus, fast pris, debitering per timme.",
+            "grid_components": "Visa och redigera: elnätsavgiften och det som beror på din bostadsort.",
+            "tax_components": "Visa och redigera, eller låt integrationen hålla dem aktuella.",
+            "price_changes": "Guide för ny leverantör, nya priser eller flytt.",
             "reconfigure": "Till hemmets inställningar."
+          }
+        },
+        "price_changes": {
+          "title": "🪄 Något ändras",
+          "description": "Vad ändras? Nya värden från en dag läggs till bland dina poster, och tidigare priser förblir som de är.",
+          "menu_options": {
+            "supplier_change": "🔀 Ny leverantör eller nytt pris från en dag",
+            "grid_change": "📅 Nya elnätsavgifter från en dag",
+            "bare_price": "📉 Rent börspris",
+            "price_components": "⬅️ Tillbaka"
+          },
+          "menu_option_descriptions": {
+            "supplier_change": "Det du har angett räknas till och med dagen före.",
+            "grid_change": "Vid årsskiftet eller efter en flytt. Det du har angett räknas till och med dagen före.",
+            "bare_price": "Räkna utan avgifter och skatter, eller bara med moms.",
+            "price_components": "Till priskomponenterna."
           }
         },
         "supplier_components": {
           "title": "🔌 Elleverantör",
-          "description": "**Det din elleverantör tar betalt per kWh.** Lägg till en post för varje rad på din faktura. En post med ✏️ saknar fortfarande sitt belopp.\n\n{entering}\n\nOm du byter leverantör eller priset ändras använder du **Ny leverantör eller nytt pris från en dag** i menyn. Då förblir tidigare priser rätt.",
+          "description": "**Det din elleverantör tar betalt per kWh.** Lägg till en post för varje rad på din faktura. En post med ✏️ saknar fortfarande sitt belopp.\n\n{entering}\n\nOm du byter leverantör eller priset ändras använder du **Något ändras** i menyn. Då förblir tidigare priser rätt.",
           "data": {
             "supplier_components": "Poster",
             "hourly_billing": "Mitt avtal debiterar per timme"
@@ -8466,8 +8478,11 @@
         "amount_then": "{name}: {amount} till och med {end}, därefter {following}",
         "ended_automatic": "⚠️ **De här officiella beloppen har gått ut, och integrationen känner inte till nästa än.** De räknas fortfarande. Uppdatera integrationen och jämför beloppen med din faktura:\n{changes}",
         "later": "⚠️ **Redan angivet för en senare dag: {entries}.** De räknas också, tills du tar bort dem.",
-        "bare": "**Just nu räknas bara börspriset**, som valt under **Rent börspris**. Dina poster finns kvar.",
-        "gross": "{name} (med moms)"
+        "bare": "**Just nu räknas bara börspriset**, som valt under **Något ändras** > **Rent börspris**. Dina poster finns kvar.",
+        "gross": "{name} (med moms)",
+        "area_supplier": "🔌 Elleverantör",
+        "area_grid": "🏠 Elnät och bostadsort",
+        "area_taxes": "🏛️ Skatter och avgifter"
       }
     },
     "fees_answer": {

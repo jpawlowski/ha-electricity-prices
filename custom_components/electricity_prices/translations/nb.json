@@ -633,26 +633,38 @@
           "description": "Prisen din akkurat nå, med de lagrede oppføringene:\n\n{example}\n\nAllerede med i prisen fra priskilden din: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Strømleverandør",
-            "supplier_change": "🔀 Ny leverandør eller pris fra en dag",
             "grid_components": "🏠 Nett og bosted",
-            "grid_change": "📅 Ny nettleie fra en dag",
             "tax_components": "🏛️ Skatter og avgifter",
-            "bare_price": "📉 Ren børspris",
+            "price_changes": "🪄 Noe endrer seg",
             "reconfigure": "⬅️ Tilbake"
           },
           "menu_option_descriptions": {
-            "supplier_components": "Påslag, bonus, fast pris og avregning per time.",
-            "supplier_change": "Det du har lagt inn, teller til og med dagen før.",
-            "grid_components": "Nettleien og det som avhenger av bostedet ditt.",
-            "grid_change": "Ved årsskiftet eller etter flytting. Det du har lagt inn, teller til og med dagen før.",
-            "tax_components": "Holdes oppdatert av integrasjonen, eller din egen liste.",
-            "bare_price": "Uten avgifter og nettleie, eller bare med merverdiavgift.",
+            "supplier_components": "Se og rediger: påslag, bonus, fast pris, avregning per time.",
+            "grid_components": "Se og rediger: nettleien og det som avhenger av bostedet ditt.",
+            "tax_components": "Se og rediger, eller la integrasjonen holde dem oppdatert.",
+            "price_changes": "Veiviser for ny leverandør, nye priser eller flytting.",
             "reconfigure": "Til innstillingene for hjemmet."
+          }
+        },
+        "price_changes": {
+          "title": "🪄 Noe endrer seg",
+          "description": "Hva endrer seg? Nye verdier fra en dag legges til i oppføringene dine, og tidligere priser forblir som de er.",
+          "menu_options": {
+            "supplier_change": "🔀 Ny leverandør eller pris fra en dag",
+            "grid_change": "📅 Ny nettleie fra en dag",
+            "bare_price": "📉 Ren børspris",
+            "price_components": "⬅️ Tilbake"
+          },
+          "menu_option_descriptions": {
+            "supplier_change": "Det du har lagt inn, teller til og med dagen før.",
+            "grid_change": "Ved årsskiftet eller etter flytting. Det du har lagt inn, teller til og med dagen før.",
+            "bare_price": "Regn uten avgifter og nettleie, eller bare med merverdiavgift.",
+            "price_components": "Til priskomponentene."
           }
         },
         "supplier_components": {
           "title": "🔌 Strømleverandør",
-          "description": "**Det strømleverandøren din tar betalt per kWh.** Legg til én oppføring for hver post på regningen. En oppføring med ✏️ mangler fortsatt beløpet.\n\n{entering}\n\nHvis du bytter leverandør eller prisen endres, bruker du **Ny leverandør eller pris fra en dag** i menyen. Da forblir tidligere priser riktige.",
+          "description": "**Det strømleverandøren din tar betalt per kWh.** Legg til én oppføring for hver post på regningen. En oppføring med ✏️ mangler fortsatt beløpet.\n\n{entering}\n\nHvis du bytter leverandør eller prisen endres, bruker du **Noe endrer seg** i menyen. Da forblir tidligere priser riktige.",
           "data": {
             "supplier_components": "Oppføringer",
             "hourly_billing": "Avtalen min avregnes per time"
@@ -8466,8 +8478,11 @@
         "amount_then": "{name}: {amount} til og med {end}, deretter {following}",
         "ended_automatic": "⚠️ **Disse offisielle beløpene er utløpt, og integrasjonen kjenner ikke de neste ennå.** De teller fortsatt. Oppdater integrasjonen, og sammenlign beløpene med regningen din:\n{changes}",
         "later": "⚠️ **Allerede lagt inn for en senere dag: {entries}.** De teller også, til du sletter dem.",
-        "bare": "**Akkurat nå teller bare børsprisen**, slik det er valgt under **Ren børspris**. Oppføringene dine beholdes.",
-        "gross": "{name} (med mva.)"
+        "bare": "**Akkurat nå teller bare børsprisen**, slik det er valgt under **Noe endrer seg** > **Ren børspris**. Oppføringene dine beholdes.",
+        "gross": "{name} (med mva.)",
+        "area_supplier": "🔌 Strømleverandør",
+        "area_grid": "🏠 Nett og bosted",
+        "area_taxes": "🏛️ Skatter og avgifter"
       }
     },
     "fees_answer": {

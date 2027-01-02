@@ -189,7 +189,7 @@ def price_example(
     language: str,
 ) -> str:
     """
-    Return how the price right now adds up, one line each: first without VAT, as amounts are entered, then the VAT.
+    Return how the price right now adds up, area by area as in the menu: without VAT, as amounts are entered, then the VAT.
 
     Args:
         model: How the price follows from that of the source.
@@ -205,17 +205,21 @@ def price_example(
     percent = model.vat_percent(current[0])
     total = sum(amount for _, amount in model.parts(*current))
     net = model.parts(*current, with_vat=False)
-    lines = []
+    lines: dict[Area | None, list[str]] = {None: [], **{area: [] for area in Area}}
     for part, amount in net:
         name = source if part is None else part.name or kind_label(texts, part.kind)
         has_vat = Kind.VAT in model.included if part is None else not part.vat and _is_amount(part.kind)
         label = fees_text(texts, "gross", name=name) if percent and has_vat else name
-        lines.append(f"{label}: {format_amount(round(amount, 5), currency, language)}")
+        lines[part and part.area].append(f"- {label}: {format_amount(round(amount, 5), currency, language)}")
     if vat := round(total - sum(amount for _, amount in net), 5):
         label = f"{kind_label(texts, Kind.VAT)} ({_format_number(percent, language)} %)"
-        lines.append(f"{label}: {format_amount(vat, currency, language)}")
-    lines.append(f"**= {format_amount(round(total, 5), currency, language)}**")
-    return "\n".join(f"- {line}" for line in lines)
+        lines[Area.TAXES].append(f"- {label}: {format_amount(vat, currency, language)}")
+    blocks = [
+        "\n".join([f"**{fees_text(texts, f'area_{area}')}**\n", *of_area] if area else of_area)
+        for area, of_area in lines.items()
+        if of_area
+    ]
+    return "\n\n".join([*blocks, f"**= {format_amount(round(total, 5), currency, language)}**"])
 
 
 def _is_amount(kind: Kind) -> bool:

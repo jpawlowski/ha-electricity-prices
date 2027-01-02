@@ -191,11 +191,21 @@ async def test_the_form_shows_what_was_entered(hass: HomeAssistant, entry: Confi
     ]
     assert result["description_placeholders"]["example"].splitlines() == [
         "- Exchange prices: 0.05 €/kWh",
+        "",
+        "**🔌 Electricity Supplier**",
+        "",
         "- My supplier: 0.05 €/kWh",
+        "",
+        "**🏠 Grid and Location**",
+        "",
         "- Grid fee: 0.2 €/kWh",
         "- Fee (with VAT): 0.0119 €/kWh",
+        "",
+        "**🏛️ Taxes and Levies**",
+        "",
         "- VAT (19 %): 0.057 €/kWh",
-        "- **= 0.3689 €/kWh**",
+        "",
+        "**= 0.3689 €/kWh**",
     ]
 
 

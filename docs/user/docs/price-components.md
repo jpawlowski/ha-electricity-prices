@@ -6,13 +6,15 @@ sidebar_label: 🧾 Price Components
 
 Price sources deliver different prices. One states everything you pay per kWh, another only the price at the exchange. Under **Price Components** you add what yours does not include, so that all sensors, periods and actions work with the price you really pay.
 
-Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**. The menu shows how your price adds up right now and has one page for each of the three areas:
+Open them at **Settings → Devices & Services → Electricity Prices**, then the gear icon next to your home → **🧾 Price Components**. The menu shows how your price adds up right now, grouped by area, and has one page for each of the three areas to view and edit your entries:
 
 | Page | What is in it | When it changes |
 |------|---------------|-----------------|
 | **🔌 Electricity Supplier** | Margin, bonus, fixed price, billing by the hour | With your supplier or its price |
 | **🏠 Grid and Location** | Grid fee, and what depends on your town or region | At the turn of the year, or when you move |
 | **🏛️ Taxes and Levies** | What is the same for everybody, including VAT | When the law changes; the integration can [keep it up to date](#taxes-and-levies) |
+
+**🪄 Something Changes** holds what is not about a single entry: [new values from a day on](#new-values-from-a-day-on) and [the bare exchange price](#only-the-exchange-price).
 
 With [exchange prices](exchange-prices.md), the setup already asks for the first two. If you put them off, the settings of the home remind you.
 
@@ -62,7 +64,7 @@ A change applies at once, also to the prices of the past days. To keep those, us
 
 ### How your price adds up
 
-The menu lists every item without VAT, the way you enter it, and the VAT as a line of its own. What you entered as a gross amount, or what your source delivers with VAT, is marked **(with VAT)** and is not part of that line. Compare the result with your bill.
+The menu lists every item under its area, without VAT, the way you enter it. The VAT has a line of its own under **Taxes and Levies**. What you entered as a gross amount, or what your source delivers with VAT, is marked **(with VAT)** and is not part of that line. Compare the result with your bill.
 
 ## Taxes and levies
 
@@ -89,7 +91,7 @@ The integration recognizes an entry of your list by its amount, so this also wor
 
 ## New values from a day on
 
-If you change your supplier, move, or get a new price sheet, do not overwrite the old amounts: past prices would change as well. Select **New Supplier or Price from a Day on** or **New Grid Fees from a Day on** instead.
+If you change your supplier, move, or get a new price sheet, do not overwrite the old amounts: past prices would change as well. Select **🪄 Something Changes** instead, then **New Supplier or Price from a Day on** or **New Grid Fees from a Day on**.
 
 1. Enter the first day of the new values. It can be in the future or in the past.
 2. The list shows everything that counts from that day on. Change the amounts, delete what no longer applies and add what is new.
@@ -100,7 +102,7 @@ What counted until then ends on the day before and stays in the list. Entries yo
 
 ## Only the exchange price
 
-With exchange prices, the page **📉 Bare Exchange Price** says which price counts: the one with fees and taxes, the exchange price, or the exchange price plus VAT. This helps with a [fixed tariff](fixed-tariff.md), where you only want the signal. Your entries are kept, and the reminder about missing fees ends. **Exchange price plus VAT** is only offered if the VAT is known, from the official amounts or from your list.
+With exchange prices, the page **📉 Bare Exchange Price** under **🪄 Something Changes** says which price counts: the one with fees and taxes, the exchange price, or the exchange price plus VAT. This helps with a [fixed tariff](fixed-tariff.md), where you only want the signal. Your entries are kept, and the reminder about missing fees ends. **Exchange price plus VAT** is only offered if the VAT is known, from the official amounts or from your list.
 
 ### Amounts are in euro or kroner, not in cents
 
