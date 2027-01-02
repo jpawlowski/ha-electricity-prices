@@ -633,26 +633,38 @@
           "description": "Dein Preis gerade, mit den gespeicherten Einträgen:\n\n{example}\n\nIm Preis deiner Preisquelle schon enthalten: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Stromanbieter",
-            "supplier_change": "🔀 Neuer Anbieter oder Preis ab einem Tag",
             "grid_components": "🏠 Netz und Wohnort",
-            "grid_change": "📅 Neue Netzentgelte ab einem Tag",
             "tax_components": "🏛️ Steuern und Umlagen",
-            "bare_price": "📉 Reiner Börsenpreis",
+            "price_changes": "🪄 Etwas ändert sich",
             "reconfigure": "⬅️ Zurück"
           },
           "menu_option_descriptions": {
-            "supplier_components": "Marge, Bonus, Festpreis und stündliche Abrechnung.",
-            "supplier_change": "Was du eingetragen hast, zählt bis zum Tag davor.",
-            "grid_components": "Das Netzentgelt und was von deinem Wohnort abhängt.",
-            "grid_change": "Zum Jahreswechsel oder nach einem Umzug. Was du eingetragen hast, zählt bis zum Tag davor.",
-            "tax_components": "Hält die Integration aktuell, oder deine eigene Liste.",
-            "bare_price": "Ohne Entgelte und Steuern, oder nur mit Mehrwertsteuer.",
+            "supplier_components": "Ansehen und bearbeiten: Marge, Bonus, Festpreis, stündliche Abrechnung.",
+            "grid_components": "Ansehen und bearbeiten: das Netzentgelt und was von deinem Wohnort abhängt.",
+            "tax_components": "Ansehen und bearbeiten, oder von der Integration aktuell halten lassen.",
+            "price_changes": "Assistent für Anbieterwechsel, neue Preise oder Umzug.",
             "reconfigure": "Zu den Einstellungen des Zuhauses."
+          }
+        },
+        "price_changes": {
+          "title": "🪄 Etwas ändert sich",
+          "description": "Was ändert sich? Neue Werte ab einem Tag ergänzen deine Einträge, und vergangene Preise bleiben, wie sie sind.",
+          "menu_options": {
+            "supplier_change": "🔀 Neuer Anbieter oder Preis ab einem Tag",
+            "grid_change": "📅 Neue Netzentgelte ab einem Tag",
+            "bare_price": "📉 Reiner Börsenpreis",
+            "price_components": "⬅️ Zurück"
+          },
+          "menu_option_descriptions": {
+            "supplier_change": "Was du eingetragen hast, zählt bis zum Tag davor.",
+            "grid_change": "Zum Jahreswechsel oder nach einem Umzug. Was du eingetragen hast, zählt bis zum Tag davor.",
+            "bare_price": "Ohne Entgelte und Steuern rechnen, oder nur mit Mehrwertsteuer.",
+            "price_components": "Zu den Preisbestandteilen."
           }
         },
         "supplier_components": {
           "title": "🔌 Stromanbieter",
-          "description": "**Was dein Stromanbieter pro kWh verlangt.** Lege für jeden Posten deiner Rechnung einen Eintrag an. Bei einem Eintrag mit ✏️ fehlt der Betrag noch.\n\n{entering}\n\nWechselt dein Anbieter oder sein Preis, nimm im Menü **Neuer Anbieter oder Preis ab einem Tag**. Dann bleiben vergangene Preise richtig.",
+          "description": "**Was dein Stromanbieter pro kWh verlangt.** Lege für jeden Posten deiner Rechnung einen Eintrag an. Bei einem Eintrag mit ✏️ fehlt der Betrag noch.\n\n{entering}\n\nWechselt dein Anbieter oder sein Preis, nimm im Menü **Etwas ändert sich**. Dann bleiben vergangene Preise richtig.",
           "data": {
             "supplier_components": "Einträge",
             "hourly_billing": "Mein Vertrag rechnet stündlich ab"
@@ -8466,8 +8478,11 @@
         "amount_then": "{name}: {amount} bis {end}, danach {following}",
         "ended_automatic": "⚠️ **Diese amtlichen Beträge sind abgelaufen, und die Integration kennt die nächsten noch nicht.** Sie zählen weiter. Aktualisiere die Integration und vergleiche die Beträge mit deiner Rechnung:\n{changes}",
         "later": "⚠️ **Für einen späteren Tag schon eingetragen: {entries}.** Diese Einträge zählen ebenfalls, bis du sie löschst.",
-        "bare": "**Gerade zählt nur der Börsenpreis**, so wie unter **Reiner Börsenpreis** gewählt. Deine Einträge bleiben erhalten.",
-        "gross": "{name} (mit MwSt.)"
+        "bare": "**Gerade zählt nur der Börsenpreis**, so wie unter **Etwas ändert sich** > **Reiner Börsenpreis** gewählt. Deine Einträge bleiben erhalten.",
+        "gross": "{name} (mit MwSt.)",
+        "area_supplier": "🔌 Stromanbieter",
+        "area_grid": "🏠 Netz und Wohnort",
+        "area_taxes": "🏛️ Steuern und Umlagen"
       }
     },
     "fees_answer": {

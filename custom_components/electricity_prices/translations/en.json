@@ -633,26 +633,38 @@
           "description": "Your price right now, with the saved entries:\n\n{example}\n\nAlready in the price of your price source: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Electricity Supplier",
-            "supplier_change": "🔀 New Supplier or Price from a Day on",
             "grid_components": "🏠 Grid and Location",
-            "grid_change": "📅 New Grid Fees from a Day on",
             "tax_components": "🏛️ Taxes and Levies",
-            "bare_price": "📉 Bare Exchange Price",
+            "price_changes": "🪄 Something Changes",
             "reconfigure": "⬅️ Back"
           },
           "menu_option_descriptions": {
-            "supplier_components": "Margin, bonus, fixed price and billing by the hour.",
-            "supplier_change": "What you have entered counts up to the day before.",
-            "grid_components": "The grid fee, and what depends on your town.",
-            "grid_change": "For a new year or after you have moved. What you have entered counts up to the day before.",
-            "tax_components": "Kept up to date by the integration, or your own list.",
-            "bare_price": "Without fees and taxes, or only with VAT.",
+            "supplier_components": "View and edit: margin, bonus, fixed price, billing by the hour.",
+            "grid_components": "View and edit: the grid fee, and what depends on your town.",
+            "tax_components": "View and edit, or let the integration keep them up to date.",
+            "price_changes": "Assistant for a new supplier, new prices or a move.",
             "reconfigure": "To the settings of the home."
+          }
+        },
+        "price_changes": {
+          "title": "🪄 Something Changes",
+          "description": "What changes? New values from a day on are added to your entries, and past prices stay as they are.",
+          "menu_options": {
+            "supplier_change": "🔀 New Supplier or Price from a Day on",
+            "grid_change": "📅 New Grid Fees from a Day on",
+            "bare_price": "📉 Bare Exchange Price",
+            "price_components": "⬅️ Back"
+          },
+          "menu_option_descriptions": {
+            "supplier_change": "What you have entered counts up to the day before.",
+            "grid_change": "For a new year or after you have moved. What you have entered counts up to the day before.",
+            "bare_price": "Calculate without fees and taxes, or only with VAT.",
+            "price_components": "To the price components."
           }
         },
         "supplier_components": {
           "title": "🔌 Electricity Supplier",
-          "description": "**What your supplier charges per kWh.** Add one entry for each item on your bill. An entry with ✏️ still waits for its amount.\n\n{entering}\n\nIf your supplier or its price changes, use **New Supplier or Price from a Day on** in the menu. Past prices then stay right.",
+          "description": "**What your supplier charges per kWh.** Add one entry for each item on your bill. An entry with ✏️ still waits for its amount.\n\n{entering}\n\nIf your supplier or its price changes, use **Something Changes** in the menu. Past prices then stay right.",
           "data": {
             "supplier_components": "Entries",
             "hourly_billing": "My contract bills by the hour"
@@ -8466,8 +8478,11 @@
         "amount_then": "{name}: {amount} until {end}, then {following}",
         "ended_automatic": "⚠️ **These official amounts have ended, and the integration does not know yet what follows.** They still count. Update the integration and compare them with your bill:\n{changes}",
         "later": "⚠️ **Already entered for a later day: {entries}.** They count as well until you delete them.",
-        "bare": "**Only the exchange price counts right now**, as chosen under **Bare Exchange Price**. Your entries are kept.",
-        "gross": "{name} (with VAT)"
+        "bare": "**Only the exchange price counts right now**, as chosen under **Something Changes** > **Bare Exchange Price**. Your entries are kept.",
+        "gross": "{name} (with VAT)",
+        "area_supplier": "🔌 Electricity Supplier",
+        "area_grid": "🏠 Grid and Location",
+        "area_taxes": "🏛️ Taxes and Levies"
       }
     },
     "fees_answer": {

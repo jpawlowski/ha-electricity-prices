@@ -88,11 +88,12 @@ async def _hint(hass: HomeAssistant, entry: ConfigEntry) -> str:
     return (await _menu(hass, entry, home))["description_placeholders"]["fees_hint"]
 
 
-async def _open(hass: HomeAssistant, entry: ConfigEntry, page: str) -> dict[str, Any]:
-    """Open a page of the menu of the price components."""
+async def _open(hass: HomeAssistant, entry: ConfigEntry, *pages: str) -> dict[str, Any]:
+    """Open a page of the price components, by way of the menus before it."""
     [home] = entry.subentries
     result = await _menu(hass, entry, home)
-    for choice in ("price_components", page):
+    for choice in ("price_components", *pages):
+        assert choice in result["menu_options"]
         result = await _answer(hass, result, {"next_step_id": choice})
     return result
 
@@ -267,7 +268,7 @@ async def test_another_supplier_from_a_day_on(hass: HomeAssistant) -> None:
     now = {**MARGIN, "valid_to": "2027-06-30"}
     await _answer(hass, result, {CONF_SUPPLIER_COMPONENTS: [now, later], CONF_HOURLY_BILLING: False})
 
-    result = await _open(hass, entry, "supplier_change")
+    result = await _open(hass, entry, "price_changes", "supplier_change")
     result = await _answer(hass, result, {"first_day": "2027-02-01"})
     assert result["step_id"] == "change_values"
     assert result["description_placeholders"]["day"] == "2027-02-01"
@@ -293,7 +294,7 @@ async def test_the_bare_price_keeps_the_lists(hass: HomeAssistant) -> None:
     await _save_grid(hass, entry, GRID_FEE)
     before = _price(hass)
     for answer, price in (("bare", 10), ("bare_with_vat", 11.9), ("later", before)):
-        result = await _open(hass, entry, "bare_price")
+        result = await _open(hass, entry, "price_changes", "bare_price")
         result = await _answer(hass, result, {CONF_FEES_ANSWER: answer})
         assert _price(hass) == pytest.approx(price, abs=0.01), answer
         assert ("Only the exchange price" in result["description_placeholders"]["notes"]) is (answer != "later")

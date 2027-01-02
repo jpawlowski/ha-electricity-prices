@@ -633,26 +633,38 @@
           "description": "Je prijs nu, met de opgeslagen regels:\n\n{example}\n\nAl in de prijs van je prijsbron: {included}.{notes}",
           "menu_options": {
             "supplier_components": "🔌 Energieleverancier",
-            "supplier_change": "🔀 Nieuwe leverancier of prijs vanaf een dag",
             "grid_components": "🏠 Net en woonplaats",
-            "grid_change": "📅 Nieuwe netkosten vanaf een dag",
             "tax_components": "🏛️ Belastingen en heffingen",
-            "bare_price": "📉 Kale beursprijs",
+            "price_changes": "🪄 Er verandert iets",
             "reconfigure": "⬅️ Terug"
           },
           "menu_option_descriptions": {
-            "supplier_components": "Opslag, bonus, vaste prijs en afrekening per uur.",
-            "supplier_change": "Wat je hebt ingevuld, telt tot en met de dag ervoor.",
-            "grid_components": "De netkosten en wat van je woonplaats afhangt.",
-            "grid_change": "Bij de jaarwisseling of na een verhuizing. Wat je hebt ingevuld, telt tot en met de dag ervoor.",
-            "tax_components": "Bijgehouden door de integratie, of je eigen lijst.",
-            "bare_price": "Zonder heffingen en belastingen, of alleen met btw.",
+            "supplier_components": "Bekijken en bewerken: opslag, bonus, vaste prijs, afrekening per uur.",
+            "grid_components": "Bekijken en bewerken: de netkosten en wat van je woonplaats afhangt.",
+            "tax_components": "Bekijken en bewerken, of door de integratie laten bijhouden.",
+            "price_changes": "Assistent voor een nieuwe leverancier, nieuwe prijzen of een verhuizing.",
             "reconfigure": "Naar de instellingen van het huis."
+          }
+        },
+        "price_changes": {
+          "title": "🪄 Er verandert iets",
+          "description": "Wat verandert er? Nieuwe waarden vanaf een dag komen bij je regels, en eerdere prijzen blijven zoals ze zijn.",
+          "menu_options": {
+            "supplier_change": "🔀 Nieuwe leverancier of prijs vanaf een dag",
+            "grid_change": "📅 Nieuwe netkosten vanaf een dag",
+            "bare_price": "📉 Kale beursprijs",
+            "price_components": "⬅️ Terug"
+          },
+          "menu_option_descriptions": {
+            "supplier_change": "Wat je hebt ingevuld, telt tot en met de dag ervoor.",
+            "grid_change": "Bij de jaarwisseling of na een verhuizing. Wat je hebt ingevuld, telt tot en met de dag ervoor.",
+            "bare_price": "Rekenen zonder heffingen en belastingen, of alleen met btw.",
+            "price_components": "Naar de prijsonderdelen."
           }
         },
         "supplier_components": {
           "title": "🔌 Energieleverancier",
-          "description": "**Wat je leverancier per kWh rekent.** Voeg een regel toe voor elke post op je rekening. Bij een regel met ✏️ ontbreekt het bedrag nog.\n\n{entering}\n\nVerandert je leverancier of zijn prijs, gebruik dan **Nieuwe leverancier of prijs vanaf een dag** in het menu. Eerdere prijzen blijven dan kloppen.",
+          "description": "**Wat je leverancier per kWh rekent.** Voeg een regel toe voor elke post op je rekening. Bij een regel met ✏️ ontbreekt het bedrag nog.\n\n{entering}\n\nVerandert je leverancier of zijn prijs, gebruik dan **Er verandert iets** in het menu. Eerdere prijzen blijven dan kloppen.",
           "data": {
             "supplier_components": "Regels",
             "hourly_billing": "Mijn contract rekent per uur af"
@@ -8466,8 +8478,11 @@
         "amount_then": "{name}: {amount} tot en met {end}, daarna {following}",
         "ended_automatic": "⚠️ **Deze officiële bedragen zijn verlopen, en de integratie kent de volgende nog niet.** Ze tellen nog mee. Werk de integratie bij en vergelijk de bedragen met je rekening:\n{changes}",
         "later": "⚠️ **Al ingevuld voor een latere dag: {entries}.** Deze regels tellen ook mee, tot je ze verwijdert.",
-        "bare": "**Nu telt alleen de beursprijs**, zoals gekozen onder **Kale beursprijs**. Je regels blijven bewaard.",
-        "gross": "{name} (met btw)"
+        "bare": "**Nu telt alleen de beursprijs**, zoals gekozen onder **Er verandert iets** > **Kale beursprijs**. Je regels blijven bewaard.",
+        "gross": "{name} (met btw)",
+        "area_supplier": "🔌 Energieleverancier",
+        "area_grid": "🏠 Net en woonplaats",
+        "area_taxes": "🏛️ Belastingen en heffingen"
       }
     },
     "fees_answer": {
